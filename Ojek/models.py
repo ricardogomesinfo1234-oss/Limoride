@@ -24,7 +24,7 @@ WARNA_ESTADU = {
 
 # Driver ojek (motor) ka taksi (mobil): kendaraan iha pontu no SIM hanesan
 JENIS_KENDARAAN = [
-    ('ojek', 'Ojek (Online)'),
+    ('ojek', 'Motor (Online)'),
     ('taksi', 'Kareta Privado (Online)'),
 ]
 

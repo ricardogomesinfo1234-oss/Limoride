@@ -205,17 +205,27 @@ class KodigguKlienteTest(TestCase):
         r = self.client.post(reverse('instala_ok'), **KLIEN)
         self.assertEqual(r.json()['ba'], reverse('home'))
         self.assertIn('_auth_user_id', self.client.session)
-        # Aplikasaun delete no instala fali (liu minutu 10): kodigu fali, naran + email la husu fali
+        # Instala fali liu tiha oras balu: sei tama, la haruka kodigu fali
         User.objects.filter(pk=kliente.pk).update(last_login=timezone.now() - timedelta(hours=1))
         r = self.client.post(reverse('instala_ok'), **KLIEN)
-        self.assertEqual(r.json()['ba'], reverse('konfirma_kodigu'))
-        self.assertNotIn('_auth_user_id', self.client.session)
-        self.assertEqual(self.client.session.get('konfirma_user'), kliente.pk)
-        self.client.post(reverse('konfirma_kodigu'), {'email': 'kli@x.com'}, **KLIEN)   # verifika email fali
-        self.client.get(reverse('konfirma_kodigu'), **KLIEN)       # kodigu foun ba email
-        self.assertEqual(len(mail.outbox), n + 1)
-        self.assertRedirects(self._konfirma(kliente), reverse('home'), fetch_redirect_response=False)
+        self.assertEqual(r.json()['ba'], reverse('home'))
+        self.assertIn('_auth_user_id', self.client.session)
+        self.assertEqual(len(mail.outbox), n)
+
+    def test_sesaun_lakon_perangkat_konfirma_tama_direta(self):
+        kliente = self._rejistu()
+        self._konfirma(kliente)
+        n = len(mail.outbox)
+        del self.client.cookies['sessionid']
+        r = self.client.get(reverse('home'), **KLIEN)
+        self.assertRedirects(r, reverse('home'), fetch_redirect_response=False)
         self.assertEqual(self.client.get(reverse('home'), **KLIEN).status_code, 200)
+        self.assertEqual(len(mail.outbox), n)
+        # Kliente blokeadu la bele tama liu husi kookie perangkat
+        del self.client.cookies['sessionid']
+        User.objects.filter(pk=kliente.pk).update(is_active=False)
+        self.assertRedirects(self.client.get(reverse('home'), **KLIEN), reverse('rejistu_kliente'),
+                             fetch_redirect_response=False)
 
     def test_perangkat_hatene_kliente_logout_la_ba_formularia_rejistu(self):
         kliente = self._rejistu()

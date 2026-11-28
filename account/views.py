@@ -14,10 +14,17 @@ from Main.lian import tradus
 from .decorators import anauthenticated_user, grupu_user, GRUPU_INTERNU, DRIVER
 from .forms import EmailKonfirmaForm, KlienteForm, KodigguForm, TamaForm, TrokaPasswordForm
 from .models import tb_kliente, tb_kodigu, tb_log, tb_notifikasaun_staff
-from .seguransa import email_reservadu, ip_kliente, kliente_perangkat, konta_tentativa, liu_limite, tau_perangkat
+from .seguransa import KOOKIE_SAI, PERANGKAT_SEGUNDU, email_reservadu, ip_kliente, kliente_perangkat, konta_tentativa, liu_limite, tau_perangkat
 
 BACKEND = 'account.backends.EmailBackend'
 logger = logging.getLogger(__name__)
+
+
+def tama_perangkat(request, kliente):
+    """Login kliente ho sesaun naruk (tinan 1)."""
+    login(request, kliente, backend=BACKEND)
+    request.session.set_expiry(settings.SESAUN_KLIENTE_SEGUNDU)
+    tb_log.rai(request, 'login_kliente', 'Kliente tama', user=kliente)
 
 
 def _haruka_kodigu(user):
@@ -47,6 +54,8 @@ def rejistu_kliente(request):
     if request.method == 'GET' and not request.GET.get('foun'):
         kliente = kliente_perangkat(request)
         if kliente:
+            if not request.COOKIES.get(KOOKIE_SAI):
+                return redirect('home')      # home hatama direta
             request.session['konfirma_user'] = kliente.pk
             return redirect('konfirma_kodigu')
     if request.method == 'POST':
@@ -165,12 +174,11 @@ def konfirma_kodigu(request):
                 telefone = request.session.pop('telefone_foun', None)
                 if telefone:
                     tb_kliente.objects.update_or_create(user=user, defaults=telefone)
-                login(request, user, backend=BACKEND)
-                # Aplikasaun kliente la husu kodigu fali: sesaun naruk (tinan 1) to'o aplikasaun instala fali
-                request.session.set_expiry(settings.SESAUN_KLIENTE_SEGUNDU)
-                tb_log.rai(request, 'login_kliente', 'Kliente tama', user=user)
-                # Perangkat hatene kliente ne'e: depois logout/sesaun hotu, la husu naran + email fali
-                return tau_perangkat(redirect('home'), user)
+                # Aplikasaun kliente la husu kodigu fali: sesaun naruk no perangkat hatene kliente ne'e
+                tama_perangkat(request, user)
+                resposta = tau_perangkat(redirect('home'), user)
+                resposta.delete_cookie(KOOKIE_SAI)
+                return resposta
             form.add_error('kodigu', tradus('erro_kodigu'))
     else:
         form = KodigguForm()
@@ -205,9 +213,13 @@ def logout_view(request):
     if request.user.is_authenticated:
         tb_log.rai(request, 'logout')
     painel = getattr(request, 'zona', '') == 'painel'
+    kliente = request.user.is_authenticated and not painel
     logout(request)
     # Kliente: la ba formuláriu rejistu (rejistu ona); home hatudu pájina kodigu ba perangkat ne'ebé hatene ona
-    return redirect('login' if painel else 'home')
+    resposta = redirect('login' if painel else 'home')
+    if kliente:
+        resposta.set_cookie(KOOKIE_SAI, '1', max_age=PERANGKAT_SEGUNDU, httponly=True, samesite='Lax')
+    return resposta
 
 
 class LoginPainelView(LoginView):

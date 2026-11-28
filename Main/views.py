@@ -17,7 +17,8 @@ from datetime import timedelta
 from django.utils import timezone
 
 from account.models import tb_log
-from account.seguransa import kliente_perangkat
+from account.seguransa import KOOKIE_SAI, kliente_perangkat
+from account.views import tama_perangkat
 from .lian import LISTA_LIAN
 from .zona import MEDIA_KLIEN
 
@@ -31,7 +32,11 @@ def home(request):
                 return redirect('konfirma_kodigu')   # aplikasaun foun instala: tenke konfirma kodigu
             kliente = kliente_perangkat(request)
             if kliente:
-                # Perangkat ne'e hatene kliente ona: la husu naran + email fali, kodigu de'it
+                if not request.COOKIES.get(KOOKIE_SAI):
+                    # Perangkat konfirma ona: tama direta ba aplikasaun, la haruka kodigu fali
+                    tama_perangkat(request, kliente)
+                    return redirect('home')
+                # Depois logout: kodigu de'it, la husu naran + email fali
                 request.session['konfirma_user'] = kliente.pk
                 return redirect('konfirma_kodigu')
         return redirect('login' if painel else 'rejistu_kliente')
@@ -70,23 +75,9 @@ def instala_app(request):
 
 @require_POST
 def instala_ok(request):
-    """Browser hatudu 'appinstalled' (aplikasaun foun instala ka instala fali): kodigu konfirmasaun presiza fali.
-    Sesaun kliente hotu, depois ba pájina kodigu (kodigu haruka ba email iha ne'ebá)."""
+    """Browser hatudu 'appinstalled'. Kliente ne'ebé tama ona ba direta aplikasaun, la husu kodigu fali."""
     if request.user.is_authenticated:
-        if grupu_user(request.user) != 'Kliente':
-            return JsonResponse({'ba': reverse('home')})
-        kliente, lian = request.user, request.session.get('lian')
-        # Foin de'it konfirma kodigu (instala dahuluk, kodigu ho'o iha browser): la husu kodigu fali
-        if kliente.last_login and timezone.now() - kliente.last_login < timedelta(minutes=10):
-            return JsonResponse({'ba': reverse('home')})
-        tb_log.rai(request, 'kliente_instala', 'Aplikasaun instala fali: husu kodigu fali', user=kliente)
-        logout(request)
-        # Instala fali = kodigu konfirmasaun fali. Naran + email la husu fali: perangkat hatene kliente ona
-        # (kookie asina), depois logout 'home' ba pájina kodigu.
-        request.session['konfirma_user'] = kliente.pk
-        if lian:
-            request.session['lian'] = lian
-        return JsonResponse({'ba': reverse('konfirma_kodigu')})
+        return JsonResponse({'ba': reverse('home')})
     if request.session.get('konfirma_user') or request.session.get('konfirma_palsu'):
         return JsonResponse({'ba': reverse('konfirma_kodigu')})
     return JsonResponse({'ba': reverse('rejistu_kliente')})

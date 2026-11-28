@@ -21,6 +21,7 @@ def ip_kliente(request):
 
 KOOKIE_PERANGKAT = 'tl_perangkat'
 PERANGKAT_SEGUNDU = 2 * 365 * 24 * 60 * 60
+KOOKIE_SAI = 'tl_sai'      # kliente klik logout: tenke konfirma kodigu fali
 
 
 def tau_perangkat(response, user):

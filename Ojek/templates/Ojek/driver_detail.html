@@ -6,26 +6,7 @@
 </div>
 <div class="page-content">
     <div class="row">
-        <div class="col-lg-4">
-            <div class="ibox">
-                <div class="ibox-head">
-                    <div class="ibox-title"><span class="pontu-kor" style="background: {{ driver.kor }}"></span>{{ driver.naran_kompletu }}</div>
-                    <span class="st st-{{ driver.status }}">{% tr driver.status 'status_' %}</span>
-                </div>
-                <div class="ibox-body">
-                    {% if driver.foto_driver %}
-                    <img src="{{ driver.foto_driver.url }}" class="foto-dokumen mb-3" alt="">
-                    {% endif %}
-                    {# Kliente haree de'it: foto, naran, fatin tinan no numeru telefone #}
-                    <table class="table table-sm mb-0">
-                        <tr><th>{% t 'lbl_hela_fatin' %}</th><td>{{ driver.hela_fatin }}</td></tr>
-                        <tr><th>{% t 'lbl_numeru_telefone' %}</th><td>{{ driver.numeru_telefone }}</td></tr>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-8">
+        <div class="col-12">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-map-marker"></i> {% t 'bokin_ojek' %}</div></div>
                 <div class="ibox-body">
@@ -58,7 +39,7 @@
                             <div class="custom-control custom-radio mb-2">
                                 <input type="radio" class="custom-control-input" id="kareta-{{ k.numero }}" name="kareta_numero" value="{{ k.numero }}" {% if k.numero == kareta_hili %}checked{% endif %}>
                                 <label class="custom-control-label d-flex align-items-center" for="kareta-{{ k.numero }}" style="gap:.6rem;">
-                                    {% if k.foto %}<img src="{{ k.foto }}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px;">{% endif %}
+                                    {% if k.foto %}<img src="{{ k.foto }}" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:6px;">{% endif %}
                                     <span><b>{{ k.merek|default:"-" }}</b> · {{ k.plat }}<br><small class="text-muted">Kadeira {{ k.kadeira|default:"-" }} · Kondutor {{ k.naran|default:"-" }}</small></span>
                                 </label>
                             </div>
