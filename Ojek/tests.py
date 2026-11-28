@@ -442,12 +442,11 @@ class AlurOjekTest(TestCase):
         self.assertEqual(mail.outbox[0].to, ['budi@example.com'])
         self.assertIn(reverse('notifikasaun_loke', args=[notif.pk]), mail.outbox[0].body)
 
-        # Ojek buka pesan -> diarahkan ba Google Maps lokasi klien
+        # Ojek loke mensajem -> pedidu iha aplikasaun (la'ós Google Maps)
         self.client.force_login(driver.user)
         r = self.client.get(reverse('notifikasaun_loke', args=[notif.pk]))
         self.assertEqual(r.status_code, 302)
-        self.assertTrue(r['Location'].startswith('https://www.google.com/maps/'))
-        self.assertIn('-8.55,125.57', r['Location'])
+        self.assertEqual(r['Location'], reverse('pedidu_detail', args=[pedidu.pk]))
         notif.refresh_from_db()
         self.assertTrue(notif.lee_ona)
 

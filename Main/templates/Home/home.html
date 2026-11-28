@@ -339,9 +339,6 @@
         if (pozisaun) {
             formBokin.elements['foti_lat'].value = pozisaun[0];
             formBokin.elements['foti_lng'].value = pozisaun[1];
-            window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + pozisaun[0] + ',' + pozisaun[1] +
-                '&destination=' + formBokin.elements['destinu_lat'].value + ',' + formBokin.elements['destinu_lng'].value,
-                '_blank', 'noopener');
         }
     });
     document.getElementById('bokin-kansela').addEventListener('click', tutupBokin);

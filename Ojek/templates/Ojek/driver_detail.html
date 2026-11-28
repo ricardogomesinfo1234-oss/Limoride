@@ -34,13 +34,13 @@
                         </div>
                         {% if driver.jenis_kendaraan == 'taksi' and karetas %}
                         <div class="form-group">
-                            <label class="d-block">Hili kareta ida</label>
+                            <label class="d-block">Hili kareta</label>
                             {% for k in karetas %}
                             <div class="custom-control custom-radio mb-2">
                                 <input type="radio" class="custom-control-input" id="kareta-{{ k.numero }}" name="kareta_numero" value="{{ k.numero }}" {% if k.numero == kareta_hili %}checked{% endif %}>
                                 <label class="custom-control-label d-flex align-items-center" for="kareta-{{ k.numero }}" style="gap:.6rem;">
                                     {% if k.foto %}<img src="{{ k.foto }}" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:6px;">{% endif %}
-                                    <span><b>{{ k.merek|default:"-" }}</b> · {{ k.plat }}<br><small class="text-muted">Kadeira {{ k.kadeira|default:"-" }} · Kondutor {{ k.naran|default:"-" }}</small></span>
+                                    <span><b>{{ k.merek|default:"-" }}</b> · {{ k.plat }}<br><small class="text-muted">Kadeira {{ k.kadeira|default:"-" }} · Kondutór {{ k.naran|default:"-" }}</small></span>
                                 </label>
                             </div>
                             {% endfor %}
@@ -61,10 +61,10 @@
                             {% if driver.jenis_kendaraan == 'taksi' and menu != 'ba_deit' %}
                             <div class="custom-control custom-radio">
                                 <input type="radio" class="custom-control-input" id="tv-aluga" name="tipu_viajen" value="aluga" {% if menu == 'aluga' %}checked{% endif %}>
-                                <label class="custom-control-label" for="tv-aluga">Aluga per loron <small class="text-muted">({% if tarifa_aluga > 0 %}${{ tarifa_aluga }}/loron{% else %}folin seidauk iha{% endif %})</small></label>
+                                <label class="custom-control-label" for="tv-aluga">Aluga kada loron <small class="text-muted">({% if tarifa_aluga > 0 %}${{ tarifa_aluga }}/loron{% else %}folin seidauk iha{% endif %})</small></label>
                             </div>
                             <div class="form-group mt-2" id="wrap-loron" style="display:none;">
-                                <label>Aluga pira loron? (1-30)</label>
+                                <label>Aluga loron hira? (1-30)</label>
                                 <input type="number" class="form-control" name="loron_aluga" id="loron-aluga" min="1" max="30" value="1" style="max-width:140px;">
                             </div>
                             {% endif %}
@@ -165,15 +165,6 @@
         gpsErro = true;
         kalkula();
     }, { enableHighAccuracy: true });
-
-    // Klik Bokin: Google Maps loke automátiku (rota husi kliente ba destinu); formuláriu kontinua haruka pedidu
-    form.addEventListener('submit', function () {
-        if (form.elements['tipu_viajen'].value === 'aluga') { return; }  // aluga: la loke Google Maps
-        var tlat = form.elements['destinu_lat'].value, tlng = form.elements['destinu_lng'].value;
-        if (!foti || !tlat) { return; }
-        window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + foti[0] + ',' + foti[1] +
-            '&destination=' + tlat + ',' + tlng, '_blank', 'noopener');
-    });
 
     mapa.on('click', function (e) {
         form.elements['destinu_lat'].value = e.latlng.lat;

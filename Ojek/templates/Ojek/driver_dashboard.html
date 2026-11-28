@@ -34,8 +34,8 @@
                     <a href="{% url 'driver_status' %}" class="btn btn-primary btn-block"><i class="fa fa-heartbeat"></i> {% t 'menu_status' %}</a>
                     <hr>
                     <div id="gps-info" class="small text-muted"><i class="fa fa-crosshairs"></i> <span id="gps-testu">{% t 'gps_hein' %}</span></div>
-                    <div class="small text-muted" id="gps-izin"></div>
-                    <button type="button" class="btn btn-sm btn-outline-success mt-1" id="gps-agora"><i class="fa fa-location-arrow"></i> {% t 'gps_haruka_agora' %}</button>
+                    <div class="small text-muted" id="gps-izin" hidden></div>
+                    <button type="button" class="btn btn-sm btn-outline-success mt-1" id="gps-agora" hidden><i class="fa fa-location-arrow"></i> {% t 'gps_haruka_agora' %}</button>
                     <div id="mapa-driver" class="mapa mt-1" style="height: 300px"></div>
                     <p class="small mt-2 mb-0" id="driver-rota" hidden><i class="fa fa-road text-primary"></i> <span></span></p>
                 </div>
@@ -122,8 +122,8 @@
             body: JSON.stringify({ lat: lat, lng: lng })
         }).then(function (r) {
             var oras = new Date().toLocaleTimeString();
-            testu.textContent = (r.ok ? txt.ok + ' · simu server ' + oras : 'Server: ' + r.status + ' (' + oras + ')') +
-                ' (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')' + (manual ? ' [manual]' : '');
+            // Simples ba driver: GPS automatiku, hatudu de'it OK ka la OK
+            testu.textContent = r.ok ? '\u2705 ' + txt.ok + ' (' + oras + ')' : 'Server: ' + r.status + ' (' + oras + ')';
         }).catch(function (e) {
             testu.textContent = 'Rede/servidor la simu: ' + e.message;
         });
@@ -155,7 +155,8 @@
         }).catch(function () {});
     }
     function erroGps(erro) {
-        testu.textContent = txt.erro + ' (kodigu ' + erro.code + ': ' + erro.message + ')';
+        testu.textContent = '\u26a0\ufe0f ' + txt.erro;
+        document.getElementById('gps-agora').hidden = false;   // butaun mosu de'it bainhira GPS la la'o
         var razaun = { 1: 'izin lokasaun la fó (browser)', 2: 'pozisaun la disponivel', 3: 'GPS timeout' }[erro.code] || erro.message;
         laporErro(erro.code, razaun + ' [' + erro.code + ']');
     }

@@ -56,12 +56,22 @@
             </div>
         </div>
 
-        <div class="col-lg-8">
+        <div class="col-lg-8 order-first order-lg-last">
             <div class="ibox">
+                {% if group == 'Kliente' and pedidu.ativu %}
+                <div class="d-flex align-items-center p-2 border-bottom" style="gap:.75rem;">
+                    {% if pedidu.driver.foto_driver %}<img src="{{ pedidu.driver.foto_driver.url }}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;">{% endif %}
+                    <div class="flex-fill">
+                        <b>{{ pedidu.driver.naran_kompletu }}</b><br>
+                        <span class="badge badge-dark">{{ pedidu.plat_hili }}</span>
+                    </div>
+                    <a href="tel:{{ pedidu.driver.numeru_telefone }}" class="btn btn-success"><i class="fa fa-phone"></i></a>
+                </div>
+                {% endif %}
                 <div class="ibox-head">
                     <div class="ibox-title"><i class="fa fa-road"></i> {% t 'rota_ojek' %}</div>
-                    <small class="text-muted" id="info-rota"></small>
                 </div>
+                <div class="alert alert-info m-2 mb-0 text-center" id="info-rota" style="font-size:1.15rem;font-weight:600;" hidden></div>
                 <div class="ibox-body p-2"><div id="mapa" class="mapa mapa-boot"></div></div>
             </div>
         </div>
@@ -92,7 +102,9 @@
     var labelRota = '';          // 'Ojek ba fatin foti' / 'Ba destinu'
     // Rota iha dalan: Leaflet Routing Machine + OSRM; hatudu dalan, distansia no estimativa oras
     var rota = new RotaOSRM(mapa, kor, { onFound: function (r) {
-        document.getElementById('info-rota').textContent = labelRota + ' \u00b7 ' + rotaTeks(r);
+        var el = document.getElementById('info-rota');
+        el.hidden = false;
+        el.textContent = labelRota + ' \u00b7 ' + rotaTeks(r);
     } });
     var markaOjek = null, statusBase = '{{ pedidu.status }}';
 
@@ -115,9 +127,10 @@
             var ojek = (j.driver.lat !== null) ? [j.driver.lat, j.driver.lng] : null;
             if (ojek) {
                 if (markaOjek) { markaOjek.setLatLng(ojek); }
-                else { markaOjek = L.marker(ojek, { icon: ikonaOjek(j.driver.warna, j.driver.estadu) }).addTo(mapa); }
+                else { markaOjek = L.marker(ojek, { icon: ikonaOjek(j.driver.warna, j.driver.estadu, false, false, j.driver.jenis), zIndexOffset: 800 }).addTo(mapa); }
             }
             var info = document.getElementById('info-rota');
+            info.hidden = !(j.status === 'simu' || j.status === 'kaer' || j.status === 'pendente');
             // Rota: ojek -> fatin foti (depois OK), depois fatin foti -> destinu (depois pasajeiru kaer)
             var husi = null, ba = null;
             if (j.status === 'simu' && ojek) { husi = ojek; ba = foti; labelRota = txt.baFoti; }

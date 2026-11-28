@@ -145,7 +145,7 @@ def _haruka_notifikasaun(request, pedidu):
     try:
         send_mail(
             subject='LIMORIDE - Pedidu foun',
-            message=f'{mensajem}\n\nloke link ne\'e atu haree fatin kliente iha Google Maps:\n{link}',
+            message=f'{mensajem}\n\nloke link ne\'e atu haree pedidu no rota iha aplikasaun:\n{link}',
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[driver.email],
             fail_silently=True,
@@ -253,7 +253,7 @@ def pedidu_json(request, pk):
         'status': pedidu.status,
         'ativu': pedidu.ativu,
         'driver': {'lat': d.latitude, 'lng': d.longitude, 'kor': d.kor, 'naran': d.naran_kompletu,
-               'warna': d.warna_mapa, 'estadu': d.estadu_mapa},
+               'warna': d.warna_mapa, 'estadu': d.estadu_mapa, 'jenis': d.jenis_kendaraan},
         'foti': [pedidu.foti_lat, pedidu.foti_lng],
         'destinu': [pedidu.destinu_lat, pedidu.destinu_lng],
     })
@@ -365,11 +365,11 @@ def driver_gps_erro(request):
 @login_required
 @allowed_users(allowed_roles=['Driver'])
 def notifikasaun_loke(request, pk):
-    """Ojek loke mensajem -> direta ba Google Maps iha fatin kliente nian."""
+    """Ojek loke mensajem -> pedidu iha aplikasaun (mapa no rota live)."""
     notif = get_object_or_404(tb_notifikasaun, pk=pk, driver=request.user.driver)
     notif.lee_ona = True
     notif.save(update_fields=['lee_ona'])
-    return redirect(notif.pedidu.google_maps_foti)
+    return redirect('pedidu_detail', pk=notif.pedidu_id)
 
 
 def _pedidu_driver(request, pk):
