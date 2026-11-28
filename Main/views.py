@@ -53,6 +53,7 @@ def home(request):
         'tarifa_ba_deit': settings.TARIFA_BA_DEIT_PER_KM,   # ba bokin direta iha mapa (kalkula tarifa)
         'tarifa_ba_fila': settings.TARIFA_BA_FILA_PER_KM,
         'tarifa_minimu': settings.TARIFA_MINIMU,
+        'tarifa_aluga': settings.TARIFA_ALUGA_LOROM,
     })
 
 

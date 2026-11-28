@@ -1179,6 +1179,7 @@ class KarTaksiPilihTest(TestCase):
             self.client.force_login(self.kliente)
             self.client.post(reverse('bokin', args=[self.driver.pk]), {
                 'foti_lat': -8.55, 'foti_lng': 125.57, 'tipu_viajen': 'aluga', 'loron_aluga': 3,
+                'destinu_lat': -8.60, 'destinu_lng': 125.60,
                 'kareta_numero': 1, 'destinu_deskrisaun': ''})
         pedidu = tb_pedidu.objects.get()
         self.assertEqual(pedidu.tipu_viajen, 'aluga')
@@ -1186,6 +1187,46 @@ class KarTaksiPilihTest(TestCase):
         self.assertEqual(pedidu.tarifa, Decimal('30.00'))
         self.assertEqual(pedidu.kareta_numero, 1)
         self.assertTrue(tb_notifikasaun.objects.filter(pedidu=pedidu, mensajem__contains='aluga 3 loron').exists())
+
+    def test_aluga_tenke_hili_destinu(self):
+        with self.settings(TARIFA_ALUGA_LOROM=10):
+            self._post(tipu_viajen='aluga', loron_aluga=2, kareta_numero=2, destinu_lat='', destinu_lng='')
+        self.assertFalse(tb_pedidu.objects.exists())
+
+    def test_menu_bokin_no_aluga_hatudu_opsaun_rasik(self):
+        self.client.force_login(self.kliente)
+        url = reverse('driver_detail', args=[self.driver.pk])
+        r = self.client.get(url + '?kareta=1&tipu=ba_deit')
+        self.assertContains(r, 'id="tv-fila"')
+        self.assertNotContains(r, 'id="tv-aluga"')
+        r = self.client.get(url + '?kareta=1&tipu=aluga')
+        self.assertContains(r, 'id="tv-aluga"')
+        self.assertContains(r, 'id="loron-aluga"')
+        self.assertNotContains(r, 'id="tv-fila"')
+
+    def test_kareta_husi_mapa_to_detalle(self):
+        self.client.force_login(self.kliente)
+        d = self.client.get(reverse('mapa_json') + '?semua=1').json()['driver'][0]
+        self.assertEqual([k['plat'] for k in d['kareta']], ['TX 1', 'TX 2'])
+        url = reverse('driver_detail', args=[self.driver.pk])
+        self.assertEqual(self.client.get(url + '?kareta=2').context['kareta_hili'], 2)
+        self.assertEqual(self.client.get(url + '?kareta=abc').context['kareta_hili'], 1)
+
+    def test_notifikasaun_kareta_hili_no_kansela(self):
+        self._post(kareta_numero=2)
+        pedidu = tb_pedidu.objects.get()
+        self.assertIn('TX 2', tb_notifikasaun.objects.get().mensajem)
+        self.client.post(reverse('pedidu_kansela', args=[pedidu.pk]))
+        notif = tb_notifikasaun.objects.filter(driver=self.driver).first()
+        self.assertIn('kansela', notif.mensajem)
+        self.client.force_login(self.driver.user)
+        self.assertTrue(self.client.get(reverse('driver_pedidu_json')).json()['notif']['kansela'])
+        self.assertContains(self.client.get(reverse('driver_dashboard')), notif.mensajem)
+
+    def test_kliente_haree_foto_kareta_la_haree_dokumentu(self):
+        from Main.zona import MEDIA_KLIEN
+        self.assertTrue('driver/kareta/a.png'.startswith(MEDIA_KLIEN))
+        self.assertFalse('driver/dokumentu_kareta/x.pdf'.startswith(MEDIA_KLIEN))
 
     def test_aluga_ditolak_bainhira_tarifa_seidauk_hatama(self):
         with self.settings(TARIFA_ALUGA_LOROM=0):

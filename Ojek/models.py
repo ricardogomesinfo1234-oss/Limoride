@@ -266,6 +266,15 @@ class tb_pedidu(models.Model):
         return f'Pedidu #{self.pk} - {self.kliente.username}'
 
     @property
+    def plat_hili(self):
+        """Plat veíkulu ne'ebé kliente hili (kareta #2.. husi kareta tambahan)."""
+        if self.kareta_numero and self.kareta_numero > 1:
+            kareta = self.driver.kareta_tambahan.filter(numero=self.kareta_numero).first()
+            if kareta:
+                return kareta.plat_kareta
+        return self.driver.plat_motor
+
+    @property
     def ativu(self):
         return self.status in ('pendente', 'simu', 'kaer')
 

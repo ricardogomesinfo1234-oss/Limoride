@@ -13,7 +13,7 @@
     </div>
     <div id="alerta-pedidu" class="alert alert-danger shadow" hidden>
         <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
-            <span><i class="fa fa-bell"></i> <b>{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
+            <span><i class="fa fa-bell"></i> <b id="alerta-titulu">{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
             <span>
                 <a href="#" id="alerta-link" class="btn btn-sm btn-light">{% t 'detail' %}</a>
                 <button type="button" class="btn btn-sm btn-outline-light" id="soru-hapara"><i class="fa fa-volume-off"></i> {% t 'soru_hapara' %}</button>
@@ -50,9 +50,8 @@
                     <div class="d-flex justify-content-between align-items-center border-bottom py-2 flex-wrap">
                         <div>
                             {% if not n.lee_ona %}<span class="badge badge-danger">{% t 'foun' %}</span>{% endif %}
-                            {% t 'notif_pedidu_foun' %}
-                            <b>{{ n.pedidu.kliente.get_full_name|default:n.pedidu.kliente.username }}</b>
-                            <br><small class="text-muted">{{ n.pedidu.distansia_km }} km &middot; ${{ n.pedidu.tarifa }} &middot; {{ n.data|date:"d/m H:i" }}</small>
+                            {{ n.mensajem }}
+                            <br><small class="text-muted">{{ n.data|date:"d/m H:i" }}</small>
                         </div>
                         <a href="{% url 'notifikasaun_loke' n.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
                             <i class="fa fa-map-o"></i> {% t 'loke_google_maps' %}
@@ -73,7 +72,7 @@
                             <b>#{{ p.pk }} &middot; {{ p.kliente.get_full_name|default:p.kliente.username }}</b>
                             <span class="st st-{{ p.status }}">{% tr p.status 'pedidu_' %}</span>
                         </div>
-                        <small class="text-muted">{{ p.distansia_km }} km &middot; ${{ p.tarifa }}</small>
+                        <small class="text-muted">{{ p.plat_hili }} &middot; {% if p.tipu_viajen == 'aluga' %}Aluga {{ p.loron_aluga }} loron{% else %}{{ p.distansia_km }} km{% endif %} &middot; ${{ p.tarifa }}</small>
                         <div class="mt-2 d-flex flex-wrap" style="gap: 6px;">
                             {% if p.status == 'pendente' %}
                             <form method="post" action="{% url 'pedidu_simu' p.pk %}">{% csrf_token %}
@@ -99,7 +98,7 @@
      data-ok="{% t 'gps_ok' %}" data-erro="{% t 'lokasaun_la_hetan' %}" data-off="{% t 'gps_off' %}"
      data-seguru="{% t 'gps_la_seguru' %}"
      data-soru-ativu="{% t 'soru_ativu' %}" data-soru-hein="{% t 'soru_hein' %}"
-     data-alerta="{% t 'pedidu_foun_alerta' %}"
+     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela="{% t 'pedidu_kansela' %}"
      data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}" data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"></div>
 {% endblock %}
 
@@ -318,6 +317,7 @@
                     document.getElementById('alerta-detalle').textContent = j.notif.teks;
                     document.getElementById('alerta-link').href = j.notif.url;
                 }
+                document.getElementById('alerta-titulu').textContent = !adaPedidu && j.notif.kansela ? txt.kansela : txt.alerta;
                 alerta.hidden = false;
                 document.title = '\uD83D\uDD14 ' + txt.alerta;
                 soruHahu();

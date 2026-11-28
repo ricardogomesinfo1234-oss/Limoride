@@ -48,7 +48,7 @@ PUBLIKU_PAINEL = {'home', 'troka_lian', 'manifest', 'service_worker', 'login'}
 NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee'}
 
 # Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
-MEDIA_KLIEN = ('driver/foto/', 'driver/motor/')
+MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/')
 
 KOOKIE_PAINEL = ('sessionid', 'messages', 'csrftoken')
 
