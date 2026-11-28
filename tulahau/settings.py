@@ -198,6 +198,8 @@ SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 CSRF_USE_SESSIONS = True
 # Sesaun painel hotu iha oras 2 (staff tenke login fali)
 SESAUN_PAINEL_SEGUNDU = 2 * 60 * 60
+# Driver: login rai iha telemovel (tinan 1) atu bele simu pasajeiru la presiza login fali
+SESAUN_DRIVER_SEGUNDU = 365 * 24 * 60 * 60
 # Kliente: konfirma kodigu dala ida de'it kada instalasaun aplikasaun, depois sesaun naruk (tinan 1)
 SESAUN_KLIENTE_SEGUNDU = 365 * 24 * 60 * 60
 

@@ -459,3 +459,20 @@ class KlienteTelefoneAdminTest(TestCase):
         self.assertContains(lista, '+628123456789')
         detail = self.client.get(reverse('kliente_detail', args=[self.kliente.pk]), **PAINEL)
         self.assertContains(detail, '+628123456789')
+
+
+class SesaunPainelTest(TestCase):
+    def _login(self, grupu):
+        user = User.objects.create_user(f'{grupu}@x.com', email=f'{grupu}@x.com', password='x-Pass-12345')
+        user.groups.add(Group.objects.get_or_create(name=grupu)[0])
+        self.client.post(reverse('login'), {'username': user.email, 'password': 'x-Pass-12345'},
+                         **PAINEL)
+        kookie = self.client.cookies.get('painel_sessionid') or self.client.cookies['sessionid']
+        return int(kookie['max-age'])
+
+    def test_driver_login_rai_naruk(self):
+        self.assertGreater(self._login('Driver'), 300 * 24 * 3600)
+
+    def test_staff_sesaun_kurtu(self):
+        self.assertEqual(self._login('Staff'), 2 * 60 * 60)
+

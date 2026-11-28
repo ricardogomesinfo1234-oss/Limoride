@@ -223,7 +223,7 @@ a:hover { color: var(--matak-nakukun); }
     body.sidebar-loke .page-sidebar { transform: translateX(0); box-shadow: 4px 0 12px rgba(0,0,0,.2); }
     .content-wrapper { margin-left: 0; }
     .page-heading, .page-content { padding-left: 15px; padding-right: 15px; }   /* hanesan gutter .row (la meluap) */
-    .mapa-boot { height: 60vh; }
+    .mapa-boot { height: 70vh; }
     .lista-ojek { max-height: none; }
 }
 

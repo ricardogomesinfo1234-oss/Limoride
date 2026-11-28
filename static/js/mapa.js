@@ -13,8 +13,12 @@ function csrfToken() {
     return m ? m.content : '';
 }
 
+// Mapa ba Dili de'it (sidade, Tibar to'o Metinaro nia sorin; Atauro la inklui): [sul-oeste], [norte-leste]
+var LIMITE_DILI = [[-8.65, 125.44], [-8.47, 125.75]];
+
 function kriaMapa(id, sentru, zoom) {
-    var mapa = L.map(id).setView(sentru || SENTRU_DILI, zoom || 13);
+    var mapa = L.map(id, { minZoom: 12, maxBounds: LIMITE_DILI, maxBoundsViscosity: 1.0 })
+        .setView(sentru || SENTRU_DILI, zoom || 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap'

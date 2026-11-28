@@ -245,7 +245,8 @@ class LoginPainelView(LoginView):
             return self.form_invalid(form)
         cache.delete(self._kunci())
         resposta = super().form_valid(form)
-        self.request.session.set_expiry(settings.SESAUN_PAINEL_SEGUNDU)
+        self.request.session.set_expiry(
+            settings.SESAUN_DRIVER_SEGUNDU if grupu_user(user) == DRIVER else settings.SESAUN_PAINEL_SEGUNDU)
         tb_log.rai(self.request, 'login', f'Login {grupu_user(user)}', user=user)
         return resposta
 
