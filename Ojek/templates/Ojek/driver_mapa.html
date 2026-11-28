@@ -1,0 +1,158 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags l10n %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_lokasaun_ita' %}</h1>
+</div>
+<div class="page-content">
+    {# Pedidu foun: la presiza husi pájina ne'e, ba dashboard atu simu/rejeita (ho bunyi) #}
+    <div id="alerta-pedidu" class="alert alert-danger shadow" hidden>
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
+            <span><i class="fa fa-bell"></i> <b>{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
+            <a href="{% url 'driver_dashboard' %}" class="btn btn-sm btn-light">{% t 'menu_dashboard' %}</a>
+        </div>
+    </div>
+
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-crosshairs"></i> <span id="gps-testu">{% t 'gps_hein' %}</span></div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-ba-ita">
+                <i class="fa fa-location-arrow"></i> {% t 'menu_lokasaun_ita' %}
+            </button>
+        </div>
+        <div class="ibox-body p-2">
+            <div id="mapa" class="mapa mapa-boot"></div>
+            <div class="alert alert-primary mt-2 mb-0" id="info-rota" hidden><i class="fa fa-road"></i> <span></span></div>
+            <p class="small text-muted mt-2 mb-0" id="la-pedidu">{% t 'la_iha_pedidu_ativu' %}</p>
+            {% include 'Ojek/_lenda_mapa.html' %}
+        </div>
+    </div>
+</div>
+
+<div id="txt" hidden
+     data-ok="{% t 'gps_ok' %}" data-erro="{% t 'lokasaun_la_hetan' %}" data-seguru="{% t 'gps_la_seguru' %}"
+     data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}"
+     data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"></div>
+{% endblock %}
+
+{% block scripts %}
+{% localize off %}
+<script>
+    // "Ita-nia lokasaun": mapa driver ne'ebé login ho email. Pontu = GPS live driver nian; se iha pedidu ativu,
+    // rota OSRM (Leaflet Routing Machine) ba fatin foti kliente (simu) ka ba destinu (kaer) hatudu kedas.
+    var txt = document.getElementById('txt').dataset;
+    var testu = document.getElementById('gps-testu');
+    var infoEl = document.getElementById('info-rota'), laPedidu = document.getElementById('la-pedidu');
+    var posIkus = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}null{% endif %};
+    var awal = posIkus || {{ driver.area_mapa }};
+    var mapa = kriaMapa('mapa', awal, {% if driver.iha_lokasaun %}16{% else %}14{% endif %});
+    var markaDriver = null, fokusOna = false, harukaIkus = 0;
+    var rotaDriver = null, rotaPedidu = null, rotaAlvu = null, markaFoti = null, markaDestinu = null;
+
+    function tauMarka(pos) {
+        if (markaDriver) { markaDriver.setLatLng(pos); }
+        else {
+            markaDriver = L.marker(pos, { icon: ikonaOjek('{{ driver.warna_mapa }}', '{{ driver.estadu_mapa }}'), zIndexOffset: 1000 })
+                .addTo(mapa).bindPopup(esk(txt.hau));
+            tauNaran(markaDriver, '{{ driver.naran_kompletu|escapejs }}');
+        }
+    }
+    if (posIkus) { tauMarka(posIkus); }
+
+    // Haruka GPS live ba server (hanesan dashboard): pontu tama mapa kliente/admin
+    function laporErro(kode, msg) {
+        fetch("{% url 'driver_gps_erro' %}", {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+            body: JSON.stringify({ kode: kode, msg: msg })
+        }).catch(function () {});
+    }
+    function harukaLokasaun(lat, lng) {
+        if (!csrfToken()) { testu.textContent = 'Erro: token CSRF mamuk (file static antigu).'; return; }
+        fetch("{% url 'driver_lokasaun' %}", {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+            body: JSON.stringify({ lat: lat, lng: lng })
+        }).then(function (r) {
+            testu.textContent = (r.ok ? txt.ok : 'Server: ' + r.status) + ' (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')';
+        }).catch(function (e) { testu.textContent = 'Rede/servidor la simu: ' + e.message; });
+    }
+    function simuPozisaun(p) {
+        posIkus = [p.coords.latitude, p.coords.longitude];
+        tauMarka(posIkus);
+        if (!fokusOna && !rotaDriver) { mapa.setView(posIkus, 16); fokusOna = true; }   // ba ita-nia lokasaun
+        var sekarang = Date.now();
+        if (sekarang - harukaIkus >= 3000) { harukaIkus = sekarang; harukaLokasaun(posIkus[0], posIkus[1]); }
+        atualizaRota(aktivuAtual);
+    }
+    function erroGps(erro) {
+        testu.textContent = txt.erro + ' (kodigu ' + erro.code + ': ' + erro.message + ')';
+        laporErro(erro.code, ({ 1: 'izin lokasaun la fó (browser)', 2: 'pozisaun la disponivel', 3: 'GPS timeout' }[erro.code] || erro.message) + ' [' + erro.code + ']');
+    }
+    if (!window.isSecureContext) {
+        testu.textContent = txt.seguru;
+        laporErro(0, 'enderesu la seguru (HTTP): GPS bloku husi browser');
+    } else if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(simuPozisaun, function () {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+        navigator.geolocation.watchPosition(simuPozisaun, erroGps, { enableHighAccuracy: true, maximumAge: 3000 });
+    } else {
+        testu.textContent = txt.erro;
+        laporErro(0, 'browser la iha GPS');
+    }
+
+    // ---------- Rota ba pedidu ativu (OSRM) ----------
+    var aktivuAtual = null;
+    function hamoosRota() {
+        if (rotaDriver) { rotaDriver.hamoos(); rotaDriver = null; }
+        [markaFoti, markaDestinu].forEach(function (m) { if (m) { mapa.removeLayer(m); } });
+        markaFoti = markaDestinu = null; rotaPedidu = null; rotaAlvu = null;
+        infoEl.hidden = true; laPedidu.hidden = false;
+    }
+    function atualizaRota(a) {
+        aktivuAtual = a;
+        if (!a) { if (rotaDriver || markaFoti) { hamoosRota(); } return; }
+        if (!posIkus) { return; }
+        if (rotaPedidu !== a.id) {          // pedidu foun: harii pontu no rota
+            hamoosRota();
+            rotaPedidu = a.id;
+            markaFoti = L.marker(a.foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk(txt.hau));
+            markaDestinu = L.marker(a.destinu, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapa).bindPopup(esk(txt.destinu));
+        }
+        var label = a.status === 'simu' ? txt.baFoti : txt.baDestinu;
+        rotaAlvu = a.status === 'simu' ? a.foti : a.destinu;
+        if (!rotaDriver) {
+            rotaDriver = new RotaOSRM(mapa, '#2563eb', { onFound: function (r) {
+                infoEl.hidden = false; laPedidu.hidden = true;
+                infoEl.querySelector('span').textContent = rotaDriver.label + ' · ' + rotaTeks(r);
+            } });
+        }
+        rotaDriver.label = label;
+        rotaDriver.tau(posIkus, rotaAlvu);   // OSRM husu fali de'it se ojek muda liu 50 m
+    }
+
+    // Butaun "Ita-nia lokasaun": direta ba ojek (ho rota pedidu ativu, se iha)
+    document.getElementById('btn-ba-ita').addEventListener('click', function () {
+        if (!posIkus) { return; }
+        if (rotaAlvu) { mapa.fitBounds([posIkus, rotaAlvu], { padding: [60, 60], maxZoom: 17 }); }
+        else { mapa.setView(posIkus, 17); }
+    });
+
+    var pendenteLama = 0, baruLama = 0;
+    function periksaPedidu() {
+        fetch("{% url 'driver_pedidu_json' %}").then(function (r) { return r.json(); }).then(function (j) {
+            atualizaRota(j.aktivu);
+            var alerta = document.getElementById('alerta-pedidu');
+            var adaPedidu = j.pendente > 0 && j.ikus;
+            if (adaPedidu || j.notif) {
+                document.getElementById('alerta-detalle').textContent = adaPedidu
+                    ? j.ikus.kliente + ' · ' + j.ikus.km + ' km · $' + j.ikus.tarifa : j.notif.teks;
+                alerta.hidden = false;
+                if (j.pendente > pendenteLama || j.baru > baruLama) { soruBip(3); }
+            } else { alerta.hidden = true; }
+            pendenteLama = j.pendente;
+            baruLama = j.baru;
+        }).catch(function () {});
+    }
+    periksaPedidu();
+    setInterval(periksaPedidu, 3000);
+</script>
+{% endlocalize %}
+{% endblock %}

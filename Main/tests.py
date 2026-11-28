@@ -1,0 +1,183 @@
+from django.contrib.auth.models import Group, User
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+
+from account.models import tb_log
+
+KLIEN = {'HTTP_HOST': 'localhost:8000'}
+PAINEL = {'HTTP_HOST': 'localhost:8001'}
+PAINEL_HOST = {'HTTP_HOST': 'painel.localhost:8000'}
+
+
+class ZonaTest(TestCase):
+    """Aplikasaun kliente no painel separa: URL zona seluk = 404, sesaun la bolu malu."""
+
+    def setUp(self):
+        cache.clear()
+        for naran in ('Superadmin', 'Admin', 'Staff', 'Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        self.super = self._user('super@x.com', 'Superadmin', superuser=True)
+        self.admin = self._user('admin@x.com', 'Admin')
+        self.staff = self._user('staff@x.com', 'Staff')
+        self.kliente = self._user('kli@x.com', 'Kliente')
+
+    def _masuk(self, user):
+        """force_login + salin kookie ba naran kookie painel (middleware zona)."""
+        self.client.force_login(user)
+        self.client.cookies['painel_sessionid'] = self.client.cookies['sessionid'].value
+
+    def _user(self, email, grupu, superuser=False):
+        user = User.objects.create_user(email, email=email, password='Rahasia-Kuat-123',
+                                        is_superuser=superuser, is_staff=superuser)
+        user.groups.add(Group.objects.get(name=grupu))
+        return user
+
+    # ---- Zona kliente ----
+    def test_klien_hanya_tampilkan_rejistu(self):
+        r = self.client.get('/', **KLIEN)
+        self.assertRedirects(r, reverse('rejistu_kliente'), fetch_redirect_response=False)
+        r = self.client.get(reverse('rejistu_kliente'), **KLIEN)
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        for url in (reverse('login'), reverse('lista_driver')):
+            self.assertNotIn(url, html)
+        self.assertNotIn('page-sidebar', html)
+
+    def test_klien_url_painel_404(self):
+        for nama in ('login', 'mapa_admin', 'lista_konta', 'lista_log', 'driver_dashboard'):
+            self.assertEqual(self.client.get(reverse(nama), **KLIEN).status_code, 404, nama)
+        self.assertEqual(self.client.get('/admin/', **KLIEN).status_code, 404)
+
+    def test_klien_login_staff_la_bele(self):
+        self.client.force_login(self.admin)
+        r = self.client.get('/', **KLIEN)
+        # Staff la tama aplikasaun kliente: logout automátiku
+        self.assertRedirects(r, reverse('rejistu_kliente'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    # ---- Zona painel ----
+    def test_painel_url_kliente_404(self):
+        for nama in ('rejistu_kliente', 'konfirma_kodigu', 'bokin', 'driver_detail'):
+            args = [1] if nama in ('bokin', 'driver_detail') else []
+            self.assertEqual(self.client.get(reverse(nama, args=args), **PAINEL).status_code, 404, nama)
+
+    def test_painel_deteksi_host_dan_porta(self):
+        self.assertEqual(self.client.get(reverse('login'), **PAINEL).status_code, 200)
+        self.assertEqual(self.client.get(reverse('login'), **PAINEL_HOST).status_code, 200)
+
+    def test_painel_anonim_dialihkan_ke_login(self):
+        r = self.client.get(reverse('mapa_admin'), **PAINEL)
+        self.assertRedirects(r, reverse('login'), fetch_redirect_response=False)
+        r = self.client.get(reverse('mapa_json'), **PAINEL)
+        self.assertEqual(r.status_code, 403)
+
+    def test_painel_login_semua_peran(self):
+        for email, tujuan in (('super@x.com', '/mapa-admin/'),('admin@x.com', '/mapa-admin/'),
+                              ('staff@x.com', '/mapa-admin/')):
+            self.client.logout()
+            r = self.client.post(reverse('login'), {'username': email, 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+            self.assertEqual(r.status_code, 302, email)
+            self.assertEqual(self.client.get('/', **PAINEL).url, tujuan, email)
+            self.assertTrue(tb_log.objects.filter(aksaun='login', naran_user=email).exists())
+
+    def test_painel_kliente_tidak_bisa_login(self):
+        r = self.client.post(reverse('login'), {'username': 'kli@x.com', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_login_dikunci_setelah_gagal_berulang(self):
+        for _ in range(5):
+            self.client.post(reverse('login'), {'username': 'admin@x.com', 'password': 'salah'}, **PAINEL)
+        r = self.client.post(reverse('login'), {'username': 'admin@x.com', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        self.assertEqual(r.status_code, 429)
+        self.assertTrue(tb_log.objects.filter(aksaun='login_bloku').exists())
+
+    def test_sesi_dua_zona_terpisah(self):
+        self.client.post(reverse('login'), {'username': 'admin@x.com', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        self.assertIn('painel_sessionid', self.client.cookies)
+        # Zona kliente (host sama 'localhost') tidak ikut login
+        r = self.client.get(reverse('lista_pedidu'), **KLIEN)
+        self.assertRedirects(r, reverse('rejistu_kliente'), fetch_redirect_response=False)
+
+    # ---- Hak akses per peran ----
+    def test_staff_tidak_bisa_kelola(self):
+        self._masuk(self.staff)
+        for nama in ('relatoriu', 'lista_konta', 'lista_log', 'konta_foun'):
+            self.assertEqual(self.client.get(reverse(nama), **PAINEL).status_code, 403, nama)
+        for nama in ('mapa_admin', 'lista_driver', 'lista_kliente', 'lista_pedidu', 'driver_foun'):
+            self.assertEqual(self.client.get(reverse(nama), **PAINEL).status_code, 200, nama)
+        r = self.client.post(reverse('kliente_bloku', args=[self.kliente.pk]), **PAINEL)
+        self.assertEqual(r.status_code, 403)
+
+    def test_admin_tidak_bisa_konta_dan_log_tapi_bisa_relatoriu(self):
+        self._masuk(self.admin)
+        self.assertEqual(self.client.get(reverse('relatoriu'), **PAINEL).status_code, 200)
+        self.assertEqual(self.client.get(reverse('lista_konta'), **PAINEL).status_code, 200)  # Admin kontrola Staff
+        r = self.client.post(reverse('konta_foun'), {'naran_kompletu': 'X', 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000000', 'email': 'x@x.com', 'grupu': 'Admin', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        self.assertEqual(r.status_code, 200)  # Admin la bele kria Admin
+        self.assertFalse(User.objects.filter(email='x@x.com').exists())
+        r = self.client.post(reverse('konta_foun'), {'naran_kompletu': 'X', 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000000', 'email': 'x@x.com', 'grupu': 'Staff', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.client.post(reverse('konta_toggle', args=[self.staff.pk]), **PAINEL).status_code, 302)
+        self.assertEqual(self.client.post(reverse('konta_toggle', args=[self.super.pk]), **PAINEL).status_code, 404)
+        self.assertEqual(self.client.get(reverse('lista_log'), **PAINEL).status_code, 403)
+        self.assertEqual(self.client.get('/admin/', **PAINEL).status_code, 302)  # ke login painel
+
+    def test_superadmin_kelola_konta(self):
+        self._masuk(self.super)
+        r = self.client.post(reverse('konta_foun'), {
+            'naran_kompletu': 'Ana Staff', 'email': 'ana@x.com', 'grupu': 'Staff',
+            'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        self.assertRedirects(r, reverse('lista_konta'), fetch_redirect_response=False)
+        ana = User.objects.get(email='ana@x.com')
+        self.assertTrue(ana.groups.filter(name='Staff').exists())
+        self.assertFalse(ana.is_staff or ana.is_superuser)
+
+        self.client.post(reverse('konta_toggle', args=[ana.pk]), **PAINEL)
+        ana.refresh_from_db()
+        self.assertFalse(ana.is_active)
+        # Superadmin la bele toggle rasik / Superadmin seluk
+        r = self.client.post(reverse('konta_toggle', args=[self.super.pk]), **PAINEL)
+        self.assertEqual(r.status_code, 404)
+
+        self.assertEqual(self.client.get(reverse('lista_log'), **PAINEL).status_code, 200)
+        self.assertEqual(self.client.get('/admin/', **PAINEL).status_code, 200)
+
+    def test_superadmin_masuk_lewat_login_django_admin(self):
+        # Halaman login Django aktif di /admin/ (painel de'it), la redirect ba login painel
+        r = self.client.get('/admin/', **PAINEL, follow=True)
+        self.assertEqual(r.redirect_chain[-1][0].split('?')[0], '/admin/login/')
+        self.assertContains(r, 'LIMORIDE Superadmin')
+        r = self.client.post('/admin/login/?next=/admin/', {
+            'username': 'super@x.com', 'password': 'Rahasia-Kuat-123', 'next': '/admin/'}, **PAINEL)
+        self.assertRedirects(r, '/admin/', fetch_redirect_response=False)
+        # Superadmin tama pájina sistema (mapa-admin) liuhusi home; Django admin liuhusi /admin/
+        self.assertRedirects(self.client.get('/', **PAINEL), '/mapa-admin/', fetch_redirect_response=False)
+
+    def test_pendaftaran_driver_publik_tidak_ada(self):
+        self.assertEqual(self.client.get('/rejistu-driver/', **PAINEL).status_code, 404)
+        self.assertNotIn('rejistu-driver', self.client.get(reverse('login'), **PAINEL).content.decode())
+
+    def test_admin_bloku_kliente_dan_kliente_tidak_bisa_masuk(self):
+        self._masuk(self.admin)
+        self.client.post(reverse('kliente_bloku', args=[self.kliente.pk]), **PAINEL)
+        self.kliente.refresh_from_db()
+        self.assertFalse(self.kliente.is_active)
+        self.assertTrue(tb_log.objects.filter(aksaun='kliente_bloku').exists())
+
+    # ---- Manifest, media ----
+    def test_manifest_beda_per_zona(self):
+        self.assertEqual(self.client.get(reverse('manifest'), **KLIEN).json()['name'], 'LIMORIDE')
+        self.assertEqual(self.client.get(reverse('manifest'), **PAINEL).json()['name'], 'LIMORIDE Painel')
+
+    def test_media_sensitif_tidak_terbuka(self):
+        self.assertEqual(self.client.get('/media/driver/sim/x.png', **KLIEN).status_code, 404)
+        self.client.force_login(self.kliente)
+        self.assertEqual(self.client.get('/media/driver/sim/x.png', **KLIEN).status_code, 404)
+        # Foto ojek buka (login kliente), file la iha = 404 husi static, la'ós husi zona
+        self.assertEqual(self.client.get('/media/driver/sim/x.png', **PAINEL).status_code, 404)
+
+    def test_painel_noindex(self):
+        r = self.client.get(reverse('login'), **PAINEL)
+        self.assertIn('noindex', r['X-Robots-Tag'])

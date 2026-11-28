@@ -1,0 +1,331 @@
+﻿from django.db import models
+from django.contrib.auth.models import User
+from django.core.validators import FileExtensionValidator
+
+from .lokasaun import sentru_area
+
+STATUS_DRIVER = [
+    ('aktivu', 'Aktivu'),
+    ('la_aktivu', 'La Aktivu'),
+    ('moras', 'Moras'),
+    ('antar', 'Antar Pasajeiru'),
+    ('halangan', 'Halangan Seluk'),
+]
+
+# Pedidu ne'ebé sei la'o (ojek okupadu) no kór pontu ojek iha mapa tuir estadu
+PEDIDU_LA_O = ['pendente', 'simu', 'kaer']
+WARNA_ESTADU = {
+    'bebas': '#22c55e',      # hijau: ativu, seidauk iha pedidu
+    'order': '#facc15',      # kuning: kliente order ona / antar pasajeiru
+    'la_aktivu': '#9ca3af',  # kinur
+    'moras': '#ef4444',      # mean
+    'halangan': '#f97316',   # laranja
+}
+
+# Driver ojek (motor) ka taksi (mobil): kendaraan iha pontu no SIM hanesan
+JENIS_KENDARAAN = [
+    ('ojek', 'Ojek (Online)'),
+    ('taksi', 'Kareta Privado (Online)'),
+]
+
+TIPU_VIAJEN = [
+    ('ba_deit', "Ba de'it (antar ba destinu)"),
+    ('ba_fila', 'Ba no Fila (pulang-pergi)'),
+    ('aluga', 'Aluga loron hira'),
+]
+
+STATUS_PEDIDU = [
+    ('pendente', 'Hein Simu'),
+    ('simu', 'Simu - Ba Foti'),
+    ('kaer', 'Pasajeiru Kaer Ona'),
+    ('remata', 'Remata'),
+    ('rejeita', 'Rejeita'),
+    ('kansela', 'Kansela'),
+]
+
+
+class tb_driver(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='driver')
+    naran_kompletu = models.CharField(max_length=60, verbose_name='Naran Kompletu')
+    data_moris = models.DateField(verbose_name='Data Moris')
+    sexu = models.CharField(
+        max_length=4, choices=[('Mane', 'Mane'), ('Feto', 'Feto')], default='Mane', verbose_name='Seksu')
+    # Lokasaun tuir ID husi tabela lokasaun (admin jere iha menu Lokasaun)
+    municipiu = models.ForeignKey(
+        'tb_munisipiu', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='drivers', verbose_name='Munisípiu')
+    postu = models.ForeignKey(
+        'tb_postu', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='drivers', verbose_name='Postu Administrativu')
+    suku = models.ForeignKey(
+        'tb_suku', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='drivers', verbose_name='Suku')
+    aldeia = models.ForeignKey(
+        'tb_aldeia', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='drivers', verbose_name='Aldeia')
+    hela_fatin = models.CharField(max_length=100, verbose_name='Hela Fatin Agora')
+    email = models.EmailField(unique=True, verbose_name='Email')
+    numeru_telefone = models.CharField(max_length=20, verbose_name='Numeru Telefone')
+
+    jenis_kendaraan = models.CharField(
+        max_length=6, choices=JENIS_KENDARAAN, default='ojek', verbose_name='Jenis Kendaraan')
+    merek_motor = models.CharField(max_length=30, verbose_name='Merek Motor')
+    naran_motor = models.CharField(max_length=30, verbose_name='Naran Motor')
+    plat_motor = models.CharField(max_length=15, unique=True, verbose_name='Plat Motor')
+    tipu_sim = models.CharField(max_length=2, choices=[('A1', 'A1'), ('A2', 'A2')], verbose_name='SIM Motor')
+    # Numeru SIM la'o iha form (hasai ona). Null = la iha; unique la konflitu ba null
+    numeru_sim = models.CharField(max_length=30, unique=True, null=True, blank=True, verbose_name='Numeru SIM')
+
+    foto_driver = models.ImageField(upload_to='driver/foto/', verbose_name='Foto Driver')
+    foto_motor = models.ImageField(upload_to='driver/motor/', null=True, blank=True, verbose_name='Foto Motor')
+    foto_sim = models.ImageField(upload_to='driver/sim/', null=True, blank=True, verbose_name='Foto SIM')
+    dokumentu_motor = models.FileField(
+        upload_to='driver/dokumentu/', null=True, blank=True, verbose_name='Dokumentu Motor',
+        validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png'])])
+
+    # Taksi (Mobil): dadus kareta. Uza de'it bainhira jenis_kendaraan = 'taksi'
+    merek_kareta = models.CharField(max_length=30, blank=True, default='', verbose_name='Marka Kareta')
+    naran_dono_kareta = models.CharField(
+        max_length=60, blank=True, default='', verbose_name='Naran iha Dokumentu Kareta')
+    foto_kareta = models.ImageField(upload_to='driver/kareta/', null=True, blank=True, verbose_name='Foto Kareta')
+    dokumentu_kareta = models.FileField(
+        upload_to='driver/dokumentu_kareta/', null=True, blank=True, verbose_name='Dokumentu Kareta (STNK)',
+        validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png'])])
+    kadeira_kareta = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Kadeira')
+
+    status = models.CharField(max_length=10, choices=STATUS_DRIVER, default='la_aktivu', verbose_name='Status')
+    deskrisaun_halangan = models.TextField(blank=True, verbose_name='Deskrisaun Halangan')
+
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    lokasaun_data = models.DateTimeField(null=True, blank=True)
+    kor = models.CharField(max_length=7, default='#e6194b', verbose_name='Kór iha Mapa')
+    data_registu = models.DateField(auto_now_add=True, verbose_name='Data Registu')
+
+    def __str__(self):
+        return self.naran_kompletu
+
+    @property
+    def iha_lokasaun(self):
+        return self.latitude is not None and self.longitude is not None
+
+    @property
+    def lokasaun_nomes(self):
+        """Naran munisipiu, postu no suku (tekstu) ba mapa no lista. '' se seidauk hili."""
+        return (
+            self.municipiu.nome if self.municipiu else '',
+            self.postu.nome if self.postu else '',
+            self.suku.nome if self.suku else '',
+        )
+
+    @property
+    def area_mapa(self):
+        """Fatin PERKIRAAN iha mapa (lat, lng) tuir alamat rejistu, ba ojek ne'ebé seidauk iha GPS.
+        Ho deslokasaun ki'ik ne'ebé la hanesan kada ojek, nune'e pontu la tuun malu."""
+        mun, postu, suku = self.lokasaun_nomes
+        lat, lng = sentru_area(mun, postu, suku)
+        return [round(lat + ((self.pk * 37) % 11 - 5) * 0.0008, 6), round(lng + ((self.pk * 53) % 11 - 5) * 0.0008, 6)]
+
+    @property
+    def iha_order(self):
+        """Iha pedidu ne'ebé sei la'o (pendente/simu/kaer). 'ada_order' = anotasaun husi mapa_json (la N+1)."""
+        ada = getattr(self, 'ada_order', None)
+        if ada is None:
+            ada = self.pedidu.filter(status__in=PEDIDU_LA_O).exists()
+        return ada
+
+    @property
+    def bele_bokin(self):
+        # Ojek ho pedidu ativu (kuning) la bele bokin husi kliente seluk
+        return self.status == 'aktivu' and self.iha_lokasaun and not self.iha_order
+
+    @property
+    def estadu_mapa(self):
+        """Estadu ba kór iha mapa: bebas (hijau), order (kuning), la_aktivu (kinur), moras (mean), halangan (laranja)."""
+        if self.status in ('la_aktivu', 'moras', 'halangan'):
+            return self.status
+        return 'order' if (self.status == 'antar' or self.iha_order) else 'bebas'
+
+    @property
+    def warna_mapa(self):
+        return WARNA_ESTADU[self.estadu_mapa]
+
+
+class tb_kareta_taksi(models.Model):
+    """Kareta tambahan ba taksi (kareta #2, #3, ...). Kareta ida dahuluk hela iha tb_driver."""
+    driver = models.ForeignKey(
+        tb_driver, on_delete=models.CASCADE, related_name='kareta_tambahan', verbose_name='Driver')
+    numero = models.PositiveSmallIntegerField(verbose_name='Numeru Kareta')
+    merek_kareta = models.CharField(max_length=30, verbose_name='Marka Kareta')
+    kadeira = models.PositiveSmallIntegerField(verbose_name='Kadeira')
+    plat_kareta = models.CharField(max_length=15, unique=True, verbose_name='Plat Kareta')
+    naran_dono = models.CharField(max_length=60, verbose_name='Naran iha Dokumentu Kareta')
+    foto_kareta = models.ImageField(upload_to='driver/kareta/', null=True, blank=True, verbose_name='Foto Kareta')
+    dokumentu_kareta = models.FileField(
+        upload_to='driver/dokumentu_kareta/', verbose_name='Dokumentu Kareta (STNK)',
+        validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png'])])
+
+    class Meta:
+        ordering = ['numero']
+        unique_together = [('driver', 'numero')]
+
+    def __str__(self):
+        return f'{self.driver} | #{self.numero} | {self.plat_kareta}'
+
+
+# ---------- Lokasaun administrativu (admin jere iha Lokasaun) ----------
+class tb_munisipiu(models.Model):
+    nome = models.CharField(max_length=60, unique=True, verbose_name='Munisípiu')
+
+    class Meta:
+        ordering = ['nome']
+
+    def __str__(self):
+        return self.nome
+
+
+class tb_postu(models.Model):
+    munisipiu = models.ForeignKey(tb_munisipiu, on_delete=models.CASCADE, related_name='postu')
+    nome = models.CharField(max_length=60, verbose_name='Postu Administrativu')
+
+    class Meta:
+        ordering = ['nome']
+        unique_together = [('munisipiu', 'nome')]
+
+    def __str__(self):
+        return f'{self.nome} ({self.munisipiu})'
+
+
+class tb_suku(models.Model):
+    postu = models.ForeignKey(tb_postu, on_delete=models.CASCADE, related_name='suku')
+    nome = models.CharField(max_length=60, verbose_name='Suku')
+
+    class Meta:
+        ordering = ['nome']
+        unique_together = [('postu', 'nome')]
+
+    def __str__(self):
+        return f'{self.nome} ({self.postu.nome})'
+
+
+class tb_aldeia(models.Model):
+    suku = models.ForeignKey(tb_suku, on_delete=models.CASCADE, related_name='aldeia')
+    nome = models.CharField(max_length=60, verbose_name='Aldeia')
+
+    class Meta:
+        ordering = ['nome']
+        unique_together = [('suku', 'nome')]
+
+    def __str__(self):
+        return f'{self.nome} ({self.suku.nome})'
+
+
+def lokasaun_dadus():
+    """Estrutura ba form driver (JS), ho ID:
+    [{id, nome, postu: [{id, nome, suku: [{id, nome, aldeia: [{id, nome}]}]}]}]"""
+    return [
+        {
+            'id': mun.pk, 'nome': mun.nome,
+            'postu': [{
+                'id': postu.pk, 'nome': postu.nome,
+                'suku': [{
+                    'id': suku.pk, 'nome': suku.nome,
+                    'aldeia': [{'id': a.pk, 'nome': a.nome} for a in suku.aldeia.all()],
+                } for suku in postu.suku.all()],
+            } for postu in mun.postu.all()],
+        }
+        for mun in tb_munisipiu.objects.prefetch_related('postu__suku__aldeia')
+    ]
+
+
+class tb_pedidu(models.Model):
+    kliente = models.ForeignKey(User, on_delete=models.CASCADE, related_name='pedidu')
+    driver = models.ForeignKey(tb_driver, on_delete=models.CASCADE, related_name='pedidu')
+    foti_lat = models.FloatField(verbose_name='Latitude Fatin Foti')
+    foti_lng = models.FloatField(verbose_name='Longitude Fatin Foti')
+    destinu_lat = models.FloatField(verbose_name='Latitude Destinu')
+    destinu_lng = models.FloatField(verbose_name='Longitude Destinu')
+    destinu_deskrisaun = models.CharField(max_length=100, blank=True, verbose_name='Destinu')
+    tipu_viajen = models.CharField(max_length=7, choices=TIPU_VIAJEN, default='ba_deit', verbose_name='Tipu Viajen')
+    distansia_km = models.DecimalField(max_digits=6, decimal_places=2, verbose_name='Distansia ba (km)')
+    distansia_total_km = models.DecimalField(
+        max_digits=7, decimal_places=2, default=0, verbose_name='Distansia Total (km)')
+    tarifa = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Tarifa (USD)')
+    status = models.CharField(max_length=10, choices=STATUS_PEDIDU, default='pendente')
+    data_pedidu = models.DateTimeField(auto_now_add=True)
+    data_remata = models.DateTimeField(null=True, blank=True)
+    # Taksi: kareta ne'ebé kliente hili (1 = kareta utama, 2.. = kareta tambahan). Null = ojek motor.
+    kareta_numero = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Kareta Hili')
+    # Aluga: jumlah loron (1-30). Null = la aluga.
+    loron_aluga = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Loron Aluga')
+
+    class Meta:
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'Pedidu #{self.pk} - {self.kliente.username}'
+
+    @property
+    def ativu(self):
+        return self.status in ('pendente', 'simu', 'kaer')
+
+    @property
+    def google_maps_destinu(self):
+        return f'https://www.google.com/maps/search/?api=1&query={self.destinu_lat},{self.destinu_lng}'
+
+    @property
+    def google_maps_foti(self):
+        return f'https://www.google.com/maps/search/?api=1&query={self.foti_lat},{self.foti_lng}'
+
+
+class tb_depozitu(models.Model):
+    """Depozitu driver. Saldo <= 0 = driver bloku (la bele haree pájina driver)."""
+    driver = models.OneToOneField(
+        tb_driver, on_delete=models.CASCADE, related_name='depozitu', verbose_name='Driver')
+    saldo = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name='Saldo (USD)')
+
+    class Meta:
+        verbose_name = 'Depozitu'
+        verbose_name_plural = 'Depozitu'
+
+    def __str__(self):
+        return f'{self.driver} | ${self.saldo}'
+
+    @property
+    def bloku(self):
+        return self.saldo <= 0
+
+
+class tb_transasaun(models.Model):
+    """Istóriku depozitu: deposito (+) no tarifa viajen (-)."""
+    TIPU = [('deposito', 'Deposito'), ('tarifa', 'Tarifa Viajen')]
+    depozitu = models.ForeignKey(
+        tb_depozitu, on_delete=models.CASCADE, related_name='transasaun', verbose_name='Depozitu')
+    tipu = models.CharField(max_length=10, choices=TIPU, verbose_name='Tipu')
+    montante = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Montante (USD)')
+    saldo_depois = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Saldo Depois')
+    pedidu = models.ForeignKey(
+        'tb_pedidu', on_delete=models.SET_NULL, null=True, blank=True, related_name='transasaun_depozitu')
+    data = models.DateTimeField(auto_now_add=True, verbose_name='Data')
+
+    class Meta:
+        ordering = ['-data', '-id']
+
+    def __str__(self):
+        return f'{self.depozitu.driver} | {self.tipu} | {self.montante}'
+
+
+class tb_notifikasaun(models.Model):
+    driver = models.ForeignKey(tb_driver, on_delete=models.CASCADE, related_name='notifikasaun')
+    pedidu = models.ForeignKey(tb_pedidu, on_delete=models.CASCADE, related_name='notifikasaun')
+    mensajem = models.CharField(max_length=200)
+    lee_ona = models.BooleanField(default=False)
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-id']
+
+    def __str__(self):
+        return self.mensajem
+
+

@@ -1,0 +1,34 @@
+{% load lian_tags %}
+<table class="table table-hover table-sm">
+    <thead>
+        <tr>
+            <th>{% t 'data' %}</th>
+            {% if mostra_driver %}<th>{% t 'ojek' %}</th>{% endif %}
+            <th>{% t 'kliente' %}</th>
+            <th>{% t 'destinu' %}</th>
+            <th>{% t 'tipu_viajen' %}</th>
+            <th class="text-right">{% t 'distansia' %}</th>
+            <th class="text-right">{% t 'tarifa' %}</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for v in viajen %}
+        <tr>
+            <td class="text-nowrap">{{ v.data_remata|date:"d/m/Y H:i" }}</td>
+            {% if mostra_driver %}<td><span class="pontu-kor" style="background: {{ v.driver.kor }}"></span>{{ v.driver.naran_kompletu }}</td>{% endif %}
+            <td>{{ v.kliente.get_full_name|default:v.kliente.username }}</td>
+            <td>{{ v.destinu_deskrisaun|default:"-" }}</td>
+            <td>{% tr v.tipu_viajen '' %}</td>
+            <td class="text-right text-nowrap">{{ v.distansia_total_km }} km</td>
+            <td class="text-right"><b>${{ v.tarifa }}</b></td>
+            <td class="text-nowrap">
+                <a href="{{ v.google_maps_destinu }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" title="{% t 'haree_destinu' %}"><i class="fa fa-map-marker"></i></a>
+                <a href="{% url 'pedidu_detail' v.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-eye"></i></a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-muted">{% t 'la_iha_viajen' %}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>

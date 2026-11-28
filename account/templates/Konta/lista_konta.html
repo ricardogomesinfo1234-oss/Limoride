@@ -1,0 +1,57 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_konta' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head">
+            <span class="text-muted small">{% if superadmin %}{% t 'konta_nota' %}{% else %}{% t 'konta_nota_admin' %}{% endif %}</span>
+            <a href="{% url 'konta_foun' %}" class="btn btn-sm btn-primary"><i class="fa fa-user-plus"></i> {% t 'konta_foun' %}</a>
+        </div>
+        <div class="ibox-body table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'lbl_grupu' %}</th>
+                        <th>{% t 'status' %}</th><th>{% t 'login_ikus' %}</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for k in konta %}
+                    <tr>
+                        <td>{{ k.first_name|default:k.username }}</td>
+                        <td>{{ k.email|default:k.username }}</td>
+                        <td>{% for g in k.groups.all %}{{ g.name }}{% endfor %}</td>
+                        <td>
+                            {% if k.is_active %}<span class="badge badge-success">{% t 'ativu' %}</span>
+                            {% else %}<span class="badge badge-danger">{% t 'la_ativu' %}</span>{% endif %}
+                        </td>
+                        <td class="text-nowrap">{{ k.last_login|date:"d/m/Y H:i"|default:"-" }}</td>
+                        <td class="text-nowrap">
+                            {% if k != user and k.groups.all.0.name != 'Superadmin' %}
+                            <form method="post" action="{% url 'konta_toggle' k.pk %}" class="d-inline"
+                                  onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_aksaun' %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-secondary">
+                                    {% if k.is_active %}<i class="fa fa-ban"></i> {% t 'desativa' %}{% else %}<i class="fa fa-check"></i> {% t 'ativa' %}{% endif %}
+                                </button>
+                            </form>
+                            <form method="post" action="{% url 'konta_reset_password' k.pk %}" class="d-inline"
+                                  onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_reset_password' %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-secondary"><i class="fa fa-key"></i> {% t 'reset_password_deit' %}</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

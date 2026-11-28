@@ -1,0 +1,117 @@
+﻿{% extends "Home/Layout.html" %}
+{% load lian_tags static %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_daftar_kliente' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox kaixa-login kartaun-rejistu">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> LIMORIDE</div></div>
+        <div class="ibox-body">
+            {% include 'Home/_logo.html' %}
+            <p class="text-muted">{% t 'rejistu_instrusaun' %}</p>
+            <form method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                {% if field.name == 'nasaun' %}
+                <div class="row align-items-start">
+                    <div class="col-5">{% include 'Home/_field.html' %}</div>
+                {% elif field.name == 'numeru_telefone' %}
+                    <div class="col-7">{% include 'Home/_field.html' %}</div>
+                </div>
+                {% else %}
+                {% include 'Home/_field.html' %}
+                {% endif %}
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-envelope"></i> {% t 'haruka_kodigu' %}</button>
+            </form>
+            <hr>
+            <p class="small text-center mb-0">{% t 'iha_konta_ona' %}
+                <a href="{% url 'tama_kliente' %}"><b>{% t 'menu_login' %}</b></a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+    .tr-nasaun-wrap { position: relative; }
+    .tr-nasaun-btn { display: flex; align-items: center; gap: .5rem; text-align: left; height: 38px;
+        padding: .375rem .75rem; line-height: 1.5; overflow: hidden; white-space: nowrap; }
+    .tr-nasaun-wrap .form-group { margin-bottom: 0; }
+    .tr-nasaun-lista { position: absolute; z-index: 1000; left: 0; right: 0; max-height: 280px; overflow-y: auto;
+        background: #fff; border: 1px solid #ced4da; border-radius: .375rem; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+    .tr-nasaun-item { display: flex; align-items: center; gap: .5rem; padding: .35rem .6rem; cursor: pointer; }
+    .tr-nasaun-item:hover, .tr-nasaun-item.aktivu { background: #eef0fb; }
+    .tr-flag { width: 28px; height: 20px; object-fit: cover; border-radius: 3px; border: 1px solid #ddd; }
+    .tr-flag-tl { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+</style>
+<script>
+(function () {
+    var sel = document.getElementById('id_nasaun');
+    if (!sel) return;
+
+    // Bandeira emoji (ex: 🇹🇱) -> kodigu ISO (TL)
+    function isoDe(texto) {
+        var kodigu = Array.from(texto).map(function (c) { return c.codePointAt(0); })
+            .filter(function (cp) { return cp >= 0x1F1E6 && cp <= 0x1F1FF; });
+        return kodigu.length === 2
+            ? String.fromCharCode(kodigu[0] - 0x1F1E6 + 65, kodigu[1] - 0x1F1E6 + 65) : '';
+    }
+    function bandeira(iso, kelas) {
+        var img = document.createElement('img');
+        img.className = kelas + (iso === 'TL' ? ' tr-flag-tl' : '');
+        img.alt = iso;
+        img.src = "{% static 'flags/' %}" + (iso === 'TL' ? 'tl.jpg' : iso.toLowerCase() + '.svg');
+        img.onerror = function () { img.replaceWith(document.createTextNode(iso)); };
+        return img;
+    }
+
+    var wrap = document.createElement('div');
+    wrap.className = 'tr-nasaun-wrap';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'form-control tr-nasaun-btn';
+    var lista = document.createElement('div');
+    lista.className = 'tr-nasaun-lista';
+    lista.hidden = true;
+
+    var opsaun = Array.from(sel.options).map(function (o) {
+        var kodigu = o.textContent.replace(/^\S+\s/, '');
+        return { valor: o.value, iso: isoDe(o.textContent), kodigu: kodigu };
+    });
+
+    function mostra(valor) {
+        var item = opsaun.filter(function (o) { return o.valor === valor; })[0] || opsaun[0];
+        btn.innerHTML = '';
+        if (item.iso) btn.appendChild(bandeira(item.iso, 'tr-flag'));
+        btn.appendChild(document.createTextNode(' ' + item.kodigu));
+    }
+
+    opsaun.forEach(function (o) {
+        var linha = document.createElement('div');
+        linha.className = 'tr-nasaun-item' + (o.valor === sel.value ? ' aktivu' : '');
+        if (o.iso) linha.appendChild(bandeira(o.iso, 'tr-flag'));
+        linha.appendChild(document.createTextNode(o.kodigu));
+        linha.addEventListener('click', function () {
+            sel.value = o.valor;
+            sel.dispatchEvent(new Event('change'));
+            mostra(o.valor);
+            lista.hidden = true;
+        });
+        lista.appendChild(linha);
+    });
+
+    btn.addEventListener('click', function (e) { e.stopPropagation(); lista.hidden = !lista.hidden; });
+    document.addEventListener('click', function () { lista.hidden = true; });
+
+    sel.style.display = 'none';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(btn);
+    wrap.appendChild(lista);
+    mostra(sel.value);
+})();
+</script>
+{% endblock %}
+
+

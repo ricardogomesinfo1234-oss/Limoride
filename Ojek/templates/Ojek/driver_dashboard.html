@@ -1,0 +1,352 @@
+﻿
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_dashboard' %}</h1>
+</div>
+<div class="page-content">
+    {# Bunyi pedidu foun: ativa dala ida (browser husu klik), depois soru kontinua to'o driver simu/rejeita #}
+    <div id="soru-kaixa" class="alert alert-secondary d-flex justify-content-between align-items-center flex-wrap">
+        <span><i class="fa fa-volume-up"></i> <span id="soru-teks">{% t 'soru_hein' %}</span></span>
+        <button type="button" class="btn btn-sm btn-primary" id="soru-ativa"><i class="fa fa-bell"></i> {% t 'soru_ativa' %}</button>
+    </div>
+    <div id="alerta-pedidu" class="alert alert-danger shadow" hidden>
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
+            <span><i class="fa fa-bell"></i> <b>{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
+            <span>
+                <a href="#" id="alerta-link" class="btn btn-sm btn-light">{% t 'detail' %}</a>
+                <button type="button" class="btn btn-sm btn-outline-light" id="soru-hapara"><i class="fa fa-volume-off"></i> {% t 'soru_hapara' %}</button>
+            </span>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="ibox">
+                <div class="ibox-head">
+                    <div class="ibox-title"><span class="pontu-kor" style="background: {{ driver.kor }}"></span>{{ driver.naran_kompletu }}</div>
+                    <span class="st st-{{ driver.status }}">{% tr driver.status 'status_' %}</span>
+                </div>
+                <div class="ibox-body">
+                    {% if driver.deskrisaun_halangan %}
+                    <div class="alert alert-warning"><b>{% t 'lbl_deskrisaun_halangan' %}:</b> {{ driver.deskrisaun_halangan }}</div>
+                    {% endif %}
+                    <a href="{% url 'driver_status' %}" class="btn btn-primary btn-block"><i class="fa fa-heartbeat"></i> {% t 'menu_status' %}</a>
+                    <hr>
+                    <div id="gps-info" class="small text-muted"><i class="fa fa-crosshairs"></i> <span id="gps-testu">{% t 'gps_hein' %}</span></div>
+                    <div class="small text-muted" id="gps-izin"></div>
+                    <button type="button" class="btn btn-sm btn-outline-success mt-1" id="gps-agora"><i class="fa fa-location-arrow"></i> {% t 'gps_haruka_agora' %}</button>
+                    <div id="mapa-driver" class="mapa mt-1" style="height: 300px"></div>
+                    <p class="small mt-2 mb-0" id="driver-rota" hidden><i class="fa fa-road text-primary"></i> <span></span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8" id="kolom-order">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-bell"></i> {% t 'notifikasaun' %}</div></div>
+                <div class="ibox-body">
+                    {% for n in notifikasaun %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2 flex-wrap">
+                        <div>
+                            {% if not n.lee_ona %}<span class="badge badge-danger">{% t 'foun' %}</span>{% endif %}
+                            {% t 'notif_pedidu_foun' %}
+                            <b>{{ n.pedidu.kliente.get_full_name|default:n.pedidu.kliente.username }}</b>
+                            <br><small class="text-muted">{{ n.pedidu.distansia_km }} km &middot; ${{ n.pedidu.tarifa }} &middot; {{ n.data|date:"d/m H:i" }}</small>
+                        </div>
+                        <a href="{% url 'notifikasaun_loke' n.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                            <i class="fa fa-map-o"></i> {% t 'loke_google_maps' %}
+                        </a>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted">{% t 'la_iha_notifikasaun' %}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> {% t 'pedidu_ativu' %}</div></div>
+                <div class="ibox-body">
+                    {% for p in pedidu_ativu %}
+                    <div class="border rounded p-2 mb-2">
+                        <div class="d-flex justify-content-between flex-wrap">
+                            <b>#{{ p.pk }} &middot; {{ p.kliente.get_full_name|default:p.kliente.username }}</b>
+                            <span class="st st-{{ p.status }}">{% tr p.status 'pedidu_' %}</span>
+                        </div>
+                        <small class="text-muted">{{ p.distansia_km }} km &middot; ${{ p.tarifa }}</small>
+                        <div class="mt-2 d-flex flex-wrap" style="gap: 6px;">
+                            {% if p.status == 'pendente' %}
+                            <form method="post" action="{% url 'pedidu_simu' p.pk %}">{% csrf_token %}
+                                <button class="btn btn-sm btn-success"><i class="fa fa-thumbs-up"></i> OK - {% t 'simu' %}</button>
+                            </form>
+                            <form method="post" action="{% url 'pedidu_rejeita' p.pk %}">{% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger">{% t 'rejeita' %}</button>
+                            </form>
+                            {% endif %}
+                            <a href="{% url 'pedidu_detail' p.pk %}" class="btn btn-sm btn-outline-primary">{% t 'detail' %}</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted">{% t 'la_iha_pedidu_ativu' %}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="txt" hidden
+     data-ok="{% t 'gps_ok' %}" data-erro="{% t 'lokasaun_la_hetan' %}" data-off="{% t 'gps_off' %}"
+     data-seguru="{% t 'gps_la_seguru' %}"
+     data-soru-ativu="{% t 'soru_ativu' %}" data-soru-hein="{% t 'soru_hein' %}"
+     data-alerta="{% t 'pedidu_foun_alerta' %}"
+     data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}" data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"></div>
+{% endblock %}
+
+{% block scripts %}
+{% load l10n %}{% localize off %}
+<script>
+    var txt = document.getElementById('txt').dataset;
+    var testu = document.getElementById('gps-testu');
+    var harukaIkus = 0;
+
+    // Haruka lokasaun ojek ba server atu hatudu iha mapa kliente
+    function harukaLokasaun(lat, lng, manual) {
+        if (!csrfToken()) {
+            // mapa.js antigu (la iha token husi <meta>): kiriman sei hetan 403
+            testu.textContent = 'Erro: token CSRF mamuk. File static antigu: halo collectstatic, Reload, depois Ctrl+F5.';
+            return Promise.resolve();
+        }
+        return fetch("{% url 'driver_lokasaun' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+            body: JSON.stringify({ lat: lat, lng: lng })
+        }).then(function (r) {
+            var oras = new Date().toLocaleTimeString();
+            testu.textContent = (r.ok ? txt.ok + ' · simu server ' + oras : 'Server: ' + r.status + ' (' + oras + ')') +
+                ' (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')' + (manual ? ' [manual]' : '');
+        }).catch(function (e) {
+            testu.textContent = 'Rede/servidor la simu: ' + e.message;
+        });
+    }
+    var posIkus = null;   // pozisaun ikus husi GPS (ba butaun "Haruka agora")
+
+    // Lokasaun manuál: klik iha mapa (se GPS la hetan, ex: laptop la iha GPS ka HTTP)
+    var mapaDriver = kriaMapa('mapa-driver', {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}null{% endif %}, 14);
+    var markaDriver = null;
+    function tauMarka(lat, lng) {
+        if (markaDriver) { markaDriver.setLatLng([lat, lng]); }
+        else { markaDriver = L.marker([lat, lng], { icon: ikonaOjek('{{ driver.warna_mapa }}', '{{ driver.estadu_mapa }}') }).addTo(mapaDriver); }
+    }
+    {% if driver.iha_lokasaun %}tauMarka({{ driver.latitude }}, {{ driver.longitude }});{% endif %}
+    function simuPozisaun(p) {
+        var sekarang = Date.now();
+        posIkus = [p.coords.latitude, p.coords.longitude];
+        tauMarka(p.coords.latitude, p.coords.longitude);
+        if (sekarang - harukaIkus < 3000) { return; }   // live: haruka kada segundu 3 (limite server 40/minutu)
+        harukaIkus = sekarang;
+        harukaLokasaun(p.coords.latitude, p.coords.longitude, false);
+    }
+    // Relata erro GPS ba server: staff haree razaun iha mapa admin no Lista Driver
+    function laporErro(kode, msg) {
+        fetch("{% url 'driver_gps_erro' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+            body: JSON.stringify({ kode: kode, msg: msg })
+        }).catch(function () {});
+    }
+    function erroGps(erro) {
+        testu.textContent = txt.erro + ' (kodigu ' + erro.code + ': ' + erro.message + ')';
+        var razaun = { 1: 'izin lokasaun la fó (browser)', 2: 'pozisaun la disponivel', 3: 'GPS timeout' }[erro.code] || erro.message;
+        laporErro(erro.code, razaun + ' [' + erro.code + ']');
+    }
+
+    // Diagnóstiku: izin lokasaun iha browser (granted/prompt/denied) no butaun haruka agora
+    var izin = document.getElementById('gps-izin');
+    if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then(function (s) {
+            function hatudu() { izin.textContent = 'Izin lokasaun: ' + s.state; }
+            hatudu(); s.onchange = hatudu;
+        }).catch(function () {});
+    }
+    document.getElementById('gps-agora').addEventListener('click', function () {
+        if (posIkus) { harukaLokasaun(posIkus[0], posIkus[1], false); return; }
+        navigator.geolocation.getCurrentPosition(function (p) {
+            harukaLokasaun(p.coords.latitude, p.coords.longitude, false);
+        }, erroGps, { enableHighAccuracy: false, timeout: 20000 });
+    });
+
+    // GPS automátiku (maximu kada segundu 5)
+    if (!window.isSecureContext) {
+        testu.textContent = txt.seguru;
+        laporErro(0, 'enderesu la seguru (HTTP): GPS bloku husi browser');
+    } else if (navigator.geolocation) {
+        // 1) Pozisaun lalais (WiFi/rede, akurasia ki'ik) hodi haruka kedas; 2) GPS akurasia aas kontinua
+        navigator.geolocation.getCurrentPosition(simuPozisaun, function () {},
+            { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+        navigator.geolocation.watchPosition(simuPozisaun, erroGps, { enableHighAccuracy: true, maximumAge: 3000 });
+    } else {
+        testu.textContent = txt.erro;
+        laporErro(0, 'browser la iha GPS');
+    }
+
+    // ---------- Bunyi pedidu foun (la depende ba GPS) ----------
+    var audio = null, ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null;
+    var soruTeks = document.getElementById('soru-teks'), soruBtn = document.getElementById('soru-ativa');
+    var judulAsal = document.title;
+
+    function audioSiap() {
+        try {
+            if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); }
+            if (audio.state === 'suspended') { audio.resume(); }
+            return audio.state === 'running';
+        } catch (e) { return false; }
+    }
+    function tamaSoru() {
+        var ok = audio && audio.state === 'running';
+        soruTeks.textContent = ok ? txt.soruAtivu : txt.soruHein;
+        soruBtn.hidden = !!ok;
+    }
+    // Bip rua nada (dering): 880 Hz depois 660 Hz
+    function bip() {
+        if (!audioSiap()) { return false; }
+        [[880, 0], [660, 0.22]].forEach(function (n) {
+            var o = audio.createOscillator(), g = audio.createGain();
+            o.type = 'square'; o.frequency.value = n[0];
+            g.gain.setValueAtTime(0.0001, audio.currentTime + n[1]);
+            g.gain.exponentialRampToValueAtTime(0.3, audio.currentTime + n[1] + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + n[1] + 0.2);
+            o.connect(g); g.connect(audio.destination);
+            o.start(audio.currentTime + n[1]); o.stop(audio.currentTime + n[1] + 0.22);
+        });
+        return true;
+    }
+    function soruHahu() {
+        if (ringTimer || soruHaparaOna) { return; }
+        bip();
+        ringTimer = setInterval(bip, 1400);
+        if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
+    }
+    function soruRai() {
+        if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
+    }
+    // Klik/touch dahuluk iha pájina = browser fó lisensa bunyi
+    ['click', 'touchstart', 'keydown'].forEach(function (ev) {
+        document.addEventListener(ev, function () { audioSiap(); tamaSoru(); }, { passive: true });
+    });
+    soruBtn.addEventListener('click', function () {
+        if (audioSiap()) { bip(); }
+        tamaSoru();
+        if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission(); }
+    });
+    document.getElementById('soru-hapara').addEventListener('click', function () {
+        soruHaparaOna = true;
+        soruRai();
+    });
+    // Ekrán la sai nakonu (telemóvel): GPS no bunyi kontinua
+    function kaerEkran() {
+        if (navigator.wakeLock && !wakeLock) {
+            navigator.wakeLock.request('screen').then(function (w) {
+                wakeLock = w; w.addEventListener('release', function () { wakeLock = null; });
+            }).catch(function () {});
+        }
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { kaerEkran(); periksaPedidu(); } });
+    kaerEkran();
+
+    // Atualiza de'it kolum pedidu/notifikasaun (la muat fali pájina: GPS no bunyi la para)
+    function segarKolom() {
+        fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+            var baru = new DOMParser().parseFromString(html, 'text/html').getElementById('kolom-order');
+            if (baru) { document.getElementById('kolom-order').innerHTML = baru.innerHTML; }
+        }).catch(function () {});
+    }
+
+    // ---------- Rota iha dalan (Leaflet Routing Machine + OSRM) ba pedidu la'o ----------
+    var rotaDriver = null, rotaPedidu = null, markaFoti = null, markaDestinuDrv = null;
+    var rotaEl = document.getElementById('driver-rota');
+    function hamoosRotaDriver() {
+        if (rotaDriver) { rotaDriver.hamoos(); rotaDriver = null; }
+        [markaFoti, markaDestinuDrv].forEach(function (m) { if (m) { mapaDriver.removeLayer(m); } });
+        markaFoti = markaDestinuDrv = null; rotaPedidu = null;
+        rotaEl.hidden = true;
+    }
+    // simu: ojek -> fatin foti kliente; kaer: ojek -> destinu
+    function atualizaRotaDriver(a) {
+        if (!a) { hamoosRotaDriver(); return; }
+        var pos = posIkus || (markaDriver ? [markaDriver.getLatLng().lat, markaDriver.getLatLng().lng] : null);
+        if (!pos) { return; }
+        if (rotaPedidu !== a.id) {      // pedidu foun: harii fali pontu no rota
+            hamoosRotaDriver();
+            rotaPedidu = a.id;
+            markaFoti = L.marker(a.foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapaDriver).bindPopup(esk(txt.hau));
+            markaDestinuDrv = L.marker(a.destinu, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapaDriver).bindPopup(esk(txt.destinu));
+        }
+        var label = a.status === 'simu' ? txt.baFoti : txt.baDestinu;
+        if (!rotaDriver) {
+            rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) {
+                rotaEl.hidden = false;
+                rotaEl.querySelector('span').textContent = rotaDriver.label + ' \u00b7 ' + rotaTeks(r);
+            } });
+        }
+        rotaDriver.label = label;
+        rotaDriver.tau(pos, a.status === 'simu' ? a.foti : a.destinu);   // OSRM husu fali de'it se ojek muda liu 50 m
+    }
+
+    // Koko pedidu kada segundu 3: pedidu pendente = alerta mean + bunyi repete to'o driver simu/rejeita
+    function periksaPedidu() {
+        fetch("{% url 'driver_pedidu_json' %}").then(function (r) { return r.json(); }).then(function (j) {
+            var kunci = j.n + ':' + j.baru + ':' + j.pendente;
+            if (kunciIni === null) { kunciIni = kunci; }
+            else if (kunci !== kunciIni) { kunciIni = kunci; segarKolom(); }
+
+            var alerta = document.getElementById('alerta-pedidu');
+            // Pedidu pendente (manual) ka notifikasaun foun (otomátiku simu): alerta + bunyi
+            var adaPedidu = j.pendente > 0 && j.ikus;
+            if (adaPedidu || j.notif) {
+                if (j.pendente > pendenteLama || j.baru > baruLama) {          // pedidu/notifikasaun foun: bunyi hahú fali
+                    soruHaparaOna = false;
+                    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                        var teksNotif = adaPedidu ? j.ikus.kliente + ' · ' + j.ikus.km + ' km · $' + j.ikus.tarifa : j.notif.teks;
+                        new Notification(txt.alerta, { body: teksNotif, tag: 'pedidu', renotify: true });
+                    }
+                }
+                if (adaPedidu) {
+                    document.getElementById('alerta-detalle').textContent = j.ikus.kliente + ' · ' + j.ikus.km + ' km · $' + j.ikus.tarifa;
+                    document.getElementById('alerta-link').href = j.ikus.url;
+                } else {
+                    document.getElementById('alerta-detalle').textContent = j.notif.teks;
+                    document.getElementById('alerta-link').href = j.notif.url;
+                }
+                alerta.hidden = false;
+                document.title = '\uD83D\uDD14 ' + txt.alerta;
+                soruHahu();
+            } else {
+                alerta.hidden = true;
+                document.title = judulAsal;
+                soruRai();
+                soruHaparaOna = false;
+            }
+            pendenteLama = j.pendente;
+            baruLama = j.baru;
+            atualizaRotaDriver(j.aktivu);
+        }).catch(function () {});
+    }
+    periksaPedidu();
+    setInterval(periksaPedidu, 3000);
+    tamaSoru();
+</script>
+{% endlocalize %}
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+

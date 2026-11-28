@@ -1,0 +1,55 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_lista_kliente' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-body table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'lbl_numeru_telefone' %}</th><th>{% t 'data_rejistu' %}</th>
+                        {% if hatudu_kodigu %}<th>{% t 'kodigu_konfirmasaun' %}</th>{% endif %}
+                        <th class="text-right">{% t 'menu_pedidu' %}</th><th>{% t 'status' %}</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for k in kliente %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'kliente_detail' k.pk %}">{{ k.first_name|default:"-" }}</a>
+                            {% if not k.last_login %}<span class="badge badge-warning">{% t 'foun' %}</span>{% endif %}
+                        </td>
+                        <td>{{ k.email }}</td>
+                        <td class="text-nowrap">{{ k.telefone|default:"-" }}</td>
+                        <td class="text-nowrap">{{ k.date_joined|date:"d/m/Y H:i" }}</td>
+                        {% if hatudu_kodigu %}<td>{% if k.kodigu_klaru %}<b style="letter-spacing:2px">{{ k.kodigu_klaru }}</b>{% else %}-{% endif %}</td>{% endif %}
+                        <td class="text-right">{{ k.n_pedidu }}</td>
+                        <td>
+                            {% if k.is_active %}<span class="badge badge-success">{% t 'ativu' %}</span>
+                            {% else %}<span class="badge badge-danger">{% t 'blokeadu' %}</span>{% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            <a href="{% url 'kliente_detail' k.pk %}" class="btn btn-sm btn-outline-primary">{% t 'detail' %}</a>
+                            {% if bele_kelola %}
+                            <form method="post" action="{% url 'kliente_bloku' k.pk %}" class="d-inline"
+                                  onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_aksaun' %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm {% if k.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                    {% if k.is_active %}<i class="fa fa-ban"></i> {% t 'bloku' %}{% else %}<i class="fa fa-check"></i> {% t 'loke_fali' %}{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8"class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

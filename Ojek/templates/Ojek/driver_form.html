@@ -1,0 +1,218 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% if instance %}{% t 'edit_driver' %}{% elif publiku %}{% t 'menu_daftar_driver' %}{% else %}{% t 'menu_driver_foun' %}{% endif %}</h1>
+</div>
+<div class="page-content">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+        {% if not instance %}
+        <div class="alert alert-info">
+            <i class="fa fa-key"></i> {% t 'info_login_driver' %}
+            {% if password_base %}<br>{% t 'password_inisial' %}: <b>{{ password_base }}</b>{% endif %}
+            {% if publiku %}<br>{% t 'info_hein_aprova' %}{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title"><i class="fa fa-user"></i> {% t 'seksaun_pesoal' %}</div></div>
+            <div class="ibox-body">
+                <div class="row">
+                    <div class="col-md-6">{% with field=form.naran_kompletu %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-3">{% with field=form.data_moris %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-3">{% with field=form.sexu %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-3">{% with field=form.municipiu %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-3">{% with field=form.postu %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-3">{% with field=form.suku %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-3">{% with field=form.aldeia %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-12">{% with field=form.hela_fatin %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6">{% with field=form.email %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6">{% with field=form.numeru_telefone %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6">{% with field=form.foto_driver %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i>
+                <span id="titulo-motor">{% t 'seksaun_motor' %}</span>
+                <span id="titulo-taksi" style="display:none">{% t 'seksaun_taksi' %}</span>
+            </div></div>
+            <div class="ibox-body">
+                <div class="row">
+                    <div class="col-md-6">{% with field=form.jenis_kendaraan %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6 sec-motor">{% with field=form.merek_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6 sec-taksi" style="display:none">{% with field=form.merek_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6 sec-motor">{% with field=form.naran_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6 sec-taksi" style="display:none">{% with field=form.naran_dono_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.plat_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.tipu_sim %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4 sec-motor">{% with field=form.foto_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4 sec-taksi" style="display:none">{% with field=form.foto_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.foto_sim %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4 sec-motor">{% with field=form.dokumentu_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4 sec-taksi" style="display:none">{% with field=form.dokumentu_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4 sec-taksi" style="display:none">{% with field=form.kadeira_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-4 sec-taksi" style="display:none">{% with field=form.jumlah_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                </div>
+                <div id="kareta-tambahan" class="row g-2 mt-1" style="display:none"></div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+        <a href="{% if publiku %}{% url 'login' %}{% else %}{% url 'lista_driver' %}{% endif %}" class="btn btn-light">{% t 'fila' %}</a>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ form.lokasaun|json_script:"dadus-lokasaun" }}
+<span id="txt-plat-kareta" hidden>{% t 'lbl_plat_kareta' %}</span>
+{{ kareta_initial|json_script:"kareta-init" }}
+<div id="txt-kareta" hidden data-n="{% t 'lbl_kareta_numero' %}" data-merek="{% t 'lbl_merek_kareta' %}" data-kadeira="{% t 'lbl_kadeira' %}" data-plat="{% t 'lbl_plat_kareta' %}" data-dono="{% t 'lbl_naran_dono_kareta' %}" data-foto="{% t 'lbl_foto_kareta' %}" data-dok="{% t 'lbl_dokumentu_kareta' %}"></div>
+<script>
+(function () {
+    // dadus = [{id, nome, postu: [{id, nome, suku: [{id, nome, aldeia: [{id, nome}]}]}]}] husi database
+    var dadus = JSON.parse(document.getElementById('dadus-lokasaun').textContent);
+    var mun = document.getElementById('id_municipiu');
+    var pos = document.getElementById('id_postu');
+    var suk = document.getElementById('id_suku');
+    var ald = document.getElementById('id_aldeia');
+
+    // Prense select ho opsaun {id, nome}. "pilihan" = ID ne'ebé tenke hili (se iha)
+    function prense(sel, lista, pilihan) {
+        sel.innerHTML = '<option value="">---------</option>';
+        lista.forEach(function (item) {
+            var o = document.createElement('option');
+            o.value = item.id;
+            o.textContent = item.nome;
+            if (String(item.id) === String(pilihan)) o.selected = true;
+            sel.appendChild(o);
+        });
+    }
+    function munObj(id) { return dadus.filter(function (m) { return String(m.id) === String(id); })[0]; }
+    function postuObj(m, id) { var mo = munObj(m); return mo ? (mo.postu.filter(function (p) { return String(p.id) === String(id); })[0]) : undefined; }
+    function sukuObj(m, p, id) { var po = postuObj(m, p); return po ? (po.suku.filter(function (s) { return String(s.id) === String(id); })[0]) : undefined; }
+    function postuSira(m) { var mo = munObj(m); return mo ? mo.postu : []; }
+    function sukuSira(m, p) { var po = postuObj(m, p); return po ? po.suku : []; }
+    function aldeiaSira(m, p, s) { var so = sukuObj(m, p, s); return so ? so.aldeia : []; }
+    mun.addEventListener('change', function () {
+        prense(pos, postuSira(mun.value), '');
+        prense(suk, [], '');
+        prense(ald, [], '');
+    });
+    pos.addEventListener('change', function () {
+        prense(suk, sukuSira(mun.value, pos.value), '');
+        prense(ald, [], '');
+    });
+    suk.addEventListener('change', function () {
+        prense(ald, aldeiaSira(mun.value, pos.value, suk.value), '');
+    });
+
+    // Kondisaun inisiál (edit ka form ho erro)
+    var m0 = mun.dataset.nilai, p0 = pos.dataset.nilai, s0 = suk.dataset.nilai, a0 = ald.dataset.nilai;
+    prense(mun, dadus, m0);
+    prense(pos, postuSira(m0), p0);
+    prense(suk, sukuSira(m0, p0), s0);
+    prense(ald, aldeiaSira(m0, p0, s0), a0);
+
+    // Jenis kendaraan: Ojek (Motor) ka Taksi (Mobil) -> hatudu dadus ne'ebé tuir, subar seluk
+    var jenis = document.getElementById('id_jenis_kendaraan');
+    var lblPlat = document.querySelector('label[for="id_plat_motor"]');
+    var txtPlatMotor = lblPlat.firstChild.nodeValue.trim();
+    var txtPlatKareta = document.getElementById('txt-plat-kareta').textContent.trim();
+    function atualizaJenis() {
+        var taksi = jenis.value === 'taksi';
+        document.querySelectorAll('.sec-motor').forEach(function (el) { el.style.display = taksi ? 'none' : ''; });
+        document.querySelectorAll('.sec-taksi').forEach(function (el) { el.style.display = taksi ? '' : 'none'; });
+        document.getElementById('titulo-motor').style.display = taksi ? 'none' : '';
+        document.getElementById('titulo-taksi').style.display = taksi ? '' : 'none';
+        lblPlat.firstChild.nodeValue = (taksi ? txtPlatKareta : txtPlatMotor) + ' ';
+    }
+    // ---------- Kareta tambahan (#2..#N) ----------
+    var inicialK = JSON.parse(document.getElementById('kareta-init').textContent);
+    var txt = document.getElementById('txt-kareta').dataset;
+    var selJumlah = document.getElementById('id_jumlah_kareta');
+    var boxKareta = document.getElementById('kareta-tambahan');
+
+    function campo(rotulo, elemento) {
+        var col = document.createElement('div');
+        col.className = 'col-md-4 mb-2';
+        var lbl = document.createElement('label');
+        lbl.className = 'form-label fw-semibold';
+        lbl.textContent = rotulo;
+        col.appendChild(lbl);
+        col.appendChild(elemento);
+        return col;
+    }
+    function input(tipo, nome, valor) {
+        var el = document.createElement('input');
+        el.type = tipo; el.name = nome;
+        el.className = tipo === 'file' ? 'form-control-file' : 'form-control';
+        if (valor !== undefined && tipo !== 'file') el.value = valor;
+        return el;
+    }
+
+    function renderKareta() {
+        boxKareta.innerHTML = '';
+        var taksi = jenis.value === 'taksi';
+        boxKareta.style.display = taksi ? '' : 'none';
+        if (!taksi) return;
+        var n = parseInt(selJumlah.value || '1', 10);
+        for (var i = 2; i <= n; i++) {
+            var init = inicialK.filter(function (k) { return k.numero === i; })[0] || {};
+            var card = document.createElement('div');
+            card.className = 'col-12';
+            var inner = document.createElement('div');
+            inner.className = 'border rounded-3 p-3 mb-2';
+            inner.style.background = '#fafbff';
+            var titulo = document.createElement('div');
+            titulo.className = 'fw-bold mb-2';
+            titulo.style.color = 'var(--tr-navy, #1b1f5e)';
+            titulo.textContent = txt.n + i;
+            inner.appendChild(titulo);
+
+            var row = document.createElement('div');
+            row.className = 'row g-2';
+            row.appendChild(campo(txt.merek, input('text', 'kareta_' + i + '_merek', init.merek || '')));
+
+            var selK = document.createElement('select');
+            selK.className = 'form-select'; selK.name = 'kareta_' + i + '_kadeira';
+            var v0 = document.createElement('option'); v0.value = ''; v0.textContent = '---';
+            selK.appendChild(v0);
+            for (var k = 2; k <= 8; k++) {
+                var o = document.createElement('option');
+                o.value = k; o.textContent = k;
+                if (String(init.kadeira) === String(k)) o.selected = true;
+                selK.appendChild(o);
+            }
+            row.appendChild(campo(txt.kadeira, selK));
+            row.appendChild(campo(txt.plat, input('text', 'kareta_' + i + '_plaka', init.plat || '')));
+            row.appendChild(campo(txt.dono, input('text', 'kareta_' + i + '_dono', init.dono || '')));
+            row.appendChild(campo(txt.foto, input('file', 'kareta_' + i + '_foto')));
+            var dok = input('file', 'kareta_' + i + '_dokumentu');
+            var colDok = campo(txt.dok, dok);
+            if (init.dok_nome) {
+                var nota = document.createElement('div');
+                nota.className = 'small text-muted';
+                nota.textContent = init.dok_nome;
+                colDok.appendChild(nota);
+            }
+            row.appendChild(colDok);
+            inner.appendChild(row);
+            card.appendChild(inner);
+            boxKareta.appendChild(card);
+        }
+    }
+
+    selJumlah.addEventListener('change', renderKareta);
+    jenis.addEventListener('change', renderKareta);
+    jenis.addEventListener('change', atualizaJenis);
+    atualizaJenis();
+    renderKareta();
+})();
+</script>
+{% endblock %}

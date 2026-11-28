@@ -1,0 +1,124 @@
+/* Tema Django admin (Superadmin): kór hanesan logo LIMORIDE.
+   Navy #1c1c5e (emblem no tulisan), laranja #f6a53a (matahari), kinur klaru #fdf3e2 (fundu). */
+
+:root {
+    --primary: #1c1c5e;
+    --secondary: #f6a53a;
+    --header-bg: #1c1c5e;
+    --header-link-color: #ffffff;
+    --link-fg: #1c1c5e;
+    --link-hover-color: #f6a53a;
+    --button-bg: #1c1c5e;
+    --button-hover-bg: #f6a53a;
+    --default-button-bg: #1c1c5e;
+    --default-button-hover-bg: #f6a53a;
+    --breadcrumbs-bg: #2b2b7a;
+    --breadcrumbs-link-fg: #fdf3e2;
+    --selected-bg: #fdf3e2;
+    --selected-row: #fff4dc;
+    --close-button-bg: #f6a53a;
+    --delete-button-bg: #b3261e;
+    --delete-button-hover-bg: #8c1d17;
+    --body-bg: #f4f6fb;
+    --tlahau-navy: #1c1c5e;
+    --tlahau-orange: #f6a53a;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --link-fg: #f6a53a;
+        --link-hover-color: #ffd28a;
+        --selected-bg: #2b2b7a;
+        --selected-row: #33338a;
+    }
+}
+
+:root[data-theme="dark"] {
+    --link-fg: #f6a53a;
+    --link-hover-color: #ffd28a;
+    --selected-bg: #2b2b7a;
+    --selected-row: #33338a;
+}
+
+body {
+    background: #f4f6fb;
+}
+
+#header {
+    border-bottom: 4px solid #f6a53a;
+}
+
+#site-name a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+
+.timoride-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .85);
+    object-fit: cover;
+}
+
+#user-tools a {
+    color: #fdf3e2;
+}
+
+#user-tools a:hover {
+    color: #f6a53a;
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+    background: #1c1c5e;
+    color: #ffffff;
+}
+
+.button,
+input[type=submit],
+input[type=button],
+.submit-row input,
+a.button {
+    background: #1c1c5e;
+    color: #ffffff;
+}
+
+.button:hover,
+input[type=submit]:hover,
+input[type=button]:hover,
+.submit-row input:hover,
+a.button:hover {
+    background: #f6a53a;
+    color: #1c1c5e;
+}
+
+.submit-row input.default,
+input[type=submit].default {
+    background: #f6a53a;
+    color: #1c1c5e;
+}
+
+.submit-row input.default:hover,
+input[type=submit].default:hover {
+    background: #1c1c5e;
+    color: #ffffff;
+}
+
+#changelist-filter h2 {
+    background: #1c1c5e;
+}
+
+.paginator a:link,
+.paginator a:visited {
+    color: #1c1c5e;
+}
+
+.login-form,
+#login-form {
+    border-top: 4px solid #f6a53a;
+}

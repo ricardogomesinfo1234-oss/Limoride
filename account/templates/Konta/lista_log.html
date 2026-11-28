@@ -1,0 +1,43 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_log' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head">
+            <form method="get" class="form-inline">
+                <select name="aksaun" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
+                    <option value="">{% t 'tudu' %}</option>
+                    {% for a in aksaun_lista %}
+                    <option value="{{ a }}" {% if aksaun_hili == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <span class="text-muted small">{% t 'log_nota' %}</span>
+        </div>
+        <div class="ibox-body table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr><th>{% t 'data' %}</th><th>{% t 'aksaun' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'deskrisaun' %}</th><th>IP</th><th>{% t 'zona' %}</th></tr>
+                </thead>
+                <tbody>
+                    {% for l in log %}
+                    <tr>
+                        <td class="text-nowrap">{{ l.data|date:"d/m/Y H:i:s" }}</td>
+                        <td><span class="badge {% if l.aksaun == 'login_sala' or l.aksaun == 'login_bloku' %}badge-danger{% else %}badge-secondary{% endif %}">{{ l.aksaun }}</span></td>
+                        <td>{{ l.naran_user|default:"-" }}</td>
+                        <td>{{ l.deskrisaun }}</td>
+                        <td class="text-nowrap">{{ l.ip|default:"-" }}</td>
+                        <td>{{ l.zona }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

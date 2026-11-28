@@ -1,0 +1,137 @@
+﻿{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'pedidu' %} #{{ pedidu.pk }}</h1>
+</div>
+<div class="page-content">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="ibox">
+                <div class="ibox-head">
+                    <div class="ibox-title">{% t 'status' %}</div>
+                    <span class="st st-{{ pedidu.status }}" id="status-badge">{% tr pedidu.status 'pedidu_' %}</span>
+                </div>
+                <div class="ibox-body">
+                    <table class="table table-sm">
+                        <tr><th>{% t 'kliente' %}</th><td>{{ pedidu.kliente.get_full_name|default:pedidu.kliente.username }}</td></tr>
+                        <tr><th>{% t 'ojek' %}</th><td><span class="pontu-kor" style="background: {{ pedidu.driver.kor }}"></span>{{ pedidu.driver.naran_kompletu }}</td></tr>
+                        <tr><th>{% t 'lbl_plat_motor' %}</th><td>{{ pedidu.driver.plat_motor }}</td></tr>
+                        {% if pedidu.destinu_deskrisaun %}<tr><th>{% t 'destinu' %}</th><td>{{ pedidu.destinu_deskrisaun }}</td></tr>{% endif %}
+                        <tr><th>{% t 'tipu_viajen' %}</th><td>{% tr pedidu.tipu_viajen '' %}</td></tr>
+                        <tr><th>{% t 'distansia' %}</th><td>{{ pedidu.distansia_km }} km{% if pedidu.tipu_viajen == 'ba_fila' %} &times; 2 = <b>{{ pedidu.distansia_total_km }} km</b>{% endif %}</td></tr>
+                        <tr><th>{% t 'tarifa' %}</th><td><b>${{ pedidu.tarifa }}</b></td></tr>
+                        <tr><th>{% t 'data' %}</th><td>{{ pedidu.data_pedidu|date:"d/m/Y H:i" }}</td></tr>
+                    </table>
+
+                    {% if group == 'Driver' %}
+                        <a href="{{ pedidu.google_maps_foti }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-block mb-2">
+                            <i class="fa fa-map-o"></i> {% t 'loke_google_maps' %}
+                        </a>
+                        {% if pedidu.status == 'simu' %}
+                        <form method="post" action="{% url 'pedidu_kaer' pedidu.pk %}">{% csrf_token %}
+                            <button class="btn btn-primary btn-block mb-2"><i class="fa fa-user"></i> {% t 'pasajeiru_kaer' %}</button>
+                        </form>
+                        {% elif pedidu.status == 'kaer' %}
+                        <form method="post" action="{% url 'pedidu_remata' pedidu.pk %}">{% csrf_token %}
+                            <button class="btn btn-success btn-block mb-2"><i class="fa fa-check"></i> {% t 'remata' %}</button>
+                        </form>
+                        {% elif pedidu.status == 'pendente' %}
+                        <form method="post" action="{% url 'pedidu_simu' pedidu.pk %}" class="mb-2">{% csrf_token %}
+                            <button class="btn btn-success btn-block"><i class="fa fa-thumbs-up"></i> OK - {% t 'simu' %}</button>
+                        </form>
+                        <form method="post" action="{% url 'pedidu_rejeita' pedidu.pk %}">{% csrf_token %}
+                            <button class="btn btn-outline-danger btn-block">{% t 'rejeita' %}</button>
+                        </form>
+                        {% endif %}
+                    {% elif group == 'Kliente' and pedidu.status == 'pendente' or group == 'Kliente' and pedidu.status == 'simu' %}
+                        <form method="post" action="{% url 'pedidu_kansela' pedidu.pk %}">{% csrf_token %}
+                            <button class="btn btn-outline-danger btn-block">{% t 'kansela' %}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="ibox">
+                <div class="ibox-head">
+                    <div class="ibox-title"><i class="fa fa-road"></i> {% t 'rota_ojek' %}</div>
+                    <small class="text-muted" id="info-rota"></small>
+                </div>
+                <div class="ibox-body p-2"><div id="mapa" class="mapa mapa-boot"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="txt" hidden
+     data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
+     data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}"
+     data-hein="{% t 'hein_ojek_simu' %}" data-remata="{% t 'pedidu_remata' %}">
+    <span data-st="pendente">{% t 'pedidu_pendente' %}</span>
+    <span data-st="simu">{% t 'pedidu_simu' %}</span>
+    <span data-st="kaer">{% t 'pedidu_kaer' %}</span>
+    <span data-st="remata">{% t 'pedidu_remata' %}</span>
+    <span data-st="rejeita">{% t 'pedidu_rejeita' %}</span>
+    <span data-st="kansela">{% t 'pedidu_kansela' %}</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% load l10n %}{% localize off %}
+<script>
+    var txt = document.getElementById('txt').dataset;
+    var foti = [{{ pedidu.foti_lat }}, {{ pedidu.foti_lng }}];
+    var destinu = [{{ pedidu.destinu_lat }}, {{ pedidu.destinu_lng }}];
+    var kor = '{{ pedidu.driver.kor }}';
+    var mapa = kriaMapa('mapa', foti, 14);
+    var labelRota = '';          // 'Ojek ba fatin foti' / 'Ba destinu'
+    // Rota iha dalan: Leaflet Routing Machine + OSRM; hatudu dalan, distansia no estimativa oras
+    var rota = new RotaOSRM(mapa, kor, { onFound: function (r) {
+        document.getElementById('info-rota').textContent = labelRota + ' \u00b7 ' + rotaTeks(r);
+    } });
+    var markaOjek = null, statusBase = '{{ pedidu.status }}';
+
+    L.marker(foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk(txt.hau));
+    L.marker(destinu, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapa).bindPopup(esk(txt.destinu));
+
+    function labelStatus(s) {
+        var el = document.querySelector('#txt [data-st="' + s + '"]');
+        return el ? el.textContent : s;
+    }
+
+    function atualiza() {
+        fetch("{% url 'pedidu_json' pedidu.pk %}").then(function (r) { return r.json(); }).then(function (j) {
+            var badge = document.getElementById('status-badge');
+            badge.className = 'st st-' + j.status;
+            badge.textContent = labelStatus(j.status);
+            // Status troka (hanesan ojek klik OK): karga fali atu butaun mós troka
+            if (j.status !== statusBase) { location.reload(); return; }
+
+            var ojek = (j.driver.lat !== null) ? [j.driver.lat, j.driver.lng] : null;
+            if (ojek) {
+                if (markaOjek) { markaOjek.setLatLng(ojek); }
+                else { markaOjek = L.marker(ojek, { icon: ikonaOjek(j.driver.warna, j.driver.estadu) }).addTo(mapa); }
+            }
+            var info = document.getElementById('info-rota');
+            // Rota: ojek -> fatin foti (depois OK), depois fatin foti -> destinu (depois pasajeiru kaer)
+            var husi = null, ba = null;
+            if (j.status === 'simu' && ojek) { husi = ojek; ba = foti; labelRota = txt.baFoti; }
+            else if (j.status === 'kaer') { husi = ojek || foti; ba = destinu; labelRota = txt.baDestinu; }
+            else if (j.status === 'pendente') { labelRota = ''; info.textContent = txt.hein; }
+            else { labelRota = ''; info.textContent = ''; rota.hamoos(); }
+            if (husi && ba) {
+                if (!rota.kontrola) { info.textContent = labelRota; }
+                rota.tau(husi, ba);      // OSRM husu fali de'it se pozisaun muda liu 50 m
+            }
+        });
+    }
+    atualiza();
+    {% if pedidu.ativu %}setInterval(atualiza, 4000);{% endif %}
+</script>
+{% endlocalize %}
+{% endblock %}
+
+
+

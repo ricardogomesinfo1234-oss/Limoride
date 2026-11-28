@@ -1,0 +1,150 @@
+import hashlib
+import hmac
+import math
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.db import models
+from django.utils import timezone
+
+from .seguransa import ip_kliente
+
+
+class tb_log(models.Model):
+    """Rejistu aktividade importante (login, troka konta, aprova driver...). Superadmin de'it mak haree."""
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='log', verbose_name='Uza-na\'in')
+    naran_user = models.CharField(max_length=150, blank=True, verbose_name='Naran/Email')
+    aksaun = models.CharField(max_length=30, verbose_name='Aksaun')
+    deskrisaun = models.CharField(max_length=250, blank=True, verbose_name='Deskrisaun')
+    zona = models.CharField(max_length=10, blank=True, verbose_name='Zona')
+    ip = models.GenericIPAddressField(null=True, blank=True, verbose_name='IP')
+    data = models.DateTimeField(auto_now_add=True, verbose_name='Data')
+
+    class Meta:
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'{self.aksaun} - {self.naran_user}'
+
+    @classmethod
+    def rai(cls, request, aksaun, deskrisaun='', user=None, naran=''):
+        """Rai log. user = ema ne'ebé halo (default request.user); naran = fallback ba login sala."""
+        user = user or (request.user if request.user.is_authenticated else None)
+        return cls.objects.create(
+            user=user,
+            naran_user=(naran or (user.email or user.username if user else ''))[:150],
+            aksaun=aksaun, deskrisaun=deskrisaun[:250],
+            zona=getattr(request, 'zona', ''),
+            ip=ip_kliente(request) or None)
+
+
+class tb_notifikasaun_staff(models.Model):
+    """Notifikasaun iha painel. jenis 'kliente' = kliente foun rejistu (staff hotu haree);
+    jenis 'driver' = Staff rejistu driver, hein aprovasaun (Superadmin no Admin de'it haree). Lee-ona kada uza-na'in."""
+    JENIS = [('kliente', 'Kliente foun'), ('driver', 'Driver hein aprovasaun'), ('kodigu', 'Kliente haruka kodigu fali')]
+    jenis = models.CharField(max_length=10, choices=JENIS, default='kliente')
+    kliente = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE, related_name='notif_staff')
+    driver_id = models.PositiveIntegerField(null=True, blank=True)   # pk tb_driver (la FK: app seluk)
+    naran = models.CharField(max_length=150, blank=True)
+    email = models.CharField(max_length=254, blank=True)
+    data = models.DateTimeField(auto_now_add=True)
+    lee_husi = models.ManyToManyField(User, blank=True, related_name='notif_lee')
+
+    class Meta:
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'{self.jenis} {self.email or (self.kliente.email if self.kliente_id else "")}'
+
+
+def _hash(user_id, kodigu):
+    return hashlib.sha256(f'{settings.SECRET_KEY}:{user_id}:{kodigu}'.encode()).hexdigest()
+
+
+class tb_kodigu(models.Model):
+    """Kodigu konfirmasaun (6 dígitu) ne'ebé haruka ba email kliente. Rai hash de'it."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='kodigu')
+    hash_kodigu = models.CharField(max_length=64)
+    data_kria = models.DateTimeField(auto_now_add=True)
+    data_hotu = models.DateTimeField()
+    tentativa = models.PositiveSmallIntegerField(default=0)
+    uza_ona = models.BooleanField(default=False)
+    # Kodigu klaru: ba painel haree (settings.KODIGU_HATUDU_PAINEL). Hamoos bainhira uza/troka.
+    kodigu_klaru = models.CharField(max_length=6, blank=True, default='')
+
+    class Meta:
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'Kodigu {self.user.email}'
+
+    @classmethod
+    def kria(cls, user):
+        """Kria kodigu foun (kodigu antigu sai invalidu) no fila kodigu mamuk ba email."""
+        kodigu = f'{secrets.randbelow(10 ** 6):06d}'
+        cls.objects.filter(user=user, uza_ona=False).update(uza_ona=True, kodigu_klaru='')
+        cls.objects.create(
+            user=user, hash_kodigu=_hash(user.pk, kodigu),
+            kodigu_klaru=kodigu if settings.KODIGU_HATUDU_PAINEL else '',
+            data_hotu=timezone.now() + timedelta(minutes=settings.KODIGU_VALIDU_MINUTU))
+        return kodigu
+
+    @classmethod
+    def sei_espera(cls, user):
+        """Segundu ne'ebé sei tenke hein molok bele haruka kodigu foun (0 = bele)."""
+        ikus = cls.objects.filter(user=user).first()
+        if not ikus:
+            return 0
+        liu = (timezone.now() - ikus.data_kria).total_seconds()
+        return max(0, int(settings.KODIGU_ESPERA_SEGUNDU - liu))
+
+    @classmethod
+    def segundu_sei(cls, user):
+        """Segundu ne'ebé kodigu ativu sei validu (0 = la iha kodigu ativu ka hotu ona)."""
+        ativu = cls.objects.filter(user=user, uza_ona=False, data_hotu__gt=timezone.now()).first()
+        return math.ceil((ativu.data_hotu - timezone.now()).total_seconds()) if ativu else 0
+
+    @classmethod
+    def verifika(cls, user, kodigu):
+        """True se kodigu loos. Limite tentativa; kodigu uza dala ida de'it."""
+        ativu = cls.objects.filter(user=user, uza_ona=False, data_hotu__gt=timezone.now()).first()
+        if not ativu or ativu.tentativa >= settings.KODIGU_TENTATIVA_MAKS:
+            return False
+        ativu.tentativa += 1
+        loos = hmac.compare_digest(ativu.hash_kodigu, _hash(user.pk, kodigu.strip()))
+        if loos:
+            ativu.uza_ona = True
+            ativu.kodigu_klaru = ''
+        ativu.save(update_fields=['tentativa', 'uza_ona', 'kodigu_klaru'])
+        return loos
+
+    @classmethod
+    def ativu_klaru(cls, user_ids):
+        """{user_id: kodigu klaru} ba kodigu ne'ebé sei validu (ba painel). Mamuk se opsaun la ativa."""
+        if not settings.KODIGU_HATUDU_PAINEL:
+            return {}
+        sira = cls.objects.filter(
+            user_id__in=user_ids, uza_ona=False, data_hotu__gt=timezone.now()).exclude(kodigu_klaru='')
+        return {k.user_id: k.kodigu_klaru for k in sira.order_by('id')}
+
+
+class tb_kliente(models.Model):
+    """Dadus telefone kliente: nasaun (kodigu telefone) + numeru."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='kliente_perfil', verbose_name='Kliente')
+    nasaun = models.CharField(max_length=60, blank=True, default='', verbose_name='Nasaun')
+    kodigu_nasaun = models.CharField(max_length=8, blank=True, default='', verbose_name='Kodigu Nasaun')
+    numeru_telefone = models.CharField(max_length=20, blank=True, default='', verbose_name='Numeru Telefone')
+
+    class Meta:
+        verbose_name = 'Kliente'
+        verbose_name_plural = 'Kliente'
+
+    def __str__(self):
+        return f'{self.user.email} {self.kodigu_nasaun}{self.numeru_telefone}'
+
+    @property
+    def telefone_kompletu(self):
+        return f'{self.kodigu_nasaun}{self.numeru_telefone}'

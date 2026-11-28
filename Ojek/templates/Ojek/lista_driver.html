@@ -1,0 +1,75 @@
+﻿{% extends "Home/Layout.html" %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_lista_driver' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head">
+            <form method="get" class="form-inline">
+                <select name="status" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
+                    <option value="">{% t 'tudu' %}</option>
+                    <option value="hein_aprova" {% if status_hili == 'hein_aprova' %}selected{% endif %}>{% t 'hein_aprova' %}</option>
+                    {% for kodigu, naran in status_lista %}
+                    <option value="{{ kodigu }}" {% if status_hili == kodigu %}selected{% endif %}>{% tr kodigu 'status_' %}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <a href="{% url 'driver_foun' %}" class="btn btn-sm btn-primary"><i class="fa fa-user-plus"></i> {% t 'menu_driver_foun' %}</a>
+        </div>
+        <div class="ibox-body table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th></th><th>{% t 'lbl_naran_kompletu' %}</th><th class="d-none d-md-table-cell">{% t 'lbl_sexu' %}</th><th class="d-none d-md-table-cell">{% t 'lbl_motor' %}</th><th>{% t 'lbl_plat_motor' %}</th>
+                        <th class="d-none d-md-table-cell">{% t 'lbl_tipu_sim' %}</th><th>{% t 'status' %}</th><th>GPS</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in driver %}
+                    <tr>
+                        <td><span class="pontu-kor" style="background: {{ d.kor }}"></span></td>
+                        <td>{{ d.naran_kompletu }}{% if not d.user.is_active %} <span class="badge badge-warning">{% t 'hein_aprova' %}</span>{% endif %}<br><small class="text-muted">{{ d.email }} &middot; {{ d.numeru_telefone }}</small></td>
+                        <td class="d-none d-md-table-cell">{% tr d.sexu 'sexu_' %}</td>
+                        <td class="d-none d-md-table-cell">{{ d.merek_motor }} {{ d.naran_motor }}</td>
+                        <td>{{ d.plat_motor }}</td>
+                        <td class="d-none d-md-table-cell">{{ d.tipu_sim }}</td>
+                        <td>
+                            <span class="st st-{{ d.status }}">{% tr d.status 'status_' %}</span>
+                            {% if bele_kelola and d.depozitu %}<br><small class="{% if d.depozitu.bloku %}text-danger{% else %}text-success{% endif %}"><i class="fa fa-money"></i> ${{ d.depozitu.saldo }}{% if d.depozitu.bloku %} (bloku){% endif %}</small>{% endif %}
+                            {% if d.deskrisaun_halangan %}<br><small class="text-muted">{{ d.deskrisaun_halangan|truncatechars:50 }}</small>{% endif %}
+                        </td>
+                        <td class="small">
+                            {% if d.lokasaun_data %}<i class="fa fa-map-marker text-success"></i> {{ d.lokasaun_data|timesince }}
+                            {% else %}<span class="text-muted">{% t 'gps_seidauk' %}</span>{% endif %}
+                            {% if d.diag %}<br><small class="text-danger">{{ d.diag }}</small>{% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            <a href="{% url 'driver_admin_detail' d.pk %}" class="btn btn-sm btn-outline-primary" title="Haree detallu driver"><i class="fa fa-eye"></i></a>
+                            {% if bele_kelola %}
+                            <a href="{% url 'depozitu_tambah' d.pk %}" class="btn btn-sm btn-outline-success" title="Hatama deposito ba driver"><i class="fa fa-money"></i></a>
+                            <a href="{% url 'driver_edit' d.pk %}" class="btn btn-sm btn-outline-primary" title="Edita dadus driver"><i class="fa fa-pencil"></i></a>
+                            <form method="post" action="{% url 'driver_hapus' d.pk %}" class="d-inline"
+                                  onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_hapus_driver' %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger" title="Hasai driver (dadus, konta no deposito hotu)"><i class="fa fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="9" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+

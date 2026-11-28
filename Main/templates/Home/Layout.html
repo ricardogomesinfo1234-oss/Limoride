@@ -1,0 +1,315 @@
+﻿{% load static lian_tags %}
+<!DOCTYPE html>
+<html lang="{{ lian_ativu }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if zona == 'painel' %}LIMORIDE Painel{% else %}LIMORIDE{% endif %}</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <link rel="manifest" href="{% url 'manifest' %}">
+    {% if zona == 'painel' %}<meta name="robots" content="noindex, nofollow">{% endif %}
+    <meta name="theme-color" content="#1c1c5e">
+    <link rel="icon" href="{% static 'ikon/ikon-192.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'ikon/ikon-192.png' %}">
+    {# SRI: browser tolak file CDN se isi muda (proteje husi CDN ne'ebé hetan hack) #}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.2/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" integrity="sha384-wvfXpqpZZVQGK6TAh5PVlGOfQNHSoD2xbE+QkPxCAFlNEevoEH3Sl0sibVcOQVnN" crossorigin="anonymous">
+    {% block mapa_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.css" integrity="sha384-n6BdBD4Ahcb9IGZDgjgv0hV2a/y2WOCf1n0kEMZDpZySy/Hv1QMAtLIrC3y9oIZD" crossorigin="anonymous">
+    {% endblock %}
+    <link rel="stylesheet" href="{% static 'css/tulahau.css' %}?v={{ aset_versi }}">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}">
+    <div class="page-wrapper">
+        <!-- START HEADER-->
+        <header class="header">
+            <div class="toolbar">
+                {% if user.is_authenticated and not sembunyi_menu %}
+                <button class="btn-header d-lg-none" id="butaun-menu" aria-label="Menu"><i class="fa fa-bars"></i></button>
+                {% endif %}
+                <a class="brand" href="{% url 'home' %}">
+                    <img src="{% static 'img/logo-limoride.jpg' %}" class="logo-header" alt="LIMORIDE" width="46" height="46" style="width:46px;height:46px">
+                    <span class="d-none d-md-inline">LIMO<span class="brand-tip">RIDE</span></span>{% if zona == 'painel' %} <small>Painel</small>{% endif %}
+                </a>
+            </div>
+            <div class="toolbar">
+                {% if internu and zona == 'painel' %}
+                <div class="dropdown" id="notif-staff"
+                     data-url="{% url 'notifikasaun_staff_json' %}" data-lee="{% url 'notifikasaun_staff_lee' %}"
+                     data-teks="{% t 'notif_kliente_foun' %}" data-teks-driver="{% t 'notif_driver_foun' %}" data-teks-kodigu="{% t 'notif_kodigu_fali' %}" data-mamuk="{% t 'la_iha_notifikasaun' %}" data-lee-teks="{% t 'marka_lee' %}">
+                    <button class="btn-header" data-toggle="dropdown" aria-label="{% t 'notifikasaun' %}">
+                        <i class="fa fa-bell"></i> <span class="badge badge-danger" id="notif-n" hidden>0</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right p-0" style="min-width: 290px; max-width: 92vw;">
+                        <div id="notif-lista"></div>
+                        <button type="button" class="dropdown-item text-center small border-top" id="notif-lee">{% t 'marka_lee' %}</button>
+                    </div>
+                </div>
+                {% endif %}
+                <button class="btn-header" id="butaun-instala" hidden><i class="fa fa-download"></i> {% t 'instala_app' %}</button>
+                <!-- Pilihan lian: klik, sistema tuir lian ne'ebé hili -->
+                <div class="dropdown">
+                    <button class="btn-header dropdown-toggle" data-toggle="dropdown">
+                        <i class="fa fa-globe"></i>
+                        <span class="d-none d-sm-inline">{% for kodigu, naran in lista_lian %}{% if kodigu == lian_ativu %}{{ naran }}{% endif %}{% endfor %}</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        {% for kodigu, naran in lista_lian %}
+                        <a class="dropdown-item {% if kodigu == lian_ativu %}ativu{% endif %}" href="{% url 'troka_lian' kodigu %}">{{ naran }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% if user.is_authenticated %}
+                <div class="dropdown">
+                    <button class="btn-header dropdown-toggle" data-toggle="dropdown">
+                        <i class="fa fa-user-circle"></i> <span class="d-none d-sm-inline">{{ user.first_name|default:user.username }}</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <span class="dropdown-item-text text-muted small">{{ group|default:"-" }} &middot; {{ user.email }}</span>
+                        <div class="dropdown-divider"></div>
+                        {% if zona == 'painel' %}
+                        <a class="dropdown-item" href="{% url 'troka_password' %}"><i class="fa fa-key"></i> {% t 'troka_password' %}</a>
+                        {% endif %}
+                        <a class="dropdown-item" href="{% url 'logout' %}"><i class="fa fa-power-off"></i> {% t 'menu_sai' %}</a>
+                    </div>
+                </div>
+                {% endif %}
+                {# Ema seidauk login: la iha link login/staff/driver (nune'e ema la hatene iha zona seluk) #}
+            </div>
+        </header>
+        <!-- END HEADER-->
+
+        <!-- START SIDEBAR-->
+        {% if user.is_authenticated and not sembunyi_menu %}{% include 'Home/Menu.html' %}{% endif %}
+        <!-- END SIDEBAR-->
+
+        <div class="content-wrapper">
+            {% block banner_instala %}{% if zona != 'painel' %}
+            <div class="page-content pb-0" style="flex: 0 0 auto;" id="banner-instala" hidden>
+                <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap mb-2" role="alert">
+                    <span><i class="fa fa-mobile"></i> <b>{% t 'instala_app' %}</b> &middot; <span id="instala-info">{% t 'instala_desc' %}</span></span>
+                    <span class="text-nowrap">
+                        <button type="button" class="btn btn-sm btn-success" id="banner-instala-btn"><i class="fa fa-download"></i> {% t 'instala_app' %}</button>
+                        <button type="button" class="close ml-2" id="banner-instala-tutup" aria-label="Close">&times;</button>
+                    </span>
+                </div>
+            </div>
+            {% endif %}{% endblock %}
+            {% if messages %}
+            <div class="page-content pb-0" style="flex: 0 0 auto;">
+                {% for message in messages %}
+                {% t message.message as pesan %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %} alert-dismissible fade show mb-2" role="alert">
+                    {{ pesan }}
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+
+            <footer class="page-footer">
+                <div>&copy; 2026 LIMORIDE -{% t 'rodape' %}</div>
+            </footer>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js" integrity="sha384-UG8ao2jwOWB7/oDdObZc6ItJmwUkR/PfMyt9Qs5AwX7PsnYn1CRKCTWyncPTWvaS" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.2/js/bootstrap.bundle.min.js" integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct" crossorigin="anonymous"></script>
+    {% block mapa_js %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js" integrity="sha384-zrm1q65LH2XNQGGAMh01YoazIXTG9/85F1roc3oVY/fnVsX8S9LaDuf3eEIGsuWl" crossorigin="anonymous"></script>
+    {% endblock %}
+    <script src="{% static 'js/mapa.js' %}?v={{ aset_versi }}"></script>
+    <script>
+        var butaunMenu = document.getElementById('butaun-menu');
+        if (butaunMenu) {
+            butaunMenu.addEventListener('click', function () {
+                document.body.classList.toggle('sidebar-loke');
+            });
+        }
+
+        // Notifikasaun painel (kliente foun, driver hein aprova): API JSON, polling kada segundu 5, la presiza refresh
+        var notif = document.getElementById('notif-staff');
+        if (notif) {
+            var notifN = document.getElementById('notif-n');
+            var notifLista = document.getElementById('notif-lista');
+            var notifMaksId = null;      // id ikus ne'ebé haree ona (null = seidauk karga dahuluk)
+            function notifBip() {
+                try {
+                    var c = new (window.AudioContext || window.webkitAudioContext)();
+                    var o = c.createOscillator(), g = c.createGain();
+                    o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.08;
+                    o.start(); setTimeout(function () { o.stop(); c.close(); }, 180);
+                } catch (e) {}
+            }
+            function notifTeks(n) {
+                if (n.jenis === 'driver') { return notif.dataset.teksDriver; }
+                if (n.jenis === 'kodigu') { return notif.dataset.teksKodigu; }
+                return notif.dataset.teks;
+            }
+            function notifAtualiza() {
+                fetch(notif.dataset.url).then(function (r) { return r.json(); }).then(function (j) {
+                    notifN.textContent = j.n;
+                    notifN.hidden = !j.n;
+                    notifLista.innerHTML = j.lista.length ? j.lista.map(function (n) {
+                        var ikon = n.jenis === 'driver' ? 'fa-motorcycle text-warning' : 'fa-user-plus text-success';
+                        return '<a class="dropdown-item" href="' + esk(n.url) + '" style="white-space: normal">' +
+                            '<i class="fa ' + ikon + '"></i> <small class="text-muted">' + esk(notifTeks(n)) + '</small><br>' +
+                            '<b>' + esk(n.naran) + '</b><br>' +
+                            '<small class="text-muted">' + esk(n.email) + ' &middot; ' + esk(n.data) + '</small></a>';
+                    }).join('') : '<span class="dropdown-item-text text-muted small">' + esk(notif.dataset.mamuk) + '</span>';
+                    // Notifikasaun foun (id boot liu ida ne'ebé haree ona): toast + bip
+                    var baru = j.lista.filter(function (n) { return notifMaksId !== null && n.id > notifMaksId; });
+                    if (baru.length) {
+                        var toast = document.createElement('a');
+                        toast.href = baru[0].url;
+                        toast.className = 'alert alert-' + (baru[0].jenis === 'driver' ? 'warning' : 'success') + ' shadow d-block';
+                        toast.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2000;max-width:320px;color:inherit;text-decoration:none;';
+                        toast.innerHTML = '<i class="fa fa-bell"></i> ' + esk(notifTeks(baru[0])) +
+                            '<br><b>' + esk(baru[0].naran) + '</b><br><small>' + esk(baru[0].email) + '</small>';
+                        document.body.appendChild(toast);
+                        setTimeout(function () { toast.remove(); }, 10000);
+                        notifBip();
+                    }
+                    var ids = j.lista.map(function (n) { return n.id; });
+                    notifMaksId = Math.max.apply(null, [notifMaksId || 0].concat(ids));
+                }).catch(function () {});
+            }
+            document.getElementById('notif-lee').addEventListener('click', function () {
+                fetch(notif.dataset.lee, { method: 'POST', headers: { 'X-CSRFToken': csrfToken() } }).then(notifAtualiza);
+            });
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) { notifAtualiza(); } });
+            notifAtualiza();
+            setInterval(notifAtualiza, 5000);
+        }
+        {% if zona != 'painel' and group == 'Kliente' %}
+        // Notifikasaun kliente: driver simu / rejeita / kaer / remata pedidu -> toast + bunyi + getar (la presiza refresh)
+        (function () {
+            {% t 'notif_pedidu_simu' as t_simu %}{% t 'notif_pedidu_rejeita' as t_rejeita %}
+            {% t 'notif_pedidu_kaer' as t_kaer %}{% t 'notif_pedidu_remata' as t_remata %}
+            var teks = { simu: '{{ t_simu|escapejs }}', rejeita: '{{ t_rejeita|escapejs }}',
+                         kaer: '{{ t_kaer|escapejs }}', remata: '{{ t_remata|escapejs }}' };
+            var urlPedidu = "{% url 'pedidu_kliente_json' %}";
+            var sudah = {};   // la hatudu dala rua (karik localStorage la iha)
+            function lee(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+            function rai(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+            function hatudu(p) {
+                var toast = document.createElement('a');
+                toast.href = p.url;
+                toast.className = 'alert alert-' + (p.status === 'rejeita' ? 'danger' : 'success') + ' shadow d-block';
+                toast.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;color:inherit;text-decoration:none;';
+                toast.innerHTML = '<i class="fa fa-bell"></i> <b>' + esk(teks[p.status]) + '</b><br><small>' + esk(p.driver) + '</small>';
+                document.body.appendChild(toast);
+                setTimeout(function () { toast.remove(); }, 15000);
+                soruBip(3);
+                if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
+                if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                    new Notification(teks[p.status], { body: p.driver, tag: 'pedidu-' + p.id, renotify: true });
+                }
+            }
+            function periksaPedidu() {
+                fetch(urlPedidu).then(function (r) { return r.json(); }).then(function (j) {
+                    j.pedidu.forEach(function (p) {
+                        var kunci = 'tl_ped_' + p.id, lama = lee(kunci);
+                        if (lama === p.status || sudah[kunci + p.status]) { return; }
+                        rai(kunci, p.status);
+                        sudah[kunci + p.status] = true;
+                        // Notifika bainhira status muda (haree dahuluk ona), ka driver simu/kaer bainhira ita la iha
+                        if (teks[p.status] && (lama !== null || p.status === 'simu' || p.status === 'kaer')) { hatudu(p); }
+                    });
+                }).catch(function () {});
+            }
+            periksaPedidu();
+            setInterval(periksaPedidu, 4000);
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) { periksaPedidu(); } });
+        })();
+        {% endif %}
+        // Instala aplikasaun (PWA): butaun hatudu bainhira browser permite
+        var pediduInstala = null;
+        var butaunInstala = document.getElementById('butaun-instala');
+        var banner = document.getElementById('banner-instala');   // iha zona kliente de'it
+        var bannerBtn = document.getElementById('banner-instala-btn');
+        var instalaOna = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+        var tutupKey = 'instala_tutup';
+        function bannerTutup() {
+            try { return Date.now() - Number(localStorage.getItem(tutupKey) || 0) < 24 * 3600 * 1000; }
+            catch (e) { return false; }
+        }
+        function hatudaBanner() {
+            if (banner && !instalaOna && !bannerTutup()) { banner.hidden = false; }
+        }
+        function subaInstala() {
+            if (banner) { banner.hidden = true; }
+            butaunInstala.hidden = true;
+        }
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            pediduInstala = e;
+            if (instalaOna) { return; }
+            butaunInstala.hidden = false;
+            hatudaBanner();
+        });
+        window.addEventListener('appinstalled', function () {
+            subaInstala();
+            {% if zona != 'painel' %}
+            // Aplikasaun foun instala (ka instala fali): kodigu konfirmasaun presiza fali, kodigu haruka ba email
+            fetch("{% url 'instala_ok' %}", { method: 'POST', headers: { 'X-CSRFToken': csrfToken() } })
+                .then(function (r) { return r.json(); })
+                .then(function (j) { location.href = j.ba; })
+                .catch(function () {});
+            {% endif %}
+        });
+        function husuInstala() {
+            if (!pediduInstala) { return; }
+            pediduInstala.prompt();
+            pediduInstala = null;
+            subaInstala();
+        }
+        butaunInstala.addEventListener('click', husuInstala);
+        if (bannerBtn) { bannerBtn.addEventListener('click', husuInstala); }
+        if (banner) {
+            document.getElementById('banner-instala-tutup').addEventListener('click', function () {
+                banner.hidden = true;
+                try { localStorage.setItem(tutupKey, Date.now()); } catch (e) {}
+            });
+            // iPhone/iPad (Safari) la iha prompt automátiku: hatudu instrusaun manuál
+            if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !instalaOna) {
+                {% t 'instala_ios' as ios_teks %}
+                document.getElementById('instala-info').textContent = '{{ ios_teks|escapejs }}';
+                bannerBtn.hidden = true;
+                hatudaBanner();
+            } else if (!instalaOna) {
+                // Browser la fó prompt (ex: enderesu HTTP): hatudu dalan manuál husi menu browser
+                setTimeout(function () {
+                    if (pediduInstala) { return; }
+                    {% t 'instala_manual' as manual_teks %}
+                    document.getElementById('instala-info').textContent = '{{ manual_teks|escapejs }}';
+                    bannerBtn.hidden = true;
+                    hatudaBanner();
+                }, 3000);
+            }
+        }
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register("{% url 'service_worker' %}").catch(function () {});
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+

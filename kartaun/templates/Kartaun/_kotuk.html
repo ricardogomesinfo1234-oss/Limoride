@@ -1,0 +1,17 @@
+{% load static %}
+<div class="kartaun kotuk">
+    <img class="marka" src="{% static 'img/logo-limoride.jpg' %}" alt="">
+    <div class="kabesallu">
+        <div class="titulu-boot">KARTAUN MEMBRU</div>
+    </div>
+    <div class="risku"></div>
+    <div class="isi">
+        <p>Kartaun ida-ne'e ba membru driver LIMORIDE. Scan QR atu haree númeru membru, naran no plat.
+            Kartaun ne'e pesoál, la bele empresta. Se hetan kartaun ida-ne'e, favór fó fila ba eskritóriu LIMORIDE.</p>
+        <div class="qr-kaixa">
+            <div class="qr">{{ k.qr|safe }}</div>
+            <div class="data">Scan atu haree dadus</div>
+        </div>
+    </div>
+    <div class="rodape"><span>LIMORIDE</span><span>{{ k.numeru }}</span></div>
+</div>

@@ -1,0 +1,39 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'detail_kliente' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-user"></i> {{ k.first_name|default:k.email }}</div>
+            {% if k.is_active %}<span class="badge badge-success">{% t 'ativu' %}</span>
+            {% else %}<span class="badge badge-danger">{% t 'blokeadu' %}</span>{% endif %}
+        </div>
+        <div class="ibox-body">
+            <table class="table table-sm">
+                <tr><th>{% t 'lbl_naran_kompletu' %}</th><td>{{ k.first_name|default:"-" }}</td></tr>
+                <tr><th>{% t 'lbl_email' %}</th><td>{{ k.email }}</td></tr>
+                <tr><th>{% t 'lbl_numeru_telefone' %}</th><td>{{ telefone|default:"-" }}</td></tr>
+                <tr><th>{% t 'data_rejistu' %}</th><td>{{ k.date_joined|date:"d/m/Y H:i" }}</td></tr>
+                <tr><th>{% t 'login_ikus' %}</th><td>{% if k.last_login %}{{ k.last_login|date:"d/m/Y H:i" }}{% else %}<span class="badge badge-warning">{% t 'seidauk_konfirma' %}</span>{% endif %}</td></tr>
+                <tr><th>{% t 'menu_pedidu' %}</th><td>{{ n_pedidu }}</td></tr>
+                {% if hatudu_kodigu %}
+                <tr><th>{% t 'kodigu_konfirmasaun' %}</th>
+                    <td>{% if kodigu_klaru %}<b style="letter-spacing:2px">{{ kodigu_klaru }}</b>
+                        <small class="text-muted">({{ validu_segundu }}s)</small>{% else %}-{% endif %}</td></tr>
+                {% endif %}
+            </table>
+
+            {% if k.is_active %}
+            <form method="post" action="{% url 'kliente_haruka_kodigu' k.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary"><i class="fa fa-envelope"></i> {% t 'haruka_kodigu_email' %}</button>
+            </form>
+            {% endif %}
+            <a href="{% url 'lista_kliente' %}" class="btn btn-light">{% t 'fila' %}</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

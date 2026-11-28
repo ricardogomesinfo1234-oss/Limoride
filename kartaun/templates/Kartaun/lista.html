@@ -1,0 +1,89 @@
+{% extends "Home/Layout.html" %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-id-card"></i> Kartaun Membru Driver</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title">Hili driver atu imprime</div></div>
+        <div class="ibox-body">
+            <form method="get" class="form-inline mb-3">
+                <input type="text" name="buka" value="{{ buka }}" class="form-control mr-2 mb-2" placeholder="Naran ka plat">
+                <select name="jenis" class="form-control mr-2 mb-2">
+                    <option value="">Hotu</option>
+                    {% for kodigu, naran in jenis_lista %}
+                    <option value="{{ kodigu }}" {% if kodigu == jenis_hili %}selected{% endif %}>{{ naran }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-secondary mb-2"><i class="fa fa-search"></i> Buka</button>
+            </form>
+
+            <form method="get" action="{% url 'kartaun_imprime' %}" target="_blank">
+                <div class="d-flex flex-wrap align-items-center mb-2">
+                    <select name="modu" class="form-control mr-2 mb-2" style="width:auto">
+                        <option value="lipat">Oin + kotuk sorin-sorin (dobra), 5 kada A4</option>
+                        <option value="duplex">Imprime sorin rua (duplex), 10 kada A4</option>
+                    </select>
+                    <button type="submit" class="btn btn-success mb-2" id="butaun-imprime" disabled>
+                        <i class="fa fa-print"></i> Imprime (<span id="total-hili">0</span>)
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" id="hili-hotu" aria-label="Hili hotu"></th>
+                                <th>Foto</th>
+                                <th>Nú.</th>
+                                <th>Naran</th>
+                                <th>Jenis</th>
+                                <th>Plat</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in driver %}
+                            <tr>
+                                <td><input type="checkbox" name="id" value="{{ d.pk }}" class="hili" aria-label="{{ d.naran_kompletu }}"></td>
+                                <td>{% if d.foto_driver %}<img src="{{ d.foto_driver.url }}" alt="" width="36" height="44" style="object-fit:cover;border-radius:4px">{% endif %}</td>
+                                <td class="text-nowrap">{{ d.numeru }}</td>
+                                <td>{{ d.naran_kompletu }}</td>
+                                <td>{{ d.get_jenis_kendaraan_display }}</td>
+                                <td>{{ d.plat_motor }}</td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary" target="_blank" title="Imprime ida" href="{% url 'kartaun_imprime' %}?id={{ d.pk }}"><i class="fa fa-print"></i></a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="text-center text-muted">La iha driver aprovadu.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    var hiliHotu = document.getElementById('hili-hotu');
+    var hili = Array.prototype.slice.call(document.querySelectorAll('.hili'));
+    function konta() {
+        var n = hili.filter(function (c) { return c.checked; }).length;
+        document.getElementById('total-hili').textContent = n;
+        document.getElementById('butaun-imprime').disabled = !n;
+        hiliHotu.checked = n > 0 && n === hili.length;
+    }
+    hiliHotu.addEventListener('change', function () {
+        hili.forEach(function (c) { c.checked = hiliHotu.checked; });
+        konta();
+    });
+    hili.forEach(function (c) { c.addEventListener('change', konta); });
+    konta();
+</script>
+{% endblock %}

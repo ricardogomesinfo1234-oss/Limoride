@@ -1,0 +1,112 @@
+{% extends "Home/Layout.html" %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">Driver Online - Relatoriu</h1>
+    <p class="text-muted">Registu driver foun tuir loron, semana, fulan no tinan.</p>
+</div>
+
+{% include 'Ojek/_online_menu.html' %}
+
+<div class="btn-group mb-3" role="group">
+    {% for kodigu, naran in periodu_lista %}
+        <a class="btn btn-sm {% if periodu == kodigu %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?periodu={{ kodigu }}">{{ naran }}</a>
+    {% endfor %}
+</div>
+
+<div class="row mb-3">
+    <div class="col-6 col-md-3 mb-3">
+        <div class="ibox"><div class="ibox-body text-center">
+            <div class="text-muted small">Total registu</div>
+            <div class="fs-2 fw-bold">{{ totais_hili.total }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="ibox"><div class="ibox-body text-center">
+            <div class="text-muted small">Feto / Mane</div>
+            <div class="fs-4 fw-bold"><span style="color:#e83e8c;">{{ totais_hili.Feto }}</span> / <span style="color:#1b1f5e;">{{ totais_hili.Mane }}</span></div>
+            <div class="small mt-1">Nebe sae liu: <strong>{{ totais_hili.sexu_liu }}</strong></div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="ibox"><div class="ibox-body text-center">
+            <div class="text-muted small">Motor / Kareta</div>
+            <div class="fs-4 fw-bold"><span style="color:#f5a623;">{{ totais_hili.Motor }}</span> / <span style="color:#0ba497;">{{ totais_hili.Kareta }}</span></div>
+            <div class="small mt-1">Nebe sae liu: <strong>{{ totais_hili.jenis_liu }}</strong></div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title">Feto no Mane</div></div>
+            <div class="ibox-body"><canvas id="grafiku-sexu" height="220"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title">Motor no Kareta</div></div>
+            <div class="ibox-body"><canvas id="grafiku-jenis" height="220"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="ibox">
+    <div class="ibox-head"><div class="ibox-title">Resumu tuir periodu</div></div>
+    <div class="ibox-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr>
+                    <th>Periodu</th><th>Total</th><th>Feto</th><th>Mane</th><th>Nebe sae liu (sexu)</th><th>Motor</th><th>Kareta</th><th>Nebe sae liu (veíkulu)</th>
+                </tr></thead>
+                <tbody>
+                {% for r in resumu %}
+                    <tr>
+                        <td class="fw-semibold">{{ r.naran }}</td>
+                        <td>{{ r.total }}</td>
+                        <td>{{ r.Feto }}</td>
+                        <td>{{ r.Mane }}</td>
+                        <td>{{ r.sexu_liu }}</td>
+                        <td>{{ r.Motor }}</td>
+                        <td>{{ r.Kareta }}</td>
+                        <td>{{ r.jenis_liu }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{{ grafiku|json_script:"grafiku-dadus" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    var g = JSON.parse(document.getElementById('grafiku-dadus').textContent);
+    var opsaun = {
+        responsive: true,
+        plugins: { legend: { position: 'bottom' } },
+        scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+        }
+    };
+    new Chart(document.getElementById('grafiku-sexu'), {
+        type: 'bar',
+        data: { labels: g.labels, datasets: [
+            { label: 'Feto', data: g.feto, backgroundColor: '#e83e8c' },
+            { label: 'Mane', data: g.mane, backgroundColor: '#1b1f5e' }
+        ] },
+        options: opsaun
+    });
+    new Chart(document.getElementById('grafiku-jenis'), {
+        type: 'bar',
+        data: { labels: g.labels, datasets: [
+            { label: 'Motor', data: g.motor, backgroundColor: '#f5a623' },
+            { label: 'Kareta', data: g.kareta, backgroundColor: '#0ba497' }
+        ] },
+        options: opsaun
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+from decimal import Decimal
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q, Sum
+from django.shortcuts import get_object_or_404, redirect, render
+from account.decorators import GRUPU_KELOLA, allowed_users
+from .depozitu import aumenta_depozitu, driver_bloku as estadu_bloku, garante_depozitu
+from .models import tb_depozitu, tb_driver, tb_pedidu
+
+
+class DepozituForm(forms.Form):
+    montante = forms.DecimalField(
+        label='Kuantia Deposito ($)', max_digits=10, decimal_places=2, min_value=Decimal('0.01'),
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
+    )
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def depozitu_lista(request):
+    """Lista driver ho saldo depozitu no estadu bloku/ativu."""
+    cari = request.GET.get('cari', '').strip()
+    drivers = tb_driver.objects.select_related('depozitu').order_by('naran_kompletu')
+    if cari:
+        drivers = drivers.filter(Q(naran_kompletu__icontains=cari) | Q(plat_motor__icontains=cari))
+    # select_related('depozitu') sudah muat data; la iha query foun ba driver ida-idak
+    linhas = []
+    for d in drivers:
+        dep = getattr(d, 'depozitu', None)
+        linhas.append({'driver': d, 'saldo': dep.saldo if dep else None, 'bloku': dep.bloku if dep else False})
+    return render(request, 'Ojek/depozitu_lista.html', {'linhas': linhas, 'cari': cari, 'tipu': 'depozitu'})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def depozitu_tambah(request, pk):
+    """Hatama deposito ba driver. Husi registu: depois tama lista Driver; husi menu: fila ba lista depozitu."""
+    driver = get_object_or_404(tb_driver, pk=pk)
+    ba_registu = request.GET.get('ba') == 'registu' or request.POST.get('ba') == 'registu'
+    if request.method == 'POST':
+        form = DepozituForm(request.POST)
+        if form.is_valid():
+            dep = aumenta_depozitu(driver, form.cleaned_data['montante'])
+            messages.success(request, f'Deposito ${form.cleaned_data["montante"]} rejistu ona. Saldo: ${dep.saldo}')
+            return redirect('lista_driver' if ba_registu else 'depozitu_lista')
+    else:
+        form = DepozituForm()
+    dep = garante_depozitu(driver)
+    return render(request, 'Ojek/depozitu_tambah.html', {
+        'driver': driver,
+        'depozitu': dep,
+        'form': form,
+        'ba_registu': ba_registu,
+        'historiku': dep.transasaun.all()[:50],
+        'tipu': 'depozitu',
+    })
+
+
+@login_required
+@allowed_users(allowed_roles=['Driver'])
+def driver_bloku(request):
+    """Pájina bloku: driver la bele haree pájina seluk to'o depozitu hatama."""
+    driver = getattr(request.user, 'driver', None)
+    if not estadu_bloku(driver):
+        return redirect('driver_dashboard')
+    return render(request, 'Ojek/driver_bloku.html', {'driver': driver, 'saldo': driver.depozitu.saldo})
+
+
+@login_required
+@allowed_users(allowed_roles=['Driver'])
+def driver_depozitu(request):
+    """Driver haree ninia depozitu: saldo, istóriku, no kliente hira ona nia tula (viajen remata).
+    Ladi'a bloku: driver tenki bele haree saldo bainhira hatán ona."""
+    driver = get_object_or_404(tb_driver, user=request.user)
+    dep = tb_depozitu.objects.filter(driver=driver).first()  # la kria foun (driver antigu la bloku)
+    viajen = tb_pedidu.objects.filter(driver=driver, status='remata')
+    total = viajen.aggregate(km=Sum('distansia_total_km'), tarifa=Sum('tarifa'))
+    return render(request, 'Ojek/driver_depozitu.html', {
+        'driver': driver,
+        'depozitu': dep,
+        'bloku': dep.bloku if dep else False,
+        'historiku': dep.transasaun.all()[:100] if dep else [],
+        'viajen_n': viajen.count(),
+        'viajen_km': total['km'] or Decimal('0'),
+        'viajen_tarifa': total['tarifa'] or Decimal('0'),
+    })

@@ -1,0 +1,209 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-content">
+<div class="container-fluid px-0">
+
+    <!-- Kabesalu: foto, naran, estadu, tipu kendaraan, tombol -->
+    <div class="ibox">
+        <div class="ibox-body d-flex flex-wrap align-items-center" style="gap: 1rem;">
+            {% if driver.foto_driver %}
+                <img src="{{ driver.foto_driver.url }}" alt="" class="rounded-circle" style="width:72px;height:72px;object-fit:cover;">
+            {% else %}
+                <span class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center" style="width:72px;height:72px;"><i class="fa fa-user fa-2x text-muted"></i></span>
+            {% endif %}
+            <div class="flex-grow-1">
+                <h4 class="mb-1">{{ driver.naran_kompletu }}</h4>
+                <div class="small">
+                    <span class="st st-{{ driver.status }}">{% tr driver.status 'status_' %}</span>
+                    {% if driver.jenis_kendaraan == 'taksi' %}
+                        <span class="badge badge-info ml-1"><i class="fa fa-car"></i> Kareta</span>
+                    {% else %}
+                        <span class="badge badge-secondary ml-1"><i class="fa fa-motorcycle"></i> Motor</span>
+                    {% endif %}
+                    <span class="ml-2"><span class="pontu-kor" style="background: {{ driver.kor }}"></span> {{ driver.kor }}</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center" style="gap: .35rem;">
+                {% if driver.iha_lokasaun %}
+                <a href="https://www.google.com/maps?q={{ driver.latitude }},{{ driver.longitude }}" target="_blank" rel="noopener" class="btn btn-outline-danger" title="Haree lokasaun driver iha mapa"><i class="fa fa-map-marker"></i></a>
+                {% endif %}
+                <a href="{% url 'driver_status_admin' driver.pk %}" class="btn btn-primary" title="Estadu driver"><i class="fa fa-heartbeat"></i></a>
+                {% if bele_kelola %}
+                    <a href="{% url 'depozitu_tambah' driver.pk %}" class="btn btn-outline-success" title="Hatama deposito"><i class="fa fa-money"></i></a>
+                    <a href="{% url 'driver_edit' driver.pk %}" class="btn btn-outline-primary" title="Edita dadus"><i class="fa fa-pencil"></i></a>
+                    <form method="post" action="{% url 'driver_reset_password' driver.pk %}" class="d-inline"
+                          onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_reset_password' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-outline-secondary" title="Troka password ba inisiál ({{ password_base }})"><i class="fa fa-key"></i></button>
+                    </form>
+                    <form method="post" action="{% url 'driver_hapus' driver.pk %}" class="d-inline"
+                          onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_hapus_driver' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-outline-danger" title="Hasai driver no konta hotu"><i class="fa fa-trash"></i></button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'lista_driver' %}" class="btn btn-light" title="Fila ba lista driver"><i class="fa fa-arrow-left"></i></a>
+            </div>
+        </div>
+    </div>
+
+    {% if driver.deskrisaun_halangan %}
+        <div class="alert alert-warning"><b>{% t 'lbl_deskrisaun_halangan' %}:</b> {{ driver.deskrisaun_halangan }}</div>
+    {% endif %}
+    {% if not driver.user.is_active %}
+        <div class="alert alert-warning">
+            {% t 'info_hein_aprova_admin' %}
+            {% if bele_kelola %}
+                <form method="post" action="{% url 'driver_aprova' driver.pk %}" class="mt-2">{% csrf_token %}
+                    <button class="btn btn-success btn-sm"><i class="fa fa-check"></i> {% t 'aprova' %}</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Dadus pesoal -->
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-user"></i> Dadus Pesoal</div></div>
+                <div class="ibox-body">
+                    <table class="table table-sm mb-0">
+                        <tr><th style="width:40%">{% t 'lbl_naran_kompletu' %}</th><td>{{ driver.naran_kompletu }}</td></tr>
+                        <tr><th>{% t 'lbl_data_moris' %}</th><td>{{ driver.data_moris|date:"d/m/Y" }}</td></tr>
+                        <tr><th>{% t 'lbl_sexu' %}</th><td>{% tr driver.sexu 'sexu_' %}</td></tr>
+                        <tr><th>{% t 'lbl_municipiu' %}</th><td>{{ driver.municipiu.nome|default:"-" }}</td></tr>
+                        <tr><th>{% t 'lbl_postu' %}</th><td>{{ driver.postu.nome|default:"-" }}</td></tr>
+                        <tr><th>{% t 'lbl_suku' %}</th><td>{{ driver.suku.nome|default:"-" }}</td></tr>
+                        <tr><th>{% t 'lbl_aldeia' %}</th><td>{{ driver.aldeia.nome|default:"-" }}</td></tr>
+                        <tr><th>{% t 'lbl_hela_fatin' %}</th><td>{{ driver.hela_fatin }}</td></tr>
+                        <tr><th>{% t 'lbl_email' %}</th><td>{{ driver.email }}</td></tr>
+                        <tr><th>{% t 'lbl_numeru_telefone' %}</th><td>{{ driver.numeru_telefone }}</td></tr>
+                        <tr><th>{% t 'lbl_data_registu' %}</th><td>{{ driver.data_registu|date:"d/m/Y" }}</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Veíkulu: motor ka kareta de'it -->
+        <div class="col-lg-6">
+            {% if driver.jenis_kendaraan == 'taksi' %}
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> Kareta</div></div>
+                <div class="ibox-body">
+                    <div class="row mb-3">
+                        <div class="col-5">
+                            {% if driver.foto_kareta %}
+                                <a href="{{ driver.foto_kareta.url }}" target="_blank" rel="noopener"><img src="{{ driver.foto_kareta.url }}" alt="{{ driver.merek_kareta }}" class="foto-dokumen"></a>
+                            {% else %}
+                                <div class="text-muted small border rounded p-3 text-center">Seidauk iha foto kareta</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-7">
+                            <table class="table table-sm mb-0">
+                                <tr><th style="width:40%">{% t 'lbl_merek_kareta' %}</th><td>{{ driver.merek_kareta|default:"-" }}</td></tr>
+                                <tr><th>{% t 'lbl_kadeira' %}</th><td>{{ driver.kadeira_kareta|default:"-" }}</td></tr>
+                                <tr><th>{% t 'lbl_plat_kareta' %}</th><td>{{ driver.plat_motor }}</td></tr>
+                                <tr><th>{% t 'lbl_naran_dono_kareta' %}</th><td>{{ driver.naran_dono_kareta|default:"-" }}</td></tr>
+                                <tr><th>{% t 'lbl_tipu_sim' %}</th><td>{{ driver.tipu_sim }}</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    {% for k in driver.kareta_tambahan.all %}
+                    <div class="border rounded p-2 mb-2">
+                        <div class="font-weight-bold mb-2"><i class="fa fa-car"></i> Kareta #{{ k.numero }}</div>
+                        <div class="row">
+                            <div class="col-5">
+                                {% if k.foto_kareta %}
+                                    <a href="{{ k.foto_kareta.url }}" target="_blank" rel="noopener"><img src="{{ k.foto_kareta.url }}" alt="{{ k.merek_kareta }}" class="foto-dokumen"></a>
+                                {% else %}
+                                    <div class="text-muted small border rounded p-3 text-center">Seidauk iha foto</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-7">
+                                <table class="table table-sm mb-1">
+                                    <tr><th style="width:40%">{% t 'lbl_merek_kareta' %}</th><td>{{ k.merek_kareta }}</td></tr>
+                                    <tr><th>{% t 'lbl_kadeira' %}</th><td>{{ k.kadeira }}</td></tr>
+                                    <tr><th>{% t 'lbl_plat_kareta' %}</th><td>{{ k.plat_kareta }}</td></tr>
+                                    <tr><th>{% t 'lbl_naran_dono_kareta' %}</th><td>{{ k.naran_dono }}</td></tr>
+                                </table>
+                                {% if k.dokumentu_kareta %}<a href="{{ k.dokumentu_kareta.url }}" target="_blank" rel="noopener" class="small"><i class="fa fa-file"></i> {% t 'lbl_dokumentu_kareta' %}</a>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> Motor</div></div>
+                <div class="ibox-body">
+                    <table class="table table-sm mb-0">
+                        <tr><th style="width:40%">{% t 'lbl_merek_motor' %}</th><td>{{ driver.merek_motor }}</td></tr>
+                        <tr><th>{% t 'lbl_naran_motor' %}</th><td>{{ driver.naran_motor }}</td></tr>
+                        <tr><th>{% t 'lbl_plat_motor' %}</th><td>{{ driver.plat_motor }}</td></tr>
+                        <tr><th>{% t 'lbl_tipu_sim' %}</th><td>{{ driver.tipu_sim }}</td></tr>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Sistema: GPS, depozitu, viajen -->
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-info-circle"></i> Sistema</div></div>
+                <div class="ibox-body">
+                    <table class="table table-sm mb-0">
+                        <tr><th style="width:40%">GPS</th><td>{% if driver.iha_lokasaun %}{{ driver.latitude|floatformat:5 }}, {{ driver.longitude|floatformat:5 }} <small class="text-muted">({{ driver.lokasaun_data|timesince }} liu ona)</small>{% else %}<span class="text-muted">Seidauk iha GPS</span>{% endif %}</td></tr>
+                        <tr><th>Viajen remata</th><td>{{ total.n|default:0 }} viajen · {{ total.km|default:0 }} km</td></tr>
+                        {% if bele_kelola %}
+                        <tr><th>Depozitu</th><td>{% if driver.depozitu %}<b>${{ driver.depozitu.saldo }}</b> {% if driver.depozitu.bloku %}<span class="badge badge-danger">Bloku</span>{% else %}<span class="badge badge-success">Ativu</span>{% endif %}{% else %}<span class="text-muted">Seidauk iha depozitu</span>{% endif %}</td></tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dokumentu: foto no dokumentu husi motor ka kareta -->
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-image"></i> {% t 'dokumentu' %}</div></div>
+        <div class="ibox-body">
+            <div class="row">
+                {% if driver.foto_sim %}
+                <div class="col-6 col-md-3 mb-3"><div class="small text-muted mb-1">{% t 'lbl_foto_sim' %}</div><img src="{{ driver.foto_sim.url }}" class="foto-dokumen" alt=""></div>
+                {% endif %}
+                {% if driver.jenis_kendaraan == 'taksi' %}
+                    {% if driver.foto_kareta %}
+                    <div class="col-6 col-md-3 mb-3"><div class="small text-muted mb-1">{% t 'lbl_foto_kareta' %}</div><img src="{{ driver.foto_kareta.url }}" class="foto-dokumen" alt=""></div>
+                    {% endif %}
+                    {% if driver.dokumentu_kareta %}
+                    <div class="col-6 col-md-3 mb-3"><div class="small text-muted mb-1">{% t 'lbl_dokumentu_kareta' %}</div><a href="{{ driver.dokumentu_kareta.url }}" target="_blank" rel="noopener"><i class="fa fa-file"></i> {% t 'loke_file' %}</a></div>
+                    {% endif %}
+                {% else %}
+                    {% if driver.foto_motor %}
+                    <div class="col-6 col-md-3 mb-3"><div class="small text-muted mb-1">{% t 'lbl_foto_motor' %}</div><img src="{{ driver.foto_motor.url }}" class="foto-dokumen" alt=""></div>
+                    {% endif %}
+                    {% if driver.dokumentu_motor %}
+                    <div class="col-6 col-md-3 mb-3"><div class="small text-muted mb-1">{% t 'lbl_dokumentu_motor' %}</div><a href="{{ driver.dokumentu_motor.url }}" target="_blank" rel="noopener"><i class="fa fa-file"></i> {% t 'loke_file' %}</a></div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Viajen remata -->
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-road"></i> {% t 'viajen_driver' %}</div>
+            <span><b>{{ total.n }}</b> {% t 'viajen' %} &middot; {{ total.km|default:0 }} km{% if bele_kelola %} &middot; <b>${{ total.osan|default:0 }}</b>{% endif %}</span>
+        </div>
+        <div class="ibox-body table-responsive">
+            {% include 'Ojek/_tabela_viajen.html' with viajen=viajen mostra_driver=False %}
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}

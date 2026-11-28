@@ -1,0 +1,17 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">403 - {% t 'akses_la_bele' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-body">
+            <p>{% t 'csrf_desc' %}</p>
+            {# Alasan teknika husi Django (ex: "CSRF session key missing", "Origin checking failed") ba diagnóstiku #}
+            {% if reason %}<p class="small text-muted"><i class="fa fa-info-circle"></i> {{ reason }}</p>{% endif %}
+            <a href="{% url 'home' %}" class="btn btn-primary"><i class="fa fa-arrow-left"></i> {% t 'fila' %}</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

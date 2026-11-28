@@ -1,0 +1,348 @@
+﻿{% extends "Home/Layout.html" %}
+{% load lian_tags l10n %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'mapa_ojek' %}</h1>
+</div>
+<div class="page-content">
+    <div class="row">
+        <div class="col-lg-4 order-2 order-lg-1">
+            <div class="ibox">
+                <div class="ibox-head">
+                    <div class="ibox-title"><i class="fa fa-list"></i> {% t 'lista_ojek_dekat' %}</div>
+                    <span class="badge badge-primary" id="total-ojek">0</span>
+                </div>
+                <div class="ibox-body lista-ojek" id="lista-ojek">
+                    <div class="text-muted" id="mamuk-ojek">{% t 'la_iha_ojek' %}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8 order-1 order-lg-2">
+            <div class="ibox">
+                <div class="ibox-body p-2">
+                    <div id="mapa" class="mapa mapa-boot"></div>
+                    {% include 'Ojek/_lenda_mapa.html' %}
+                </div>
+            </div>
+
+            {# Bokin direta iha mapa: klik ojek (ka naran iha lista) -> butaun Bokin -> klik destinu iha mapa -> Bokin #}
+            {% localize off %}
+            <div class="ibox" id="panel-bokin" hidden>
+                <div class="ibox-head">
+                    <div class="ibox-title"><i class="fa fa-motorcycle"></i> {% t 'bokin' %}: <b id="bokin-naran"></b></div>
+                    <button type="button" class="btn btn-sm btn-light" id="bokin-kansela"><i class="fa fa-times"></i> {% t 'kansela' %}</button>
+                </div>
+                <div class="ibox-body">
+                    <p class="mb-2 text-muted"><i class="fa fa-hand-pointer-o"></i> {% t 'klik_destinu' %}</p>
+                    <p class="small mb-1" id="bokin-eta" hidden><i class="fa fa-motorcycle text-success"></i> <span></span></p>
+                    <p class="small mb-2" id="bokin-rota" hidden><i class="fa fa-road"></i> <span></span></p>
+                    <form method="post" action="" id="form-bokin-mapa">
+                        {% csrf_token %}
+                        <input type="hidden" name="foti_lat"><input type="hidden" name="foti_lng">
+                        <input type="hidden" name="destinu_lat"><input type="hidden" name="destinu_lng">
+                        <div class="form-group">
+                            <label>{% t 'lbl_destinu_deskrisaun' %}</label>
+                            <input type="text" name="destinu_deskrisaun" class="form-control" maxlength="100">
+                        </div>
+                        <div class="form-group">
+                            <div class="custom-control custom-radio">
+                                <input type="radio" class="custom-control-input" id="bm-deit" name="tipu_viajen" value="ba_deit" checked>
+                                <label class="custom-control-label" for="bm-deit">{% t 'ba_deit' %} <small class="text-muted">(${{ tarifa_ba_deit }}/km)</small></label>
+                            </div>
+                            <div class="custom-control custom-radio">
+                                <input type="radio" class="custom-control-input" id="bm-fila" name="tipu_viajen" value="ba_fila">
+                                <label class="custom-control-label" for="bm-fila">{% t 'ba_fila' %} <small class="text-muted">(${{ tarifa_ba_fila }}/km, 2x)</small></label>
+                            </div>
+                        </div>
+                        <div class="alert alert-success" id="bokin-info">{% t 'hili_destinu' %}</div>
+                        <button type="submit" class="btn btn-primary btn-block" id="bokin-butaun" disabled>
+                            <i class="fa fa-motorcycle"></i> {% t 'bokin' %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endlocalize %}
+        </div>
+    </div>
+</div>
+
+<div id="status-labels" hidden>
+    <span data-st="aktivu">{% t 'status_aktivu' %}</span>
+    <span data-st="la_aktivu">{% t 'status_la_aktivu' %}</span>
+    <span data-st="moras">{% t 'status_moras' %}</span>
+    <span data-st="antar">{% t 'status_antar' %}</span>
+    <span data-st="halangan">{% t 'status_halangan' %}</span>
+</div>
+
+<div id="txt" hidden
+     data-detail="{% t 'detail_bokin' %}"
+     data-order="{% t 'bokin' %}"
+     data-nogps="{% t 'gps_seidauk' %}"
+     data-offline="{% t 'ojek_offline' %}"
+     data-iha-order="{% t 'estadu_order' %}"
+     data-bele="{% t 'bele_bokin' %}"
+     data-okupadu="{% t 'status_antar' %}"
+     data-mamuk="{% t 'la_iha_ojek' %}"
+     data-dekat="{% t 'pas_dekat' %}"
+     data-hela="{% t 'lbl_hela_fatin' %}"
+     data-distansia="{% t 'distansia' %}"
+     data-gps="{% t 'hein_lokasaun' %}"
+     data-hau="{% t 'lokasaun_hau' %}"
+     data-erro-gps="{% t 'lokasaun_la_hetan' %}"
+     data-perkiraan="{% t 'lokasaun_perkiraan' %}"
+     data-eta-ojek="{% t 'eta_ojek' %}" data-rota-destinu="{% t 'rota_destinu' %}"
+     data-hili="{% t 'hili_destinu' %}"
+     data-tarifa="{% t 'tarifa' %}"
+     data-la-disponivel="{% t 'driver_la_disponivel' %}"></div>
+{% endblock %}
+
+{% block scripts %}
+{% localize off %}
+<script>
+    var txt = document.getElementById('txt').dataset;
+    var TARIFA_BA_DEIT = {{ tarifa_ba_deit }};
+    var TARIFA_BA_FILA = {{ tarifa_ba_fila }};
+    var TARIFA_MIN = {{ tarifa_minimu }};
+    var URL_BOKIN = "{% url 'bokin' 0 %}";      // '/ojek/0/bokin/' -> troka 0 ho id ojek
+    var mapa = kriaMapa('mapa');
+    var marka = {};
+    var pozisaun = null;          // lokasaun kliente (GPS)
+    var markaKliente = null;
+    var hatudu1 = false;          // mapa hatudu ona ba kliente ho ojek
+
+    // Lokasaun kliente rasik (pontu azul)
+    if (navigator.geolocation) {
+        navigator.geolocation.watchPosition(function (p) {
+            pozisaun = [p.coords.latitude, p.coords.longitude];
+            if (!markaKliente) {
+                markaKliente = L.marker(pozisaun, { icon: ikonaPontu('pontu-ema', 'fa-user'), zIndexOffset: 1000 })
+                    .addTo(mapa).bindPopup(esk(txt.hau));
+                mapa.setView(pozisaun, 14);
+            } else {
+                markaKliente.setLatLng(pozisaun);
+            }
+        }, function () {}, { enableHighAccuracy: true, maximumAge: 5000 });
+    }
+
+    // Naran status (ba ojek ne'ebé la ativu/moras/halangan: pontu kinur/mean/laranja, la bele bokin)
+    function labelStatus(s) {
+        var el = document.querySelector('#status-labels [data-st="' + s + '"]');
+        return el ? el.textContent : s;
+    }
+
+    function distansiaTeks(km) {
+        return km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+    }
+
+    function atualiza() {
+        fetch("{% url 'mapa_json' %}?semua=1").then(function (r) { return r.json(); }).then(function (j) {
+            // Kalkula distansia husi kliente ba ojek ida-idak, depois sorta: bele bokin dahuluk, dekát liu iha leten
+            j.driver.forEach(function (d) {
+                d.iha_gps = d.lat !== null && d.lng !== null;
+                // Seidauk iha GPS live: uza fatin perkiraan husi alamat rejistu (d.area), pontu tama mapa kedas
+                d.pos = d.iha_gps ? [d.lat, d.lng] : (d.area || null);
+                d.perkiraan = !d.iha_gps && !!d.area;
+                d.km = pozisaun && d.pos ? distansiaKm(pozisaun[0], pozisaun[1], d.pos[0], d.pos[1]) : null;
+            });
+            j.driver.sort(function (a, b) {
+                if (a.bele !== b.bele) { return a.bele ? -1 : 1; }
+                if (a.km === null || b.km === null) { return a.naran.localeCompare(b.naran); }
+                return a.km - b.km;
+            });
+            var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps; })[0] : null;
+
+            var lista = document.getElementById('lista-ojek');
+            lista.innerHTML = '';
+            var iha = {};
+            ojekSira = {};
+            j.driver.forEach(function (d) { ojekSira[d.id] = d; });
+            // Ojek ne'ebé kliente bokin agora la disponivel ona (ema seluk order ka offline): taka painel
+            if (bokinDriver && !(ojekSira[bokinDriver.id] && ojekSira[bokinDriver.id].bele)) {
+                tutupBokin();
+                alert(txt.laDisponivel);
+            } else if (bokinDriver && rotaOjek && pozisaun) {
+                // Ojek la'o: rota ojek -> ita atualiza (OSRM husu fali de'it se ojek muda liu 50 m)
+                var dd = ojekSira[bokinDriver.id];
+                if (dd.iha_gps) { rotaOjek.tau([dd.lat, dd.lng], pozisaun); }
+            }
+            j.driver.forEach(function (d) {
+                iha[d.id] = true;
+                var estadu = d.estadu || 'bebas';   // bebas = hijau, order = kuning
+                var offline = d.iha_gps && d.umur !== null && d.umur !== undefined && d.umur > 180;   // GPS la haruka liu minutu 3
+                var kmTeks = d.km === null ? '' : distansiaTeks(d.km);
+                var konteudu = '<b>' + esk(d.naran) + '</b><br>' +
+                    '<i class="fa fa-home"></i> ' + esk(txt.hela) + ': ' + esk(d.hela_fatin) + '<br>' +
+                    (kmTeks ? '<i class="fa fa-road"></i> ' + esk(txt.distansia) + ': <b>' + esk(kmTeks) + '</b><br>' : '') +
+                    esk(d.motor) + ' &middot; ' + esk(d.plat) +
+                    (d.perkiraan ? '<br><small class="text-muted"><i class="fa fa-info-circle"></i> ' + esk(txt.perkiraan) + (d.area_naran ? ': ' + esk(d.area_naran) : '') + '</small>' : '') +
+                    '<br>' + (d.bele && !offline
+                        ? '<button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button> '
+                        : '') +
+                    '<a href="' + esk(d.url) + '" class="btn btn-sm btn-outline-secondary mt-1">' + esk(txt.detail) + '</a>';
+                if (d.pos) {
+                    // Icon troka de'it se estadu muda (la troka tuir polling: nune'e pontu la'o mulus no kedip la reinisia)
+                    var kead = estadu + (offline ? 'x' : '') + (d.perkiraan ? 'p' : '');
+                    if (marka[d.id]) {
+                        marka[d.id].setLatLng(d.pos).setPopupContent(konteudu);
+                        if (marka[d.id]._kead !== kead) { marka[d.id].setIcon(ikonaOjek(d.warna, estadu, offline, d.perkiraan, d.jenis)); marka[d.id]._kead = kead; }
+                    } else {
+                        marka[d.id] = L.marker(d.pos, { icon: ikonaOjek(d.warna, estadu, offline, d.perkiraan, d.jenis) }).addTo(mapa).bindPopup(konteudu);
+                        marka[d.id]._kead = kead;
+                    }
+                    tauNaran(marka[d.id], d.naran);
+                    marka[d.id].setZIndexOffset(estadu === 'bebas' ? 600 : 400);   // hijau iha leten
+                }
+                var kartaun = document.createElement('div');
+                kartaun.className = 'kartaun-ojek';
+                kartaun.innerHTML = (d.foto ? '<img src="' + esk(d.foto) + '" alt="">' : '<span class="foto-bulat"></span>') +
+                    '<div><span class="pontu-kor" style="background:' + esk(d.warna) + '"></span><b>' + esk(d.naran) + '</b>' +
+                    (dekat && dekat.id === d.id ? ' <span class="badge badge-success">' + esk(txt.dekat) + '</span>' : '') + '<br>' +
+                    '<small>' + esk(d.hela_fatin) + '</small><br>' +
+                    '<small>' + esk(d.motor) + ' &middot; ' + esk(d.plat) + '</small><br>' +
+                    (d.perkiraan ? '<span class="st st-la_aktivu">' + esk(txt.perkiraan) + '</span>' : d.iha_gps
+                        ? (offline ? '<span class="st st-la_aktivu">' + esk(txt.offline) + '</span>' : (estadu === 'order' ? '<span class="st st-order">' + esk(txt.ihaOrder) + '</span>' : (d.bele ? '<span class="st st-aktivu">' + esk(txt.bele) + '</span>' : '<span class="st st-' + esk(d.status) + '">' + esk(labelStatus(d.status)) + '</span>')))
+                        : '<span class="st st-la_aktivu">' + esk(txt.nogps) + '</span>') +
+                    (kmTeks ? ' <b class="ml-1">' + esk(kmTeks) + '</b>' : '') +
+                    (d.bele && !offline ? '<br><button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button>' : '') +
+                    '</div>';
+                kartaun.addEventListener('click', function (e) {
+                    if (e.target.closest('a') || e.target.closest('button') || !d.pos) { return; }
+                    mapa.setView(d.pos, 16);
+                    marka[d.id].openPopup();
+                });
+                lista.appendChild(kartaun);
+            });
+            Object.keys(marka).forEach(function (id) {
+                if (!iha[id]) { mapa.removeLayer(marka[id]); delete marka[id]; }
+            });
+            document.getElementById('total-ojek').textContent = j.driver.length;
+            if (!j.driver.length) {
+                lista.innerHTML = '<div class="text-muted">' + esk(txt.mamuk) + '</div>';
+            }
+            // Dala dahuluk iha kliente nia pozisaun: hatudu kliente no ojek dekát liu iha mapa
+            if (pozisaun && dekat && !hatudu1) {
+                hatudu1 = true;
+                mapa.fitBounds([pozisaun, [dekat.lat, dekat.lng]], { padding: [40, 40], maxZoom: 15 });
+            }
+        });
+    }
+    // ---------- Bokin direta iha mapa ----------
+    var ojekSira = {};            // id -> ojek (husi polling ikus)
+    var bokinDriver = null, markaDestinu = null;
+    var panelBokin = document.getElementById('panel-bokin');
+    var formBokin = document.getElementById('form-bokin-mapa');
+    var infoBokin = document.getElementById('bokin-info');
+    var butaunBokin = document.getElementById('bokin-butaun');
+
+    var rotaOjek = null, rotaTujuan = null;   // rota iha dalan (Leaflet Routing Machine + OSRM)
+    var etaTeks = document.getElementById('bokin-eta'), rotaTeksEl = document.getElementById('bokin-rota');
+
+    function tutupBokin() {
+        bokinDriver = null;
+        panelBokin.hidden = true;
+        if (markaDestinu) { mapa.removeLayer(markaDestinu); markaDestinu = null; }
+        [rotaOjek, rotaTujuan].forEach(function (r) { if (r) { r.hamoos(); } });
+        rotaOjek = rotaTujuan = null;
+        etaTeks.hidden = rotaTeksEl.hidden = true;
+    }
+
+    function mulaiBokin(d) {
+        if (!pozisaun) { alert(txt.erroGps); return; }          // fatin foti = GPS kliente
+        bokinDriver = d;
+        formBokin.action = URL_BOKIN.replace('/0/', '/' + d.id + '/');
+        formBokin.elements['destinu_lat'].value = '';
+        formBokin.elements['destinu_lng'].value = '';
+        document.getElementById('bokin-naran').textContent = d.naran;
+        infoBokin.className = 'alert alert-success';
+        infoBokin.textContent = txt.hili;
+        butaunBokin.disabled = true;
+        if (markaDestinu) { mapa.removeLayer(markaDestinu); markaDestinu = null; }
+        mapa.closePopup();
+        panelBokin.hidden = false;
+        panelBokin.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        // Rota ojek -> ita (hijau): hatudu dalan no ojek sei to'o iha minutu hira
+        [rotaOjek, rotaTujuan].forEach(function (r) { if (r) { r.hamoos(); } });
+        rotaTujuan = null;
+        rotaTeksEl.hidden = true;
+        rotaOjek = new RotaOSRM(mapa, '#16a34a', { onFound: function (r) {
+            etaTeks.hidden = false;
+            etaTeks.querySelector('span').textContent = txt.etaOjek + ': ' + rotaTeks(r);
+        } });
+        rotaOjek.tau([d.lat, d.lng], pozisaun);
+    }
+
+    function kalkulaBokin() {
+        var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
+        if (!pozisaun || !tlat) { return; }
+        var km = Math.round(distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng)) * 100) / 100;
+        var baFila = formBokin.elements['tipu_viajen'].value === 'ba_fila';
+        var total = baFila ? km * 2 : km;
+        var tarifa = Math.max(total * (baFila ? TARIFA_BA_FILA : TARIFA_BA_DEIT), TARIFA_MIN);
+        infoBokin.innerHTML = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
+            (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') + ' &middot; ' +
+            esk(txt.tarifa) + ': <b>$' + tarifa.toFixed(2) + '</b>';
+        butaunBokin.disabled = false;
+    }
+
+    // Klik destinu iha mapa (de'it bainhira Bokin ativu)
+    mapa.on('click', function (e) {
+        if (!bokinDriver) { return; }
+        formBokin.elements['destinu_lat'].value = e.latlng.lat;
+        formBokin.elements['destinu_lng'].value = e.latlng.lng;
+        if (markaDestinu) { markaDestinu.setLatLng(e.latlng); }
+        else { markaDestinu = L.marker(e.latlng, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapa); }
+        kalkulaBokin();
+        // Rota ita -> destinu (metan): distansia no oras iha dalan loos
+        if (!rotaTujuan) {
+            rotaTujuan = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) {
+                rotaTeksEl.hidden = false;
+                rotaTeksEl.querySelector('span').textContent = txt.rotaDestinu + ': ' + rotaTeks(r);
+            } });
+        }
+        rotaTujuan.tau(pozisaun, [e.latlng.lat, e.latlng.lng]);
+    });
+    Array.prototype.forEach.call(formBokin.querySelectorAll('input[name=tipu_viajen]'), function (r) {
+        r.addEventListener('change', kalkulaBokin);
+    });
+    formBokin.addEventListener('submit', function () {
+        // Fatin foti = pozisaun GPS agora; Google Maps loke automátiku (rota ba destinu), pedidu kontinua haruka
+        if (pozisaun) {
+            formBokin.elements['foti_lat'].value = pozisaun[0];
+            formBokin.elements['foti_lng'].value = pozisaun[1];
+            window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + pozisaun[0] + ',' + pozisaun[1] +
+                '&destination=' + formBokin.elements['destinu_lat'].value + ',' + formBokin.elements['destinu_lng'].value,
+                '_blank', 'noopener');
+        }
+    });
+    document.getElementById('bokin-kansela').addEventListener('click', tutupBokin);
+    // Butaun "Bokin" iha popup pontu no iha lista (capture: Leaflet hapara bubbling iha popup)
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-bokin]') : null;
+        if (!b) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        var d = ojekSira[b.getAttribute('data-bokin')];
+        if (d) { mulaiBokin(d); }
+    }, true);
+
+    atualiza();
+    setInterval(atualiza, 3000);   // live: atualiza kada segundu 3
+</script>
+{% endlocalize %}
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

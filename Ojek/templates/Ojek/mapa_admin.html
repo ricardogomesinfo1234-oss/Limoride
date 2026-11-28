@@ -1,0 +1,120 @@
+﻿{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_peta_admin' %}</h1>
+</div>
+<div class="page-content">
+    <div class="row">
+        <div class="col-lg-3 order-2 order-lg-1">
+            <div class="ibox">
+                <div class="ibox-head">
+                    <div class="ibox-title"><i class="fa fa-paint-brush"></i> {% t 'lejenda' %}</div>
+                    <span class="badge badge-primary" id="total-ojek">0</span>
+                </div>
+                <div class="ibox-body lista-ojek" id="lista-ojek"></div>
+            </div>
+        </div>
+        <div class="col-lg-9 order-1 order-lg-2">
+            <div class="ibox">
+                <div class="ibox-body p-2">
+                    <div id="mapa" class="mapa mapa-boot"></div>
+                    {% include 'Ojek/_lenda_mapa.html' %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="txt" hidden data-detail="{% t 'detail' %}" data-mamuk="{% t 'la_iha_ojek' %}"
+     data-iha-order="{% t 'estadu_order' %}" data-offline="{% t 'ojek_offline' %}" data-perkiraan="{% t 'lokasaun_perkiraan' %}" data-nogps="{% t 'gps_seidauk' %}"></div>
+<div id="status-labels" hidden>
+    <span data-st="aktivu">{% t 'status_aktivu' %}</span>
+    <span data-st="la_aktivu">{% t 'status_la_aktivu' %}</span>
+    <span data-st="moras">{% t 'status_moras' %}</span>
+    <span data-st="antar">{% t 'status_antar' %}</span>
+    <span data-st="halangan">{% t 'status_halangan' %}</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    var txt = document.getElementById('txt').dataset;
+    var URL_DRIVER = "{% url 'lista_driver' %}";
+    var mapa = kriaMapa('mapa');
+    var marka = {}, dahuluk = true;
+
+    function labelStatus(s) {
+        var el = document.querySelector('#status-labels [data-st="' + s + '"]');
+        return el ? el.textContent : s;
+    }
+
+    // Admin haree ojek hotu (mós ne'ebé seidauk iha GPS iha lista). Kór pontu tuir estadu: hijau = bebas,
+    // kuning = iha pedidu, kinur = la ativu, mean = moras, laranja = halangan
+    function atualiza() {
+        fetch("{% url 'mapa_json' %}?semua=1").then(function (r) { return r.json(); }).then(function (j) {
+            var lista = document.getElementById('lista-ojek');
+            lista.innerHTML = '';
+            var iha = {}, limite = [];
+            j.driver.forEach(function (d) {
+                iha[d.id] = true;
+                var ihaGps = d.lat !== null && d.lng !== null;
+                var pos = ihaGps ? [d.lat, d.lng] : (d.area || null);      // seidauk iha GPS: fatin perkiraan husi alamat
+                var perkiraan = !ihaGps && !!d.area;
+                var estadu = d.estadu || 'bebas';
+                var labelEstadu = estadu === 'order' ? txt.ihaOrder : labelStatus(d.status);
+                var offline = ihaGps && d.umur !== null && d.umur !== undefined && d.umur > 180;   // GPS la haruka liu minutu 3
+                if (pos) {
+                    limite.push(pos);
+                    var konteudu = '<b>' + esk(d.naran) + '</b><br>' + esk(d.motor) + ' &middot; ' + esk(d.plat) +
+                        '<br>' + esk(labelEstadu) +
+                        (perkiraan ? '<br><small class="text-muted"><i class="fa fa-info-circle"></i> ' + esk(txt.perkiraan) + (d.area_naran ? ': ' + esk(d.area_naran) : '') + '</small>' : '') +
+                        '<br><a href="' + URL_DRIVER + d.id + '/">' + esk(txt.detail) + '</a>';
+                    var kead = estadu + (offline ? 'x' : '') + (perkiraan ? 'p' : '');
+                    if (marka[d.id]) {
+                        marka[d.id].setLatLng(pos).setPopupContent(konteudu);
+                        // Icon troka de'it se estadu muda: pontu la'o mulus no kedip la reinisia
+                        if (marka[d.id]._kead !== kead) { marka[d.id].setIcon(ikonaOjek(d.warna, estadu, offline, perkiraan, d.jenis)); marka[d.id]._kead = kead; }
+                    } else {
+                        marka[d.id] = L.marker(pos, { icon: ikonaOjek(d.warna, estadu, offline, perkiraan, d.jenis) }).addTo(mapa).bindPopup(konteudu);
+                        marka[d.id]._kead = kead;
+                    }
+                    tauNaran(marka[d.id], d.naran);
+                }
+
+                var lina = document.createElement('div');
+                lina.className = 'kartaun-ojek';
+                lina.innerHTML = '<span class="pontu-kor" style="background:' + esk(d.warna) + '"></span>' +
+                    '<div><b>' + esk(d.naran) + '</b><br><span class="st st-' + esk(estadu === 'order' ? 'order' : d.status) + '">' + esk(labelEstadu) + '</span>' +
+                    (perkiraan ? ' <small class="text-muted">' + esk(txt.perkiraan) + '</small>'
+                     : ihaGps ? (offline ? ' <small class="text-muted">' + esk(txt.offline) + '</small>' : '')
+                            : ' <small class="text-muted">' + esk(txt.nogps) + '</small>') +
+                    (d.diag ? '<br><small class="text-danger"><i class="fa fa-exclamation-circle"></i> ' + esk(d.diag) + '</small>' : '') + '</div>';
+                lina.addEventListener('click', function () {
+                    if (!pos) { return; }
+                    mapa.setView(pos, 16); marka[d.id].openPopup();
+                });
+                lista.appendChild(lina);
+            });            Object.keys(marka).forEach(function (id) {
+                if (!iha[id]) { mapa.removeLayer(marka[id]); delete marka[id]; }
+            });
+            document.getElementById('total-ojek').textContent = j.driver.length;
+            if (!j.driver.length) { lista.innerHTML = '<div class="text-muted">' + esk(txt.mamuk) + '</div>'; }
+            if (dahuluk && limite.length) { mapa.fitBounds(limite, { padding: [40, 40], maxZoom: 15 }); dahuluk = false; }
+        });
+    }
+    atualiza();
+    setInterval(atualiza, 3000);   // live
+</script>
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+

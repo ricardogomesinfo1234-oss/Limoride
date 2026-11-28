@@ -1,0 +1,15 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">404 - {% t 'pajina_la_hetan' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-body">
+            <p>{% t 'pajina_la_hetan_desc' %}</p>
+            <a href="{% url 'home' %}" class="btn btn-primary"><i class="fa fa-arrow-left"></i> {% t 'fila' %}</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

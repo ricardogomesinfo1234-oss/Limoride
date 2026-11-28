@@ -1,0 +1,62 @@
+/* Kartaun membru driver: CR80 (85.6 x 54 mm) iha A4. Kór husi logo LIMORIDE: marun + osan-mean. */
+:root { --marun: #6e0f1f; --marun-metan: #4a0a15; --osan: #d9a020; --krema: #fbf3df; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Arial, Helvetica, sans-serif; background: #777; color: #222; }
+
+.barra { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+         padding: 10px 16px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); font-size: 14px; }
+.barra button { padding: 8px 18px; border: 0; border-radius: 4px; background: var(--marun); color: #fff; font-size: 14px; cursor: pointer; }
+.barra a { color: var(--marun); }
+
+.pajina { width: 210mm; height: 296mm; margin: 8mm auto; background: #fff; overflow: hidden; padding-top: 7mm; }
+.pajina.lipat { display: flex; flex-direction: column; align-items: center; gap: 3mm; }
+.par { display: flex; }
+.pajina.duplex { display: grid; grid-template-columns: repeat(2, 85.6mm); grid-auto-rows: 54mm;
+                 gap: 3mm 4mm; justify-content: center; align-content: start; }
+.pajina.kotuk-pajina { direction: rtl; }
+
+.kartaun { direction: ltr; position: relative; width: 85.6mm; height: 54mm; overflow: hidden;
+           border: .2mm solid #bbb;   /* liña atu tesi */
+           background: linear-gradient(180deg, #f1ddb0 20%, var(--krema) 45%, #fffdf7 65%, #f1ddb0 100%); }
+.marka { position: absolute; left: 50%; top: 55%; width: 42mm; height: 42mm; transform: translate(-50%, -50%);
+         border-radius: 50%; opacity: .09; }
+
+.kabesallu { position: relative; display: flex; align-items: center; justify-content: center; height: 12.5mm; padding: 0 3mm;
+             background: linear-gradient(180deg, var(--marun-metan), var(--marun)); color: #fff; text-align: center; }
+.oin .kabesallu img { position: absolute; left: 3mm; width: 10.5mm; height: 10.5mm; border-radius: 50%; background: #fff; }
+.oin .kabesallu > div { padding-left: 8mm; }
+.empreza { font-size: 4.4mm; font-weight: 800; letter-spacing: .4mm; }
+.titulu { margin-top: .6mm; font-size: 2.7mm; font-weight: 700; letter-spacing: .3mm; color: #ffd978; }
+.titulu-boot { font-size: 4.6mm; font-weight: 800; letter-spacing: .5mm; }
+.risku { height: 1.3mm; background: linear-gradient(180deg, #d4101f 0 33%, #ffc400 33% 66%, #111 66% 100%); }
+
+.isi { position: relative; display: flex; justify-content: space-between; gap: 2mm; padding: 1.6mm 3mm 0; }
+.dadus { flex: 1; min-width: 0; }
+.numeru { margin-bottom: .8mm; font-size: 3mm; font-weight: 700; }
+.numeru b { font-family: "Courier New", monospace; font-size: 4.4mm; letter-spacing: .4mm; color: var(--marun); }
+.dadus table { width: 100%; border-collapse: collapse; font-size: 2.25mm; line-height: 1.1; }
+.dadus th { width: 15mm; padding: .22mm 0; text-align: left; vertical-align: top; font-weight: 400; color: var(--marun); }
+.dadus td { padding: .22mm 0; vertical-align: top; font-weight: 700; overflow-wrap: anywhere; }
+
+.foto-kaixa, .qr-kaixa { flex-shrink: 0; text-align: center; }
+.foto { width: 19mm; height: 24mm; overflow: hidden; border: .5mm solid var(--osan); border-radius: 1.5mm; background: #eee; }
+.foto img { width: 100%; height: 100%; object-fit: cover; }
+.data { margin-top: .8mm; font-size: 2.1mm; font-weight: 700; line-height: 1.25; }
+
+.kotuk .isi { padding-top: 3mm; }
+.kotuk p { flex: 1; font-size: 2.55mm; line-height: 1.45; }
+.qr { width: 27mm; height: 27mm; padding: 1mm; border: .5mm solid var(--osan); border-radius: 1.5mm; background: #fff; }
+.qr svg { display: block; width: 100%; height: 100%; }
+
+.rodape { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center;
+          height: 6.2mm; padding: 0 4mm; background: var(--marun); border-top: .6mm solid var(--osan);
+          color: #fff; font-size: 2.6mm; font-weight: 700; letter-spacing: .3mm; }
+.inisial { letter-spacing: 1.2mm; }
+
+@page { size: A4 portrait; margin: 0; }
+@media print {
+    body { background: #fff; }
+    .barra { display: none; }
+    .pajina { margin: 0; break-after: page; }
+    .pajina:last-of-type { break-after: auto; }
+}

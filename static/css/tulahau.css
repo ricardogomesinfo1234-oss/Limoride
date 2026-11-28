@@ -1,0 +1,385 @@
+﻿/* Tema LIMORIDE: kór hanesan logo LIMORIDE (navy emblem + tulisan, laranja matahari).
+   Navy #1c1c5e: header, menu, rodapé, butaun. Laranja #f6a53a: aksen. Naran klase tuir template referensia. */
+:root {
+    --matak-forte: #1c1c5e;     /* NAVY LOGO: header, menu, rodapé, butaun */
+    --matak-nakukun: #121240;   /* navy nakukun: bordu, hover, titulu */
+    --matak: #2b2b8a;           /* navy klaru: aksen, foku */
+    --matak-terang: #ffd28a;    /* laranja klaru: tulisan iha fundu navy (ex: RIDE) */
+    --matak-klaru: #e8e9f5;     /* fundu klaru husi navy */
+    --matak-fundu: #f4f6fb;
+    --metan: #000;              /* fundu logo (ba ikon PWA de'it) */
+    --testu: #1f2937;
+    --linha: #d5d8ea;
+    --boot-sidebar: 230px;
+    --aas-header: 56px;
+}
+
+* { box-sizing: border-box; }
+
+/* Latar peta kota husi logo LIMORIDE; lapisan klaru iha leten (la hanesan ba kartaun/mapa = kartaun brankus) */
+body {
+    background: linear-gradient(rgba(244, 246, 251, .9), rgba(244, 246, 251, .9)), url('../img/bg-peta.jpg') center / cover no-repeat fixed, var(--matak-fundu);
+}
+/* Pájina sein login (rejistu, tama, login, instala): pin koordinat iha latar hatudu klaru; kartaun neba transparente */
+body.tanpa-menu {
+    background: linear-gradient(rgba(244, 246, 251, .35), rgba(244, 246, 251, .35)), url('../img/bg-peta.jpg') center / cover no-repeat fixed, var(--matak-fundu);
+}
+body.tanpa-menu .kaixa-login .ibox { background: rgba(255, 255, 255, .9); }
+/* Kartaun rejistu kostumer: transparente sedikit liu, latar peta hatudu iha kotuk */
+body.tanpa-menu .kartaun-rejistu { background: rgba(255, 255, 255, .8); }
+body.tanpa-menu .kartaun-rejistu .ibox-head { background: rgba(228, 240, 232, .8); }
+body {
+    color: var(--testu);
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    font-size: 14px;
+    margin: 0;
+}
+
+a { color: var(--matak-forte); }
+a:hover { color: var(--matak-nakukun); }
+
+/* ---------- Header ---------- */
+.header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1030;
+    height: var(--aas-header);
+    background: var(--matak-forte);                /* MATAK LOGO */
+    border-bottom: 3px solid var(--matak-nakukun);
+    color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+.header a, .header .nav-link { color: #fff; }
+.header .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 20px; font-weight: 800; letter-spacing: 1px; text-decoration: none; color: #fff;
+}
+.header .brand-tip { color: var(--matak-terang); }
+.header .brand small { font-size: 11px; font-weight: 600; letter-spacing: .5px; color: var(--matak-terang); text-transform: uppercase; }
+/* Logo = imajen orijinál (fundu metan): kotak membulat ho bordu mutin ki'ik atu haree iha header matak */
+.logo-header { height: 46px; width: 46px; display: block; border-radius: 12px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); flex-shrink: 0; }
+.header .brand { white-space: nowrap; }
+.header .toolbar { flex-shrink: 0; }
+/* Logo iha pájina rejistu/kodigu/instala/login (tamanu médiu, fundu transparente) */
+.logo-kaixa { width: 170px; max-width: 50%; margin: 0 auto 14px; border-radius: 50%; overflow: hidden; box-shadow: 0 4px 16px rgba(28, 28, 94, .35); }
+.logo-kaixa img { width: 100%; height: auto; display: block; }
+.header .toolbar { display: flex; align-items: center; gap: 4px; }
+.header .btn-header {
+    background: transparent; border: 0; color: #fff; padding: 6px 10px; cursor: pointer; font-size: 14px;
+}
+.header .btn-header:hover { background: rgba(255, 255, 255, .16); border-radius: 4px; }
+.header .dropdown-menu a { color: var(--testu); }
+.header .dropdown-item.ativu { background: var(--matak-klaru); font-weight: 600; }
+
+/* ---------- Sidebar ---------- */
+.page-sidebar {
+    position: fixed; top: var(--aas-header); bottom: 0; left: 0;
+    width: var(--boot-sidebar);
+    background: var(--matak-forte); border-right: 1px solid var(--matak-nakukun);     /* MATAK LOGO */
+    overflow-y: auto; z-index: 1020;
+    transition: transform .2s;
+}
+.side-menu { list-style: none; margin: 0; padding: 8px 0; }
+.side-menu .heading {
+    padding: 14px 18px 4px; font-size: 11px; text-transform: uppercase; color: var(--matak-terang); letter-spacing: .6px;
+}
+.side-menu a {
+    display: block; padding: 10px 18px; color: #eaf6ee; text-decoration: none;
+    border-left: 3px solid transparent;
+}
+.side-menu a i { width: 22px; color: var(--matak-terang); }
+.side-menu a:hover, .side-menu a.ativu {
+    background: var(--matak-nakukun); border-left-color: var(--matak-terang); color: #fff;
+}
+.side-menu a:hover i, .side-menu a.ativu i { color: #fff; }
+.side-menu .badge { vertical-align: 1px; }
+
+/* ---------- Konten ---------- */
+.content-wrapper {
+    margin-left: var(--boot-sidebar);
+    padding-top: var(--aas-header);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+}
+.page-heading { padding: 18px 24px 4px; }
+.page-title { font-size: 22px; font-weight: 600; color: var(--matak-nakukun); margin: 0; }
+.page-content { padding: 12px 24px 24px; flex: 1; }
+.page-footer {
+    padding: 12px 24px; border-top: 3px solid var(--matak-nakukun); color: #dff1e6; font-size: 12px;
+    background: var(--matak-forte);                /* MATAK LOGO, hanesan header */
+}
+.page-footer a { color: var(--matak-terang); }
+
+.ibox {
+    background: #fff; border: 1px solid var(--linha); border-radius: 8px;
+    margin-bottom: 18px; box-shadow: 0 1px 3px rgba(20, 83, 45, .06);
+}
+.ibox-head {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 12px 18px; border-bottom: 1px solid var(--linha);
+    background: var(--matak-klaru); border-radius: 8px 8px 0 0;
+}
+.ibox-title { font-weight: 600; color: var(--matak-nakukun); font-size: 15px; }
+.ibox-body { padding: 18px; }
+
+/* ---------- Butaun / badge: matak ---------- */
+.btn-primary, .btn-success { background: var(--matak-forte); border-color: var(--matak-nakukun); color: #fff; }
+.btn-primary:hover, .btn-success:hover, .btn-primary:focus, .btn-success:focus,
+.btn-primary:active, .btn-success:active {
+    background: var(--matak-nakukun); border-color: #000; color: #fff;
+}
+.btn-outline-primary { color: var(--matak-forte); border-color: var(--matak-forte); }
+.btn-outline-primary:hover { background: var(--matak-forte); border-color: var(--matak-forte); color: #fff; }
+.badge-primary { background: var(--matak-forte); }
+.form-control:focus, .form-control-file:focus {
+    border-color: var(--matak); box-shadow: 0 0 0 .2rem rgba(61, 124, 80, .25);
+}
+.custom-control-input:checked ~ .custom-control-label::before { background-color: var(--matak-forte); border-color: var(--matak-forte); }
+.table thead th { background: var(--matak-klaru); color: var(--matak-nakukun); border-bottom: 2px solid var(--matak); }
+.table-hover tbody tr:hover { background: var(--matak-fundu); }
+
+/* ---------- Mapa ---------- */
+.mapa { width: 100%; height: 420px; border-radius: 8px; border: 1px solid var(--linha); z-index: 1; }
+.mapa-boot { height: calc(100vh - 220px); min-height: 360px; }
+.pontu-ojek {
+    width: 44px; height: 44px; border-radius: 50%; border: 4px solid #fff; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .55);
+}
+/* Nama ojek iha okos pontu (jelas iha mapa) */
+.leaflet-tooltip.label-ojek {
+    background: #fff; color: #111827; border: 1px solid rgba(0, 0, 0, .25); border-radius: 10px;
+    padding: 1px 8px; font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+.leaflet-tooltip.label-ojek::before { display: none; }
+/* Pontu kliente (azul) mós kedip */
+@keyframes ema-kedip {
+    0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, .75), 0 2px 8px rgba(0, 0, 0, .55); }
+    70%  { box-shadow: 0 0 0 20px rgba(37, 99, 235, 0), 0 2px 8px rgba(0, 0, 0, .55); }
+    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0), 0 2px 8px rgba(0, 0, 0, .55); }
+}
+/* Kór pontu ojek (background mai husi server): hijau = bebas, kuning = iha pedidu, kinur = la ativu,
+   mean = moras, laranja = halangan. Bebas no order kedip live; seluk estátiku; offline kinur-metan la kedip */
+.pontu-ojek.st-order { color: #422006; }                       /* ikon metan iha kuning */
+.pontu-ojek.st-la_aktivu { opacity: .85; }
+.pontu-ojek.st-moras, .pontu-ojek.st-halangan { border-style: dashed; }
+@keyframes ojek-kedip-hijau {
+    0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, .75), 0 1px 6px rgba(0, 0, 0, .45); }
+    70%  { box-shadow: 0 0 0 18px rgba(34, 197, 94, 0), 0 1px 6px rgba(0, 0, 0, .45); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0), 0 1px 6px rgba(0, 0, 0, .45); }
+}
+@keyframes ojek-kedip-kuning {
+    0%   { box-shadow: 0 0 0 0 rgba(250, 204, 21, .8), 0 1px 6px rgba(0, 0, 0, .45); }
+    70%  { box-shadow: 0 0 0 16px rgba(250, 204, 21, 0), 0 1px 6px rgba(0, 0, 0, .45); }
+    100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0), 0 1px 6px rgba(0, 0, 0, .45); }
+}
+.pontu-ojek.st-bebas:not(.offline) { animation: ojek-kedip-hijau 1.5s ease-out infinite; }
+.pontu-ojek.st-order:not(.offline) { animation: ojek-kedip-kuning 2.2s ease-out infinite; }
+.pontu-ojek.offline { filter: grayscale(1); opacity: .55; }
+/* Fatin PERKIRAAN (alamat rejistu, seidauk iha GPS live): tasak, la kedip */
+.pontu-ojek.perkiraan { border-style: dotted; opacity: .75; animation: none !important; }
+
+/* Lenda kór iha mapa */
+.lenda-mapa { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; margin-top: 8px; color: #475569; }
+.lenda-mapa .titik { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px;
+                     vertical-align: -1px; border: 1px solid rgba(0, 0, 0, .25); }
+
+/* Ojek muda fatin: la'o mulus (ba pontu ida-idak), la afeta zoom mapa */
+.leaflet-marker-icon.ojek-gerak { transition: transform 3s linear; }
+.leaflet-zoom-anim .leaflet-marker-icon.ojek-gerak { transition: transform .25s cubic-bezier(0, 0, .25, 1); }
+.leaflet-dragging .leaflet-marker-icon.ojek-gerak { transition: none; }
+.pontu-ema { background: #2563eb; animation: ema-kedip 1.8s ease-out infinite; }
+.pontu-destinu { background: #111827; }
+
+.kartaun-ojek {
+    display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--linha);
+    border-radius: 8px; background: #fff; margin-bottom: 8px; cursor: pointer;
+}
+.kartaun-ojek:hover { background: var(--matak-fundu); border-color: var(--matak); }
+.kartaun-ojek img, .foto-bulat {
+    width: 46px; height: 46px; object-fit: cover; border-radius: 50%; background: #e5efe8; flex-shrink: 0;
+}
+.pontu-kor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; border: 1px solid rgba(0,0,0,.25); }
+.lista-ojek { max-height: calc(100vh - 220px); overflow-y: auto; }
+
+.foto-dokumen { max-width: 100%; max-height: 260px; border-radius: 6px; border: 1px solid var(--linha); }
+
+/* ---------- Status ---------- */
+.st { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: #fff; }
+.st-aktivu, .st-remata { background: #16a34a; }
+.st-la_aktivu, .st-kansela { background: #6b7280; }
+.st-moras, .st-rejeita { background: #dc2626; }
+.st-antar, .st-simu, .st-kaer { background: #2563eb; }
+.st-order { background: #facc15; color: #422006; }   /* ojek iha pedidu (kuning) */
+.st-halangan { background: #d97706; }
+.st-pendente { background: #ca8a04; }
+
+/* ---------- Pájina login ---------- */
+.kaixa-login { max-width: 460px; margin: 0 auto; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 991px) {
+    .page-sidebar { transform: translateX(-100%); }
+    body.sidebar-loke .page-sidebar { transform: translateX(0); box-shadow: 4px 0 12px rgba(0,0,0,.2); }
+    .content-wrapper { margin-left: 0; }
+    .page-heading, .page-content { padding-left: 15px; padding-right: 15px; }   /* hanesan gutter .row (la meluap) */
+    .mapa-boot { height: 60vh; }
+    .lista-ojek { max-height: none; }
+}
+
+/* ---------- Relatoriu: kartaun total no grafiku ---------- */
+.kartaun-total {
+    background: #fff; border: 1px solid var(--linha); border-radius: 8px; padding: 14px 16px; height: 100%;
+}
+.kartaun-total-boot { background: var(--matak-klaru); border-color: var(--matak); }
+.kartaun-label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #52514e; }
+.kartaun-valor { font-size: 26px; font-weight: 600; color: var(--matak-nakukun); line-height: 1.2; margin: 2px 0; }
+.kartaun-sub { font-size: 12px; color: #52514e; }
+
+.grafiku { width: 100%; min-height: 260px; }
+.grafiku-svg { display: block; max-width: 100%; }
+.grafiku-svg .ks-grade { stroke: #e1e0d9; stroke-width: 1; }
+.grafiku-svg .ks-baze { stroke: #c3c2b7; stroke-width: 1; }
+.grafiku-svg .ks-tick { fill: #898781; font-size: 11px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.grafiku-svg .ks-valor { fill: #0b0b0b; font-size: 12px; font-weight: 600; }
+.grafiku-svg .ks-kolunu { fill: var(--matak); }
+.grafiku-svg .ks-kolunu.ks-hover { fill: var(--matak-forte); }
+.grafiku-svg rect:focus { outline: none; }
+.grafiku-svg rect:focus-visible { stroke: var(--matak-forte); stroke-width: 2; }
+
+.tooltip-grafiku {
+    position: fixed; z-index: 2000; pointer-events: none; background: #fff; color: #0b0b0b;
+    border: 1px solid rgba(11, 11, 11, .12); border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.5;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .15); white-space: nowrap;
+}
+.tooltip-grafiku[hidden] { display: none; }
+.tooltip-grafiku span { color: #52514e; }
+
+/* Batang horizontal ranking driver */
+.bd-lina { display: flex; align-items: center; gap: 12px; padding: 4px 0; border-radius: 4px; }
+.bd-lina:focus { outline: 2px solid var(--matak); outline-offset: 2px; }
+.bd-naran { flex: 0 0 38%; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0b0b0b; }
+.bd-trilha { flex: 1 1 auto; min-width: 0; }
+.bd-batang { height: 16px; background: var(--matak); border-radius: 0 4px 4px 0; transition: background .15s; }
+.bd-lina:hover .bd-batang { background: var(--matak-forte); }
+.bd-valor { flex: 0 0 72px; text-align: right; font-variant-numeric: tabular-nums; color: #0b0b0b; font-weight: 600; }
+
+@media (max-width: 575px) {
+    .bd-naran { flex-basis: 34%; }
+    .kartaun-valor { font-size: 22px; }
+}
+
+/* ---------- Pájina la iha menu (ema seidauk login): fo de'it formuláriu ---------- */
+body.tanpa-menu .content-wrapper { margin-left: 0; }
+
+
+
+
+
+/* ---------- Telemóvel ki'ik (< 576px): header, tabela no kartaun la meluap ---------- */
+@media (max-width: 575px) {
+    .header { padding: 0 8px; }
+    .header .btn-header { padding: 6px 7px; }
+    .header .toolbar { gap: 0; }
+    .header .brand { gap: 4px; }
+    .page-title { font-size: 19px; }
+    .ibox-body { padding: 12px; }
+    .ibox-head { padding: 10px 12px; }
+    .table td, .table th { padding: .5rem .4rem; font-size: 13px; }
+    .page-footer { padding: 10px 15px; }
+    .logo-kaixa { width: 120px; }
+}
+
+/* ---------- Gembok kodigu konfirmasaun (hasp) ---------- */
+.hasp {
+    --hasp-fundu: #0f1a14; --hasp-kaixa: #16241c; --hasp-roda: #0a120d;
+    --hasp-testu: #e8f1eb; --hasp-mamar: #9fb3a6; --hasp-linha: #2a3a31;
+    --hasp-ativu: #f5b83d; --hasp-ok: #3fbf68; --hasp-bad: #f0707a;
+    max-width: 460px; margin: 12px auto; padding: 32px 22px 24px; text-align: center;
+    background: radial-gradient(120% 80% at 50% 0%, var(--hasp-kaixa), var(--hasp-fundu));
+    color: var(--hasp-testu); border: 1px solid var(--hasp-linha); border-radius: 24px;
+    box-shadow: 0 20px 50px rgba(0, 40, 20, .35);
+}
+.hasp-titulu { font-size: 24px; font-weight: 600; margin: 0 0 8px; color: var(--hasp-testu); }
+.hasp-sub { color: var(--hasp-mamar); margin-bottom: 18px; word-break: break-word; }
+.hasp-sub b { color: var(--hasp-testu); }
+
+.hasp-lock { position: relative; width: 100%; max-width: 360px; margin: 0 auto; padding-top: 58px; }
+.hasp-shackle {
+    position: absolute; top: 0; left: 50%; width: 110px; margin-left: -55px; height: 74px;
+    stroke: #8a978f; transform-origin: 80% 100%;
+    transition: translate .45s cubic-bezier(.3, 1.6, .5, 1), rotate .45s cubic-bezier(.3, 1.6, .5, 1), stroke .3s;
+}
+.hasp-body {
+    position: relative; z-index: 1; display: flex; gap: 8px; justify-content: center;
+    padding: 14px 12px; margin: 0; cursor: text;
+    background: linear-gradient(#26352c, #1a261f); border: 1px solid #36483d; border-radius: 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 24px rgba(0, 0, 0, .4);
+}
+.hasp-input {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+    font-size: 16px; /* evita zoom iOS */ caret-color: transparent; cursor: text;
+}
+.hasp-wheel {
+    position: relative; flex: 1 1 0; max-width: 50px; height: 62px; overflow: hidden;
+    background: linear-gradient(#050906, var(--hasp-roda) 30%, var(--hasp-roda) 70%, #050906);
+    border: 2px solid #3a4a40; border-radius: 10px;
+    box-shadow: inset 0 6px 10px rgba(0, 0, 0, .7), inset 0 -6px 10px rgba(0, 0, 0, .7);
+    transition: border-color .2s, box-shadow .2s;
+}
+.hasp-strip {
+    position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column;
+    transition: transform var(--hasp-roll, 300ms) cubic-bezier(.2, .9, .25, 1.15);
+}
+.hasp-strip i {
+    display: block; height: 58px; line-height: 58px; font-style: normal;
+    font-size: 28px; font-weight: 600; color: var(--hasp-testu); font-variant-numeric: tabular-nums;
+}
+.hasp-strip i:first-child { color: #55635a; font-size: 22px; }
+.hasp-wheel.hasp-ativu {
+    border-color: var(--hasp-ativu);
+    box-shadow: 0 0 0 3px rgba(245, 184, 61, .25), 0 0 18px rgba(245, 184, 61, .45), inset 0 6px 10px rgba(0, 0, 0, .7);
+}
+.hasp-status { min-height: 22px; margin: 16px 0 14px; font-size: 15px; color: var(--hasp-mamar); }
+
+/* Estadu: checking / success / error */
+.hasp[data-state="checking"] .hasp-shackle,
+.hasp[data-state="success"] .hasp-shackle { translate: 0 -18px; rotate: 28deg; stroke: var(--hasp-ok); }
+.hasp[data-state="checking"] .hasp-wheel { border-color: var(--hasp-ok); }
+.hasp[data-state="error"] .hasp-status { color: var(--hasp-bad); }
+.hasp[data-state="error"] .hasp-wheel { border-color: var(--hasp-bad); }
+.hasp[data-state="error"] .hasp-body { animation: hasp-nakdoko .5s; }
+@keyframes hasp-nakdoko {
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+}
+
+/* Butaun haruka fali ho roda oras */
+.hasp-resend {
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px;
+    background: rgba(255, 255, 255, .04); color: var(--hasp-testu);
+    border: 1px solid var(--hasp-linha); border-radius: 999px; font-size: 16px; cursor: pointer;
+}
+.hasp-resend:hover:not(:disabled) { background: rgba(255, 255, 255, .09); }
+.hasp-resend:disabled { color: var(--hasp-mamar); cursor: default; }
+.hasp-ring { width: 22px; height: 22px; transform: rotate(-90deg); }
+.hasp-ring circle { fill: none; stroke: var(--hasp-linha); stroke-width: 3; }
+.hasp-ring .hasp-ring-progress { stroke: var(--hasp-ativu); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.hasp-ki { margin: 18px 0 0; font-size: 13px; color: var(--hasp-mamar); }
+.hasp-ki a { color: var(--hasp-ok); }
+
+@media (max-width: 400px) {
+    .hasp { padding: 26px 12px 20px; }
+    .hasp-body { gap: 5px; padding: 10px 8px; }
+    .hasp-wheel { height: 52px; }
+    .hasp-strip i { height: 48px; line-height: 48px; }
+    .hasp-strip i { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hasp-strip, .hasp-shackle { transition: none; }
+    .hasp[data-state="error"] .hasp-body { animation: none; }
+}
+
+/* Marker kareta ho foto (taksi) */
+.pontu-ojek.pontu-kareta { overflow: hidden; padding: 0; }
+.pontu-ojek.pontu-kareta img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }

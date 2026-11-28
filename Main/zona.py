@@ -1,0 +1,177 @@
+﻿"""Pisah aplikasaun iha zona rua husi domain/porta ida-idak:
+  - 'klien'  : aplikasaun públiku ba kliente (rejistu + mapa + bokin) de'it.
+  - 'painel' : aplikasaun interna ba Superadmin, Admin, Staff no Driver.
+
+Zona hatene husi naran host (painel.localhost:8000) ka husi porta (localhost:8001).
+URL ne'ebé la tuir zona simu 404 (la 403), nune'e ema la hatene iha pájina seluk.
+"""
+from django.conf import settings
+from django.http import Http404, JsonResponse
+from django.shortcuts import redirect
+from django.urls import Resolver404, get_script_prefix, resolve, set_script_prefix
+
+KLIEN = 'klien'
+PAINEL = 'painel'
+
+# Naran url ne'ebé bele asesu iha zona ida-idak. Ne'ebé la lista = 404 (fail-closed).
+BELE_KLIEN = {
+    'home', 'troka_lian', 'manifest', 'service_worker', 'logout',
+    'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali',
+    'instala_app', 'instala_ok', 'mapa_json', 'driver_detail', 'bokin',
+    'lista_pedidu', 'pedidu_detail', 'pedidu_json', 'pedidu_kansela', 'pedidu_kliente_json',
+}
+BELE_PAINEL = {
+    'home', 'troka_lian', 'manifest', 'service_worker', 'logout',
+    'login', 'troka_password',
+    'mapa_json', 'lista_pedidu', 'pedidu_detail', 'pedidu_json',
+    # Driver
+    'driver_dashboard', 'driver_mapa', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'driver_status', 'notifikasaun_loke',
+    'driver_bloku', 'driver_depozitu',
+    'pedidu_simu', 'pedidu_rejeita', 'pedidu_kaer', 'pedidu_remata',
+    # Superadmin, Admin, Staff
+    'mapa_admin', 'lista_driver', 'driver_admin_detail', 'driver_status_admin', 'driver_foun',
+    'driver_edit', 'driver_aprova', 'driver_hapus', 'driver_reset_password', 'relatoriu',
+    'lista_kliente', 'kliente_bloku', 'kliente_detail', 'kliente_haruka_kodigu',
+    'notifikasaun_staff_json', 'notifikasaun_staff_lee',
+    'lista_konta', 'konta_foun', 'konta_toggle', 'konta_reset_password', 'lista_log',
+    # Lokasaun administrativu & dashboard driver online (Superadmin, Admin, Staff)
+    'lokasaun_lista', 'lokasaun_aumenta', 'lokasaun_hasai',
+    'online_dashboard', 'online_tipu', 'online_relatoriu',
+    'depozitu_lista', 'depozitu_tambah',
+    'kartaun_lista', 'kartaun_imprime',
+}
+# Ema la login bele asesu (halo la presiza login)
+PUBLIKU_KLIEN = {'home', 'troka_lian', 'manifest', 'service_worker',
+                 'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali', 'instala_app', 'instala_ok'}
+PUBLIKU_PAINEL = {'home', 'troka_lian', 'manifest', 'service_worker', 'login'}
+# Endpoint JSON: ema la login simu 403 JSON, la redirect
+NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee'}
+
+# Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
+MEDIA_KLIEN = ('driver/foto/', 'driver/motor/')
+
+KOOKIE_PAINEL = ('sessionid', 'messages', 'csrftoken')
+
+# Mode domain ida (ZONA_FIXU = 'jalur'): painel iha '/painel/', kliente iha '/'
+JALUR_PAINEL = '/painel'
+
+
+def zona_request(request):
+    fixu = getattr(settings, 'ZONA_FIXU', '')
+    if fixu in (KLIEN, PAINEL):
+        return fixu
+    if not getattr(settings, 'ZONA_PISAH', True):
+        return PAINEL if request.META.get('HTTP_X_ZONA') == PAINEL else KLIEN
+    host = request.get_host().lower()
+    porta = host.rsplit(':', 1)[1] if ':' in host and not host.endswith(']') else ''
+    if host.startswith(settings.PREFIX_PAINEL) or (porta and porta == settings.PORTA_PAINEL):
+        return PAINEL
+    return KLIEN
+
+
+class ZonaKookieMiddleware:
+    """Tenke iha molok SessionMiddleware. Kookie zona painel hetan naran 'painel_...' nune'e
+    sesaun kliente no staff la bolu malu (kookie la hatene porta, mesmu host 'localhost')."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def _jalur(self, request):
+        """Domain ida de'it: '/painel/...' = zona painel (hasai prefix ne'e husi path), seluk = kliente.
+        Media ('/media/') la iha prefix: painel se iha kookie sesaun painel (de'it staff/driver mak iha)."""
+        path = request.path_info
+        if path == JALUR_PAINEL or path.startswith(JALUR_PAINEL + '/'):
+            request.path_info = path[len(JALUR_PAINEL):] or '/'
+            request.META['SCRIPT_NAME'] = request.META.get('SCRIPT_NAME', '').rstrip('/') + JALUR_PAINEL
+            set_script_prefix(JALUR_PAINEL + '/')   # reverse()/redirect() hatama '/painel' automátiku
+            return PAINEL
+        if path.startswith(settings.MEDIA_URL) and 'painel_sessionid' in request.COOKIES:
+            return PAINEL
+        return KLIEN
+
+    def __call__(self, request):
+        prefix_lama = get_script_prefix()
+        try:
+            return self._proses(request)
+        finally:
+            set_script_prefix(prefix_lama)   # prefix thread-local la bele bocor ba request tuir mai
+
+    def _proses(self, request):
+        if getattr(settings, 'ZONA_FIXU', '') == 'jalur':
+            request.zona = self._jalur(request)
+        else:
+            request.zona = zona_request(request)
+        painel = request.zona == PAINEL and getattr(settings, 'ZONA_PISAH', True)
+        if painel:
+            kookie = request.COOKIES
+            for naran in KOOKIE_PAINEL:
+                nilai = kookie.pop(f'painel_{naran}', None)
+                kookie.pop(naran, None)
+                if nilai is not None:
+                    kookie[naran] = nilai
+        response = self.get_response(request)
+        if painel:
+            for naran in KOOKIE_PAINEL:
+                if naran in response.cookies:
+                    morsel = response.cookies.pop(naran)
+                    morsel.set(f'painel_{naran}', morsel.value, morsel.coded_value)
+                    response.cookies[f'painel_{naran}'] = morsel
+            response['X-Robots-Tag'] = 'noindex, nofollow'
+            response['Cache-Control'] = 'no-store'
+        return response
+
+
+class ZonaMiddleware:
+    """Tenke iha depois AuthenticationMiddleware. Haree url husi zona ne'ebé loos;
+    ema la login ba pájina ne'ebé presiza login -> haruka ba pájina tama zona nia."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not getattr(settings, 'ZONA_PISAH', True):
+            return self.get_response(request)
+        zona = request.zona
+        path = request.path_info
+
+        if path.startswith(settings.MEDIA_URL):
+            return self._media(request, zona, path)
+        if path.startswith(settings.STATIC_URL):
+            return self.get_response(request)
+
+        try:
+            match = resolve(path)
+        except Resolver404:
+            return self.get_response(request)  # 404 normal
+
+        if 'admin' in match.namespaces:
+            # Django admin: painel de'it (Superadmin de'it mak bele tama, haree account/admin.py)
+            if zona != PAINEL:
+                raise Http404
+            return self.get_response(request)
+
+        naran = match.url_name
+        bele = BELE_PAINEL if zona == PAINEL else BELE_KLIEN
+        if naran not in bele:
+            raise Http404
+
+        publiku = PUBLIKU_PAINEL if zona == PAINEL else PUBLIKU_KLIEN
+        if naran not in publiku and not request.user.is_authenticated:
+            if naran in NAME_JSON:
+                return JsonResponse({'erro': 'tenke login'}, status=403)
+            return redirect('login' if zona == PAINEL else 'rejistu_kliente')
+        return self.get_response(request)
+
+    def _media(self, request, zona, path):
+        relativu = path[len(settings.MEDIA_URL):]
+        if zona == KLIEN:
+            if not (request.user.is_authenticated and relativu.startswith(MEDIA_KLIEN)):
+                raise Http404
+        elif not request.user.is_authenticated:
+            raise Http404
+        return self.get_response(request)
+
+
+
+
+

@@ -1,0 +1,106 @@
+{% extends "Home/Layout.html" %}
+{% load static lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_relatoriu' %}{% if driver_hili %} - {{ driver_hili.naran_kompletu }}{% endif %}</h1>
+</div>
+<div class="page-content">
+
+    <!-- Filtru: periodu no driver -->
+    <form method="get" class="form-inline mb-3" id="form-filtru">
+        <div class="btn-group mr-3 mb-2" role="group">
+            {% for p in periodu_lista %}
+            <button type="submit" name="periodu" value="{{ p }}" class="btn btn-sm {% if p == periodu %}btn-primary{% else %}btn-outline-primary{% endif %}">{% tr p 'periodu_' %}</button>
+            {% endfor %}
+        </div>
+        <select name="driver" class="form-control form-control-sm mb-2"
+                onchange="location.search = '?periodu={{ periodu }}&driver=' + encodeURIComponent(this.value)">
+            <option value="">{% t 'driver_hotu' %}</option>
+            {% for d in driver_hotu %}
+            <option value="{{ d.pk }}" {% if driver_hili and driver_hili.pk == d.pk %}selected{% endif %}>{{ d.naran_kompletu }}</option>
+            {% endfor %}
+        </select>
+    </form>
+
+    <!-- Kartaun total: loron, semana, fulan, tinan, hotu -->
+    <div class="row">
+        {% for naran, k in kartaun %}
+        <div class="col-6 col-md-4 col-xl mb-3">
+            <div class="kartaun-total {% if naran == 'hotu' %}kartaun-total-boot{% endif %}">
+                <div class="kartaun-label">{% tr naran 'total_' %}</div>
+                <div class="kartaun-valor">${{ k.osan|floatformat:2 }}</div>
+                <div class="kartaun-sub">{{ k.n }} {% t 'viajen' %} &middot; {{ k.km|floatformat:1 }} km</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Grafiku pendapatan tuir periodu -->
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-bar-chart"></i> {% t 'pendapatan_tuir' %} {% tr periodu 'periodu_' %}</div>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="troka-tabela">{% t 'haree_tabela' %}</button>
+        </div>
+        <div class="ibox-body">
+            <div id="grafiku-seri" class="grafiku" role="img" aria-label="{% t 'pendapatan_tuir' %} {% tr periodu 'periodu_' %}"></div>
+            <div id="tabela-seri" class="table-responsive" hidden>
+                <table class="table table-sm">
+                    <thead><tr><th>{% tr periodu 'periodu_' %}</th><th class="text-right">{% t 'viajen' %}</th><th class="text-right">km</th><th class="text-right">{% t 'tarifa' %} (USD)</th></tr></thead>
+                    <tbody>
+                        {% for s in seri %}
+                        <tr><td>{{ s.label }}</td><td class="text-right">{{ s.n }}</td><td class="text-right">{{ s.km|floatformat:1 }}</td><td class="text-right">{{ s.osan|floatformat:2 }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pendapatan ida-idak driver -->
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-users"></i> {% t 'pendapatan_driver' %}</div>
+            <small class="text-muted">{% tr periodu 'periodu_' %}</small>
+        </div>
+        <div class="ibox-body">
+            <div id="grafiku-driver" class="grafiku-driver"></div>
+            <div class="table-responsive mt-3">
+                <table class="table table-hover table-sm">
+                    <thead><tr><th></th><th>{% t 'ojek' %}</th><th class="text-right">{% t 'viajen' %}</th><th class="text-right">km</th><th class="text-right">{% t 'tarifa' %} (USD)</th><th></th></tr></thead>
+                    <tbody>
+                        {% for d in drivers %}
+                        <tr>
+                            <td><span class="pontu-kor" style="background: {{ d.kor }}"></span></td>
+                            <td>{{ d.naran_kompletu }}</td>
+                            <td class="text-right">{{ d.n }}</td>
+                            <td class="text-right">{{ d.km|default:0|floatformat:1 }}</td>
+                            <td class="text-right"><b>${{ d.osan|default:0|floatformat:2 }}</b></td>
+                            <td><a href="{% url 'driver_admin_detail' d.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-eye"></i></a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ba ne'ebé driver antar kliente -->
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-map-marker"></i> {% t 'fatin_antar' %}</div></div>
+        <div class="ibox-body table-responsive">
+            {% include 'Ojek/_tabela_viajen.html' with viajen=viajen mostra_driver=True %}
+        </div>
+    </div>
+</div>
+
+<div id="tooltip-grafiku" class="tooltip-grafiku" role="status" hidden></div>
+<div id="txt" hidden data-viajen="{% t 'viajen' %}" data-km="km" data-tarifa="{% t 'tarifa' %}"
+     data-mamuk="{% t 'la_iha_dadus' %}" data-grafiku="{% t 'haree_grafiku' %}"></div>
+{{ grafiku|json_script:"dadus-grafiku" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/grafiku.js' %}"></script>
+{% endblock %}

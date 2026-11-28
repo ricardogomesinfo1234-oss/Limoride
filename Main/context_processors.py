@@ -1,0 +1,60 @@
+﻿import hashlib
+from datetime import timedelta
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.utils import timezone
+
+from account.decorators import GRUPU_INTERNU, GRUPU_KELOLA, SUPERADMIN, grupu_user
+from .lian import LISTA_LIAN, LIAN_BASE
+
+
+ARKIVU_ASET = ('css/tulahau.css', 'js/mapa.js')
+_versi_cache = {}
+
+
+def versi_aset():
+    """Hash badak husi isi CSS/JS: URL troka bainhira file troka, nune'e browser (telemóvel/PWA) la uza CSS antigu."""
+    kunci = []
+    for rel in ARKIVU_ASET:
+        try:
+            s = (Path(settings.BASE_DIR) / 'static' / rel).stat()
+            kunci.append((rel, s.st_mtime_ns, s.st_size))
+        except OSError:
+            kunci.append((rel, 0, 0))
+    kunci = tuple(kunci)
+    if _versi_cache.get('kunci') != kunci:
+        h = hashlib.md5()
+        for rel, _, _ in kunci:
+            try:
+                h.update((Path(settings.BASE_DIR) / 'static' / rel).read_bytes())
+            except OSError:
+                pass
+        _versi_cache.update(kunci=kunci, nilai=h.hexdigest()[:8])
+    return _versi_cache['nilai']
+
+
+def lian(request):
+    kodigu = request.session.get('lian', LIAN_BASE)
+    group = grupu_user(request.user)
+    # Notifikasaun staff: kliente rejistu foun (loron 7 nia laran) ne'ebé seidauk konfirma kodigu
+    kliente_foun = 0
+    if group in GRUPU_INTERNU:
+        kliente_foun = User.objects.filter(
+            groups__name='Kliente', last_login__isnull=True,
+            date_joined__gte=timezone.now() - timedelta(days=7)).count()
+    return {
+        'aset_versi': versi_aset(),
+        'kliente_foun': kliente_foun,
+        'lian_ativu': kodigu,
+        'lista_lian': LISTA_LIAN,
+        'group': group,
+        'zona': getattr(request, 'zona', 'klien'),
+        'internu': group in GRUPU_INTERNU,       # Superadmin / Admin / Staff
+        'bele_kelola': group in GRUPU_KELOLA,    # Superadmin / Admin
+        'superadmin': group == SUPERADMIN,
+    }
+
+
+

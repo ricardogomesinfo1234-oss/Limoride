@@ -1,0 +1,12 @@
+{% load lian_tags %}
+{# Lenda kór pontu iha mapa (hanesan WARNA_ESTADU iha Ojek/models.py) #}
+<div class="lenda-mapa">
+    <span><i class="titik" style="background: #22c55e"></i>{% t 'bele_bokin' %}</span>
+    <span><i class="titik" style="background: #facc15"></i>{% t 'estadu_order' %}</span>
+    {% if internu %}
+    <span><i class="titik" style="background: #9ca3af"></i>{% t 'status_la_aktivu' %}</span>
+    <span><i class="titik" style="background: #ef4444"></i>{% t 'status_moras' %}</span>
+    <span><i class="titik" style="background: #f97316"></i>{% t 'status_halangan' %}</span>
+    {% endif %}
+    <span><i class="titik" style="background: #2563eb"></i>{% t 'lokasaun_hau' %}</span>
+</div>

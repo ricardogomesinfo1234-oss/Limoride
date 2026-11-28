@@ -1,0 +1,129 @@
+﻿{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-content">
+    <div class="hasp" id="hasp" data-state="{% if form.errors %}error{% else %}idle{% endif %}">
+        <h1 class="hasp-titulu">{% t 'haree_email' %}</h1>
+        <p class="hasp-sub">{% t 'kodigu_haruka_ba' %} <b>{{ email }}</b></p>
+
+        <form method="post" id="hasp-form" autocomplete="off">
+            {% csrf_token %}
+            <!-- Gembok: shackle (SVG) + body ho roda 6 -->
+            <div class="hasp-lock">
+                <svg class="hasp-shackle" viewBox="0 0 120 80" aria-hidden="true">
+                    <path d="M22 80 V44 a38 38 0 0 1 76 0 V80" fill="none" stroke-width="14" stroke-linecap="round"/>
+                </svg>
+                <label class="hasp-body" for="otp">
+                    <input class="hasp-input" id="otp" type="text" name="{{ form.kodigu.html_name }}"
+                           inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code"
+                           aria-label="{% t 'lbl_kodigu' %}" autofocus>
+                    {% for i in "012345" %}
+                    <span class="hasp-wheel"><span class="hasp-strip"><i>–</i><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span>
+                    {% endfor %}
+                </label>
+            </div>
+
+            <p class="hasp-status" role="status" aria-live="polite">
+                {% for erro in form.kodigu.errors %}{{ erro }}{% endfor %}
+                {% for erro in form.non_field_errors %}{{ erro }}{% endfor %}
+            </p>
+            <noscript><button type="submit" class="btn btn-primary btn-block">{% t 'konfirma' %}</button></noscript>
+        </form>
+
+        <!-- Haruka kodigu fali: butaun ho roda oras -->
+        <form method="post" action="{% url 'haruka_kodigu_fali' %}">
+            {% csrf_token %}
+            <button type="submit" class="hasp-resend" id="hasp-resend" {% if espera %}disabled{% endif %}>
+                <svg class="hasp-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="hasp-ring-progress" id="hasp-ring" cx="12" cy="12" r="9"/></svg>
+                <span id="hasp-resend-testu">{% if espera %}{% t 'haruka_fali_iha' %} <b id="hasp-espera">{{ espera }}s</b>{% else %}{% t 'haruka_fali' %}{% endif %}</span>
+            </button>
+        </form>
+
+        <p class="hasp-ki">
+            <i class="fa fa-clock-o"></i> {% t 'kodigu_validu_ba' %} <b id="oras-kodigu">{{ validu_segundu }}</b>s
+            · <a href="{% url 'rejistu_kliente' %}?foun=1">{% t 'troka_email' %}</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var hasp = document.getElementById('hasp');
+    var form = document.getElementById('hasp-form');
+    var input = document.getElementById('otp');
+    var roda = hasp.querySelectorAll('.hasp-wheel');
+    var status = hasp.querySelector('.hasp-status');
+    var anterior = ['', '', '', '', '', ''];
+
+    // Roda ida-idak: rola ba númeru. Rola naruk = tempu naruk liu
+    function hatudu() {
+        var valor = input.value;
+        for (var i = 0; i < roda.length; i++) {
+            var d = valor.charAt(i);
+            var strip = roda[i].querySelector('.hasp-strip');
+            var pos = d === '' ? 0 : parseInt(d, 10) + 1;
+            var tuan = anterior[i] === '' ? 0 : parseInt(anterior[i], 10) + 1;
+            var dist = Math.abs(pos - tuan);
+            strip.style.setProperty('--hasp-roll', Math.min(640, 240 + dist * 40) + 'ms');
+            strip.style.transform = 'translateY(' + (-pos * strip.firstElementChild.offsetHeight) + 'px)';
+            roda[i].classList.toggle('hasp-ativu', document.activeElement === input && i === Math.min(valor.length, 5));
+            roda[i].classList.toggle('hasp-iha', d !== '');
+            anterior[i] = d;
+        }
+    }
+
+    input.addEventListener('input', function () {
+        input.value = input.value.replace(/\D/g, '').slice(0, 6);
+        if (hasp.dataset.state === 'error') { hasp.dataset.state = 'idle'; status.textContent = ''; }
+        hatudu();
+        if (input.value.length === 6) {
+            // Kodigu kompletu: gembok loke (animasaun) no haruka automátiku
+            hasp.dataset.state = 'checking';
+            input.blur();
+            setTimeout(function () { form.submit(); }, 450);
+        }
+    });
+    input.addEventListener('focus', hatudu);
+    input.addEventListener('blur', hatudu);
+    hatudu();
+
+    // Kodigu sala: gembok nakdoko, depois hamoos no koko fali
+    if (hasp.dataset.state === 'error') {
+        setTimeout(function () { input.value = ''; hatudu(); input.focus(); }, 900);
+    }
+
+    // Haruka fali: oras tun ba 0, roda kompleta
+    var espera = {{ espera|default:0 }};
+    var totalEspera = espera || 1;
+    var butaun = document.getElementById('hasp-resend');
+    var ring = document.getElementById('hasp-ring');
+    var PERIMETRU = 2 * Math.PI * 9;
+    ring.style.strokeDasharray = PERIMETRU;
+    function hatuduEspera() {
+        ring.style.strokeDashoffset = PERIMETRU * (espera / totalEspera);
+        if (espera <= 0) {
+            butaun.disabled = false;
+            document.getElementById('hasp-resend-testu').textContent = '{% t "haruka_fali" %}';
+            return false;
+        }
+        var m = Math.floor(espera / 60), s = espera % 60;
+        document.getElementById('hasp-espera').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+        return true;
+    }
+    if (hatuduEspera()) {
+        var tEspera = setInterval(function () { espera -= 1; if (!hatuduEspera()) clearInterval(tEspera); }, 1000);
+    }
+
+    // Oras kodigu: bainhira 0, karga fali pájina -> server haruka kodigu foun ba email automátiku
+    var sisa = {{ validu_segundu }};
+    var oras = document.getElementById('oras-kodigu');
+    var tempu = setInterval(function () {
+        sisa -= 1;
+        if (sisa <= 0) { clearInterval(tempu); location.reload(); return; }
+        oras.textContent = sisa;
+    }, 1000);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+﻿{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_login' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox kaixa-login">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-sign-in"></i> LIMORIDE Painel</div></div>
+        <div class="ibox-body">
+            {% include 'Home/_logo.html' %}
+            {% if bloku %}
+            <div class="alert alert-danger">{% t 'login_bloku' %}</div>
+            {% elif form.errors %}
+            <div class="alert alert-danger">{% t 'login_sala' %}</div>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+                <div class="form-group">
+                    <label>{% t 'lbl_email_login' %}</label>
+                    {# HP: la hakerek letra boot/koreksaun automátiku iha email #}
+                    <input type="text" name="username" class="form-control" autocomplete="username" inputmode="email"
+                           autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required>
+                </div>
+                <div class="form-group">
+                    <label>{% t 'lbl_password' %}</label>
+                    <input type="password" name="password" class="form-control" autocomplete="current-password"
+                           autocapitalize="none" autocorrect="off" spellcheck="false" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">{% t 'menu_login' %}</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

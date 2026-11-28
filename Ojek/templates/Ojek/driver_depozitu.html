@@ -1,0 +1,72 @@
+{% extends "Home/Layout.html" %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-content">
+<div class="container-fluid px-0">
+
+<div class="page-heading">
+    <h1 class="page-title">Ita-nia Depozitu</h1>
+    <p class="text-muted">{{ driver.naran_kompletu }} · {{ driver.plat_motor }}</p>
+</div>
+
+<div class="row mb-3">
+    <div class="col-6 col-md-3 mb-3">
+        <div class="ibox"><div class="ibox-body text-center">
+            <div class="text-muted small">Saldo atuál</div>
+            <div class="fs-2 fw-bold {% if bloku %}text-danger{% else %}text-success{% endif %}">${{ depozitu.saldo|default:"0.00" }}</div>
+            {% if bloku %}<span class="badge badge-danger">Bloku - hatama deposito</span>{% elif depozitu %}<span class="badge badge-success">Ativu</span>{% endif %}
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="ibox"><div class="ibox-body text-center">
+            <div class="text-muted small">Kliente nebé ita tula ona</div>
+            <div class="fs-2 fw-bold">{{ viajen_n }}</div>
+            <div class="small text-muted">viajen remata</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="ibox"><div class="ibox-body text-center">
+            <div class="text-muted small">Total km</div>
+            <div class="fs-2 fw-bold">{{ viajen_km }}</div>
+            <div class="small text-muted">km</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="ibox"><div class="ibox-body text-center">
+            <div class="text-muted small">Total tarifa (kurangu husi depozitu)</div>
+            <div class="fs-2 fw-bold">${{ viajen_tarifa }}</div>
+        </div></div>
+    </div>
+</div>
+
+{% if not depozitu %}
+<div class="alert alert-info">Seidauk iha depozitu registu ba ita. Kontaktu admin.</div>
+{% endif %}
+
+<div class="ibox">
+    <div class="ibox-head"><div class="ibox-title"><i class="fa fa-list"></i> Istóriku Transasaun</div></div>
+    <div class="ibox-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Data</th><th>Tipu</th><th>Viajen</th><th class="text-right">Montante ($)</th><th class="text-right">Saldo Depois ($)</th></tr></thead>
+                <tbody>
+                {% for t in historiku %}
+                    <tr>
+                        <td>{{ t.data|date:"d/m/Y H:i" }}</td>
+                        <td>{% if t.tipu == 'deposito' %}<i class="fa fa-plus-circle text-success"></i> Deposito{% else %}<i class="fa fa-car text-primary"></i> Tarifa viajen{% endif %}</td>
+                        <td>{% if t.pedidu_id %}#{{ t.pedidu_id }}{% else %}-{% endif %}</td>
+                        <td class="text-right {% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante }}</td>
+                        <td class="text-right">{{ t.saldo_depois }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">Seidauk iha transasaun.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}

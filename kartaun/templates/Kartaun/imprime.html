@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="tet">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kartaun Membru LIMORIDE ({{ total }})</title>
+    <link rel="stylesheet" href="{% static 'css/kartaun.css' %}">
+</head>
+<body>
+    <div class="barra">
+        <button type="button" onclick="window.print()">Imprime / Rai PDF</button>
+        <a href="{% url 'kartaun_lista' %}">Fila</a>
+        <span>{{ total }} kartaun &middot; Papel A4, Scale 100%, ativa "Background graphics"{% if modu == 'duplex' %}, imprime sorin rua "flip on long edge"{% endif %}</span>
+    </div>
+
+    {% for grupu in pajina %}
+        {% if modu == 'lipat' %}
+        <section class="pajina lipat">
+            {% for k in grupu %}
+            <div class="par">
+                {% include 'Kartaun/_oin.html' %}
+                {% include 'Kartaun/_kotuk.html' %}
+            </div>
+            {% endfor %}
+        </section>
+        {% else %}
+        <section class="pajina duplex">
+            {% for k in grupu %}{% include 'Kartaun/_oin.html' %}{% endfor %}
+        </section>
+        {# kotuk: koluna troka (rtl) atu tuir loos oin bainhira imprime sorin rua #}
+        <section class="pajina duplex kotuk-pajina">
+            {% for k in grupu %}{% include 'Kartaun/_kotuk.html' %}{% endfor %}
+        </section>
+        {% endif %}
+    {% endfor %}
+</body>
+</html>

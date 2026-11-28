@@ -1,0 +1,257 @@
+﻿import logging
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.models import Group, User
+from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.core.cache import cache
+from django.core.mail import send_mail
+from django.shortcuts import render, redirect
+from django.urls import reverse_lazy
+
+from Main.lian import tradus
+from .decorators import anauthenticated_user, grupu_user, GRUPU_INTERNU, DRIVER
+from .forms import EmailKonfirmaForm, KlienteForm, KodigguForm, TamaForm, TrokaPasswordForm
+from .models import tb_kliente, tb_kodigu, tb_log, tb_notifikasaun_staff
+from .seguransa import email_reservadu, ip_kliente, kliente_perangkat, konta_tentativa, liu_limite, tau_perangkat
+
+BACKEND = 'account.backends.EmailBackend'
+logger = logging.getLogger(__name__)
+
+
+def _haruka_kodigu(user):
+    """Kria kodigu foun no haruka ba email. Retorna False se email la sai."""
+    kodigu = tb_kodigu.kria(user)
+    try:
+        send_mail(
+            subject=tradus('email_kodigu_assuntu'),
+            message=tradus('email_kodigu_isi') % {
+                'naran': user.first_name or user.email, 'kodigu': kodigu,
+                'minutu': settings.KODIGU_VALIDU_MINUTU},
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+        )
+    except Exception:
+        # Email la sai (SMTP sala/internet): la halo kliente hetan erro 500, maibé hakerek iha log server
+        logger.exception('Falla haruka email kodigu ba %s', user.email)
+        return False
+    return True
+
+
+@anauthenticated_user
+def rejistu_kliente(request):
+    """Pájina dahuluk: kliente hakerek naran kompletu + email, kodigu haruka automátiku ba email, depois tama.
+    Perangkat ne'ebé hatene kliente ona la hatudu formuláriu ne'e fali: ba pájina kodigu kedas
+    (?foun=1 = hakarak rejistu ho email seluk)."""
+    if request.method == 'GET' and not request.GET.get('foun'):
+        kliente = kliente_perangkat(request)
+        if kliente:
+            request.session['konfirma_user'] = kliente.pk
+            return redirect('konfirma_kodigu')
+    if request.method == 'POST':
+        form = KlienteForm(request.POST)
+        # Limite 10 rejistu/oras kada IP: proteje husi spam email no konta falsu
+        if liu_limite(request, 'rejistu', 10, 60 * 60):
+            form.add_error(None, tradus('erro_limite'))
+            return render(request, 'Home/rejistu.html', {'form': form}, status=429)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            user = User.objects.filter(email__iexact=email).first() or User.objects.filter(username__iexact=email).first()
+            telefone = {
+                'nasaun': form.cleaned_data['nasaun'],
+                'kodigu_nasaun': form.kodigu_nasaun,
+                'numeru_telefone': form.cleaned_data['numeru_telefone'],
+            }
+            request.session.pop('telefone_foun', None)
+            if user is None:
+                user = User.objects.create_user(
+                    username=email, email=email, first_name=form.cleaned_data['naran_kompletu'][:150])
+                user.groups.add(Group.objects.get_or_create(name='Kliente')[0])
+                tb_notifikasaun_staff.objects.create(kliente=user)  # staff simu notifikasaun
+                tb_kliente.objects.create(user=user, **telefone)
+            elif not user.groups.filter(name='Kliente').exists() or not user.is_active:
+                # Email konta seluk (driver/admin/blokeadu): la hatudu erro (atu ema la hatene email ne'e iha),
+                # la haruka kodigu, la hatama konta ne'e ba sesaun. Pájina konfirmasaun palsu de'it.
+                request.session.pop('konfirma_user', None)
+                request.session.pop('email_konfirmadu', None)
+                request.session['konfirma_palsu'] = email
+                return redirect('konfirma_kodigu')
+            else:
+                # Konta iha ona: telefone foun rai de'it depois kodigu loos (ema seluk la bele troka)
+                request.session['telefone_foun'] = telefone
+            # Ba kedas pájina kodigu: kodigu haruka automátiku ba email ne'ebé foin hakerek
+            request.session.pop('konfirma_palsu', None)
+            request.session['konfirma_user'] = user.pk
+            request.session['email_konfirmadu'] = user.pk
+            return redirect('konfirma_kodigu')
+    else:
+        form = KlienteForm()
+    return render(request, 'Home/rejistu.html', {'form': form})
+
+
+@anauthenticated_user
+def tama_kliente(request):
+    """Tama (login) ba kliente ne'ebé iha konta ona, bele husi telemóvel seluk: email de'it -> kodigu ba email.
+    Email la hetan/konta seluk: pájina hanesan (kodigu la haruka), atu ema la hatene email ida iha ka lae."""
+    if request.method == 'POST':
+        form = TamaForm(request.POST)
+        if liu_limite(request, 'tama', 10, 60 * 60):
+            form.add_error(None, tradus('erro_limite'))
+            return render(request, 'Home/tama.html', {'form': form}, status=429)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            user = User.objects.filter(email__iexact=email).first() or User.objects.filter(username__iexact=email).first()
+            kliente_loos = (user is not None and user.is_active and not email_reservadu(email)
+                            and user.groups.filter(name='Kliente').exists())
+            request.session.pop('konfirma_user', None)
+            request.session.pop('konfirma_palsu', None)
+            if kliente_loos:
+                request.session['konfirma_user'] = user.pk       # kodigu haruka bainhira pájina konfirmasaun loke
+                request.session['email_konfirmadu'] = user.pk    # email ne'e hakerek ona iha ne'e: la husu fali
+            else:
+                request.session['konfirma_palsu'] = email
+            return redirect('konfirma_kodigu')
+    else:
+        form = TamaForm()
+    return render(request, 'Home/tama.html', {'form': form})
+
+
+@anauthenticated_user
+def konfirma_kodigu(request):
+    user = User.objects.filter(pk=request.session.get('konfirma_user')).first()
+    palsu = request.session.get('konfirma_palsu')
+    if user is None and palsu:
+        # Email konta seluk: pájina hanesan, maibé kodigu la iha no la bele tama
+        form = KodigguForm(request.POST or None)
+        if request.method == 'POST' and form.is_valid():
+            liu_limite(request, 'konfirma', 30, 15 * 60)
+            form.add_error('kodigu', tradus('erro_kodigu'))
+        return render(request, 'Home/konfirma.html', {
+            'form': form, 'email': palsu, 'espera': settings.KODIGU_ESPERA_SEGUNDU,
+            'validu_segundu': settings.KODIGU_VALIDU_MINUTU * 60})
+    if user is None:
+        return redirect('rejistu_kliente')
+    # Verifika email molok kodigu haruka: kliente tenke hakerek fila email rejistu (instala/instala fali/perangkat)
+    if request.session.get('email_konfirmadu') != user.pk:
+        form_email = EmailKonfirmaForm(request.POST if request.method == 'POST' else None)
+        if request.method == 'POST':
+            if liu_limite(request, 'konfirma_email', 10, 15 * 60):
+                form_email.add_error(None, tradus('erro_limite'))
+            elif form_email.is_valid():
+                if form_email.cleaned_data['email'] == (user.email or '').strip().lower():
+                    request.session['email_konfirmadu'] = user.pk
+                    return redirect('konfirma_kodigu')
+                form_email.add_error('email', tradus('erro_email_la_hanesan'))
+        return render(request, 'Home/konfirma_email.html', {'form': form_email})
+    # Seidauk iha kodigu ativu: haruka automátiku ba email. Dala dahuluk = kodigu foun; hotu ona (liu minutu 3)
+    # = kodigu antigu hotu, haruka foun no kliente tenke konfirma fali.
+    if not tb_kodigu.segundu_sei(user):
+        dahuluk = not tb_kodigu.objects.filter(user=user).exists()
+        if _haruka_kodigu(user):
+            messages.success(request, 'kodigu_haruka_ona' if dahuluk else 'kodigu_hotu_foun')
+        else:
+            messages.error(request, 'email_kodigu_falha')
+        if request.method == 'POST':
+            return redirect('konfirma_kodigu')
+    if request.method == 'POST':
+        form = KodigguForm(request.POST)
+        if liu_limite(request, 'konfirma', 30, 15 * 60):
+            form.add_error(None, tradus('erro_limite'))
+        elif form.is_valid():
+            if tb_kodigu.verifika(user, form.cleaned_data['kodigu']):
+                request.session.pop('konfirma_user', None)
+                request.session.pop('email_konfirmadu', None)
+                telefone = request.session.pop('telefone_foun', None)
+                if telefone:
+                    tb_kliente.objects.update_or_create(user=user, defaults=telefone)
+                login(request, user, backend=BACKEND)
+                # Aplikasaun kliente la husu kodigu fali: sesaun naruk (tinan 1) to'o aplikasaun instala fali
+                request.session.set_expiry(settings.SESAUN_KLIENTE_SEGUNDU)
+                tb_log.rai(request, 'login_kliente', 'Kliente tama', user=user)
+                # Perangkat hatene kliente ne'e: depois logout/sesaun hotu, la husu naran + email fali
+                return tau_perangkat(redirect('home'), user)
+            form.add_error('kodigu', tradus('erro_kodigu'))
+    else:
+        form = KodigguForm()
+    return render(request, 'Home/konfirma.html', {
+        'form': form, 'email': user.email, 'espera': tb_kodigu.sei_espera(user),
+        'validu_segundu': tb_kodigu.segundu_sei(user)})
+
+
+@anauthenticated_user
+def haruka_kodigu_fali(request):
+    user = User.objects.filter(pk=request.session.get('konfirma_user')).first()
+    if user is None and request.session.get('konfirma_palsu') and request.method == 'POST':
+        messages.error(request, 'kodigu_hein')
+        return redirect('konfirma_kodigu')
+    if user is None or request.method != 'POST':
+        return redirect('rejistu_kliente')
+    if request.session.get('email_konfirmadu') != user.pk:       # email seidauk verifika: la haruka kodigu
+        return redirect('konfirma_kodigu')
+    if tb_kodigu.sei_espera(user) or liu_limite(request, 'haruka_fali', 10, 60 * 60):
+        messages.error(request, 'kodigu_hein')
+    else:
+        haruka = _haruka_kodigu(user)
+        tb_notifikasaun_staff.objects.create(jenis='kodigu', kliente=user)   # staff/admin haree: kliente haruka fali
+        if haruka:
+            messages.success(request, 'kodigu_haruka_ona')
+        else:
+            messages.error(request, 'email_kodigu_falha')
+    return redirect('konfirma_kodigu')
+
+
+def logout_view(request):
+    if request.user.is_authenticated:
+        tb_log.rai(request, 'logout')
+    painel = getattr(request, 'zona', '') == 'painel'
+    logout(request)
+    # Kliente: la ba formuláriu rejistu (rejistu ona); home hatudu pájina kodigu ba perangkat ne'ebé hatene ona
+    return redirect('login' if painel else 'home')
+
+
+class LoginPainelView(LoginView):
+    """Login staff/driver (painel de'it). Limite tentativa sala, log, no sesaun kurtu."""
+    template_name = 'Home/login.html'
+    redirect_authenticated_user = True
+
+    def _kunci(self):
+        username = self.request.POST.get('username', '').strip().lower()
+        return f'login_sala:{ip_kliente(self.request)}:{username}'
+
+    def post(self, request, *args, **kwargs):
+        if konta_tentativa(self._kunci(), settings.LOGIN_BLOKU_SEGUNDU, tambah=False) >= settings.LOGIN_TENTATIVA_MAKS:
+            tb_log.rai(request, 'login_bloku', 'Tentativa liu limite', naran=request.POST.get('username', '')[:150])
+            return self.render_to_response(self.get_context_data(form=self.get_form(), bloku=True), status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        user = form.get_user()
+        if grupu_user(user) not in GRUPU_INTERNU + [DRIVER]:
+            # Kliente ka konta la iha grupu la bele tama painel
+            form.add_error(None, tradus('login_sala'))
+            return self.form_invalid(form)
+        cache.delete(self._kunci())
+        resposta = super().form_valid(form)
+        self.request.session.set_expiry(settings.SESAUN_PAINEL_SEGUNDU)
+        tb_log.rai(self.request, 'login', f'Login {grupu_user(user)}', user=user)
+        return resposta
+
+    def form_invalid(self, form):
+        konta_tentativa(self._kunci(), settings.LOGIN_BLOKU_SEGUNDU)
+        tb_log.rai(self.request, 'login_sala', 'Login sala', naran=self.request.POST.get('username', '')[:150])
+        return super().form_invalid(form)
+
+
+class TrokaPasswordView(PasswordChangeView):
+    form_class = TrokaPasswordForm
+    template_name = 'Home/troka_password.html'
+    success_url = reverse_lazy('home')
+
+    def form_valid(self, form):
+        messages.success(self.request, 'password_troka_ok')
+        tb_log.rai(self.request, 'troka_password', 'Troka password rasik')
+        return super().form_valid(form)
+
+
+

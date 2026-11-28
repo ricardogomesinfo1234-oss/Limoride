@@ -1,0 +1,135 @@
+{% extends "Home/Layout.html" %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">Lokasaun Administrativu</h1>
+    <p class="text-muted">Aumenta munisipiu, postu, suku no aldeia. Sira ne'e aparese iha lista driver.</p>
+</div>
+
+<div class="page-content">
+    <div class="row">
+        <div class="col-md-6 col-lg-3 mb-3">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title">Munisipiu</div></div>
+                <div class="ibox-body">
+                    <form method="post" action="{% url 'lokasaun_aumenta' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="tipu" value="munisipiu">
+                        <input class="form-control mb-2" name="nome" placeholder="Naran munisipiu" required>
+                        <button class="btn btn-primary btn-sm" type="submit"><i class="fa fa-plus"></i> Aumenta</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 mb-3">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title">Postu Administrativu</div></div>
+                <div class="ibox-body">
+                    <form method="post" action="{% url 'lokasaun_aumenta' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="tipu" value="postu">
+                        <select class="form-control mb-2" name="pai" required>
+                            <option value="">--- Munisipiu ---</option>
+                            {% for m in munisipiu %}<option value="{{ m.pk }}">{{ m.nome }}</option>{% endfor %}
+                        </select>
+                        <input class="form-control mb-2" name="nome" placeholder="Naran postu" required>
+                        <button class="btn btn-primary btn-sm" type="submit"><i class="fa fa-plus"></i> Aumenta</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 mb-3">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title">Suku</div></div>
+                <div class="ibox-body">
+                    <form method="post" action="{% url 'lokasaun_aumenta' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="tipu" value="suku">
+                        <select class="form-control mb-2" name="pai" required>
+                            <option value="">--- Postu ---</option>
+                            {% for p in postu_lista %}<option value="{{ p.pk }}">{{ p.nome }} ({{ p.munisipiu.nome }})</option>{% endfor %}
+                        </select>
+                        <input class="form-control mb-2" name="nome" placeholder="Naran suku" required>
+                        <button class="btn btn-primary btn-sm" type="submit"><i class="fa fa-plus"></i> Aumenta</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 mb-3">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title">Aldeia</div></div>
+                <div class="ibox-body">
+                    <form method="post" action="{% url 'lokasaun_aumenta' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="tipu" value="aldeia">
+                        <select class="form-control mb-2" name="pai" required>
+                            <option value="">--- Suku ---</option>
+                            {% for s in suku_lista %}<option value="{{ s.pk }}">{{ s.nome }} ({{ s.postu.nome }})</option>{% endfor %}
+                        </select>
+                        <input class="form-control mb-2" name="nome" placeholder="Naran aldeia" required>
+                        <button class="btn btn-primary btn-sm" type="submit"><i class="fa fa-plus"></i> Aumenta</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title">Lista Lokasaun</div></div>
+        <div class="ibox-body">
+            {% for m in munisipiu %}
+                <div class="mb-3">
+                    <div class="fw-bold">{{ m.nome }}
+                        {% if bele_kelola %}
+                        <form method="post" action="{% url 'lokasaun_hasai' %}" class="d-inline">{% csrf_token %}
+                            <input type="hidden" name="tipu" value="munisipiu"><input type="hidden" name="pk" value="{{ m.pk }}">
+                            <button class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="return confirm('Hasai munisipiu ne\'e no tuir mai hotu?')">Hasai</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% for p in m.postu.all %}
+                        <div class="ms-3">
+                            <span>{{ p.nome }}</span>
+                            {% if bele_kelola %}
+                            <form method="post" action="{% url 'lokasaun_hasai' %}" class="d-inline">{% csrf_token %}
+                                <input type="hidden" name="tipu" value="postu"><input type="hidden" name="pk" value="{{ p.pk }}">
+                                <button class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="return confirm('Hasai postu ne\'e?')">Hasai</button>
+                            </form>
+                            {% endif %}
+                            {% for s in p.suku.all %}
+                                <div class="ms-4">
+                                    <span>{{ s.nome }}</span>
+                                    {% if bele_kelola %}
+                                    <form method="post" action="{% url 'lokasaun_hasai' %}" class="d-inline">{% csrf_token %}
+                                        <input type="hidden" name="tipu" value="suku"><input type="hidden" name="pk" value="{{ s.pk }}">
+                                        <button class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="return confirm('Hasai suku ne\'e?')">Hasai</button>
+                                    </form>
+                                    {% endif %}
+                                    <div class="ms-4 small text-muted">
+                                        {% for a in s.aldeia.all %}
+                                            <span class="me-2">{{ a.nome }}
+                                                {% if bele_kelola %}
+                                                <form method="post" action="{% url 'lokasaun_hasai' %}" class="d-inline">{% csrf_token %}
+                                                    <input type="hidden" name="tipu" value="aldeia"><input type="hidden" name="pk" value="{{ a.pk }}">
+                                                    <button class="btn btn-link btn-sm text-danger p-0" onclick="return confirm('Hasai aldeia ne\'e?')">×</button>
+                                                </form>
+                                                {% endif %}
+                                            </span>
+                                        {% empty %}<span>Seidauk iha aldeia.</span>{% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% empty %}
+                        <div class="ms-3 text-muted small">Seidauk iha postu.</div>
+                    {% endfor %}
+                </div>
+            {% empty %}
+                <p class="text-muted">Seidauk iha munisipiu.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "Home/Layout.html" %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">Driver Online</h1>
+    <p class="text-muted">Driver ho status Aktivu no GPS atualiza iha minutu {{ minutu }} ikus.</p>
+</div>
+
+{% include 'Ojek/_online_menu.html' %}
+
+<div class="page-content">
+    <div class="row mb-3">
+        <div class="col-6 col-md-3 mb-3">
+            <div class="ibox"><div class="ibox-body text-center">
+                <div class="text-muted small">Ojek Motor (OJK) online</div>
+                <div class="fs-2 fw-bold text-success">{{ motor|length }}</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="ibox"><div class="ibox-body text-center">
+                <div class="text-muted small">Kareta (KRT) online</div>
+                <div class="fs-2 fw-bold text-success">{{ kareta|length }}</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="ibox"><div class="ibox-body text-center">
+                <div class="text-muted small">Total online</div>
+                <div class="fs-2 fw-bold">{{ total_online }}</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="ibox"><div class="ibox-body text-center">
+                <div class="text-muted small">Driver aktivu (hotu)</div>
+                <div class="fs-2 fw-bold">{{ total_aktivu }}</div>
+            </div></div>
+        </div>
+    </div>
+
+    {% if tipu != 'kareta' %}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> Ojek Motor (OJK) online</div></div>
+        <div class="ibox-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>Naran</th><th>Plat</th><th>Marka / Modelu</th><th>Munisipiu</th><th>Suku</th><th>Atualiza</th><th>Order</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for d in motor %}
+                        <tr>
+                            <td>{{ d.naran_kompletu }}</td>
+                            <td>{{ d.plat_motor }}</td>
+                            <td>{{ d.merek_motor }} {{ d.naran_motor }}</td>
+                            <td>{{ d.municipiu.nome|default:"-" }}</td>
+                            <td>{{ d.suku.nome|default:"-" }}</td>
+                            <td>{{ d.lokasaun_data|timesince }}</td>
+                            <td>{% if d.iha_order %}<span class="badge bg-warning text-dark">Iha order</span>{% else %}<span class="badge bg-success">Livre</span>{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">Seidauk iha ojek motor online.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
+
+    {% if tipu != 'motor' %}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> Kareta (KRT) online</div></div>
+        <div class="ibox-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>Naran Kondutor</th><th>Plat</th><th>Marka Kareta</th><th>Kadeira</th><th>Kareta hira</th><th>Munisipiu</th><th>Suku</th><th>Atualiza</th><th>Order</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for d in kareta %}
+                        <tr>
+                            <td>
+                                <button type="button" class="btn btn-link p-0 text-left" data-toggle="modal" data-target="#kareta-modal-{{ d.pk }}">{{ d.naran_kompletu }}</button>
+                                {% if d.iha_lokasaun %}<a href="https://www.google.com/maps?q={{ d.latitude }},{{ d.longitude }}" target="_blank" rel="noopener" class="ml-1" title="Haree iha mapa"><i class="fa fa-map-marker text-danger"></i></a>{% endif %}
+                            </td>
+                            <td>{{ d.plat_motor }}</td>
+                            <td>{{ d.merek_kareta|default:"-" }}</td>
+                            <td>{{ d.kadeira_kareta|default:"-" }}</td>
+                            <td>{{ d.kareta_tambahan.all|length|add:1 }}</td>
+                            <td>{{ d.municipiu.nome|default:"-" }}</td>
+                            <td>{{ d.suku.nome|default:"-" }}</td>
+                            <td>{{ d.lokasaun_data|timesince }}</td>
+                            <td>{% if d.iha_order %}<span class="badge bg-warning text-dark">Iha order</span>{% else %}<span class="badge bg-success">Livre</span>{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="9" class="text-center text-muted py-4">Seidauk iha kareta online.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% for d in kareta %}
+<div class="modal fade" id="kareta-modal-{{ d.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa fa-car"></i> {{ d.naran_kompletu }} · {{ d.plat_motor }}</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Taka">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-5 mb-2">
+                        {% if d.foto_kareta %}
+                            <img src="{{ d.foto_kareta.url }}" alt="{{ d.merek_kareta }}" class="foto-dokumen">
+                        {% else %}
+                            <div class="text-muted small border rounded p-3 text-center">Seidauk iha foto kareta</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-7">
+                        <table class="table table-sm mb-0">
+                            <tr><th>Naran kareta (marka)</th><td>{{ d.merek_kareta|default:"-" }}</td></tr>
+                            <tr><th>Plat</th><td>{{ d.plat_motor }}</td></tr>
+                            <tr><th>Total kadeira</th><td><b>{{ d.kadeira_kareta|default:"-" }}</b></td></tr>
+                            <tr><th>Kareta hira</th><td>{{ d.kareta_tambahan.all|length|add:1 }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                {% for k in d.kareta_tambahan.all %}
+                <hr>
+                <div class="row">
+                    <div class="col-md-5 mb-2">
+                        {% if k.foto_kareta %}
+                            <img src="{{ k.foto_kareta.url }}" alt="{{ k.merek_kareta }}" class="foto-dokumen">
+                        {% else %}
+                            <div class="text-muted small border rounded p-3 text-center">Seidauk iha foto kareta</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-7">
+                        <div class="font-weight-bold mb-1">Kareta #{{ k.numero }}</div>
+                        <table class="table table-sm mb-0">
+                            <tr><th>Naran kareta (marka)</th><td>{{ k.merek_kareta }}</td></tr>
+                            <tr><th>Plat</th><td>{{ k.plat_kareta }}</td></tr>
+                            <tr><th>Total kadeira</th><td><b>{{ k.kadeira }}</b></td></tr>
+                        </table>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'konta_foun' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox kaixa-login">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-id-badge"></i> {% t 'konta_foun' %}</div></div>
+        <div class="ibox-body">
+            <form method="post" autocomplete="off">
+                {% csrf_token %}
+                {% for field in form %}
+                {% include 'Home/_field.html' %}
+                {% endfor %}
+                <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+                <a href="{% url 'lista_konta' %}" class="btn btn-light">{% t 'fila' %}</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

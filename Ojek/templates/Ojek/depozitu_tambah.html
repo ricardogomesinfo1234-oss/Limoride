@@ -1,0 +1,67 @@
+{% extends "Home/Layout.html" %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-content">
+<div class="container-fluid px-0">
+
+<div class="page-heading">
+    <h1 class="page-title">Deposito: {{ driver.naran_kompletu }}</h1>
+    <p class="text-muted">Plat: {{ driver.plat_motor }} · Saldo atuál: <strong>${{ depozitu.saldo }}</strong>
+        {% if depozitu.bloku %}<span class="badge bg-danger ms-2">Bloku</span>{% else %}<span class="badge bg-success ms-2">Ativu</span>{% endif %}
+    </p>
+</div>
+
+{% if ba_registu %}
+<div class="alert alert-info">Driver ne'e rejistu ona. Hatama deposito inisiál, depois sei ba lista Driver.</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-lg-5">
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title">Hatama Deposito</div></div>
+            <div class="ibox-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% if ba_registu %}<input type="hidden" name="ba" value="registu">{% endif %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% for err in field.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button class="btn btn-primary" type="submit"><i class="fa fa-save"></i> Rai</button>
+                    <a class="btn btn-light" href="{% if ba_registu %}{% url 'lista_driver' %}{% else %}{% url 'depozitu_lista' %}{% endif %}">Fila</a>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title">Istóriku Transasaun</div></div>
+            <div class="ibox-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Data</th><th>Tipu</th><th>Montante</th><th>Saldo Depois</th></tr></thead>
+                        <tbody>
+                        {% for t in historiku %}
+                            <tr>
+                                <td>{{ t.data|date:"d/m/Y H:i" }}</td>
+                                <td>{{ t.get_tipu_display }}{% if t.pedidu_id %} <span class="text-muted small">#{{ t.pedidu_id }}</span>{% endif %}</td>
+                                <td class="{% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante }}</td>
+                                <td>${{ t.saldo_depois }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">Seidauk iha transasaun.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}

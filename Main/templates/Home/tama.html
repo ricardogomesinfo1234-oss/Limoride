@@ -1,0 +1,27 @@
+﻿{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_login' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox kaixa-login">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-sign-in"></i> LIMORIDE</div></div>
+        <div class="ibox-body">
+            {% include 'Home/_logo.html' %}
+            <p class="text-muted">{% t 'tama_instrusaun' %}</p>
+            <form method="post">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                {% for field in form %}
+                {% include 'Home/_field.html' %}
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-envelope"></i> {% t 'haruka_kodigu' %}</button>
+            </form>
+            <hr>
+            <p class="small text-center mb-0">{% t 'seidauk_iha_konta' %}
+                <a href="{% url 'rejistu_kliente' %}?foun=1"><b>{% t 'menu_daftar_kliente' %}</b></a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

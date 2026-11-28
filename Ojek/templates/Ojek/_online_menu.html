@@ -1,0 +1,6 @@
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link {% if tipu == 'hotu' %}active{% endif %}" href="{% url 'online_dashboard' %}"><i class="fa fa-signal"></i> Hotu</a></li>
+    <li class="nav-item"><a class="nav-link {% if tipu == 'motor' %}active{% endif %}" href="{% url 'online_tipu' 'motor' %}"><i class="fa fa-motorcycle"></i> Motor</a></li>
+    <li class="nav-item"><a class="nav-link {% if tipu == 'kareta' %}active{% endif %}" href="{% url 'online_tipu' 'kareta' %}"><i class="fa fa-car"></i> Kareta</a></li>
+    <li class="nav-item"><a class="nav-link {% if tipu == 'relatoriu' %}active{% endif %}" href="{% url 'online_relatoriu' %}"><i class="fa fa-bar-chart"></i> Relatoriu</a></li>
+</ul>

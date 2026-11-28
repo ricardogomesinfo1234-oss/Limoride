@@ -1,0 +1,15 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'akses_la_bele' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-body">
+            <p>{% t 'akses_la_bele_desc' %}</p>
+            <a href="{% url 'home' %}" class="btn btn-primary"><i class="fa fa-arrow-left"></i> {% t 'fila' %}</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

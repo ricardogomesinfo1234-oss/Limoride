@@ -1,0 +1,31 @@
+{% load static %}
+<div class="kartaun oin">
+    <img class="marka" src="{% static 'img/logo-limoride.jpg' %}" alt="">
+    <div class="kabesallu">
+        <img src="{% static 'img/logo-limoride.jpg' %}" alt="LIMORIDE">
+        <div>
+            <div class="empreza">LIMORIDE</div>
+            <div class="titulu">KARTAUN MEMBRU DRIVER</div>
+        </div>
+    </div>
+    <div class="risku"></div>
+    <div class="isi">
+        <div class="dadus">
+            <div class="numeru">Nú. : <b>{{ k.numeru }}</b></div>
+            <table>
+                <tr><th>Naran</th><td>: {{ k.driver.naran_kompletu|upper }}</td></tr>
+                <tr><th>Data moris</th><td>: {{ k.driver.data_moris|date:"d-m-Y" }}</td></tr>
+                <tr><th>Seksu</th><td>: {{ k.driver.sexu }}</td></tr>
+                <tr><th>Servisu</th><td>: {{ k.servisu }}</td></tr>
+                <tr><th>Plat</th><td>: {{ k.plat }}</td></tr>
+                <tr><th>Telefone</th><td>: {{ k.driver.numeru_telefone }}</td></tr>
+                <tr><th>Válidu to'o</th><td>: Durante sei membru</td></tr>
+            </table>
+        </div>
+        <div class="foto-kaixa">
+            <div class="foto">{% if k.driver.foto_driver %}<img src="{{ k.driver.foto_driver.url }}" alt="">{% endif %}</div>
+            <div class="data">DILI<br>{{ ohin|date:"d-m-Y" }}</div>
+        </div>
+    </div>
+    <div class="rodape"><span class="inisial">LMR</span><span>Propriedade LIMORIDE</span></div>
+</div>

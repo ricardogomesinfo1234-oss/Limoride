@@ -1,0 +1,57 @@
+﻿from django.urls import path
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views
+
+urlpatterns = [
+    # Mapa no bokin
+    path('mapa-json/', views.mapa_json, name='mapa_json'),
+    path('ojek/<int:pk>/', views.driver_detail, name='driver_detail'),
+    path('ojek/<int:pk>/bokin/', views.bokin, name='bokin'),
+    path('pedidu/', Lviews.lista_pedidu, name='lista_pedidu'),
+    path('pedidu/kliente-json/', views.pedidu_kliente_json, name='pedidu_kliente_json'),
+    path('pedidu/<int:pk>/', views.pedidu_detail, name='pedidu_detail'),
+    path('pedidu/<int:pk>/json/', views.pedidu_json, name='pedidu_json'),
+    path('pedidu/<int:pk>/kansela/', views.pedidu_kansela, name='pedidu_kansela'),
+
+    # Driver
+    path('driver/', views.driver_dashboard, name='driver_dashboard'),
+    path('driver/mapa/', views.driver_mapa, name='driver_mapa'),
+    path('driver/lokasaun/', views.driver_lokasaun, name='driver_lokasaun'),
+    path('driver/gps-erro/', views.driver_gps_erro, name='driver_gps_erro'),
+    path('driver/pedidu-json/', views.driver_pedidu_json, name='driver_pedidu_json'),
+    path('driver/status/', Fviews.driver_status, name='driver_status'),
+    path('driver/notifikasaun/<int:pk>/', views.notifikasaun_loke, name='notifikasaun_loke'),
+    path('driver/pedidu/<int:pk>/simu/', views.pedidu_simu, name='pedidu_simu'),
+    path('driver/pedidu/<int:pk>/rejeita/', views.pedidu_rejeita, name='pedidu_rejeita'),
+    path('driver/pedidu/<int:pk>/kaer/', views.pedidu_kaer, name='pedidu_kaer'),
+    path('driver/pedidu/<int:pk>/remata/', views.pedidu_remata, name='pedidu_remata'),
+
+    # Admin
+    path('mapa-admin/', Lviews.mapa_admin, name='mapa_admin'),
+    path('lista-driver/', Lviews.lista_driver, name='lista_driver'),
+    path('lista-driver/<int:pk>/', Lviews.driver_admin_detail, name='driver_admin_detail'),
+    path('lista-driver/<int:pk>/status/', Fviews.driver_status, name='driver_status_admin'),
+    path('driver-foun/', Fviews.driver_foun, name='driver_foun'),
+    path('lista-driver/<int:pk>/edit/', Fviews.driver_edit, name='driver_edit'),
+    path('lista-driver/<int:pk>/aprova/', Fviews.driver_aprova, name='driver_aprova'),
+    path('lista-driver/<int:pk>/hapus/', Fviews.driver_hapus, name='driver_hapus'),
+    path('lista-driver/<int:pk>/reset-password/', Fviews.driver_reset_password, name='driver_reset_password'),
+    path('relatoriu/', Lviews.relatoriu, name='relatoriu'),
+
+    # Lokasaun administrativu (munisipiu, postu, suku, aldeia)
+    path('lokasaun/', lokasaun_views.lokasaun_lista, name='lokasaun_lista'),
+    path('lokasaun/aumenta/', lokasaun_views.lokasaun_aumenta, name='lokasaun_aumenta'),
+    path('lokasaun/hasai/', lokasaun_views.lokasaun_hasai, name='lokasaun_hasai'),
+
+    # Dashboard driver online (ojek motor + kareta)
+    path('driver-online/', online_views.online_dashboard, name='online_dashboard'),
+    path('driver-online/relatoriu/', online_views.online_relatoriu, name='online_relatoriu'),
+    path('driver-online/<str:tipu>/', online_views.online_dashboard, name='online_tipu'),
+
+    # Depozitu driver (Admin/Superadmin) & pájina bloku driver
+    path('depozitu/', depozitu_views.depozitu_lista, name='depozitu_lista'),
+    path('depozitu/<int:pk>/', depozitu_views.depozitu_tambah, name='depozitu_tambah'),
+    path('driver/bloku/', depozitu_views.driver_bloku, name='driver_bloku'),
+    path('driver/depozitu/', depozitu_views.driver_depozitu, name='driver_depozitu'),
+]
+
+
