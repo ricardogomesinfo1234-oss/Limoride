@@ -15,6 +15,13 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
             <span><i class="fa fa-bell"></i> <b id="alerta-titulu">{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
             <span>
+                {# Pedidu foun: klik Simu ka Rejeita kedas (rua ba detalle pedidu) #}
+                <form method="post" id="alerta-simu" class="d-inline" hidden>{% csrf_token %}
+                    <button class="btn btn-sm btn-success"><i class="fa fa-check"></i> {% t 'simu' %}</button>
+                </form>
+                <form method="post" id="alerta-rejeita" class="d-inline" hidden>{% csrf_token %}
+                    <button class="btn btn-sm btn-light"><i class="fa fa-times"></i> {% t 'rejeita' %}</button>
+                </form>
                 <a href="#" id="alerta-link" class="btn btn-sm btn-light">{% t 'detail' %}</a>
                 <button type="button" class="btn btn-sm btn-outline-light" id="soru-hapara"><i class="fa fa-volume-off"></i> {% t 'soru_hapara' %}</button>
             </span>
@@ -141,6 +148,7 @@
 {% load l10n %}{% localize off %}
 <script>
     var txt = document.getElementById('txt').dataset;
+    var URL_SIMU = "{% url 'pedidu_simu' 0 %}", URL_REJEITA = "{% url 'pedidu_rejeita' 0 %}";
     var testu = document.getElementById('gps-testu');
     var harukaIkus = 0;
 
@@ -241,6 +249,8 @@
         var ok = audio && audio.state === 'running';
         soruTeks.textContent = ok ? txt.soruAtivu : txt.soruHein;
         soruBtn.hidden = !!ok;
+        var kaixa = document.getElementById('soru-kaixa');
+        if (ok) { kaixa.style.setProperty('display', 'none', 'important'); } else { kaixa.style.removeProperty('display'); }
     }
     // Bip rua nada (dering): 880 Hz depois 660 Hz
     function bip() {
@@ -346,9 +356,13 @@
                         new Notification(txt.alerta, { body: teksNotif, tag: 'pedidu', renotify: true });
                     }
                 }
+                var fSimu = document.getElementById('alerta-simu'), fRejeita = document.getElementById('alerta-rejeita');
+                fSimu.hidden = fRejeita.hidden = !adaPedidu;
+                document.getElementById('alerta-link').hidden = !!adaPedidu;
                 if (adaPedidu) {
-                    document.getElementById('alerta-detalle').textContent = j.ikus.kliente + ' · ' + j.ikus.km + ' km · $' + j.ikus.tarifa;
-                    document.getElementById('alerta-link').href = j.ikus.url;
+                    document.getElementById('alerta-detalle').textContent = j.ikus.kliente + ' · ' + (j.ikus.teks || (j.ikus.km + ' km · $' + j.ikus.tarifa));
+                    fSimu.action = URL_SIMU.replace('/0/', '/' + j.ikus.id + '/');
+                    fRejeita.action = URL_REJEITA.replace('/0/', '/' + j.ikus.id + '/');
                 } else {
                     document.getElementById('alerta-detalle').textContent = j.notif.teks;
                     document.getElementById('alerta-link').href = j.notif.url;

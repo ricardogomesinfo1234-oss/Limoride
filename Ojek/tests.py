@@ -80,6 +80,11 @@ class AlurOjekTest(TestCase):
         self.client.force_login(self.kliente)
         return self.client.post(reverse('bokin', args=[driver.pk]), dadus)
 
+    def _simu(self, driver, pedidu):
+        """Driver klik Simu (husi notifikasaun)."""
+        self.client.force_login(driver.user)
+        return self.client.post(reverse('pedidu_simu', args=[pedidu.pk]))
+
     # ---- Registrasi & kor ----
     def test_daftar_driver_hanya_admin_dan_warna_beda(self):
         # Pendaftaran publik sudah dihapus; staff boleh mendaftar tapi menunggu persetujuan Admin
@@ -141,6 +146,8 @@ class AlurOjekTest(TestCase):
         self.client.post(reverse('driver_aprova', args=[driver.pk]))
         driver.refresh_from_db()
         self.assertEqual((driver.user.is_active, driver.status), (True, 'aktivu'))
+        from Ojek.depozitu import aumenta_depozitu
+        aumenta_depozitu(driver, 10)
 
         def peta(sama='?semua=1'):
             return self.client.get(reverse('mapa_json') + sama).json()['driver']
@@ -345,8 +352,8 @@ class AlurOjekTest(TestCase):
             self.assertContains(r, xave)
         # Pájina pedidu (kliente no driver) uza rota OSRM
         self.assertContains(self.client.get(reverse('pedidu_detail', args=[pedidu.pk])), 'new RotaOSRM')
-        # Driver: otomátiku simu -> 'aktivu' ho foti/destinu ba rota iha mapa
-        self.client.force_login(driver.user)
+        # Driver simu -> 'aktivu' ho foti/destinu ba rota iha mapa
+        self._simu(driver, pedidu)
         a = self.client.get(reverse('driver_pedidu_json')).json()['aktivu']
         self.assertEqual((a['id'], a['status'], a['foti'], a['destinu']),
                          (pedidu.pk, 'simu', [-8.55, 125.57], [-8.6, 125.6]))
@@ -433,7 +440,7 @@ class AlurOjekTest(TestCase):
         r = self._bokin(driver)
         pedidu = tb_pedidu.objects.get()
         self.assertRedirects(r, reverse('pedidu_detail', args=[pedidu.pk]), fetch_redirect_response=False)
-        self.assertEqual(pedidu.status, 'simu')          # otomátiku simu bainhira kliente bokin
+        self.assertEqual(pedidu.status, 'pendente')      # hein driver simu ka rejeita
         self.assertGreater(pedidu.tarifa, 0)
 
         # Notifikasi + email ba ojek
@@ -450,7 +457,9 @@ class AlurOjekTest(TestCase):
         notif.refresh_from_db()
         self.assertTrue(notif.lee_ona)
 
-        # Otomátiku simu -> ojek antar, klien bisa lihat posisi ojek
+        # Driver simu -> ojek antar, klien bisa lihat posisi ojek
+        self.assertRedirects(self._simu(driver, pedidu), reverse('pedidu_detail', args=[pedidu.pk]),
+                             fetch_redirect_response=False)
         pedidu.refresh_from_db(); driver.refresh_from_db()
         self.assertEqual(pedidu.status, 'simu')
         self.assertEqual(driver.status, 'antar')
@@ -510,12 +519,36 @@ class AlurOjekTest(TestCase):
         driver = self._driver()
         self._bokin(driver)
         p = tb_pedidu.objects.get()
-        # Otomátiku simu: driver la bele rejeita (rejeita de'it ba pendente)
+        outru = self._driver('beto', plat='DILI 2', sim='S2', lat=-8.551, lng=125.571)
+        dok = self._driver('dok', plat='DILI 3', sim='S3', lat=-8.70, lng=125.40)   # dok liu
+        # Driver rejeita -> haree detalle; pedidu pasa ba driver seluk ne'ebé dekat liu
         self.client.force_login(driver.user)
-        self.client.post(reverse('pedidu_rejeita', args=[p.pk]))
+        r = self.client.post(reverse('pedidu_rejeita', args=[p.pk]))
+        self.assertRedirects(r, reverse('pedidu_detail', args=[p.pk]), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse('pedidu_detail', args=[p.pk])).status_code, 200)
         p.refresh_from_db()
-        self.assertEqual(p.status, 'simu')
+        self.assertEqual(p.status, 'rejeita')
+        foun = p.pedidu_foun
+        self.assertEqual((foun.driver, foun.status, foun.tarifa), (outru, 'pendente', p.tarifa))
+        self.assertTrue(tb_notifikasaun.objects.filter(driver=outru, pedidu=foun).exists())
+        # Kliente: pájina pedidu uluk tuir pedidu foun; notifikasaun 'rejeita' la mosu
+        self.client.force_login(self.kliente)
+        self.assertEqual(self.client.get(reverse('pedidu_json', args=[p.pk])).json()['ba'],
+                         reverse('pedidu_detail', args=[foun.pk]))
+        self.assertEqual([x['id'] for x in self.client.get(reverse('pedidu_kliente_json')).json()['pedidu']], [foun.pk])
+        # Driver daruak rejeita mós -> ba driver datoluk; driver dahuluk la simu fali
+        self.client.force_login(outru.user)
+        self.client.post(reverse('pedidu_rejeita', args=[foun.pk]))
+        foun.refresh_from_db()
+        self.assertEqual(foun.pedidu_foun.driver, dok)
+        self.client.force_login(dok.user)
+        self.client.post(reverse('pedidu_rejeita', args=[foun.pedidu_foun.pk]))
+        self.assertIsNone(tb_pedidu.objects.get(pk=foun.pedidu_foun.pk).pedidu_foun)   # la iha driver tan
+        p = tb_pedidu.objects.filter(status='pendente').first()
+        self.assertIsNone(p)
         # Kliente bele kansela order ne'ebé sei la'o
+        self._bokin(outru)
+        p = tb_pedidu.objects.get(status='pendente')
         self.client.force_login(self.kliente)
         self.client.post(reverse('pedidu_kansela', args=[p.pk]))
         p.refresh_from_db()
@@ -662,18 +695,21 @@ class AlurOjekTest(TestCase):
 
     def test_kliente_bokin_notifikasaun_bunyi_otomatis_simu(self):
         driver = self._driver()
-        self._bokin(driver)                      # kliente bokin -> otomátiku simu, la presiza klik driver
+        self._bokin(driver)                      # kliente bokin -> pendente, driver simu ka rejeita
         pedidu = tb_pedidu.objects.get()
         self.client.force_login(driver.user)
         j = self.client.get(reverse('driver_pedidu_json')).json()
-        self.assertEqual((j['pendente'], j['ikus'], j['n']), (0, None, 1))   # la iha pedidu pendente
+        self.assertEqual((j['pendente'], j['ikus']['id'], j['n']), (1, pedidu.pk, 1))   # alerta Simu/Rejeita
         self.assertEqual(j['baru'], 1)           # notifikasaun foun = bunyi + alerta
-        self.assertEqual(j['notif']['url'], reverse('notifikasaun_loke', args=[tb_notifikasaun.objects.get().pk]))
-        self.assertEqual((j['aktivu']['id'], j['aktivu']['status']), (pedidu.pk, 'simu'))
-        # Driver loke notifikasaun -> la iha notifikasaun foun tan
-        self.client.get(j['notif']['url'])
+        self.assertIsNone(j['aktivu'])
+        r = self.client.get(reverse('driver_dashboard'))
+        for xave in ('id="alerta-simu"', 'id="alerta-rejeita"', reverse('pedidu_simu', args=[0])):
+            self.assertContains(r, xave)
+        # Driver klik Simu -> bunyi para (notifikasaun lee ona), pedidu la'o
+        self._simu(driver, pedidu)
         j = self.client.get(reverse('driver_pedidu_json')).json()
-        self.assertEqual((j['baru'], j['notif']), (0, None))
+        self.assertEqual((j['baru'], j['notif'], j['pendente']), (0, None, 0))
+        self.assertEqual((j['aktivu']['id'], j['aktivu']['status']), (pedidu.pk, 'simu'))
 
     def test_kliente_simu_notifikasaun_bunyi_bainhira_driver_simu(self):
         driver = self._driver()
@@ -684,8 +720,8 @@ class AlurOjekTest(TestCase):
         for xave in ('periksaPedidu', reverse('pedidu_kliente_json'), 'soruBip(3)'):
             self.assertContains(r, xave)
         j = self.client.get(reverse('pedidu_kliente_json')).json()['pedidu']
-        self.assertEqual([(p['id'], p['status']) for p in j], [(pedidu.pk, 'simu')])   # otomátiku simu
-        # Kaer no remata (driver la presiza simu manual)
+        self.assertEqual([(p['id'], p['status']) for p in j], [(pedidu.pk, 'pendente')])
+        self._simu(driver, pedidu)
         self.client.force_login(self.kliente)
         self.assertEqual(self.client.get(reverse('pedidu_kliente_json')).json()['pedidu'][0]['status'], 'simu')
         self.client.force_login(driver.user)
@@ -1248,6 +1284,7 @@ class DashboardSimplesTest(KarTaksiPilihTest):
     def test_kartaun_pedidu_ho_butaun_kaer(self):
         self._post(kareta_numero=1)
         self.client.force_login(self.driver.user)
+        self.client.post(reverse('pedidu_simu', args=[tb_pedidu.objects.get().pk]))
         r = self.client.get(reverse('driver_dashboard'))
         self.assertContains(r, 'kartaun-pedidu borda-simu')
         self.assertContains(r, reverse('pedidu_kaer', args=[tb_pedidu.objects.get().pk]))
@@ -1256,4 +1293,23 @@ class DashboardSimplesTest(KarTaksiPilihTest):
         self._post(kareta_numero=1)
         r = self.client.get(reverse('pedidu_detail', args=[tb_pedidu.objects.get().pk]))
         self.assertContains(r, 'passu agora')
+
+
+class TarifaAlugaTest(KarTaksiPilihTest):
+    def test_admin_determina_folin_no_total_kalkula_fali(self):
+        admin = User.objects.create_user('adm-t', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        self.client.post(reverse('tarifa_aluga'), {'aluga_loron': '25.50'})
+        r = self.client.get(reverse('tarifa_aluga'))
+        self.assertContains(r, '$102.00')            # 4 loron
+        with self.settings(TARIFA_ALUGA_LOROM=0):    # folin admin mak uza, la'ós .env
+            self._post(tipu_viajen='aluga', loron_aluga=3, kareta_numero=1)
+        self.assertEqual(tb_pedidu.objects.get().tarifa, Decimal('76.50'))
+
+    def test_kliente_la_bele_troka_folin(self):
+        self.client.force_login(self.kliente)
+        self.assertNotEqual(self.client.post(reverse('tarifa_aluga'), {'aluga_loron': '1'}).status_code, 302)
+        from Ojek.models import tb_tarifa
+        self.assertFalse(tb_tarifa.objects.exists())
 

@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from Main.forms_tetun import ErroTetunMixin
 from Main.lian import tradus
 from account.seguransa import email_reservadu
-from .models import lokasaun_dadus, tb_driver, tb_kareta_taksi, tb_pedidu
+from .models import lokasaun_dadus, tb_driver, tb_kareta_taksi, tb_pedidu, tb_tarifa
 
 TAMANU_MAKS = 5 * 1024 * 1024
 
@@ -266,4 +266,18 @@ class PediduForm(ErroTetunMixin, forms.ModelForm):
                 self.add_error(naran, tradus('erro_koordenada'))
         return dadus
 
+
+class TarifaForm(ErroTetunMixin, forms.ModelForm):
+    class Meta:
+        model = tb_tarifa
+        fields = ['aluga_loron']
+        widgets = {
+            'aluga_loron': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+        }
+
+    def clean_aluga_loron(self):
+        folin = self.cleaned_data['aluga_loron']
+        if folin < 0:
+            raise forms.ValidationError('Folin la bele ki\'ik liu 0.')
+        return folin
 

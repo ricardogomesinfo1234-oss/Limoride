@@ -129,6 +129,8 @@
             var badge = document.getElementById('status-badge');
             badge.className = 'st st-' + j.status;
             badge.textContent = labelStatus(j.status);
+            // Driver rejeita no pedidu pasa ba driver seluk: kliente ba pedidu foun
+            if (j.ba && '{{ group }}' === 'Kliente') { location.href = j.ba; return; }
             // Status troka (hanesan ojek klik OK): karga fali atu butaun mós troka
             if (j.status !== statusBase) { location.reload(); return; }
 

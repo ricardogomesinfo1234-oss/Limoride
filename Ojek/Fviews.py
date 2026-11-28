@@ -179,3 +179,22 @@ def driver_status(request, pk=None):
     else:
         form = StatusDriverForm(instance=instance)
     return render(request, 'Ojek/driver_status.html', {'form': form, 'driver': instance})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def tarifa_aluga(request):
+    """Admin determina folin aluga kareta kada loron. Total = folin x loron (kalkula fali automátiku)."""
+    instance = tb_tarifa.objects.first() or tb_tarifa(aluga_loron=settings.TARIFA_ALUGA_LOROM)
+    if request.method == 'POST':
+        form = TarifaForm(request.POST, instance=instance)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Folin aluga rai ona.')
+            return redirect('tarifa_aluga')
+    else:
+        form = TarifaForm(instance=instance)
+    folin = float(instance.aluga_loron or 0)
+    ezemplu = [(n, round(folin * n, 2)) for n in (1, 2, 3, 4, 5, 7)]
+    return render(request, 'Ojek/tarifa.html', {'form': form, 'ezemplu': ezemplu})
+

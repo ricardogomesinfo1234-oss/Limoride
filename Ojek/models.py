@@ -1,4 +1,5 @@
-﻿from django.db import models
+﻿from django.conf import settings
+from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import FileExtensionValidator
 
@@ -258,6 +259,9 @@ class tb_pedidu(models.Model):
     kareta_numero = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Kareta Hili')
     # Aluga: jumlah loron (1-30). Null = la aluga.
     loron_aluga = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Loron Aluga')
+    # Driver rejeita: pedidu pasa ba driver seluk (pedidu foun). Kliente nia pájina tuir automátiku.
+    pedidu_foun = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Pasa ba Pedidu')
 
     class Meta:
         ordering = ['-id']
@@ -285,6 +289,22 @@ class tb_pedidu(models.Model):
     @property
     def google_maps_foti(self):
         return f'https://www.google.com/maps/search/?api=1&query={self.foti_lat},{self.foti_lng}'
+
+
+class tb_tarifa(models.Model):
+    """Folin ne'ebé Admin determina (rejistu ida de'it)."""
+    aluga_loron = models.DecimalField(
+        max_digits=8, decimal_places=2, default=0, verbose_name='Folin Aluga kada Loron (USD)')
+    data_troka = models.DateTimeField(auto_now=True, verbose_name='Data Troka')
+
+    def __str__(self):
+        return f'Aluga ${self.aluga_loron}/loron'
+
+    @classmethod
+    def folin_aluga(cls):
+        """Folin aluga kada loron. Admin seidauk hatama: uza TARIFA_ALUGA_LOROM husi .env."""
+        tarifa = cls.objects.first()
+        return float(tarifa.aluga_loron) if tarifa else settings.TARIFA_ALUGA_LOROM
 
 
 class tb_depozitu(models.Model):

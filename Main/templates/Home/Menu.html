@@ -18,6 +18,7 @@
         <li><a href="{% url 'online_relatoriu' %}" class="{% if nama_url == 'online_relatoriu' %}ativu{% endif %}"><i class="fa fa-bar-chart"></i> Relatoriu Driver</a></li>
         {% if bele_kelola %}
         <li><a href="{% url 'depozitu_lista' %}" class="{% if nama_url == 'depozitu_lista' or nama_url == 'depozitu_tambah' %}ativu{% endif %}"><i class="fa fa-money"></i> Depozitu Driver</a></li>
+        <li><a href="{% url 'tarifa_aluga' %}" class="{% if nama_url == 'tarifa_aluga' %}ativu{% endif %}"><i class="fa fa-car"></i> Folin Aluga</a></li>
         {% endif %}
         {% if bele_kelola %}
         <li><a href="{% url 'lista_konta' %}" class="{% if nama_url == 'lista_konta' or nama_url == 'konta_foun' %}ativu{% endif %}"><i class="fa fa-id-badge"></i> {% t 'menu_konta' %}</a></li>

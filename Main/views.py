@@ -19,6 +19,7 @@ from django.utils import timezone
 from account.models import tb_log
 from account.seguransa import KOOKIE_SAI, kliente_perangkat
 from account.views import tama_perangkat
+from Ojek.models import tb_tarifa
 from .lian import LISTA_LIAN
 from .zona import MEDIA_KLIEN
 
@@ -58,7 +59,7 @@ def home(request):
         'tarifa_ba_deit': settings.TARIFA_BA_DEIT_PER_KM,   # ba bokin direta iha mapa (kalkula tarifa)
         'tarifa_ba_fila': settings.TARIFA_BA_FILA_PER_KM,
         'tarifa_minimu': settings.TARIFA_MINIMU,
-        'tarifa_aluga': settings.TARIFA_ALUGA_LOROM,
+        'tarifa_aluga': tb_tarifa.folin_aluga(),
     })
 
 

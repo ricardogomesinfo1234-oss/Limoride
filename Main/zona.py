@@ -37,7 +37,7 @@ BELE_PAINEL = {
     # Lokasaun administrativu & dashboard driver online (Superadmin, Admin, Staff)
     'lokasaun_lista', 'lokasaun_aumenta', 'lokasaun_hasai',
     'online_dashboard', 'online_tipu', 'online_relatoriu',
-    'depozitu_lista', 'depozitu_tambah',
+    'depozitu_lista', 'depozitu_tambah', 'tarifa_aluga',
     'kartaun_lista', 'kartaun_imprime',
 }
 # Ema la login bele asesu (halo la presiza login)
