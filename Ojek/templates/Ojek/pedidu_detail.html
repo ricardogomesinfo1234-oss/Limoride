@@ -68,6 +68,14 @@
                     <a href="tel:{{ pedidu.driver.numeru_telefone }}" class="btn btn-success"><i class="fa fa-phone"></i></a>
                 </div>
                 {% endif %}
+                {% if pedidu.status in 'pendente simu kaer remata' %}
+                <div class="passu-lista">
+                    <div class="passu {% if pedidu.status == 'pendente' %}agora{% else %}halo{% endif %}"><span>1</span>Pedidu haruka</div>
+                    <div class="passu {% if pedidu.status == 'simu' %}agora{% elif pedidu.status == 'kaer' or pedidu.status == 'remata' %}halo{% endif %}"><span>2</span>Driver mai foti</div>
+                    <div class="passu {% if pedidu.status == 'kaer' %}agora{% elif pedidu.status == 'remata' %}halo{% endif %}"><span>3</span>Iha dalan</div>
+                    <div class="passu {% if pedidu.status == 'remata' %}halo{% endif %}"><span>4</span>To'o ona</div>
+                </div>
+                {% endif %}
                 <div class="ibox-head">
                     <div class="ibox-title"><i class="fa fa-road"></i> {% t 'rota_ojek' %}</div>
                 </div>

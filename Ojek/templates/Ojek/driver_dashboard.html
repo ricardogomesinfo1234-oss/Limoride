@@ -22,18 +22,33 @@
     </div>
     <div class="row">
         <div class="col-lg-4">
-            <div class="ibox">
-                <div class="ibox-head">
-                    <div class="ibox-title"><span class="pontu-kor" style="background: {{ driver.kor }}"></span>{{ driver.naran_kompletu }}</div>
-                    <span class="st st-{{ driver.status }}">{% tr driver.status 'status_' %}</span>
-                </div>
-                <div class="ibox-body">
+            <div class="ibox kartaun-driver">
+                <div class="ibox-body text-center">
+                    {% if driver.foto_driver %}<img src="{{ driver.foto_driver.url }}" alt="" class="foto-driver-boot">{% endif %}
+                    <h5 class="mb-1 mt-2">{{ driver.naran_kompletu }}</h5>
+                    <span class="plat-badge">{{ driver.plat_motor }}</span>
                     {% if driver.deskrisaun_halangan %}
-                    <div class="alert alert-warning"><b>{% t 'lbl_deskrisaun_halangan' %}:</b> {{ driver.deskrisaun_halangan }}</div>
+                    <div class="alert alert-warning mt-2 text-left"><b>{% t 'lbl_deskrisaun_halangan' %}:</b> {{ driver.deskrisaun_halangan }}</div>
                     {% endif %}
-                    <a href="{% url 'driver_status' %}" class="btn btn-primary btn-block"><i class="fa fa-heartbeat"></i> {% t 'menu_status' %}</a>
+                    {# Butaun bo'ot ida de'it: ONLINE (simu pedidu) / OFFLINE #}
+                    {% if driver.status == 'aktivu' or driver.status == 'la_aktivu' %}
+                    <form method="post" action="{% url 'driver_status' %}" class="mt-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="deskrisaun_halangan" value="">
+                        {% if driver.status == 'aktivu' %}
+                        <input type="hidden" name="status" value="la_aktivu">
+                        <button class="btn btn-sm butaun-online on"><i class="fa fa-toggle-on"></i> ONLINE<small>Ita bele simu pedidu. Klik atu para.</small></button>
+                        {% else %}
+                        <input type="hidden" name="status" value="aktivu">
+                        <button class="btn btn-sm butaun-online"><i class="fa fa-toggle-off"></i> OFFLINE<small>Klik atu hahú servisu.</small></button>
+                        {% endif %}
+                    </form>
+                    {% else %}
+                    <div class="mt-3"><span class="st st-{{ driver.status }} st-boot">{% tr driver.status 'status_' %}</span></div>
+                    {% endif %}
+                    <a href="{% url 'driver_status' %}" class="small d-block mt-2"><i class="fa fa-heartbeat"></i> {% t 'menu_status' %}</a>
                     <hr>
-                    <div id="gps-info" class="small text-muted"><i class="fa fa-crosshairs"></i> <span id="gps-testu">{% t 'gps_hein' %}</span></div>
+                    <div id="gps-info" class="small text-muted text-left"><i class="fa fa-crosshairs"></i> <span id="gps-testu">{% t 'gps_hein' %}</span></div>
                     <div class="small text-muted" id="gps-izin" hidden></div>
                     <button type="button" class="btn btn-sm btn-outline-success mt-1" id="gps-agora" hidden><i class="fa fa-location-arrow"></i> {% t 'gps_haruka_agora' %}</button>
                     <div id="mapa-driver" class="mapa mt-1" style="height: 300px"></div>
@@ -44,49 +59,69 @@
 
         <div class="col-lg-8" id="kolom-order">
             <div class="ibox">
-                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-bell"></i> {% t 'notifikasaun' %}</div></div>
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-road"></i> {% t 'pedidu_ativu' %}</div></div>
                 <div class="ibox-body">
-                    {% for n in notifikasaun %}
-                    <div class="d-flex justify-content-between align-items-center border-bottom py-2 flex-wrap">
-                        <div>
-                            {% if not n.lee_ona %}<span class="badge badge-danger">{% t 'foun' %}</span>{% endif %}
-                            {{ n.mensajem }}
-                            <br><small class="text-muted">{{ n.data|date:"d/m H:i" }}</small>
+                    {% for p in pedidu_ativu %}
+                    <div class="kartaun-pedidu borda-{{ p.status }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="st st-{{ p.status }}">{% tr p.status 'pedidu_' %}</span>
+                            <span class="folin-boot">${{ p.tarifa }}</span>
                         </div>
-                        <a href="{% url 'notifikasaun_loke' n.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
-                            <i class="fa fa-map-o"></i> {% t 'loke_google_maps' %}
-                        </a>
+                        <div class="d-flex align-items-center mt-2" style="gap:.6rem;">
+                            <i class="fa fa-user-circle fa-2x text-muted"></i>
+                            <div class="flex-fill">
+                                <b>{{ p.kliente.get_full_name|default:p.kliente.username }}</b><br>
+                                <small class="text-muted">{{ p.plat_hili }} &middot;
+                                    {% if p.tipu_viajen == 'aluga' %}Aluga {{ p.loron_aluga }} loron{% else %}{% tr p.tipu_viajen '' %} &middot; {{ p.distansia_total_km }} km{% endif %}</small>
+                            </div>
+                            {% with tel=p.kliente.kliente_perfil %}{% if tel.numeru_telefone %}
+                            <a href="tel:{{ tel.kodigu_nasaun }}{{ tel.numeru_telefone }}" class="btn btn-sm btn-success butaun-telefone" title="Telefone kliente"><i class="fa fa-phone"></i></a>
+                            {% endif %}{% endwith %}
+                        </div>
+                        {% if p.destinu_deskrisaun %}<div class="mt-2"><i class="fa fa-flag"></i> {{ p.destinu_deskrisaun }}</div>{% endif %}
+                        <div class="mt-2 d-flex flex-wrap align-items-center" style="gap:6px;">
+                            {% if p.status == 'pendente' %}
+                            <form method="post" action="{% url 'pedidu_simu' p.pk %}" class="d-inline">{% csrf_token %}
+                                <button class="btn btn-sm btn-success"><i class="fa fa-thumbs-up"></i> OK - {% t 'simu' %}</button>
+                            </form>
+                            <form method="post" action="{% url 'pedidu_rejeita' p.pk %}" class="d-inline">{% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger">{% t 'rejeita' %}</button>
+                            </form>
+                            {% elif p.status == 'simu' %}
+                            <p class="small text-muted mb-0 w-100">1. Ba foti kliente &nbsp; 2. Klik butaun ne'e bainhira kliente sa'e ona</p>
+                            <form method="post" action="{% url 'pedidu_kaer' p.pk %}" class="d-inline">{% csrf_token %}
+                                <button class="btn btn-sm btn-primary"><i class="fa fa-user"></i> {% t 'pasajeiru_kaer' %}</button>
+                            </form>
+                            {% elif p.status == 'kaer' %}
+                            <p class="small text-muted mb-0 w-100">Lori kliente ba destinu. To'o ona? Klik butaun ne'e.</p>
+                            <form method="post" action="{% url 'pedidu_remata' p.pk %}" class="d-inline">{% csrf_token %}
+                                <button class="btn btn-sm btn-success"><i class="fa fa-check"></i> {% t 'remata' %}</button>
+                            </form>
+                            {% endif %}
+                            <a href="{% url 'pedidu_detail' p.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-map"></i> Haree rota iha mapa</a>
+                        </div>
                     </div>
                     {% empty %}
-                    <div class="text-muted">{% t 'la_iha_notifikasaun' %}</div>
+                    <div class="mamuk-pedidu">
+                        <i class="fa fa-{% if driver.status == 'aktivu' %}clock-o{% else %}moon-o{% endif %}"></i>
+                        <div>{% t 'la_iha_pedidu_ativu' %}</div>
+                        <small>{% if driver.status == 'aktivu' %}Ita ONLINE. Pedidu foun sei mosu iha ne'e ho bunyi.{% else %}Klik ONLINE atu simu pedidu.{% endif %}</small>
+                    </div>
                     {% endfor %}
                 </div>
             </div>
 
             <div class="ibox">
-                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> {% t 'pedidu_ativu' %}</div></div>
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-bell"></i> {% t 'notifikasaun' %}</div></div>
                 <div class="ibox-body">
-                    {% for p in pedidu_ativu %}
-                    <div class="border rounded p-2 mb-2">
-                        <div class="d-flex justify-content-between flex-wrap">
-                            <b>#{{ p.pk }} &middot; {{ p.kliente.get_full_name|default:p.kliente.username }}</b>
-                            <span class="st st-{{ p.status }}">{% tr p.status 'pedidu_' %}</span>
-                        </div>
-                        <small class="text-muted">{{ p.plat_hili }} &middot; {% if p.tipu_viajen == 'aluga' %}Aluga {{ p.loron_aluga }} loron{% else %}{{ p.distansia_km }} km{% endif %} &middot; ${{ p.tarifa }}</small>
-                        <div class="mt-2 d-flex flex-wrap" style="gap: 6px;">
-                            {% if p.status == 'pendente' %}
-                            <form method="post" action="{% url 'pedidu_simu' p.pk %}">{% csrf_token %}
-                                <button class="btn btn-sm btn-success"><i class="fa fa-thumbs-up"></i> OK - {% t 'simu' %}</button>
-                            </form>
-                            <form method="post" action="{% url 'pedidu_rejeita' p.pk %}">{% csrf_token %}
-                                <button class="btn btn-sm btn-outline-danger">{% t 'rejeita' %}</button>
-                            </form>
-                            {% endif %}
-                            <a href="{% url 'pedidu_detail' p.pk %}" class="btn btn-sm btn-outline-primary">{% t 'detail' %}</a>
-                        </div>
-                    </div>
+                    {% for n in notifikasaun %}
+                    <a href="{% url 'notifikasaun_loke' n.pk %}" class="d-block border-bottom py-2 text-dark">
+                        {% if not n.lee_ona %}<span class="badge badge-danger">{% t 'foun' %}</span>{% endif %}
+                        {{ n.mensajem }}
+                        <br><small class="text-muted">{{ n.data|date:"d/m H:i" }}</small>
+                    </a>
                     {% empty %}
-                    <div class="text-muted">{% t 'la_iha_pedidu_ativu' %}</div>
+                    <div class="text-muted">{% t 'la_iha_notifikasaun' %}</div>
                     {% endfor %}
                 </div>
             </div>

@@ -269,7 +269,8 @@ def driver_dashboard(request):
     context = {
         'driver': driver,
         'notifikasaun': driver.notifikasaun.select_related('pedidu__kliente')[:10],
-        'pedidu_ativu': driver.pedidu.filter(status__in=['pendente', 'simu', 'kaer']).select_related('kliente'),
+        'pedidu_ativu': driver.pedidu.filter(status__in=['pendente', 'simu', 'kaer']).select_related(
+            'kliente', 'kliente__kliente_perfil'),
     }
     return render(request, 'Ojek/driver_dashboard.html', context)
 

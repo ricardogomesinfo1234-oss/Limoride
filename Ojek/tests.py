@@ -1233,3 +1233,27 @@ class KarTaksiPilihTest(TestCase):
             self.client.post(reverse('bokin', args=[self.driver.pk]), {
                 'foti_lat': -8.55, 'foti_lng': 125.57, 'tipu_viajen': 'aluga', 'loron_aluga': 2})
         self.assertFalse(tb_pedidu.objects.exists())
+
+
+class DashboardSimplesTest(KarTaksiPilihTest):
+    def test_butaun_online_offline(self):
+        self.client.force_login(self.driver.user)
+        r = self.client.get(reverse('driver_dashboard'))
+        self.assertContains(r, 'butaun-online on')
+        self.client.post(reverse('driver_status'), {'status': 'la_aktivu', 'deskrisaun_halangan': ''})
+        self.driver.refresh_from_db()
+        self.assertEqual(self.driver.status, 'la_aktivu')
+        self.assertContains(self.client.get(reverse('driver_dashboard')), 'OFFLINE')
+
+    def test_kartaun_pedidu_ho_butaun_kaer(self):
+        self._post(kareta_numero=1)
+        self.client.force_login(self.driver.user)
+        r = self.client.get(reverse('driver_dashboard'))
+        self.assertContains(r, 'kartaun-pedidu borda-simu')
+        self.assertContains(r, reverse('pedidu_kaer', args=[tb_pedidu.objects.get().pk]))
+
+    def test_kliente_haree_passu_viajen(self):
+        self._post(kareta_numero=1)
+        r = self.client.get(reverse('pedidu_detail', args=[tb_pedidu.objects.get().pk]))
+        self.assertContains(r, 'passu agora')
+
