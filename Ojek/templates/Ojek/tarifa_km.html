@@ -1,0 +1,144 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-tag"></i> {% t 'menu_tarifa_km' %}</h1>
+    <p class="text-muted mb-0">{% t 'tarifa_km_esplika' %}</p>
+</div>
+<div class="page-content">
+    <form method="post" id="form-tarifa">
+        {% csrf_token %}
+        <div class="row">
+            {% for s in seksaun %}
+            <div class="col-lg-6">
+                <div class="ibox seksaun-tarifa" data-jenis="{{ s.jenis }}">
+                    <div class="ibox-head">
+                        <div class="ibox-title">
+                            <i class="fa {% if s.jenis == 'taksi' %}fa-car{% else %}fa-motorcycle{% endif %}"></i>
+                            {% tr s.jenis 'jenis_' %}
+                        </div>
+                    </div>
+                    <div class="ibox-body">
+                        {% for e in s.form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+
+                        {# Modu: Otomátiku (folin 1 km + aumenta) ka Manuál (hatama kada km) #}
+                        <div class="form-group">
+                            <div class="custom-control custom-radio custom-control-inline">
+                                <input type="radio" class="custom-control-input modu" id="{{ s.jenis }}-modu-oto" name="{{ s.jenis }}-modu" value="otomatiku" {% if s.modu == 'otomatiku' %}checked{% endif %}>
+                                <label class="custom-control-label" for="{{ s.jenis }}-modu-oto"><b>{% t 'modu_otomatiku' %}</b></label>
+                            </div>
+                            <div class="custom-control custom-radio custom-control-inline">
+                                <input type="radio" class="custom-control-input modu" id="{{ s.jenis }}-modu-man" name="{{ s.jenis }}-modu" value="manual" {% if s.modu != 'otomatiku' %}checked{% endif %}>
+                                <label class="custom-control-label" for="{{ s.jenis }}-modu-man"><b>{% t 'modu_manual' %}</b></label>
+                            </div>
+                        </div>
+
+                        {# Otomátiku: folin 1 km de'it #}
+                        <div class="bloku-otomatiku">
+                            <p class="small text-muted mb-2">{% t 'modu_otomatiku_esplika' %}</p>
+                            <div class="form-group mb-2">
+                                <label>{% t 'lbl_tarifa_hahu' %}</label>
+                                {{ s.form.folin_hahu }}
+                            </div>
+                        </div>
+
+                        {# Manuál: folin kada km (1 km, 2 km, 3 km...) #}
+                        <div class="bloku-manual">
+                            <p class="small text-muted mb-2">{% t 'modu_manual_esplika' %}</p>
+                            <table class="table table-sm mb-2">
+                                <thead><tr><th style="width:35%">{% t 'distansia' %}</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
+                                <tbody class="tarifa-lista">
+                                    {% for folin in s.lista %}
+                                    <tr>
+                                        <td class="align-middle"><b>{{ forloop.counter }}</b> km</td>
+                                        <td><input type="number" name="{{ s.jenis }}-folin" value="{{ folin }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            <button type="button" class="btn btn-sm btn-outline-primary aumenta-km"><i class="fa fa-plus"></i> {% t 'aumenta_km' %}</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger hamoos-km"><i class="fa fa-minus"></i> {% t 'hamoos_km_ikus' %}</button>
+                        </div>
+
+                        <div class="form-group mt-3 mb-2">
+                            <label class="lbl-aumenta" data-oto="{% t 'lbl_tarifa_aumenta_oto' %}" data-man="{% t 'lbl_tarifa_aumenta' %}"></label>
+                            {{ s.form.aumenta }}
+                            {% for e in s.form.aumenta.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div class="small text-muted ezemplu"></div>
+
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+        <a href="{% url 'mapa_admin' %}" class="btn btn-light">{% t 'fila' %}</a>
+    </form>
+</div>
+<div id="txt-tarifa" hidden data-maks="{{ maks_km }}" data-ezemplu="{% t 'ezemplu' %}"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var txt = document.getElementById('txt-tarifa').dataset;
+    var MAKS = parseInt(txt.maks, 10);
+
+    function valor(el) { return parseFloat(el && el.value) || 0; }
+
+    // Seksaun ida (Motor ka Kareta): hatudu bloku tuir modu no hakerek ezemplu folin
+    function atualiza(sek) {
+        var jenis = sek.dataset.jenis;
+        var oto = sek.querySelector('.modu[value="otomatiku"]').checked;
+        sek.querySelector('.bloku-otomatiku').hidden = !oto;
+        sek.querySelector('.bloku-manual').hidden = oto;
+        // Kampu ne'ebé subar: disabled (la haruka, la bloku formuláriu ho 'required')
+        sek.querySelectorAll('.bloku-manual input').forEach(function (i) { i.disabled = oto; });
+        var hahu = sek.querySelector('[name="' + jenis + '-folin_hahu"]');
+        hahu.disabled = !oto; hahu.required = oto;
+        var lbl = sek.querySelector('.lbl-aumenta');
+        lbl.textContent = oto ? lbl.dataset.oto : lbl.dataset.man;
+
+        // Ezemplu: hanesan kalkulasaun iha bokin (km liu tabela = folin ikus + aumenta x km tan)
+        var folin = oto ? [valor(hahu)] : Array.prototype.map.call(sek.querySelectorAll('.tarifa-lista input'), valor);
+        var aumenta = valor(sek.querySelector('[name="' + jenis + '-aumenta"]'));
+        var el = sek.querySelector('.ezemplu');
+        if (!folin.length || !folin[0]) { el.textContent = ''; return; }
+        var partes = [];
+        for (var km = 1; km <= Math.max(folin.length + 3, 6); km++) {
+            var f = km <= folin.length ? folin[km - 1] : folin[folin.length - 1] + aumenta * (km - folin.length);
+            partes.push(km + ' km $' + f.toFixed(2));
+        }
+        el.textContent = txt.ezemplu + ': ' + partes.join(' · ') + ' ...';
+    }
+
+    document.querySelectorAll('.seksaun-tarifa').forEach(function (sek) {
+        var jenis = sek.dataset.jenis, tbody = sek.querySelector('.tarifa-lista');
+        sek.querySelector('.aumenta-km').addEventListener('click', function () {
+            var n = tbody.rows.length;
+            if (n >= MAKS) { return; }
+            var ikus = n ? valor(tbody.rows[n - 1].querySelector('input')) : 0;
+            var tr = document.createElement('tr');
+            tr.innerHTML = '<td class="align-middle"><b>' + (n + 1) + '</b> km</td>' +
+                '<td><input type="number" name="' + jenis + '-folin" class="form-control form-control-sm" step="0.01" min="0.01" required></td>';
+            // Sujestaun: folin ikus + aumenta
+            tr.querySelector('input').value = (ikus + valor(sek.querySelector('[name="' + jenis + '-aumenta"]'))).toFixed(2);
+            tbody.appendChild(tr);
+            atualiza(sek);
+        });
+        sek.querySelector('.hamoos-km').addEventListener('click', function () {
+            if (tbody.rows.length > 1) { tbody.deleteRow(tbody.rows.length - 1); }   // minimu 1 km
+            atualiza(sek);
+        });
+        sek.addEventListener('input', function () { atualiza(sek); });
+        sek.addEventListener('change', function () { atualiza(sek); });
+        // Manuál ho tabela mamuk: tau liña 1 km husi folin otomátiku
+        if (!tbody.rows.length) { sek.querySelector('.aumenta-km').click(); }
+        atualiza(sek);
+    });
+})();
+</script>
+{% endblock %}

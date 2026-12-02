@@ -1,3 +1,6 @@
+﻿import secrets
+from decimal import Decimal
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -8,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from account.decorators import allowed_users, anauthenticated_user, grupu_user, GRUPU_INTERNU, GRUPU_KELOLA, DRIVER
 from account.models import tb_log, tb_notifikasaun_staff
+from Main.lian import tradus
 from .models import *
 from .forms import *
 from .depozitu import garante_depozitu
@@ -15,14 +19,22 @@ from .distansia import kor_foun
 from django.urls import reverse
 
 
+def password_foun():
+    """Password aleatóriu ba driver ida-idak (letra no númeru, la iha karakter ne'ebé fasil sala: 0/o, 1/l/i)."""
+    letra = 'abcdefghjkmnpqrstuvwxyz23456789'
+    return ''.join(secrets.choice(letra) for _ in range(10))
+
+
 def _rai_driver(form, ativu):
-    """Kria konta (login = email, password inisiál) + grupu Driver + dadus tb_driver ho kór mapa úniku.
-    ativu=False: driver rejistu rasik, konta sei ativa bainhira admin aprova."""
+    """Kria konta (login = email, password inisiál aleatóriu) + grupu Driver + dadus tb_driver ho kór mapa úniku.
+    ativu=False: driver rejistu rasik, konta sei ativa bainhira admin aprova.
+    driver.password_inisial = password ne'ebé hatudu dala ida de'it ba admin (la rai iha ne'ebé de'it)."""
+    password = password_foun()
     with transaction.atomic():
         user = User.objects.create_user(
             username=form.cleaned_data['email'],
             email=form.cleaned_data['email'],
-            password=settings.DRIVER_PASSWORD_BASE,
+            password=password,
             first_name=form.cleaned_data['naran_kompletu'][:150],
             is_active=ativu,
         )
@@ -37,15 +49,20 @@ def _rai_driver(form, ativu):
         driver.save()
         _gurda_kareta_taksi(driver, form.kareta_tambahan)
         garante_depozitu(driver)  # saldo 0 = bloku te hatama deposito
+    driver.password_inisial = password
     return driver
 
 
 def _gurda_kareta_taksi(driver, lista):
-    """Kareta tambahan taksi (#2..#N): atualiza ona ka kria foun; hamoos ne'ebé la iha iha lista."""
+    """Kareta tambahan taksi (#2..#N): atualiza ona ka kria foun; hamoos ne'ebé la iha iha lista.
+    Kareta ne'ebé hamoos iha klaran: kareta tuir mai hetan numeru foun (husi 'orijinal' = numeru uluk)."""
     existing = {k.numero: k for k in driver.kareta_tambahan.all()}
-    numeros = set()
-    for dadus in lista:
-        kareta = existing.get(dadus['numero']) or tb_kareta_taksi(driver=driver, numero=dadus['numero'])
+    mantein = {dadus['orijinal'] for dadus in lista if dadus.get('orijinal')}
+    driver.kareta_tambahan.exclude(numero__in=mantein).delete()
+    # Orden numeru ki'ik ba boot: numeru foun sempre ki'ik ka hanesan, nune'e la kona (driver, numero)
+    for dadus in sorted(lista, key=lambda d: d['numero']):
+        kareta = existing.get(dadus.get('orijinal')) or tb_kareta_taksi(driver=driver)
+        kareta.numero = dadus['numero']
         kareta.merek_kareta = dadus['merek']
         kareta.kadeira = dadus['kadeira']
         kareta.plat_kareta = dadus['plat']
@@ -53,8 +70,6 @@ def _gurda_kareta_taksi(driver, lista):
         kareta.foto_kareta = dadus['foto']
         kareta.dokumentu_kareta = dadus['dok']
         kareta.save()
-        numeros.add(dadus['numero'])
-    driver.kareta_tambahan.exclude(numero__in=numeros).delete()
 
 
 @login_required
@@ -67,6 +82,8 @@ def driver_foun(request):
             ativu = grupu_user(request.user) in GRUPU_KELOLA
             driver = _rai_driver(form, ativu=ativu)
             tb_log.rai(request, 'driver_foun', f'Driver foun: {driver.email}' + ('' if ativu else ' (hein aprova)'))
+            # Password aleatóriu: hatudu dala ida de'it ba admin/staff atu fó ba driver
+            messages.warning(request, f"{tradus('password_driver_foun')} {driver.email}: {driver.password_inisial}")
             if not ativu:
                 # Staff rejistu driver: notifikasaun ba Superadmin/Admin atu aprova (JS iha painel hatudu kedas)
                 tb_notifikasaun_staff.objects.create(
@@ -77,7 +94,7 @@ def driver_foun(request):
     else:
         form = DriverForm()
     return render(request, 'Ojek/driver_form.html', {
-        'form': form, 'password_base': settings.DRIVER_PASSWORD_BASE, 'kareta_initial': form.kareta_initial(),
+        'form': form, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
     })
 
 
@@ -100,7 +117,7 @@ def driver_edit(request, pk):
     else:
         form = DriverForm(instance=instance)
     return render(request, 'Ojek/driver_form.html', {
-        'form': form, 'instance': instance, 'kareta_initial': form.kareta_initial(),
+        'form': form, 'instance': instance, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
     })
 
 
@@ -152,10 +169,12 @@ def driver_hapus(request, pk):
 @require_POST
 def driver_reset_password(request, pk):
     driver = get_object_or_404(tb_driver, pk=pk)
-    driver.user.set_password(settings.DRIVER_PASSWORD_BASE)
+    password = password_foun()
+    driver.user.set_password(password)
     driver.user.save(update_fields=['password'])
     tb_log.rai(request, 'driver_reset_pw', f'Reset password driver: {driver.email}')
-    messages.success(request, 'password_reset_ok')
+    # Password foun aleatóriu: hatudu dala ida de'it ba admin atu fó ba driver
+    messages.warning(request, f"{tradus('password_reset_ok')} {driver.email}: {password}")
     return redirect('driver_admin_detail', pk=pk)
 
 
@@ -183,18 +202,46 @@ def driver_status(request, pk=None):
 
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
-def tarifa_aluga(request):
-    """Admin determina folin aluga kareta kada loron. Total = folin x loron (kalkula fali automátiku)."""
-    instance = tb_tarifa.objects.first() or tb_tarifa(aluga_loron=settings.TARIFA_ALUGA_LOROM)
+def tarifa_km(request):
+    """Admin hatama tarifa tuir KM kada jenis kendaraan (Motor no Kareta). Modu otomátiku (folin 1 km + aumenta)
+    ka manuál (folin 1 km, 2 km... + aumenta kada km tan depois km ikus)."""
     if request.method == 'POST':
-        form = TarifaForm(request.POST, instance=instance)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Folin aluga rai ona.')
-            return redirect('tarifa_aluga')
+        formularius = [TarifaKmForm(request.POST, jenis=jenis) for jenis, _ in JENIS_KENDARAAN]
+        if all(form.is_valid() for form in formularius):
+            for form in formularius:
+                form.save()
+            messages.success(request, 'tarifa_km_rai_ok')
+            return redirect('tarifa_km')
     else:
-        form = TarifaForm(instance=instance)
-    folin = float(instance.aluga_loron or 0)
-    ezemplu = [(n, round(folin * n, 2)) for n in (1, 2, 3, 4, 5, 7)]
-    return render(request, 'Ojek/tarifa.html', {'form': form, 'ezemplu': ezemplu})
+        formularius = []
+        for jenis, _ in JENIS_KENDARAAN:
+            aumenta = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=jenis).first()
+            km1 = tb_tarifa_km.objects.filter(jenis_kendaraan=jenis, km=1).first()
+            formularius.append(TarifaKmForm(jenis=jenis, initial={
+                'modu': aumenta.modu if aumenta else 'manual',
+                'folin_hahu': km1.folin if km1 else None,
+                'aumenta': aumenta.folin_kada_km if aumenta else 0,
+            }))
+    # Modu (otomátiku / manuál) ba hatudu seksaun ne'ebé tuir iha template
+    seksaun = [{'jenis': form.jenis, 'form': form, 'lista': form.folin_lista(), 'modu': form['modu'].value()}
+               for form in formularius]
+    return render(request, 'Ojek/tarifa_km.html', {'seksaun': seksaun, 'maks_km': MAKS_KM_TARIFA})
 
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def multa_kansela(request):
+    """Admin hatama multa kansela kada jenis kendaraan (Motor no Kareta): kliente ka driver ne'ebé kansela
+    depois driver simu ona pedidu. Driver: kurangu husi depozitu. Kliente: deve, selu iha viajen tuir mai."""
+    instansia = [tb_multa_kansela.objects.get_or_create(jenis_kendaraan=jenis)[0] for jenis, _ in JENIS_KENDARAAN]
+    if request.method == 'POST':
+        formularius = [MultaKanselaForm(request.POST, instance=i, prefix=i.jenis_kendaraan) for i in instansia]
+        if all(form.is_valid() for form in formularius):
+            for form in formularius:
+                form.save()
+            messages.success(request, 'multa_kansela_rai_ok')
+            return redirect('multa_kansela')
+    else:
+        formularius = [MultaKanselaForm(instance=i, prefix=i.jenis_kendaraan) for i in instansia]
+    seksaun = [{'jenis': form.instance.jenis_kendaraan, 'form': form} for form in formularius]
+    return render(request, 'Ojek/multa_kansela.html', {'seksaun': seksaun})

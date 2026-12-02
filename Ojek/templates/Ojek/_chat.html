@@ -1,0 +1,41 @@
+{% load lian_tags %}
+{# Chat kliente-driver ba pedidu ida: teks, voz no foto. JS: static/js/chat.js #}
+<div class="ibox chat-kaixa" id="chat"
+     data-url-json="{% url 'chat_json' pedidu.pk %}" data-url-haruka="{% url 'chat_haruka' pedidu.pk %}"
+     data-parte="{{ parte_chat }}"
+     data-mamuk="{% t 'chat_mamuk' %}" data-taka="{% t 'chat_taka' %}"
+     data-erro="{% t 'chat_erro_haruka' %}" data-lee="{% t 'chat_lee' %}"
+     data-voz="{% t 'chat_voz' %}" data-foto="{% t 'chat_foto' %}"
+     data-mik-seguru="{% t 'chat_mik_seguru' %}" data-mik-erro="{% t 'chat_mik_erro' %}">
+    <div class="ibox-head">
+        <div class="ibox-title"><i class="fa fa-comments"></i> {% t 'chat' %}
+            <small class="text-muted">&middot;
+                {% if parte_chat == 'kliente' %}{{ pedidu.driver.naran_kompletu }}{% else %}{{ pedidu.kliente.get_full_name|default:pedidu.kliente.username }}{% endif %}
+            </small>
+        </div>
+    </div>
+    <div class="chat-lista" id="chat-lista"><div class="chat-mamuk">{% t 'chat_mamuk' %}</div></div>
+    <div class="chat-nota small text-muted px-3 py-2" id="chat-nota" hidden></div>
+
+    <div class="chat-input p-2" id="chat-input" hidden>
+        {% if chat_lalais %}
+        <div class="chat-lalais mb-2">
+            {% for xave in chat_lalais %}<button type="button" class="btn btn-sm btn-light border chat-lalais-btn">{% t xave %}</button>{% endfor %}
+        </div>
+        {% endif %}
+        <form id="chat-form" class="d-flex align-items-center" style="gap:6px;" autocomplete="off">
+            <button type="button" class="btn btn-light border" id="chat-foto-btn" title="{% t 'chat_foto' %}"><i class="fa fa-camera"></i></button>
+            <input type="file" id="chat-foto" accept="image/*" hidden>
+            <input type="text" id="chat-teks" class="form-control" maxlength="500" placeholder="{% t 'chat_hakerek' %}">
+            <button type="button" class="btn btn-light border" id="chat-mik" title="{% t 'chat_voz' %}"><i class="fa fa-microphone"></i></button>
+            <button type="submit" class="btn btn-primary" id="chat-haruka" title="{% t 'chat_haruka' %}"><i class="fa fa-paper-plane"></i></button>
+        </form>
+        {# Grava voz: tempu + butaun haruka / kansela #}
+        <div class="chat-grava mt-2" id="chat-grava" hidden>
+            <span class="chat-grava-pontu"></span> {% t 'chat_grava' %} <b id="chat-grava-tempu">0:00</b> / 1:00
+            <button type="button" class="btn btn-sm btn-primary ml-2" id="chat-grava-haruka"><i class="fa fa-paper-plane"></i> {% t 'chat_haruka' %}</button>
+            <button type="button" class="btn btn-sm btn-light border" id="chat-grava-kansela"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="small text-danger mt-1" id="chat-erro" hidden></div>
+    </div>
+</div>

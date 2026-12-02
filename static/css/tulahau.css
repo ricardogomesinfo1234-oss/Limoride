@@ -18,11 +18,11 @@
 
 /* Latar peta kota husi logo LIMORIDE; lapisan klaru iha leten (la hanesan ba kartaun/mapa = kartaun brankus) */
 body {
-    background: linear-gradient(rgba(244, 246, 251, .9), rgba(244, 246, 251, .9)), url('../img/bg-peta.jpg') center / cover no-repeat fixed, var(--matak-fundu);
+    background: linear-gradient(rgba(244, 246, 251, .9), rgba(244, 246, 251, .9)), url('../img/bg-peta.jpg?v=2') center / cover no-repeat fixed, var(--matak-fundu);
 }
 /* Pájina sein login (rejistu, tama, login, instala): pin koordinat iha latar hatudu klaru; kartaun neba transparente */
 body.tanpa-menu {
-    background: linear-gradient(rgba(244, 246, 251, .35), rgba(244, 246, 251, .35)), url('../img/bg-peta.jpg') center / cover no-repeat fixed, var(--matak-fundu);
+    background: linear-gradient(rgba(244, 246, 251, .35), rgba(244, 246, 251, .35)), url('../img/bg-peta.jpg?v=2') center / cover no-repeat fixed, var(--matak-fundu);
 }
 body.tanpa-menu .kaixa-login .ibox { background: rgba(255, 255, 255, .9); }
 /* Kartaun rejistu kostumer: transparente sedikit liu, latar peta hatudu iha kotuk */
@@ -197,7 +197,7 @@ a:hover { color: var(--matak-nakukun); }
 }
 .kartaun-ojek:hover { background: var(--matak-fundu); border-color: var(--matak); }
 .kartaun-ojek img, .foto-bulat {
-    width: 46px; height: 46px; object-fit: cover; border-radius: 50%; background: #e5efe8; flex-shrink: 0;
+    width: 46px; height: 46px; object-fit: contain; border-radius: 4px; background: #e5efe8; flex-shrink: 0;
 }
 .pontu-kor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; border: 1px solid rgba(0,0,0,.25); }
 .lista-ojek { max-height: calc(100vh - 220px); overflow-y: auto; }
@@ -382,7 +382,7 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
 
 /* Marker kareta ho foto (taksi) */
 .pontu-ojek.pontu-kareta { overflow: hidden; padding: 0; }
-.pontu-ojek.pontu-kareta img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.pontu-ojek.pontu-kareta img { width: 100%; height: 100%; border-radius: 50%; object-fit: contain; background: #fff; display: block; }
 
 /* ---------- Dezeñu simples ba driver no kliente ---------- */
 .kartaun-ojek { box-shadow: 0 1px 3px rgba(16, 24, 64, .08); border-radius: 12px; padding: 12px; }
@@ -393,7 +393,7 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
 .guia-passu b { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%;
                 background: var(--matak); color: #fff; margin-right: 6px; font-size: 12px; }
 
-.kartaun-driver .foto-driver-boot { width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+.kartaun-driver .foto-driver-boot { width: 64px; height: 64px; border-radius: 4px; object-fit: contain; background: #f3f4f6;
                                     border: 2px solid var(--matak); }
 .plat-badge { display: inline-block; background: #111827; color: #fff; font-weight: 700; letter-spacing: 1px;
               padding: 2px 10px; border-radius: 5px; font-size: 12px; }
@@ -425,3 +425,34 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
 .passu.agora span { background: var(--matak); color: #fff; box-shadow: 0 0 0 4px rgba(43, 43, 138, .2); }
 @media (prefers-reduced-motion: reduce) { .butaun-online.on { animation: none; } }
 
+
+/* Foto iha pájina detail: kuadradu (la bulat), foto tomak (la koti), kaixa rapi */
+.foto-utuh {
+    display: block; flex-shrink: 0;
+    object-fit: contain; object-position: center;
+    background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 4px;
+}
+
+/* Fatin destinu: naran fatin iha leten pontu */
+.leaflet-tooltip.label-fatin { background: #111827; color: #fff; border: 0; border-radius: 6px; font-weight: 600;
+                               font-size: 12px; padding: 3px 8px; max-width: 220px; white-space: normal; }
+.leaflet-tooltip.label-fatin::before { border-top-color: #111827; }
+
+/* ---------- Chat kliente-driver (teks, voz, foto) ---------- */
+.chat-lista { height: 340px; max-height: 50vh; overflow-y: auto; padding: 10px; background: #f5f7fb;
+              display: flex; flex-direction: column; gap: 6px; }
+.chat-mamuk { margin: auto; color: #9ca3af; font-size: 13px; }
+.chat-msg { max-width: 80%; padding: 6px 10px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08);
+            word-wrap: break-word; overflow-wrap: anywhere; }
+.chat-msg.ita { align-self: flex-end; background: #dcf8c6; border-bottom-right-radius: 4px; }
+.chat-msg.seluk { align-self: flex-start; border-bottom-left-radius: 4px; }
+.chat-teks { white-space: pre-wrap; }
+.chat-foto { display: block; max-width: 220px; max-height: 220px; border-radius: 8px; object-fit: contain; background: #e5e7eb; }
+.chat-msg audio { width: 220px; max-width: 100%; height: 36px; }
+.chat-ora { font-size: 10px; color: #6b7280; text-align: right; margin-top: 2px; }
+.chat-lee { color: #9ca3af; }
+.chat-msg.lee .chat-lee { color: #2563eb; }
+.chat-lalais { display: flex; flex-wrap: wrap; gap: 4px; }
+.chat-grava { display: flex; align-items: center; gap: 6px; }
+.chat-grava-pontu { width: 10px; height: 10px; border-radius: 50%; background: #dc2626; animation: ema-kedip 1s infinite; }
+.chat-kaixa.haruka-hela #chat-haruka, .chat-kaixa.haruka-hela .chat-lalais-btn { opacity: .5; pointer-events: none; }

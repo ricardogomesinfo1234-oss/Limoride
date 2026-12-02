@@ -1,5 +1,7 @@
+import json
 from decimal import Decimal, ROUND_HALF_UP
-from math import radians, sin, cos, asin, sqrt
+from math import ceil, radians, sin, cos, asin, sqrt
+from urllib.request import Request, urlopen
 
 from django.conf import settings
 
@@ -18,16 +20,64 @@ def kalkula_distansia_km(lat1, lng1, lat2, lng2):
     return 6371 * 2 * asin(sqrt(a))
 
 
-def kalkula_tarifa(km, tipu_viajen='ba_deit'):
-    """Return (distansia_total_km, tarifa). Ba no fila = distansia 2x ho tarifa per km seluk."""
+def kalkula_distansia_dalan_km(lat1, lng1, lat2, lng2):
+    """Distansia tuir dalan (OSRM, driving) iha km. Se OSRM la iha/falla: liña-lurus (haversine)."""
+    if settings.OSRM_URL:
+        url = (f'{settings.OSRM_URL}/driving/{float(lng1)},{float(lat1)};{float(lng2)},{float(lat2)}'
+               '?overview=false')
+        try:
+            with urlopen(Request(url, headers={'User-Agent': 'tulahau'}), timeout=5) as resposta:
+                dadus = json.load(resposta)
+            if dadus.get('code') == 'Ok' and dadus.get('routes'):
+                return dadus['routes'][0]['distance'] / 1000
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return kalkula_distansia_km(lat1, lng1, lat2, lng2)
+
+
+def tabela_tarifa(jenis_kendaraan):
+    """Tarifa KM ne'ebé Admin hatama: {'lista': [[km, folin], ...], 'aumenta': folin kada km tan}.
+    None se seidauk iha (uza tarifa husi settings)."""
+    from .models import tb_tarifa_aumenta, tb_tarifa_km
+    lista = [[r.km, float(r.folin)] for r in tb_tarifa_km.objects.filter(jenis_kendaraan=jenis_kendaraan)]
+    if not lista:
+        return None
+    aumenta = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=jenis_kendaraan).first()
+    return {'lista': lista, 'aumenta': float(aumenta.folin_kada_km) if aumenta else 0.0}
+
+
+def tarifa_json(jenis_kendaraan):
+    """Tabela tarifa ba JavaScript (folinTarifa iha mapa.js). Se seidauk iha tabela: tabela husi settings."""
+    tabela = tabela_tarifa(jenis_kendaraan)
+    if not tabela:
+        rate = settings.TARIFA_BA_DEIT_PER_KM
+        tabela = {'lista': [[1, max(rate, settings.TARIFA_MINIMU)]], 'aumenta': rate}
+    return json.dumps(tabela)
+
+
+def folin_tuir_tabela(km, tabela):
+    """Folin ba distansia 'km' tuir tabela. KM la tomak sa'e ba km tuir mai (2.3 km = 3 km); minimu 1 km.
+    Liu km ikus iha tabela: folin km ikus + aumenta x km hira tan. (Hanesan folinTarifa() iha mapa.js)"""
+    n = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
+    lista = tabela['lista']
+    for km_tabela, folin in lista:
+        if km_tabela >= n:
+            return Decimal(str(folin))
+    km_ikus, folin_ikus = lista[-1]
+    return Decimal(str(folin_ikus)) + Decimal(str(tabela['aumenta'])) * (n - km_ikus)
+
+
+def kalkula_tarifa(km, tipu_viajen='ba_deit', jenis_kendaraan='ojek'):
+    """Return (distansia_total_km, tarifa). Ba no fila = distansia 2x.
+    Tarifa tuir tabela KM (Admin hatama kada jenis kendaraan); se seidauk iha tabela: folin kada km husi settings."""
     km = Decimal(str(km))
-    if tipu_viajen == 'ba_fila':
-        total = km * 2
-        rate = Decimal(str(settings.TARIFA_BA_FILA_PER_KM))
+    total = km * 2 if tipu_viajen == 'ba_fila' else km
+    tabela = tabela_tarifa(jenis_kendaraan)
+    if tabela:
+        tarifa = folin_tuir_tabela(total, tabela)
     else:
-        total = km
-        rate = Decimal(str(settings.TARIFA_BA_DEIT_PER_KM))
-    tarifa = max(total * rate, Decimal(str(settings.TARIFA_MINIMU)))
+        rate = settings.TARIFA_BA_FILA_PER_KM if tipu_viajen == 'ba_fila' else settings.TARIFA_BA_DEIT_PER_KM
+        tarifa = max(total * Decimal(str(rate)), Decimal(str(settings.TARIFA_MINIMU)))
     return total, tarifa.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 

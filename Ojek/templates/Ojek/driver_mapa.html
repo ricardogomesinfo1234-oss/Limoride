@@ -32,7 +32,8 @@
 <div id="txt" hidden
      data-ok="{% t 'gps_ok' %}" data-erro="{% t 'lokasaun_la_hetan' %}" data-seguru="{% t 'gps_la_seguru' %}"
      data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}"
-     data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"></div>
+     data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
+     data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -99,13 +100,23 @@
     }
 
     // ---------- Rota ba pedidu ativu (OSRM) ----------
-    var aktivuAtual = null;
+    var aktivuAtual = null, rotaViajen = null, teksBa = '', teksViajen = '';
+    function tulisRota() {
+        var lina = [];
+        if (teksBa && rotaDriver) { lina.push(rotaDriver.label + ' · ' + teksBa); }
+        if (teksViajen) { lina.push(txt.rotaDestinu + ': ' + teksViajen); }
+        infoEl.hidden = !lina.length; laPedidu.hidden = !!lina.length;
+        infoEl.querySelector('span').innerHTML = lina.map(esk).join('<br>');
+    }
     function hamoosRota() {
-        if (rotaDriver) { rotaDriver.hamoos(); rotaDriver = null; }
+        [rotaDriver, rotaViajen].forEach(function (r) { if (r) { r.hamoos(); } });
+        rotaDriver = rotaViajen = null;
         [markaFoti, markaDestinu].forEach(function (m) { if (m) { mapa.removeLayer(m); } });
         markaFoti = markaDestinu = null; rotaPedidu = null; rotaAlvu = null;
+        teksBa = teksViajen = '';
         infoEl.hidden = true; laPedidu.hidden = false;
     }
+    // pendente (notifikasaun foun) / simu: ojek -> fatin kliente (azul) + kliente -> destinu (metan); kaer: ojek -> destinu
     function atualizaRota(a) {
         aktivuAtual = a;
         if (!a) { if (rotaDriver || markaFoti) { hamoosRota(); } return; }
@@ -113,19 +124,26 @@
         if (rotaPedidu !== a.id) {          // pedidu foun: harii pontu no rota
             hamoosRota();
             rotaPedidu = a.id;
-            markaFoti = L.marker(a.foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk(txt.hau));
-            markaDestinu = L.marker(a.destinu, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapa).bindPopup(esk(txt.destinu));
+            markaFoti = L.marker(a.foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk(txt.lokasaunKliente));
+            // Destinu ho naran fatin iha leten pontu
+            markaDestinu = markaFatin(mapa, a.destinu, a.destinu_naran);
         }
-        var label = a.status === 'simu' ? txt.baFoti : txt.baDestinu;
-        rotaAlvu = a.status === 'simu' ? a.foti : a.destinu;
+        var baKliente = a.status !== 'kaer';
+        rotaAlvu = baKliente ? a.foti : a.destinu;
         if (!rotaDriver) {
-            rotaDriver = new RotaOSRM(mapa, '#2563eb', { onFound: function (r) {
-                infoEl.hidden = false; laPedidu.hidden = true;
-                infoEl.querySelector('span').textContent = rotaDriver.label + ' · ' + rotaTeks(r);
-            } });
+            rotaDriver = new RotaOSRM(mapa, '#2563eb', { onFound: function (r) { teksBa = rotaTeks(r); tulisRota(); } });
         }
-        rotaDriver.label = label;
+        rotaDriver.label = baKliente ? txt.baFoti : txt.baDestinu;
         rotaDriver.tau(posIkus, rotaAlvu);   // OSRM husu fali de'it se ojek muda liu 50 m
+        // Rota viajen kliente -> destinu: driver komprende viajen tomak
+        if (baKliente) {
+            if (!rotaViajen) {
+                rotaViajen = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) { teksViajen = rotaTeks(r); tulisRota(); } });
+            }
+            rotaViajen.tau(a.foti, a.destinu);
+        } else if (rotaViajen) {
+            rotaViajen.hamoos(); rotaViajen = null; teksViajen = ''; tulisRota();
+        }
     }
 
     // Butaun "Ita-nia lokasaun": direta ba ojek (ho rota pedidu ativu, se iha)

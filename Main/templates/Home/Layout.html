@@ -9,8 +9,8 @@
     <link rel="manifest" href="{% url 'manifest' %}">
     {% if zona == 'painel' %}<meta name="robots" content="noindex, nofollow">{% endif %}
     <meta name="theme-color" content="#1c1c5e">
-    <link rel="icon" href="{% static 'ikon/ikon-192.png' %}">
-    <link rel="apple-touch-icon" href="{% static 'ikon/ikon-192.png' %}">
+    <link rel="icon" href="{% static 'ikon/ikon-192.png' %}?v={{ aset_versi }}">
+    <link rel="apple-touch-icon" href="{% static 'ikon/ikon-192.png' %}?v={{ aset_versi }}">
     {# SRI: browser tolak file CDN se isi muda (proteje husi CDN ne'ebé hetan hack) #}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.2/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" integrity="sha384-wvfXpqpZZVQGK6TAh5PVlGOfQNHSoD2xbE+QkPxCAFlNEevoEH3Sl0sibVcOQVnN" crossorigin="anonymous">
@@ -31,7 +31,7 @@
                 <button class="btn-header d-lg-none" id="butaun-menu" aria-label="Menu"><i class="fa fa-bars"></i></button>
                 {% endif %}
                 <a class="brand" href="{% url 'home' %}">
-                    <img src="{% static 'img/logo-limoride.jpg' %}" class="logo-header" alt="LIMORIDE" width="46" height="46" style="width:46px;height:46px">
+                    <img src="{% static 'img/logo-limoride.jpg' %}?v={{ aset_versi }}" class="logo-header" alt="LIMORIDE" width="46" height="46" style="width:46px;height:46px">
                     <span class="d-none d-md-inline">LIMO<span class="brand-tip">RIDE</span></span>{% if zona == 'painel' %} <small>Painel</small>{% endif %}
                 </a>
             </div>
@@ -192,8 +192,10 @@
         (function () {
             {% t 'notif_pedidu_simu' as t_simu %}{% t 'notif_pedidu_rejeita' as t_rejeita %}
             {% t 'notif_pedidu_kaer' as t_kaer %}{% t 'notif_pedidu_remata' as t_remata %}
+            {% t 'notif_pedidu_kansela_driver' as t_kansela %}{% t 'chat_foun_driver' as t_chat %}
             var teks = { simu: '{{ t_simu|escapejs }}', rejeita: '{{ t_rejeita|escapejs }}',
-                         kaer: '{{ t_kaer|escapejs }}', remata: '{{ t_remata|escapejs }}' };
+                         kaer: '{{ t_kaer|escapejs }}', remata: '{{ t_remata|escapejs }}',
+                         kansela: '{{ t_kansela|escapejs }}' };   // kansela: driver kansela de'it (kliente rasik la presiza)
             var urlPedidu = "{% url 'pedidu_kliente_json' %}";
             var sudah = {};   // la hatudu dala rua (karik localStorage la iha)
             function lee(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -201,26 +203,49 @@
             function hatudu(p) {
                 var toast = document.createElement('a');
                 toast.href = p.url;
-                toast.className = 'alert alert-' + (p.status === 'rejeita' ? 'danger' : 'success') + ' shadow d-block';
+                var aat = p.status === 'rejeita' || p.status === 'kansela';
+                var detalle = p.status === 'kansela' && p.razaun ? p.driver + ' · ' + p.razaun : p.driver;
+                toast.className = 'alert alert-' + (aat ? 'danger' : 'success') + ' shadow d-block';
                 toast.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;color:inherit;text-decoration:none;';
-                toast.innerHTML = '<i class="fa fa-bell"></i> <b>' + esk(teks[p.status]) + '</b><br><small>' + esk(p.driver) + '</small>';
+                toast.innerHTML = '<i class="fa fa-bell"></i> <b>' + esk(teks[p.status]) + '</b><br><small>' + esk(detalle) + '</small>';
                 document.body.appendChild(toast);
                 setTimeout(function () { toast.remove(); }, 15000);
                 soruBip(3);
                 if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
                 if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-                    new Notification(teks[p.status], { body: p.driver, tag: 'pedidu-' + p.id, renotify: true });
+                    new Notification(teks[p.status], { body: detalle, tag: 'pedidu-' + p.id, renotify: true });
+                }
+            }
+            // Chat: mensajem foun husi driver -> notifikasaun + bunyi (la'ós bainhira ita loke ona pájina pedidu ne'e)
+            var chatLama = {};
+            function periksaChat(p) {
+                var lama = chatLama[p.id];
+                chatLama[p.id] = p.chat;
+                if (lama === undefined || !(p.chat > lama) || location.pathname === p.url) { return; }
+                var avizu = document.createElement('a');
+                avizu.href = p.url + '#chat';
+                avizu.className = 'alert alert-primary shadow d-block';
+                avizu.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;color:inherit;text-decoration:none;';
+                avizu.innerHTML = '<i class="fa fa-comments"></i> <b>' + esk('{{ t_chat|escapejs }}') + '</b><br><small>' + esk(p.driver) + '</small>';
+                document.body.appendChild(avizu);
+                setTimeout(function () { avizu.remove(); }, 10000);
+                soruBip(2);
+                if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
+                if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                    new Notification('{{ t_chat|escapejs }}', { body: p.driver, tag: 'chat-' + p.id, renotify: true });
                 }
             }
             function periksaPedidu() {
                 fetch(urlPedidu).then(function (r) { return r.json(); }).then(function (j) {
                     j.pedidu.forEach(function (p) {
+                        periksaChat(p);
                         var kunci = 'tl_ped_' + p.id, lama = lee(kunci);
                         if (lama === p.status || sudah[kunci + p.status]) { return; }
                         rai(kunci, p.status);
                         sudah[kunci + p.status] = true;
                         // Notifika bainhira status muda (haree dahuluk ona), ka driver simu/kaer bainhira ita la iha
-                        if (teks[p.status] && (lama !== null || p.status === 'simu' || p.status === 'kaer')) { hatudu(p); }
+                        if (p.status === 'kansela' && p.kansela_husi !== 'driver') { return; }
+                        if (teks[p.status] && (lama !== null || p.status === 'simu' || p.status === 'kaer' || p.status === 'kansela')) { hatudu(p); }
                     });
                 }).catch(function () {});
             }

@@ -48,7 +48,7 @@
                             {% for d in driver %}
                             <tr>
                                 <td><input type="checkbox" name="id" value="{{ d.pk }}" class="hili" aria-label="{{ d.naran_kompletu }}"></td>
-                                <td>{% if d.foto_driver %}<img src="{{ d.foto_driver.url }}" alt="" width="36" height="44" style="object-fit:cover;border-radius:4px">{% endif %}</td>
+                                <td>{% if d.foto_driver %}<img src="{{ d.foto_driver.url }}" alt="" width="36" height="44" class="foto-utuh">{% endif %}</td>
                                 <td class="text-nowrap">{{ d.numeru }}</td>
                                 <td>{{ d.naran_kompletu }}</td>
                                 <td>{{ d.get_jenis_kendaraan_display }}</td>

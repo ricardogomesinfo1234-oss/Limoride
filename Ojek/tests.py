@@ -200,7 +200,7 @@ class AlurOjekTest(TestCase):
         self.assertContains(r, 'id="form-bokin-mapa"')              # painel bokin iha mapa
         self.assertContains(r, 'data-bokin')                        # butaun Bokin (popup/lista) hakerek husi JS
         self.assertContains(r, reverse('bokin', args=[0]))          # URL bokin (id troka husi JS)
-        self.assertContains(r, 'TARIFA_BA_DEIT')
+        self.assertContains(r, 'TARIFA_OJEK')
         # Pesanan husi formuláriu mapa (hanesan formuláriu painel) hatama pedidu kedas
         r = self.client.post(reverse('bokin', args=[driver.pk]), {
             'foti_lat': -8.55, 'foti_lng': 125.57, 'destinu_lat': -8.60, 'destinu_lng': 125.60,
@@ -489,13 +489,15 @@ class AlurOjekTest(TestCase):
         self._bokin(driver, destinu_lat=-8.55, destinu_lng=125.57)  # distansia 0 -> tarif minimum
         p = tb_pedidu.objects.get()
         self.assertEqual(float(p.distansia_km), 0)
-        self.assertEqual(float(p.tarifa), 1.00)
+        self.assertEqual(float(p.tarifa), 1.50)            # tabela motor: 1 km = $1.50 (minimu)
         p.delete()
         driver.status = 'aktivu'; driver.save(update_fields=['status'])   # ojek ativu fila (order remata)
         self._bokin(driver, destinu_lat=-8.65, destinu_lng=125.57)  # ~11 km
         p = tb_pedidu.objects.get()
         self.assertGreater(float(p.distansia_km), 10)
-        self.assertAlmostEqual(float(p.tarifa), float(p.distansia_km) * 0.60, places=1)
+        import math
+        n = math.ceil(float(p.distansia_km))                # km la tomak sa'e (ex. 11.1 km = 12 km)
+        self.assertAlmostEqual(float(p.tarifa), 3.50 + 0.50 * (n - 5), places=2)   # 5 km $3.50, depois +$0.50/km
 
     def test_ojek_tidak_aktif_atau_moras_tidak_bisa_dibokin(self):
         for status in ('la_aktivu', 'moras', 'halangan', 'antar'):
@@ -550,9 +552,12 @@ class AlurOjekTest(TestCase):
         self._bokin(outru)
         p = tb_pedidu.objects.get(status='pendente')
         self.client.force_login(self.kliente)
-        self.client.post(reverse('pedidu_kansela', args=[p.pk]))
+        self.client.post(reverse('pedidu_kansela', args=[p.pk]))           # la hili razaun: la kansela
         p.refresh_from_db()
-        self.assertEqual(p.status, 'kansela')
+        self.assertEqual(p.status, 'pendente')
+        self.client.post(reverse('pedidu_kansela', args=[p.pk]), {'kansela_razaun': 'muda_planu'})
+        p.refresh_from_db()
+        self.assertEqual((p.status, p.kansela_husi, p.kansela_razaun), ('kansela', 'kliente', 'muda_planu'))
 
     # ---- Semua halaman render di semua lian ----
     def test_semua_halaman_render_di_semua_bahasa(self):
@@ -688,7 +693,8 @@ class AlurOjekTest(TestCase):
         self.assertNotContains(r, 'location.reload(); }, 20000')
         self.assertContains(r, reverse('driver_pedidu_json'))
         self.assertEqual(self.client.get(reverse('driver_pedidu_json')).json(),
-                         {'n': 0, 'baru': 0, 'notif': None, 'pendente': 0, 'ikus': None, 'aktivu': None})
+                         {'n': 0, 'baru': 0, 'notif': None, 'pendente': 0, 'ikus': None, 'aktivu': None,
+                          'chat': 0, 'chat_url': None})
         # Bunyi pedidu foun: banner ativa bunyi, alerta no kolum ne'ebé atualiza ho JS (la reload)
         for xave in ('id="soru-ativa"', 'id="alerta-pedidu"', 'id="kolom-order"', 'periksaPedidu', 'createOscillator'):
             self.assertContains(r, xave)
@@ -701,7 +707,8 @@ class AlurOjekTest(TestCase):
         j = self.client.get(reverse('driver_pedidu_json')).json()
         self.assertEqual((j['pendente'], j['ikus']['id'], j['n']), (1, pedidu.pk, 1))   # alerta Simu/Rejeita
         self.assertEqual(j['baru'], 1)           # notifikasaun foun = bunyi + alerta
-        self.assertIsNone(j['aktivu'])
+        # Rota ba fatin kliente hatudu kedas bainhira notifikasaun tama (molok simu)
+        self.assertEqual((j['aktivu']['id'], j['aktivu']['status'], j['aktivu']['foti']), (pedidu.pk, 'pendente', [-8.55, 125.57]))
         r = self.client.get(reverse('driver_dashboard'))
         for xave in ('id="alerta-simu"', 'id="alerta-rejeita"', reverse('pedidu_simu', args=[0])):
             self.assertContains(r, xave)
@@ -924,6 +931,39 @@ class JenisKendaraanTest(TestCase):
         form = self._form(self._dadus_taksi_2_kareta(plat_2='DL 1'))  # hanesan plaka kareta ida dahuluk
         self.assertFalse(form.is_valid())
         self.assertTrue(form.non_field_errors())
+
+    def test_hamoos_kareta_klaran_numeru_tuir_mai_la_troka_dadus(self):
+        """Kareta #2 hamoos: kareta #3 sai #2 maibé dadus no dokumentu kareta #3 nian nafatin."""
+        from .Fviews import _rai_driver, _gurda_kareta_taksi
+        from .forms import DriverForm
+        dadus = self._dadus_taksi_2_kareta()
+        dadus.update(jumlah_kareta='3', kareta_3_merek='Suzuki', kareta_3_kadeira='5', kareta_3_plaka='DL 3',
+                     kareta_3_dono='Carlos', kareta_3_dokumentu=foto('s3.png'))
+        form = self._form(dadus)
+        self.assertTrue(form.is_valid(), form.errors)
+        driver = _rai_driver(form, ativu=True)
+        dok_3 = driver.kareta_tambahan.get(numero=3).dokumentu_kareta.name
+        # Edit: hamoos kareta #2 -> kareta #3 (orijinal 3) sai numeru 2
+        data = {k: v for k, v in dadus.items() if not hasattr(v, 'read') and not k.startswith('kareta_')}
+        data.update(jumlah_kareta='2', kareta_2_orijinal='3', kareta_2_merek='Suzuki', kareta_2_kadeira='5',
+                    kareta_2_plaka='DL 3', kareta_2_dono='Carlos')
+        form = DriverForm(data=data, files={}, instance=driver)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        _gurda_kareta_taksi(driver, form.kareta_tambahan)
+        karetas = list(driver.kareta_tambahan.values_list('numero', 'plat_kareta'))
+        self.assertEqual(karetas, [(2, 'DL 3')])
+        self.assertEqual(driver.kareta_tambahan.get().dokumentu_kareta.name, dok_3)
+
+    def test_formuláriu_iha_butaun_aumenta_transporte(self):
+        admin = User.objects.create_user('adm-k', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        with self.settings(ZONA_PISAH=False):
+            r = self.client.get(reverse('driver_foun'))
+        self.assertContains(r, 'id="aumenta-kareta"')
+        self.assertContains(r, 'type="hidden" name="jumlah_kareta"')     # la hili numeru
+        self.assertNotContains(r, '<select name="jumlah_kareta"')
 
 
 @override_settings(ZONA_PISAH=False)  # tes alur admin tuir zona (sama ho tes driver)
@@ -1209,35 +1249,24 @@ class KarTaksiPilihTest(TestCase):
         self.assertEqual(d['jenis'], 'taksi')
         self.assertIn('kareta/a.png', d['foto_kareta'])
 
-    def test_aluga_tarifa_loron_no_notifikasaun(self):
-        with self.settings(TARIFA_ALUGA_LOROM=10):
-            self.client.force_login(self.kliente)
-            self.client.post(reverse('bokin', args=[self.driver.pk]), {
-                'foti_lat': -8.55, 'foti_lng': 125.57, 'tipu_viajen': 'aluga', 'loron_aluga': 3,
-                'destinu_lat': -8.60, 'destinu_lng': 125.60,
-                'kareta_numero': 1, 'destinu_deskrisaun': ''})
-        pedidu = tb_pedidu.objects.get()
-        self.assertEqual(pedidu.tipu_viajen, 'aluga')
-        self.assertEqual(pedidu.loron_aluga, 3)
-        self.assertEqual(pedidu.tarifa, Decimal('30.00'))
-        self.assertEqual(pedidu.kareta_numero, 1)
-        self.assertTrue(tb_notifikasaun.objects.filter(pedidu=pedidu, mensajem__contains='aluga 3 loron').exists())
-
-    def test_aluga_tenke_hili_destinu(self):
-        with self.settings(TARIFA_ALUGA_LOROM=10):
-            self._post(tipu_viajen='aluga', loron_aluga=2, kareta_numero=2, destinu_lat='', destinu_lng='')
-        self.assertFalse(tb_pedidu.objects.exists())
-
-    def test_menu_bokin_no_aluga_hatudu_opsaun_rasik(self):
+    def test_bokin_la_iha_opsaun_aluga(self):
         self.client.force_login(self.kliente)
-        url = reverse('driver_detail', args=[self.driver.pk])
-        r = self.client.get(url + '?kareta=1&tipu=ba_deit')
+        r = self.client.get(reverse('driver_detail', args=[self.driver.pk]) + '?kareta=1')
+        self.assertContains(r, 'id="tv-deit"')
         self.assertContains(r, 'id="tv-fila"')
-        self.assertNotContains(r, 'id="tv-aluga"')
-        r = self.client.get(url + '?kareta=1&tipu=aluga')
-        self.assertContains(r, 'id="tv-aluga"')
-        self.assertContains(r, 'id="loron-aluga"')
-        self.assertNotContains(r, 'id="tv-fila"')
+        self.assertNotContains(r, 'tv-aluga')
+        self.assertNotContains(r, 'loron_aluga')
+        # Tipu 'aluga' la aseita ona
+        self._post(tipu_viajen='aluga', kareta_numero=1)
+        self.assertFalse(tb_pedidu.objects.exists())
+        from Main.zona import MEDIA_KLIEN
+        self.assertTrue('driver/kareta/a.png'.startswith(MEDIA_KLIEN))
+        self.assertFalse('driver/dokumentu_kareta/x.pdf'.startswith(MEDIA_KLIEN))
+
+    def test_naran_destinu_la_bele_taka_script(self):
+        self._post(kareta_numero=1, destinu_deskrisaun='</script><script>alert(1)</script>')
+        r = self.client.get(reverse('pedidu_detail', args=[tb_pedidu.objects.get().pk]))
+        self.assertNotContains(r, '<script>alert(1)')
 
     def test_kareta_husi_mapa_to_detalle(self):
         self.client.force_login(self.kliente)
@@ -1251,25 +1280,21 @@ class KarTaksiPilihTest(TestCase):
         self._post(kareta_numero=2)
         pedidu = tb_pedidu.objects.get()
         self.assertIn('TX 2', tb_notifikasaun.objects.get().mensajem)
-        self.client.post(reverse('pedidu_kansela', args=[pedidu.pk]))
+        self.client.post(reverse('pedidu_kansela', args=[pedidu.pk]),
+                         {'kansela_razaun': 'sala_fatin', 'kansela_deskrisaun': 'Destinu sala'})
         notif = tb_notifikasaun.objects.filter(driver=self.driver).first()
         self.assertIn('kansela', notif.mensajem)
+        self.assertTrue(notif.kansela)
         self.client.force_login(self.driver.user)
-        self.assertTrue(self.client.get(reverse('driver_pedidu_json')).json()['notif']['kansela'])
-        self.assertContains(self.client.get(reverse('driver_dashboard')), notif.mensajem)
+        j = self.client.get(reverse('driver_pedidu_json')).json()['notif']
+        self.assertTrue(j['kansela'])
+        self.assertIn('Destinu sala', j['teks'])
+        self.assertContains(self.client.get(reverse('driver_dashboard')), 'Destinu sala')
 
     def test_kliente_haree_foto_kareta_la_haree_dokumentu(self):
         from Main.zona import MEDIA_KLIEN
         self.assertTrue('driver/kareta/a.png'.startswith(MEDIA_KLIEN))
         self.assertFalse('driver/dokumentu_kareta/x.pdf'.startswith(MEDIA_KLIEN))
-
-    def test_aluga_ditolak_bainhira_tarifa_seidauk_hatama(self):
-        with self.settings(TARIFA_ALUGA_LOROM=0):
-            self.client.force_login(self.kliente)
-            self.client.post(reverse('bokin', args=[self.driver.pk]), {
-                'foti_lat': -8.55, 'foti_lng': 125.57, 'tipu_viajen': 'aluga', 'loron_aluga': 2})
-        self.assertFalse(tb_pedidu.objects.exists())
-
 
 class DashboardSimplesTest(KarTaksiPilihTest):
     def test_butaun_online_offline(self):
@@ -1295,21 +1320,670 @@ class DashboardSimplesTest(KarTaksiPilihTest):
         self.assertContains(r, 'passu agora')
 
 
-class TarifaAlugaTest(KarTaksiPilihTest):
-    def test_admin_determina_folin_no_total_kalkula_fali(self):
-        admin = User.objects.create_user('adm-t', password='x-Adm-12345')
-        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
-        self.client.force_login(admin)
-        self.client.post(reverse('tarifa_aluga'), {'aluga_loron': '25.50'})
-        r = self.client.get(reverse('tarifa_aluga'))
-        self.assertContains(r, '$102.00')            # 4 loron
-        with self.settings(TARIFA_ALUGA_LOROM=0):    # folin admin mak uza, la'ós .env
-            self._post(tipu_viajen='aluga', loron_aluga=3, kareta_numero=1)
-        self.assertEqual(tb_pedidu.objects.get().tarifa, Decimal('76.50'))
+class SimuRobustuTest(KarTaksiPilihTest):
+    def test_simu_jalan_maske_driver_klik_offline(self):
+        self._post(kareta_numero=1)
+        p = tb_pedidu.objects.get()
+        tb_driver.objects.filter(pk=self.driver.pk).update(status='la_aktivu')
+        self.client.force_login(self.driver.user)
+        r = self.client.post(reverse('pedidu_simu', args=[p.pk]))
+        self.assertRedirects(r, reverse('pedidu_detail', args=[p.pk]), fetch_redirect_response=False)
+        p.refresh_from_db(); self.driver.refresh_from_db()
+        self.assertEqual((p.status, self.driver.status), ('simu', 'antar'))
 
-    def test_kliente_la_bele_troka_folin(self):
+    def test_simu_dala_rua_la_repete_bunyi(self):
+        self._post(kareta_numero=1)
+        p = tb_pedidu.objects.get()
+        self.client.force_login(self.driver.user)
+        self.client.post(reverse('pedidu_simu', args=[p.pk]))
+        r = self.client.post(reverse('pedidu_simu', args=[p.pk]))
+        self.assertRedirects(r, reverse('pedidu_detail', args=[p.pk]), fetch_redirect_response=False)
+        j = self.client.get(reverse('driver_pedidu_json')).json()
+        self.assertEqual((j['pendente'], j['baru']), (0, 0))
+
+
+
+class DistansiaDalanTest(TestCase):
+    """Distansia tarifa tuir dalan (OSRM); se OSRM falla ka la iha, liña-lurus."""
+
+    def _resposta(self, dadus):
+        import json
+        r = mock.MagicMock()
+        r.__enter__.return_value = io.BytesIO(json.dumps(dadus).encode())
+        return r
+
+    @override_settings(OSRM_URL='https://osrm.example/route/v1')
+    def test_uza_distansia_dalan_husi_osrm(self):
+        from .distansia import kalkula_distansia_dalan_km
+        with mock.patch('Ojek.distansia.urlopen', return_value=self._resposta(
+                {'code': 'Ok', 'routes': [{'distance': 7350.0}]})) as m:
+            km = kalkula_distansia_dalan_km(-8.55, 125.57, -8.60, 125.60)
+        self.assertAlmostEqual(km, 7.35)
+        self.assertIn('/driving/125.57,-8.55;125.6,-8.6', m.call_args[0][0].full_url)
+
+    @override_settings(OSRM_URL='https://osrm.example/route/v1')
+    def test_osrm_falla_uza_linha_lurus(self):
+        from .distansia import kalkula_distansia_dalan_km, kalkula_distansia_km
+        with mock.patch('Ojek.distansia.urlopen', side_effect=OSError('la iha internet')):
+            km = kalkula_distansia_dalan_km(-8.55, 125.57, -8.60, 125.60)
+        self.assertAlmostEqual(km, kalkula_distansia_km(-8.55, 125.57, -8.60, 125.60))
+
+
+@override_settings(ZONA_PISAH=False)
+class KanselaRazaunTest(TestCase):
+    """Kansela ho razaun: kliente ka driver hili razaun -> notifikasaun automátiku ba parte seluk (4 lian)."""
+
+    def setUp(self):
+        for naran in ('Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        self.kliente = User.objects.create_user('ana', password='x-Kli-12345', first_name='Ana')
+        self.kliente.groups.add(Group.objects.get(name='Kliente'))
+        user = User.objects.create_user('budi', password='x-Drv-12345')
+        user.groups.add(Group.objects.get(name='Driver'))
+        self.driver = tb_driver.objects.create(
+            user=user, naran_kompletu='Budi', data_moris='1990-01-01', hela_fatin='Dili',
+            email='budi@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat',
+            plat_motor='DILI 1', tipu_sim='A1', numeru_sim='S1', foto_driver='driver/foto/x.png',
+            status='antar', latitude=-8.55, longitude=125.57, kor='#e6194b')
+        self.pedidu = tb_pedidu.objects.create(
+            kliente=self.kliente, driver=self.driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+            destinu_lng=125.6, distansia_km=Decimal('2'), distansia_total_km=Decimal('2'), tarifa=Decimal('1.2'),
+            status='simu')
+
+    def test_driver_kansela_ho_razaun_kliente_simu_notifikasaun(self):
+        self.client.force_login(self.driver.user)
+        r = self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk]))
+        self.assertContains(r, reverse('pedidu_kansela_driver', args=[self.pedidu.pk]))
+        self.assertContains(r, 'value="motor_aat"')
+        self.assertNotContains(r, 'value="muda_planu"')         # razaun kliente la mosu ba driver
+        self.client.post(reverse('pedidu_kansela_driver', args=[self.pedidu.pk]),   # razaun kliente: la simu
+                         {'kansela_razaun': 'muda_planu'})
+        self.pedidu.refresh_from_db()
+        self.assertEqual(self.pedidu.status, 'simu')
+        r = self.client.post(reverse('pedidu_kansela_driver', args=[self.pedidu.pk]),
+                             {'kansela_razaun': 'motor_aat', 'kansela_deskrisaun': 'Pneu kuak'})
+        self.assertRedirects(r, reverse('driver_dashboard'), fetch_redirect_response=False)
+        self.pedidu.refresh_from_db()
+        self.driver.refresh_from_db()
+        self.assertEqual((self.pedidu.status, self.pedidu.kansela_husi), ('kansela', 'driver'))
+        self.assertEqual(self.driver.status, 'aktivu')            # driver libre fali
+        # Kliente: notifikasaun ho razaun tuir lian kliente nian + butaun buka ojek seluk
         self.client.force_login(self.kliente)
-        self.assertNotEqual(self.client.post(reverse('tarifa_aluga'), {'aluga_loron': '1'}).status_code, 302)
-        from Ojek.models import tb_tarifa
-        self.assertFalse(tb_tarifa.objects.exists())
+        for lian, teks in (('tet', 'Veíkulu aat'), ('id', 'Kendaraan rusak'), ('en', 'Vehicle broke down'),
+                           ('pt', 'Veículo avariado')):
+            self.client.get(reverse('troka_lian', args=[lian]))
+            p = self.client.get(reverse('pedidu_kliente_json')).json()['pedidu'][0]
+            self.assertEqual((p['status'], p['kansela_husi']), ('kansela', 'driver'))
+            self.assertIn(teks, p['razaun'])
+            self.assertIn('Pneu kuak', p['razaun'])
+        r = self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk]))
+        self.assertContains(r, 'id="info-kansela"')
+        self.assertContains(r, reverse('home'))
 
+    def test_driver_la_bele_kansela_depois_kaer(self):
+        self.pedidu.status = 'kaer'
+        self.pedidu.save()
+        self.client.force_login(self.driver.user)
+        self.client.post(reverse('pedidu_kansela_driver', args=[self.pedidu.pk]), {'kansela_razaun': 'moras'})
+        self.pedidu.refresh_from_db()
+        self.assertEqual(self.pedidu.status, 'kaer')
+
+    def test_driver_halangan_husi_notifikasaun_pendente(self):
+        """Notifikasaun foun (pendente): driver klik 'Iha halangan' + razaun -> kansela, kliente simu notifikasaun."""
+        self.pedidu.status = 'pendente'
+        self.pedidu.save()
+        tb_notifikasaun.objects.create(driver=self.driver, pedidu=self.pedidu, mensajem='Pedidu foun')
+        self.client.force_login(self.driver.user)
+        r = self.client.get(reverse('driver_dashboard'))
+        for xave in ('id="alerta-halangan"', 'id="alerta-halangan-btn"', 'value="halangan"',
+                     reverse('pedidu_kansela_driver', args=[0])):
+            self.assertContains(r, xave)
+        self.client.post(reverse('pedidu_kansela_driver', args=[self.pedidu.pk]),
+                         {'kansela_razaun': 'halangan', 'kansela_deskrisaun': 'Moras derrepente'})
+        self.pedidu.refresh_from_db()
+        self.assertEqual((self.pedidu.status, self.pedidu.kansela_husi, self.pedidu.kansela_razaun),
+                         ('kansela', 'driver', 'halangan'))
+        self.assertFalse(tb_notifikasaun.objects.filter(lee_ona=False).exists())   # bunyi para
+        self.client.force_login(self.kliente)
+        self.client.get(reverse('troka_lian', args=['id']))
+        p = self.client.get(reverse('pedidu_kliente_json')).json()['pedidu'][0]
+        self.assertIn('Ada halangan mendadak', p['razaun'])
+
+    def test_kliente_iha_razaun_halangan(self):
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk]))
+        self.assertContains(r, 'value="halangan"')
+        self.assertContains(r, 'id="kansela-leten"')      # butaun kansela iha leten mapa (telemóvel)
+        self.assertNotContains(r, reverse('pedidu_rejeita', args=[self.pedidu.pk]))   # Rejeita ba driver de'it
+        self.client.post(reverse('pedidu_kansela', args=[self.pedidu.pk]), {'kansela_razaun': 'halangan'})
+        self.pedidu.refresh_from_db()
+        self.assertEqual((self.pedidu.status, self.pedidu.kansela_husi), ('kansela', 'kliente'))
+        self.client.force_login(self.driver.user)
+        self.client.get(reverse('troka_lian', args=['en']))
+        j = self.client.get(reverse('driver_pedidu_json')).json()['notif']
+        self.assertTrue(j['kansela'])
+        self.assertIn('Sudden emergency', j['teks'])
+        self.assertContains(self.client.get(reverse('driver_dashboard')), 'The customer cancelled the order')
+
+
+@override_settings(ZONA_PISAH=False)
+class TarifaKmTest(TestCase):
+    """Tarifa tuir KM: Admin hatama folin 1 km, 2 km... kada jenis kendaraan (Motor / Kareta)."""
+
+    def test_tarifa_inisial_motor_no_kareta(self):
+        from .distansia import kalkula_tarifa
+        motor = {1: '1.50', 2: '2.00', 3: '2.50', 4: '3.00', 5: '3.50', 6: '4.00', 10: '6.00'}
+        for km, folin in motor.items():
+            self.assertEqual(kalkula_tarifa(km, 'ba_deit', 'ojek')[1], Decimal(folin), km)
+        kareta = {1: '3.00', 2: '4.50', 3: '5.50', 4: '6.50', 6: '8.50'}
+        for km, folin in kareta.items():
+            self.assertEqual(kalkula_tarifa(km, 'ba_deit', 'taksi')[1], Decimal(folin), km)
+
+    def test_km_la_tomak_sae_no_ba_fila_dobru(self):
+        from .distansia import kalkula_tarifa
+        self.assertEqual(kalkula_tarifa(Decimal('2.30'), 'ba_deit', 'ojek')[1], Decimal('2.50'))   # 2.3 km = 3 km
+        self.assertEqual(kalkula_tarifa(Decimal('0'), 'ba_deit', 'ojek')[1], Decimal('1.50'))      # minimu 1 km
+        total, folin = kalkula_tarifa(Decimal('1.5'), 'ba_fila', 'taksi')                          # 1.5 x 2 = 3 km
+        self.assertEqual((total, folin), (Decimal('3.0'), Decimal('5.50')))
+
+    def test_admin_troka_tarifa_iha_formulariu(self):
+        from .distansia import kalkula_tarifa
+        for naran in ('Admin', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        admin = User.objects.create_user('adm-t', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'name="ojek-folin" value="1.50"')
+        self.assertContains(r, 'name="taksi-folin" value="4.50"')
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'manual', 'ojek-folin': ['1.00', '1.80'], 'ojek-aumenta': '0.70',
+            'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1.25',
+        })
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('1.80'))
+        self.assertEqual(kalkula_tarifa(4, 'ba_deit', 'ojek')[1], Decimal('3.20'))     # 1.80 + 0.70 x 2
+        self.assertEqual(kalkula_tarifa(3, 'ba_deit', 'taksi')[1], Decimal('5.00'))    # 2.50 + 1.25 x 2
+        # Folin la válidu: la rai
+        self.client.post(reverse('tarifa_km'), {'ojek-modu': 'manual', 'ojek-folin': ['0', 'abc'], 'ojek-aumenta': '1',
+                                                 'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1'})
+        self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('1.80'))
+        # Kliente la bele troka tarifa
+        kliente = User.objects.create_user('kl-t', password='x-Kli-12345')
+        kliente.groups.add(Group.objects.get(name='Kliente'))
+        self.client.force_login(kliente)
+        self.assertNotEqual(self.client.get(reverse('tarifa_km')).status_code, 200)
+
+    def test_modu_otomatiku_la_presiza_hatama_kada_km(self):
+        from .distansia import kalkula_tarifa
+        from .models import tb_tarifa_aumenta, tb_tarifa_km
+        Group.objects.get_or_create(name='Admin')
+        admin = User.objects.create_user('adm-o', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        self.assertContains(self.client.get(reverse('tarifa_km')), 'value="otomatiku"')
+        # Motor otomátiku: 1 km $1.50, +$0.50 kada km (lista km la haruka); kareta manuál
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'otomatiku', 'ojek-folin_hahu': '1.50', 'ojek-aumenta': '0.50',
+            'taksi-modu': 'manual', 'taksi-folin': ['3.00', '4.50', '5.50'], 'taksi-aumenta': '2',
+        })
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        self.assertEqual(tb_tarifa_km.objects.filter(jenis_kendaraan='ojek').count(), 1)
+        self.assertEqual(tb_tarifa_aumenta.objects.get(jenis_kendaraan='ojek').modu, 'otomatiku')
+        for km, folin in {1: '1.50', 2: '2.00', 5: '3.50', 8: '5.00'}.items():
+            self.assertEqual(kalkula_tarifa(km, 'ba_deit', 'ojek')[1], Decimal(folin), km)
+        self.assertEqual(kalkula_tarifa(5, 'ba_deit', 'taksi')[1], Decimal('9.50'))     # 5.50 + 2 x 2
+        # Formuláriu loke fali ho modu otomátiku hili ona
+        r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'id="ojek-modu-oto" name="ojek-modu" value="otomatiku" checked')
+        # Otomátiku sein folin 1 km: la aseita
+        self.client.post(reverse('tarifa_km'), {'ojek-modu': 'otomatiku', 'ojek-folin_hahu': '', 'ojek-aumenta': '1',
+                                                 'taksi-modu': 'manual', 'taksi-folin': ['3.00'], 'taksi-aumenta': '1'})
+        self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('2.00'))
+
+
+CHAT_TEST = tempfile.mkdtemp()
+
+
+@override_settings(ZONA_PISAH=False, CHAT_ROOT=CHAT_TEST)
+class ChatTest(TestCase):
+    """Chat kliente-driver: teks, foto no voz; driver/kliente seluk la bele haree; admin lee de'it."""
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(CHAT_TEST, ignore_errors=True)
+
+    def setUp(self):
+        for naran in ('Driver', 'Kliente', 'Admin'):
+            Group.objects.get_or_create(name=naran)
+        self.kliente = self._user('ana', 'Kliente')
+        self.kliente_seluk = self._user('beatriz', 'Kliente')
+        self.admin = self._user('adm', 'Admin')
+        self.driver = self._driver('budi', 'DL 1')
+        self.driver_seluk = self._driver('carlos', 'DL 2')
+        self.pedidu = tb_pedidu.objects.create(
+            kliente=self.kliente, driver=self.driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+            destinu_lng=125.6, distansia_km=Decimal('2'), distansia_total_km=Decimal('2'), tarifa=Decimal('2'),
+            status='simu')
+
+    def _user(self, naran, grupu):
+        user = User.objects.create_user(naran, password='x-Pw-12345', first_name=naran.title())
+        user.groups.add(Group.objects.get(name=grupu))
+        return user
+
+    def _driver(self, naran, plat):
+        return tb_driver.objects.create(
+            user=self._user(naran, 'Driver'), naran_kompletu=naran.title(), data_moris='1990-01-01', hela_fatin='Dili',
+            email=f'{naran}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat', plat_motor=plat,
+            tipu_sim='A1', numeru_sim=plat, foto_driver='driver/foto/x.png', status='antar', kor='#e6194b')
+
+    def _haruka(self, user, **dadus):
+        self.client.force_login(user)
+        return self.client.post(reverse('chat_haruka', args=[self.pedidu.pk]), dadus)
+
+    def _json(self, user):
+        self.client.force_login(user)
+        return self.client.get(reverse('chat_json', args=[self.pedidu.pk]))
+
+    def test_teks_kliente_ba_driver_no_lee_ona(self):
+        self.assertEqual(self._haruka(self.kliente, tipu='teks', teks="  Ha'u hein iha ne'e  ").status_code, 200)
+        # Driver: notifikasaun chat foun iha dashboard
+        self.client.force_login(self.driver.user)
+        j = self.client.get(reverse('driver_pedidu_json')).json()
+        self.assertEqual(j['chat'], 1)
+        self.assertTrue(j['chat_url'].endswith('#chat'))
+        # Driver loke chat: haree mensajem, sai 'lee ona'
+        j = self._json(self.driver.user).json()
+        self.assertEqual([(m['teks'], m['ita'], m['husi']) for m in j['mensajem']], [("Ha'u hein iha ne'e", False, 'kliente')])
+        self.assertTrue(j['bele_haruka'])
+        self.assertEqual(self.client.get(reverse('driver_pedidu_json')).json()['chat'], 0)
+        # Kliente haree ✓ (lee ona); driver hatán -> kliente simu notifikasaun chat
+        self.assertEqual(self._json(self.kliente).json()['lee_to_o'], j['mensajem'][0]['id'])
+        self._haruka(self.driver.user, tipu='teks', teks='OK')
+        self.client.force_login(self.kliente)
+        p = self.client.get(reverse('pedidu_kliente_json')).json()['pedidu'][0]
+        self.assertEqual(p['chat'], 1)
+
+    def test_ema_seluk_la_bele_haree_ka_haruka(self):
+        self._haruka(self.kliente, tipu='teks', teks='segredu')
+        for user in (self.kliente_seluk, self.driver_seluk.user):
+            self.assertEqual(self._json(user).status_code, 403)
+            self.assertEqual(self._haruka(user, tipu='teks', teks='hi').status_code, 403)
+        self.assertEqual(self.pedidu.mensajem.count(), 1)
+
+    def test_admin_staff_la_bele_haree_chat(self):
+        """Chat ba kliente no driver pedidu ne'e de'it: Admin/Staff mós la bele lee."""
+        r = self._haruka(self.kliente, tipu='audio', arkivu=SimpleUploadedFile('v.ogg', b'OggS' + b'\x00' * 50, 'audio/ogg'))
+        url = r.json()['mensajem']['url']
+        self.assertEqual(self._json(self.admin).status_code, 403)
+        self.assertEqual(self._haruka(self.admin, tipu='teks', teks='hi').status_code, 403)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk])), 'id="chat"')
+
+    def test_driver_sama_kliente_seluk_chat_la_kahur(self):
+        """Driver ida, pedidu rua (kliente rua): kada chat ba kliente ne'ebé halo pedidu ne'e de'it."""
+        pedidu_2 = tb_pedidu.objects.create(
+            kliente=self.kliente_seluk, driver=self.driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+            destinu_lng=125.6, distansia_km=Decimal('1'), distansia_total_km=Decimal('1'), tarifa=Decimal('1'),
+            status='simu')
+        self._haruka(self.kliente, tipu='teks', teks='husi Ana')
+        self.client.force_login(self.kliente_seluk)
+        self.client.post(reverse('chat_haruka', args=[pedidu_2.pk]), {'tipu': 'teks', 'teks': 'husi Beatriz'})
+        # Kliente ida-idak la bele loke chat pedidu kliente seluk
+        self.assertEqual(self.client.get(reverse('chat_json', args=[self.pedidu.pk])).status_code, 403)
+        self.client.force_login(self.kliente)
+        self.assertEqual(self.client.get(reverse('chat_json', args=[pedidu_2.pk])).status_code, 403)
+        # Driver haree chat rua, maibé separadu tuir pedidu
+        self.client.force_login(self.driver.user)
+        teks_1 = [m['teks'] for m in self.client.get(reverse('chat_json', args=[self.pedidu.pk])).json()['mensajem']]
+        teks_2 = [m['teks'] for m in self.client.get(reverse('chat_json', args=[pedidu_2.pk])).json()['mensajem']]
+        self.assertEqual((teks_1, teks_2), (['husi Ana'], ['husi Beatriz']))
+
+    def test_foto_kompresa_iha_folder_privadu(self):
+        import os
+        from django.conf import settings
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new('RGB', (3000, 2000), 'red').save(buf, 'PNG')
+        r = self._haruka(self.kliente, tipu='foto', arkivu=SimpleUploadedFile('a.png', buf.getvalue(), 'image/png'))
+        self.assertEqual(r.status_code, 200, r.content)
+        m = self.pedidu.mensajem.get()
+        self.assertTrue(m.arkivu.name.endswith('.jpg'))
+        self.assertTrue(os.path.abspath(m.arkivu.path).startswith(os.path.abspath(CHAT_TEST)))      # la'ós iha MEDIA_ROOT
+        self.assertFalse(os.path.abspath(m.arkivu.path).startswith(os.path.abspath(settings.MEDIA_ROOT)))
+        with Image.open(m.arkivu.path) as img:
+            self.assertEqual(max(img.size), 1280)                                                    # kompresa
+        url = r.json()['mensajem']['url']
+        self.client.force_login(self.driver.user)
+        r = self.client.get(url)
+        self.assertEqual((r.status_code, r['Content-Type']), (200, 'image/jpeg'))
+        r.close()
+        self.client.force_login(self.driver_seluk.user)
+        self.assertEqual(self.client.get(url).status_code, 404)                                     # driver seluk la bele
+        # File la'ós foto: la aseita
+        r = self._haruka(self.kliente, tipu='foto', arkivu=SimpleUploadedFile('a.jpg', b'<html>', 'image/jpeg'))
+        self.assertEqual(r.status_code, 400)
+
+    def test_voz_koko_husi_bytes(self):
+        webm = b'\x1aE\xdf\xa3' + b'\x00' * 200
+        r = self._haruka(self.driver.user, tipu='audio', duru='95', arkivu=SimpleUploadedFile('v.webm', webm, 'audio/webm'))
+        self.assertEqual(r.status_code, 200, r.content)
+        m = self.pedidu.mensajem.get()
+        self.assertEqual((m.tipu, m.duru), ('audio', 60))          # maksimu segundu 60
+        self.client.force_login(self.kliente)
+        resposta = self.client.get(r.json()['mensajem']['url'])
+        self.assertEqual(resposta['Content-Type'], 'audio/webm')
+        resposta.close()
+        r = self._haruka(self.driver.user, tipu='audio', arkivu=SimpleUploadedFile('v.webm', b'<script>x</script>', 'audio/webm'))
+        self.assertEqual(r.status_code, 400)
+
+    def test_pedidu_remata_chat_taka(self):
+        self._haruka(self.kliente, tipu='teks', teks='halo')
+        self.pedidu.status = 'remata'
+        self.pedidu.save()
+        self.assertEqual(self._haruka(self.kliente, tipu='teks', teks='tan').status_code, 400)
+        j = self._json(self.kliente).json()
+        self.assertFalse(j['bele_haruka'])
+        self.assertEqual(len(j['mensajem']), 1)                    # istóriku sei bele lee
+
+    def test_spam_limitadu(self):
+        for i in range(20):
+            self._haruka(self.kliente, tipu='teks', teks=f'm{i}')
+        self.assertEqual(self._haruka(self.kliente, tipu='teks', teks='barak').status_code, 429)
+
+    def test_hamoos_foto_voz_tuan(self):
+        import os
+        from datetime import timedelta
+        from django.utils import timezone
+        from .chat import hamoos_chat_tuan
+        from .models import tb_mensajem
+        self._haruka(self.kliente, tipu='audio', arkivu=SimpleUploadedFile('v.ogg', b'OggS' + b'\x00' * 50, 'audio/ogg'))
+        self._haruka(self.kliente, tipu='teks', teks='rai nafatin')
+        dalan = self.pedidu.mensajem.get(tipu='audio').arkivu.path
+        self.assertEqual(hamoos_chat_tuan(), 0)                    # pedidu sei la'o
+        self.pedidu.status = 'remata'
+        self.pedidu.save()
+        tb_mensajem.objects.update(data=timezone.now() - timedelta(days=31))
+        self.assertEqual(hamoos_chat_tuan(), 1)
+        self.assertFalse(os.path.exists(dalan))
+        self.assertEqual(self.pedidu.mensajem.get(tipu='teks').teks, 'rai nafatin')
+
+    def test_chat_mosu_depois_driver_simu(self):
+        """Pedidu foun (pendente): menu chat seidauk iha. Driver simu: chat mosu ba kliente no driver."""
+        self.pedidu.status = 'pendente'
+        self.pedidu.save()
+        url = reverse('pedidu_detail', args=[self.pedidu.pk])
+        for user in (self.kliente, self.driver.user):
+            self.client.force_login(user)
+            r = self.client.get(url)
+            self.assertNotContains(r, 'id="chat"')
+            self.assertNotContains(r, 'href="#chat"')
+            self.assertEqual(self._json(user).status_code, 403)
+            self.assertEqual(self._haruka(user, tipu='teks', teks='hi').status_code, 403)
+        self.client.force_login(self.driver.user)
+        self.assertNotContains(self.client.get(reverse('driver_dashboard')), '#chat')
+        # Driver simu pedidu -> chat mosu
+        self.client.post(reverse('pedidu_simu', args=[self.pedidu.pk]))
+        self.pedidu.refresh_from_db()
+        self.assertEqual(self.pedidu.status, 'simu')
+        for user in (self.kliente, self.driver.user):
+            self.client.force_login(user)
+            r = self.client.get(url)
+            self.assertContains(r, 'id="chat"')
+            self.assertContains(r, 'href="#chat"')
+            self.assertEqual(self._haruka(user, tipu='teks', teks='halo').status_code, 200)
+        self.client.force_login(self.driver.user)
+        self.assertContains(self.client.get(reverse('driver_dashboard')), f'{url}#chat')
+
+    def test_pedidu_rejeita_ka_kansela_molok_simu_la_iha_chat(self):
+        for status in ('rejeita', 'kansela'):
+            self.pedidu.status = status
+            self.pedidu.save()
+            self.assertEqual(self._json(self.kliente).status_code, 403)
+            self.assertNotContains(self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk])), 'id="chat"')
+
+    def test_pajina_pedidu_iha_chat(self):
+        self.client.force_login(self.driver.user)
+        r = self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk]))
+        for xave in ('id="chat"', 'js/chat.js', reverse('chat_haruka', args=[self.pedidu.pk]), 'chat-lalais-btn'):
+            self.assertContains(r, xave)
+        self.client.force_login(self.kliente_seluk)
+        self.assertEqual(self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk])).status_code, 403)
+
+
+
+@override_settings(ZONA_PISAH=False, MEDIA_ROOT=MEDIA_TEST, ALLOWED_HOSTS=['*'])
+class SeguransaTest(TestCase):
+    """Seguransa: password driver aleatóriu, dokumentu driver privadu, naran file aleatóriu."""
+
+    def setUp(self):
+        for naran in ('Admin', 'Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        self.admin = User.objects.create_user('adm-s', password='x-Adm-12345')
+        self.admin.groups.add(Group.objects.get(name='Admin'))
+        self.kliente = User.objects.create_user('kl-s', password='x-Kli-12345')
+        self.kliente.groups.add(Group.objects.get(name='Kliente'))
+
+    def _driver_foun(self, email, plat):
+        self.client.force_login(self.admin)
+        dadus = dadus_driver(email=email, plat_motor=plat, numeru_sim=plat)
+        r = self.client.post(reverse('driver_foun'), dadus)
+        self.assertEqual(r.status_code, 302, getattr(r, 'context', None) and r.context['form'].errors)
+        driver = tb_driver.objects.get(email=email)
+        # Mensajem password: '<testu> <email>: <password>'
+        password = [str(m) for m in r.wsgi_request._messages if email in str(m)]
+        return driver, password
+
+    def test_password_driver_aleatoriu_no_hatudu_dala_ida(self):
+        from django.conf import settings
+        d1, msg1 = self._driver_foun('d1@example.com', 'DL 11')
+        d2, msg2 = self._driver_foun('d2@example.com', 'DL 22')
+        pw1 = msg1[-1].rsplit(': ', 1)[-1]
+        pw2 = msg2[-1].rsplit(': ', 1)[-1]
+        self.assertEqual(len(pw1), 10)
+        self.assertNotEqual(pw1, pw2)                                    # driver ida-idak password rasik
+        self.assertTrue(d1.user.check_password(pw1))
+        self.assertFalse(d1.user.check_password(settings.DRIVER_PASSWORD_TUAN))
+        self.assertNotContains(self.client.get(reverse('driver_foun')), settings.DRIVER_PASSWORD_TUAN)
+        # Reset: password aleatóriu foun (la'ós password antigu hanesan)
+        r = self.client.post(reverse('driver_reset_password', args=[d1.pk]))
+        pw_foun = [str(m) for m in r.wsgi_request._messages if 'd1@example.com' in str(m)][-1].rsplit(': ', 1)[-1]
+        d1.user.refresh_from_db()
+        self.assertTrue(d1.user.check_password(pw_foun))
+        self.assertNotEqual(pw_foun, pw1)
+
+    def test_komandu_buka_driver_ho_password_antigu(self):
+        from io import StringIO
+        from django.conf import settings
+        from django.core.management import call_command
+        d1, _ = self._driver_foun('d1@example.com', 'DL 11')
+        d1.user.set_password(settings.DRIVER_PASSWORD_TUAN)
+        d1.user.save()
+        out = StringIO()
+        call_command('garante_password_driver', stdout=out)
+        self.assertIn('d1@example.com', out.getvalue())
+        call_command('garante_password_driver', '--troka', stdout=StringIO())
+        d1.user.refresh_from_db()
+        self.assertFalse(d1.user.check_password(settings.DRIVER_PASSWORD_TUAN))
+
+    def test_dokumentu_driver_privadu_naran_aleatoriu(self):
+        d1, _ = self._driver_foun('d1@example.com', 'DL 11')
+        d2, _ = self._driver_foun('d2@example.com', 'DL 22')
+        sim = d1.foto_sim.name
+        self.assertTrue(sim.startswith('driver/sim/'))
+        self.assertNotIn('s.png', sim)                                 # naran file orijinál la sai
+        url = '/media/' + sim
+        foto = '/media/' + d1.foto_driver.name
+        painel = {'HTTP_X_ZONA': 'painel'}   # zona painel (ZONA_PISAH=False: zona husi header X-Zona)
+        # Driver seluk (zona painel) no kliente: la bele loke SIM driver ida ne'e
+        self.client.force_login(d2.user)
+        self.assertEqual(self.client.get(url, **painel).status_code, 404)
+        self.client.force_login(self.kliente)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        # Driver na'in rasik no admin (zona painel): bele
+        for user in (d1.user, self.admin):
+            self.client.force_login(user)
+            r = self.client.get(url, **painel)
+            self.assertEqual(r.status_code, 200, user)
+            r.close()
+        # Foto driver (iha mapa kliente): kliente bele haree
+        self.client.force_login(self.kliente)
+        r = self.client.get(foto)
+        self.assertEqual(r.status_code, 200)
+        r.close()
+        self.client.logout()
+        self.assertEqual(self.client.get(foto).status_code, 404)
+
+
+
+@override_settings(ZONA_PISAH=False)
+class MultaKanselaTest(TestCase):
+    """Multa kansela depois driver simu: driver = kurangu depozitu; kliente = deve (tuir id pedidu),
+    selu ba driver iha pedidu tuir mai (driver klik Lunas) -> lista kliente fila ba $0."""
+
+    def setUp(self):
+        from .depozitu import aumenta_depozitu
+        for naran in ('Driver', 'Kliente', 'Admin'):
+            Group.objects.get_or_create(name=naran)
+        self.kliente = User.objects.create_user('ana', password='x-Kli-12345', first_name='Ana')
+        self.kliente.groups.add(Group.objects.get(name='Kliente'))
+        self.d1 = self._driver('budi', 'DL 1')
+        self.d2 = self._driver('carlos', 'DL 2')
+        for d in (self.d1, self.d2):
+            aumenta_depozitu(d, Decimal('10'))
+
+    def _driver(self, naran, plat):
+        user = User.objects.create_user(naran, password='x-Drv-12345')
+        user.groups.add(Group.objects.get(name='Driver'))
+        return tb_driver.objects.create(
+            user=user, naran_kompletu=naran.title(), data_moris='1990-01-01', hela_fatin='Dili',
+            email=f'{naran}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat', plat_motor=plat,
+            tipu_sim='A1', numeru_sim=plat, foto_driver='driver/foto/x.png', status='aktivu',
+            latitude=-8.55, longitude=125.57, kor='#e6194b')
+
+    def _bokin(self, driver):
+        self.client.force_login(self.kliente)
+        self.client.post(reverse('bokin', args=[driver.pk]), {
+            'foti_lat': -8.55, 'foti_lng': 125.57, 'destinu_lat': -8.56, 'destinu_lng': 125.58,
+            'destinu_deskrisaun': 'Pasar', 'tipu_viajen': 'ba_deit'})
+        return tb_pedidu.objects.filter(kliente=self.kliente).order_by('-pk').first()
+
+    def _simu(self, driver, pedidu):
+        self.client.force_login(driver.user)
+        self.client.post(reverse('pedidu_simu', args=[pedidu.pk]))
+        pedidu.refresh_from_db()
+
+    def _saldo(self, driver):
+        from .models import tb_depozitu
+        return tb_depozitu.objects.get(driver=driver).saldo
+
+    def test_kansela_molok_simu_la_iha_multa(self):
+        p = self._bokin(self.d1)
+        self.client.post(reverse('pedidu_kansela', args=[p.pk]), {'kansela_razaun': 'muda_planu'})
+        p.refresh_from_db()
+        self.assertEqual((p.status, p.multa), ('kansela', Decimal('0')))
+
+    def test_kliente_kansela_deve_selu_iha_pedidu_tuir_mai(self):
+        from .multa import total_deve
+        # 1) Kliente kansela depois driver simu -> deve $0.50 (pedidu ne'e)
+        p1 = self._bokin(self.d1)
+        self._simu(self.d1, p1)
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('pedidu_detail', args=[p1.pk]))
+        self.assertContains(r, '$0.50')                                  # avizu molok kansela
+        self.client.post(reverse('pedidu_kansela', args=[p1.pk]), {'kansela_razaun': 'muda_planu'})
+        p1.refresh_from_db()
+        self.assertEqual((p1.multa, p1.multa_lunas), (Decimal('0.50'), False))
+        self.assertEqual(self._saldo(self.d1), Decimal('10'))           # driver la kurangu
+        r = self.client.get(reverse('lista_pedidu'))
+        self.assertContains(r, '-$0.50')
+        self.assertContains(r, 'id="multa-deve"')
+        # 2) Kliente order fali (driver seluk): avizu iha pájina bokin; multa tama pedidu foun
+        self.assertContains(self.client.get(reverse('driver_detail', args=[self.d2.pk])), 'multa-deve')
+        p2 = self._bokin(self.d2)
+        p1.refresh_from_db()
+        self.assertEqual(p1.multa_selu_iha, p2)
+        # 3) Driver simu: haree multa, la bele hahú viajen molok Lunas
+        self._simu(self.d2, p2)
+        self.assertContains(self.client.get(reverse('pedidu_detail', args=[p2.pk])), 'id="multa-hein"')
+        self.client.post(reverse('pedidu_kaer', args=[p2.pk]))
+        p2.refresh_from_db()
+        self.assertEqual(p2.status, 'simu')
+        # 4) Driver simu osan -> Lunas: kurangu depozitu driver ne'e, kaer bele ona
+        self.client.post(reverse('pedidu_multa_lunas', args=[p2.pk]))
+        p1.refresh_from_db()
+        self.assertTrue(p1.multa_lunas)
+        self.assertEqual(self._saldo(self.d2), Decimal('9.50'))
+        self.client.post(reverse('pedidu_kaer', args=[p2.pk]))
+        p2.refresh_from_db()
+        self.assertEqual(p2.status, 'kaer')
+        # 5) Lista kliente: multa fila ba $0.00 (Lunas)
+        self.assertEqual(total_deve(self.kliente), 0)
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('lista_pedidu'))
+        self.assertNotContains(r, '-$0.50')
+        self.assertContains(r, '$0.00')
+        self.assertNotContains(r, 'id="multa-deve"')
+
+    def test_pedidu_foun_kansela_molok_selu_multa_fila(self):
+        p1 = self._bokin(self.d1)
+        self._simu(self.d1, p1)
+        self.client.force_login(self.kliente)
+        self.client.post(reverse('pedidu_kansela', args=[p1.pk]), {'kansela_razaun': 'muda_planu'})
+        p2 = self._bokin(self.d2)
+        self.client.post(reverse('pedidu_kansela', args=[p2.pk]), {'kansela_razaun': 'muda_planu'})   # molok simu
+        p1.refresh_from_db()
+        self.assertIsNone(p1.multa_selu_iha)            # multa fila ba kliente, sei deve
+        self.assertFalse(p1.multa_lunas)
+        p3 = self._bokin(self.d2)
+        p1.refresh_from_db()
+        self.assertEqual(p1.multa_selu_iha, p3)
+
+    def test_driver_kansela_depois_simu_kurangu_depozitu(self):
+        from .models import tb_transasaun
+        p = self._bokin(self.d1)
+        self._simu(self.d1, p)
+        r = self.client.get(reverse('pedidu_detail', args=[p.pk]))
+        self.assertContains(r, '$0.50')                                  # avizu molok kansela
+        self.client.post(reverse('pedidu_kansela_driver', args=[p.pk]), {'kansela_razaun': 'motor_aat'})
+        p.refresh_from_db()
+        self.assertEqual((p.status, p.multa, p.multa_lunas), ('kansela', Decimal('0.50'), True))
+        self.assertEqual(self._saldo(self.d1), Decimal('9.50'))
+        self.assertTrue(tb_transasaun.objects.filter(pedidu=p, tipu='multa', montante=Decimal('-0.50')).exists())
+        self.assertEqual(self.kliente.pedidu.filter(multa__gt=0, multa_lunas=False).count(), 0)   # kliente la deve
+
+    def test_driver_kansela_molok_simu_la_iha_multa(self):
+        p = self._bokin(self.d1)
+        self.client.force_login(self.d1.user)
+        self.client.post(reverse('pedidu_kansela_driver', args=[p.pk]), {'kansela_razaun': 'halangan'})
+        p.refresh_from_db()
+        self.assertEqual(p.multa, Decimal('0'))
+        self.assertEqual(self._saldo(self.d1), Decimal('10'))
+
+    def test_admin_troka_folin_multa(self):
+        from .models import tb_multa_kansela
+        from .multa import multa_ba
+        admin = User.objects.create_user('adm-m', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        # Menu rasik 'Multa kansela' (la'ós iha pájina Tarifa KM)
+        self.assertNotContains(self.client.get(reverse('tarifa_km')), 'multa_kliente')
+        r = self.client.get(reverse('multa_kansela'))
+        self.assertContains(r, 'name="ojek-multa_kliente" value="0.50"')
+        self.assertContains(r, 'name="taksi-multa_driver" value="0.50"')
+        r = self.client.post(reverse('multa_kansela'), {
+            'ojek-multa_kliente': '0.75', 'ojek-multa_driver': '1.00',
+            'taksi-multa_kliente': '0', 'taksi-multa_driver': '2.00',
+        })
+        self.assertRedirects(r, reverse('multa_kansela'), fetch_redirect_response=False)
+        self.assertEqual(multa_ba('ojek', 'kliente'), Decimal('0.75'))
+        self.assertEqual(multa_ba('ojek', 'driver'), Decimal('1.00'))
+        self.assertEqual(multa_ba('taksi', 'kliente'), Decimal('0'))
+        self.assertEqual(tb_multa_kansela.objects.count(), 2)
+        # Folin negativu la aseita; kliente la bele loke menu ne'e
+        self.client.post(reverse('multa_kansela'), {'ojek-multa_kliente': '-1', 'ojek-multa_driver': '1',
+                                                     'taksi-multa_kliente': '0', 'taksi-multa_driver': '2'})
+        self.assertEqual(multa_ba('ojek', 'kliente'), Decimal('0.75'))
+        self.client.force_login(self.kliente)
+        self.assertNotEqual(self.client.get(reverse('multa_kansela')).status_code, 200)

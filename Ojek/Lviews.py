@@ -11,6 +11,7 @@ from django.utils import timezone
 from account.decorators import allowed_users, GRUPU_INTERNU, GRUPU_KELOLA
 from account.models import tb_notifikasaun_staff
 from .diagnostiku import teks_diag
+from .multa import total_deve
 from .models import *
 
 
@@ -51,7 +52,6 @@ def driver_admin_detail(request, pk):
         'driver': driver,
         'total': total,
         'viajen': remata.select_related('kliente')[:50],
-        'password_base': settings.DRIVER_PASSWORD_BASE,
     }
     return render(request, 'Ojek/driver_admin_detail.html', context)
 
@@ -65,7 +65,13 @@ def lista_pedidu(request):
         pedidu = pedidu.filter(kliente=request.user)
     elif grupu == 'Driver':
         pedidu = pedidu.filter(driver__user=request.user)
-    return render(request, 'Ojek/lista_pedidu.html', {'pedidu': pedidu[:200]})
+    context = {
+        'pedidu': pedidu[:200],
+        'grupu': grupu,
+        # Kliente: total multa kansela ne'ebé seidauk selu (selu ba driver iha viajen tuir mai)
+        'multa_deve': total_deve(request.user) if grupu == 'Kliente' else 0,
+    }
+    return render(request, 'Ojek/lista_pedidu.html', context)
 
 
 # ---------- Relatoriu pendapatan ----------

@@ -1,9 +1,30 @@
-﻿from django.conf import settings
+﻿import os
+import uuid
+from decimal import Decimal
+
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import FileExtensionValidator
+from django.utils.deconstruct import deconstructible
 
 from .lokasaun import sentru_area
+
+@deconstructible
+class DalanAleatoriu:
+    """upload_to ho naran file aleatóriu (uuid) iha folder ne'e: naran file orijinál (ex. 'SIM-Budi.jpg')
+    la sai, no ema la bele adivinha URL dokumentu."""
+    def __init__(self, folder):
+        self.folder = folder
+
+    def __call__(self, instance, naran):
+        ext = naran.rsplit('.', 1)[-1].lower()[:5] if '.' in naran else 'bin'
+        return f'{self.folder}{uuid.uuid4().hex}.{ext}'
+
+    def __eq__(self, other):
+        return isinstance(other, DalanAleatoriu) and other.folder == self.folder
+
 
 STATUS_DRIVER = [
     ('aktivu', 'Aktivu'),
@@ -32,7 +53,6 @@ JENIS_KENDARAAN = [
 TIPU_VIAJEN = [
     ('ba_deit', "Ba de'it (antar ba destinu)"),
     ('ba_fila', 'Ba no Fila (pulang-pergi)'),
-    ('aluga', 'Aluga loron hira'),
 ]
 
 STATUS_PEDIDU = [
@@ -43,6 +63,22 @@ STATUS_PEDIDU = [
     ('rejeita', 'Rejeita'),
     ('kansela', 'Kansela'),
 ]
+
+# Razaun kansela (testu 4 lian iha Main/disionariu.py: 'razaun_<kódigu>')
+KANSELA_HUSI = [('kliente', 'Kliente'), ('driver', 'Driver')]
+KANSELA_RAZAUN = [
+    ('muda_planu', 'Muda planu'),
+    ('hein_kleur', 'Hein kleur liu'),
+    ('sala_fatin', 'Sala fatin / destinu'),
+    ('hetan_seluk', 'Hetan transporte seluk'),
+    ('halangan', 'Iha halangan'),
+    ('motor_aat', 'Veíkulu aat'),
+    ('moras', 'Moras'),
+    ('dook', 'Dook liu / dalan taka'),
+    ('seluk', 'Seluk'),
+]
+RAZAUN_KLIENTE = ['halangan', 'muda_planu', 'hein_kleur', 'sala_fatin', 'hetan_seluk', 'seluk']
+RAZAUN_DRIVER = ['halangan', 'motor_aat', 'moras', 'dook', 'seluk']
 
 
 class tb_driver(models.Model):
@@ -77,20 +113,20 @@ class tb_driver(models.Model):
     # Numeru SIM la'o iha form (hasai ona). Null = la iha; unique la konflitu ba null
     numeru_sim = models.CharField(max_length=30, unique=True, null=True, blank=True, verbose_name='Numeru SIM')
 
-    foto_driver = models.ImageField(upload_to='driver/foto/', verbose_name='Foto Driver')
-    foto_motor = models.ImageField(upload_to='driver/motor/', null=True, blank=True, verbose_name='Foto Motor')
-    foto_sim = models.ImageField(upload_to='driver/sim/', null=True, blank=True, verbose_name='Foto SIM')
+    foto_driver = models.ImageField(upload_to=DalanAleatoriu('driver/foto/'), verbose_name='Foto Driver')
+    foto_motor = models.ImageField(upload_to=DalanAleatoriu('driver/motor/'), null=True, blank=True, verbose_name='Foto Motor')
+    foto_sim = models.ImageField(upload_to=DalanAleatoriu('driver/sim/'), null=True, blank=True, verbose_name='Foto SIM')
     dokumentu_motor = models.FileField(
-        upload_to='driver/dokumentu/', null=True, blank=True, verbose_name='Dokumentu Motor',
+        upload_to=DalanAleatoriu('driver/dokumentu/'), null=True, blank=True, verbose_name='Dokumentu Motor',
         validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png'])])
 
     # Taksi (Mobil): dadus kareta. Uza de'it bainhira jenis_kendaraan = 'taksi'
     merek_kareta = models.CharField(max_length=30, blank=True, default='', verbose_name='Marka Kareta')
     naran_dono_kareta = models.CharField(
         max_length=60, blank=True, default='', verbose_name='Naran iha Dokumentu Kareta')
-    foto_kareta = models.ImageField(upload_to='driver/kareta/', null=True, blank=True, verbose_name='Foto Kareta')
+    foto_kareta = models.ImageField(upload_to=DalanAleatoriu('driver/kareta/'), null=True, blank=True, verbose_name='Foto Kareta')
     dokumentu_kareta = models.FileField(
-        upload_to='driver/dokumentu_kareta/', null=True, blank=True, verbose_name='Dokumentu Kareta (STNK)',
+        upload_to=DalanAleatoriu('driver/dokumentu_kareta/'), null=True, blank=True, verbose_name='Dokumentu Kareta (STNK)',
         validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png'])])
     kadeira_kareta = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Kadeira')
 
@@ -161,9 +197,9 @@ class tb_kareta_taksi(models.Model):
     kadeira = models.PositiveSmallIntegerField(verbose_name='Kadeira')
     plat_kareta = models.CharField(max_length=15, unique=True, verbose_name='Plat Kareta')
     naran_dono = models.CharField(max_length=60, verbose_name='Naran iha Dokumentu Kareta')
-    foto_kareta = models.ImageField(upload_to='driver/kareta/', null=True, blank=True, verbose_name='Foto Kareta')
+    foto_kareta = models.ImageField(upload_to=DalanAleatoriu('driver/kareta/'), null=True, blank=True, verbose_name='Foto Kareta')
     dokumentu_kareta = models.FileField(
-        upload_to='driver/dokumentu_kareta/', verbose_name='Dokumentu Kareta (STNK)',
+        upload_to=DalanAleatoriu('driver/dokumentu_kareta/'), verbose_name='Dokumentu Kareta (STNK)',
         validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png'])])
 
     class Meta:
@@ -257,17 +293,36 @@ class tb_pedidu(models.Model):
     data_remata = models.DateTimeField(null=True, blank=True)
     # Taksi: kareta ne'ebé kliente hili (1 = kareta utama, 2.. = kareta tambahan). Null = ojek motor.
     kareta_numero = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Kareta Hili')
-    # Aluga: jumlah loron (1-30). Null = la aluga.
-    loron_aluga = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Loron Aluga')
     # Driver rejeita: pedidu pasa ba driver seluk (pedidu foun). Kliente nia pájina tuir automátiku.
     pedidu_foun = models.ForeignKey(
         'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Pasa ba Pedidu')
+    # Kansela: se mak kansela, razaun (hili husi menu) no deskrisaun badak
+    kansela_husi = models.CharField(max_length=7, choices=KANSELA_HUSI, blank=True, verbose_name='Kansela husi')
+    kansela_razaun = models.CharField(max_length=12, choices=KANSELA_RAZAUN, blank=True, verbose_name='Razaun Kansela')
+    kansela_deskrisaun = models.CharField(max_length=200, blank=True, verbose_name='Deskrisaun Kansela')
+    data_kansela = models.DateTimeField(null=True, blank=True, verbose_name='Data Kansela')
+    # Multa kansela (depois driver simu): driver = kurangu kedas husi depozitu; kliente = deve, selu iha pedidu tuir mai
+    multa = models.DecimalField(max_digits=6, decimal_places=2, default=0, verbose_name='Multa Kansela (USD)')
+    multa_lunas = models.BooleanField(default=False, verbose_name='Multa Lunas')
+    multa_selu_iha = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='multa_tuan',
+        verbose_name='Multa Selu iha Pedidu')
+    data_lunas = models.DateTimeField(null=True, blank=True, verbose_name='Data Lunas')
 
     class Meta:
         ordering = ['-id']
 
     def __str__(self):
         return f'Pedidu #{self.pk} - {self.kliente.username}'
+
+    @property
+    def teks_kansela(self):
+        """'Razaun - deskrisaun' tuir lian ne'ebé hili (mamuk se la kansela ho razaun)."""
+        from Main.lian import tradus
+        if not self.kansela_razaun:
+            return ''
+        teks = tradus(f'razaun_{self.kansela_razaun}')
+        return f'{teks} - {self.kansela_deskrisaun}' if self.kansela_deskrisaun else teks
 
     @property
     def plat_hili(self):
@@ -291,20 +346,95 @@ class tb_pedidu(models.Model):
         return f'https://www.google.com/maps/search/?api=1&query={self.foti_lat},{self.foti_lng}'
 
 
-class tb_tarifa(models.Model):
-    """Folin ne'ebé Admin determina (rejistu ida de'it)."""
-    aluga_loron = models.DecimalField(
-        max_digits=8, decimal_places=2, default=0, verbose_name='Folin Aluga kada Loron (USD)')
-    data_troka = models.DateTimeField(auto_now=True, verbose_name='Data Troka')
+TIPU_MENSAJEM = [('teks', 'Teks'), ('audio', 'Voz'), ('foto', 'Foto')]
+MENSAJEM_HUSI = [('kliente', 'Kliente'), ('driver', 'Driver')]
+
+
+class _ChatStorage(FileSystemStorage):
+    """Folder privadu chat: lee settings.CHAT_ROOT bainhira uza (la'ós dala ida de'it), nune'e tes bele troka."""
+    @property
+    def base_location(self):
+        return str(settings.CHAT_ROOT)
+
+    @property
+    def location(self):
+        return os.path.abspath(self.base_location)
+
+
+CHAT_STORAGE = _ChatStorage()
+
+
+def _chat_storage():
+    """Foto/voz chat iha folder privadu (settings.CHAT_ROOT), la'ós iha /media/ públiku."""
+    return CHAT_STORAGE
+
+
+def _chat_dalan(instance, naran):
+    """Naran file aleatóriu (la bele adivinha): <pedidu>/<uuid>.<ext>."""
+    ext = naran.rsplit('.', 1)[-1].lower() if '.' in naran else 'bin'
+    return f'{instance.pedidu_id}/{uuid.uuid4().hex}.{ext}'
+
+
+class tb_mensajem(models.Model):
+    """Chat entre kliente no driver ba pedidu ida: teks, voz (audio) ka foto."""
+    pedidu = models.ForeignKey(tb_pedidu, on_delete=models.CASCADE, related_name='mensajem', verbose_name='Pedidu')
+    husi = models.CharField(max_length=7, choices=MENSAJEM_HUSI, verbose_name='Husi')
+    tipu = models.CharField(max_length=5, choices=TIPU_MENSAJEM, default='teks', verbose_name='Tipu')
+    teks = models.CharField(max_length=500, blank=True, verbose_name='Testu')
+    arkivu = models.FileField(storage=_chat_storage, upload_to=_chat_dalan, blank=True, verbose_name='Arkivu (Foto/Voz)')
+    duru = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Duru Voz (segundu)')
+    lee_ona = models.BooleanField(default=False, verbose_name='Lee Ona')
+    data = models.DateTimeField(auto_now_add=True, verbose_name='Data')
+
+    class Meta:
+        ordering = ['id']
 
     def __str__(self):
-        return f'Aluga ${self.aluga_loron}/loron'
+        return f'Pedidu #{self.pedidu_id} | {self.husi} | {self.tipu}'
 
-    @classmethod
-    def folin_aluga(cls):
-        """Folin aluga kada loron. Admin seidauk hatama: uza TARIFA_ALUGA_LOROM husi .env."""
-        tarifa = cls.objects.first()
-        return float(tarifa.aluga_loron) if tarifa else settings.TARIFA_ALUGA_LOROM
+
+class tb_multa_kansela(models.Model):
+    """Multa kansela (Admin hatama kada jenis kendaraan): kliente ka driver ne'ebé kansela depois driver simu."""
+    jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, unique=True, verbose_name='Jenis Kendaraan')
+    multa_kliente = models.DecimalField(
+        max_digits=6, decimal_places=2, default=Decimal('0.50'), verbose_name='Multa Kliente Kansela (USD)')
+    multa_driver = models.DecimalField(
+        max_digits=6, decimal_places=2, default=Decimal('0.50'), verbose_name='Multa Driver Kansela (USD)')
+
+    def __str__(self):
+        return f'{self.jenis_kendaraan} | kliente ${self.multa_kliente} | driver ${self.multa_driver}'
+
+
+class tb_tarifa_km(models.Model):
+    """Tarifa tuir km (Admin hatama): folin ba viajen 1 km, 2 km, 3 km... kada jenis kendaraan."""
+    jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, verbose_name='Jenis Kendaraan')
+    km = models.PositiveSmallIntegerField(verbose_name='KM')
+    folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Folin (USD)')
+
+    class Meta:
+        ordering = ['jenis_kendaraan', 'km']
+        unique_together = [('jenis_kendaraan', 'km')]
+
+    def __str__(self):
+        return f'{self.jenis_kendaraan} | {self.km} km | ${self.folin}'
+
+
+MODU_TARIFA = [
+    ('otomatiku', 'Otomátiku'),   # folin 1 km + aumenta kada km (la presiza hatama km ida-idak)
+    ('manual', 'Manuál'),         # hatama folin kada km (1 km, 2 km, 3 km...)
+]
+
+
+class tb_tarifa_aumenta(models.Model):
+    """Depois km ikus iha tabela tb_tarifa_km: folin aumenta kada km tan (ex. +$0.50 kada km).
+    Modu otomátiku: tabela iha km 1 de'it, km seluk = folin 1 km + aumenta x (km - 1)."""
+    jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, unique=True, verbose_name='Jenis Kendaraan')
+    modu = models.CharField(max_length=9, choices=MODU_TARIFA, default='manual', verbose_name='Modu Tarifa')
+    folin_kada_km = models.DecimalField(
+        max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')
+
+    def __str__(self):
+        return f'{self.jenis_kendaraan} | +${self.folin_kada_km}/km'
 
 
 class tb_depozitu(models.Model):
@@ -327,7 +457,7 @@ class tb_depozitu(models.Model):
 
 class tb_transasaun(models.Model):
     """Istóriku depozitu: deposito (+) no tarifa viajen (-)."""
-    TIPU = [('deposito', 'Deposito'), ('tarifa', 'Tarifa Viajen')]
+    TIPU = [('deposito', 'Deposito'), ('tarifa', 'Tarifa Viajen'), ('multa', 'Multa Kansela')]
     depozitu = models.ForeignKey(
         tb_depozitu, on_delete=models.CASCADE, related_name='transasaun', verbose_name='Depozitu')
     tipu = models.CharField(max_length=10, choices=TIPU, verbose_name='Tipu')
@@ -348,6 +478,7 @@ class tb_notifikasaun(models.Model):
     driver = models.ForeignKey(tb_driver, on_delete=models.CASCADE, related_name='notifikasaun')
     pedidu = models.ForeignKey(tb_pedidu, on_delete=models.CASCADE, related_name='notifikasaun')
     mensajem = models.CharField(max_length=200)
+    kansela = models.BooleanField(default=False, verbose_name='Notifikasaun Kansela')
     lee_ona = models.BooleanField(default=False)
     data = models.DateTimeField(auto_now_add=True)
 

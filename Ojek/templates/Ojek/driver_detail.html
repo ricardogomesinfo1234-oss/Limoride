@@ -39,7 +39,7 @@
                             <div class="custom-control custom-radio mb-2">
                                 <input type="radio" class="custom-control-input" id="kareta-{{ k.numero }}" name="kareta_numero" value="{{ k.numero }}" {% if k.numero == kareta_hili %}checked{% endif %}>
                                 <label class="custom-control-label d-flex align-items-center" for="kareta-{{ k.numero }}" style="gap:.6rem;">
-                                    {% if k.foto %}<img src="{{ k.foto }}" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:6px;">{% endif %}
+                                    {% if k.foto %}<img src="{{ k.foto }}" alt="" class="foto-utuh" style="width:120px;height:90px;">{% endif %}
                                     <span><b>{{ k.merek|default:"-" }}</b> · {{ k.plat }}<br><small class="text-muted">Kadeira {{ k.kadeira|default:"-" }} · Kondutór {{ k.naran|default:"-" }}</small></span>
                                 </label>
                             </div>
@@ -48,27 +48,18 @@
                         {% endif %}
                         <div class="form-group">
                             <label class="d-block">{% t 'tipu_viajen' %}</label>
-                            {% if menu != 'aluga' %}
                             <div class="custom-control custom-radio">
                                 <input type="radio" class="custom-control-input" id="tv-deit" name="tipu_viajen" value="ba_deit" checked>
-                                <label class="custom-control-label" for="tv-deit">{% t 'ba_deit' %} <small class="text-muted">(${{ tarifa_ba_deit }}/km)</small></label>
+                                <label class="custom-control-label" for="tv-deit">{% t 'ba_deit' %}</label>
                             </div>
                             <div class="custom-control custom-radio">
                                 <input type="radio" class="custom-control-input" id="tv-fila" name="tipu_viajen" value="ba_fila">
-                                <label class="custom-control-label" for="tv-fila">{% t 'ba_fila' %} <small class="text-muted">(${{ tarifa_ba_fila }}/km, 2x)</small></label>
+                                <label class="custom-control-label" for="tv-fila">{% t 'ba_fila' %} <small class="text-muted">(km &times; 2)</small></label>
                             </div>
-                            {% endif %}
-                            {% if driver.jenis_kendaraan == 'taksi' and menu != 'ba_deit' %}
-                            <div class="custom-control custom-radio">
-                                <input type="radio" class="custom-control-input" id="tv-aluga" name="tipu_viajen" value="aluga" {% if menu == 'aluga' %}checked{% endif %}>
-                                <label class="custom-control-label" for="tv-aluga">Aluga kada loron <small class="text-muted">({% if tarifa_aluga > 0 %}${{ tarifa_aluga }}/loron{% else %}folin seidauk iha{% endif %})</small></label>
-                            </div>
-                            <div class="form-group mt-2" id="wrap-loron" style="display:none;">
-                                <label>Aluga loron hira? (1-30)</label>
-                                <input type="number" class="form-control" name="loron_aluga" id="loron-aluga" min="1" max="30" value="1" style="max-width:140px;">
-                            </div>
-                            {% endif %}
+                            {# Tarifa tuir KM (Admin hatama): hakerek husi JS (teksTarifa) #}
+                            <small class="text-muted d-block mt-1"><i class="fa fa-tag"></i> {% t 'tarifa' %}: <span id="tarifa-teks"></span></small>
                         </div>
+                        {% if multa_deve %}<div class="alert alert-danger py-2 multa-deve"><i class="fa fa-exclamation-triangle"></i> {% t 'multa_deve_bokin' %} <b>${{ multa_deve }}</b></div>{% endif %}
                         <div class="alert alert-success" id="info-tarifa">{% t 'hili_destinu' %}</div>
                         <button type="submit" class="btn btn-primary" id="butaun-bokin" disabled>
                             <i class="fa fa-motorcycle"></i> {% t 'bokin' %}
@@ -88,17 +79,14 @@
      data-tarifa="{% t 'tarifa' %}"
      data-hein="{% t 'hein_lokasaun' %}"
      data-hili="{% t 'hili_destinu' %}"
-     data-erro="{% t 'lokasaun_la_hetan' %}"></div>
+     data-erro="{% t 'lokasaun_la_hetan' %}" data-seguru="{% t 'gps_la_seguru' %}"></div>
 {% endblock %}
 
 {% block scripts %}
 {% load l10n %}{% localize off %}
 <script>
     var txt = document.getElementById('txt').dataset;
-    var TARIFA_BA_DEIT = {{ tarifa_ba_deit }};
-    var TARIFA_BA_FILA = {{ tarifa_ba_fila }};
-    var TARIFA_MIN = {{ tarifa_minimu }};
-    var TARIFA_ALUGA = {{ tarifa_aluga }};
+    var TARIFA = {{ tarifa_json|safe }};   // tarifa tuir KM ba jenis kendaraan ne'e (Admin hatama)
     // Pontu sama ho kartu iha mapa utama: GPS live; se seidauk iha GPS, fatin perkiraan husi alamat (area_mapa)
     var ojek = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}[{{ driver.area_mapa.0 }}, {{ driver.area_mapa.1 }}]{% endif %};
     var mapa = kriaMapa('mapa', ojek, 14);
@@ -107,39 +95,43 @@
 
     {% if group == 'Kliente' %}
     var BELE = {{ driver.bele_bokin|yesno:'true,false' }};   // driver disponivel?
+    document.getElementById('tarifa-teks').textContent = teksTarifa(TARIFA, 3);
     var form = document.getElementById('form-bokin');
     var info = document.getElementById('info-tarifa');
     var butaun = document.getElementById('butaun-bokin');
     var markaDestinu = null, foti = null;
+    var rotaDestinu = null, kmDalan = null;   // rota ita -> destinu tuir dalan (Leaflet Routing Machine + OSRM)
+
+    function hatuduRota() {
+        var tlat = form.elements['destinu_lat'].value, tlng = form.elements['destinu_lng'].value;
+        if (!foti || !tlat) { return; }
+        if (!rotaDestinu) {
+            rotaDestinu = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) {
+                kmDalan = r.loos ? r.km : null;
+                kalkula();
+            } });
+        }
+        if (rotaDestinu.tau(foti, [parseFloat(tlat), parseFloat(tlng)])) { kmDalan = null; }
+    }
 
     function kalkula() {
         var tipu = form.elements['tipu_viajen'].value;
-        var aluga = tipu === 'aluga';
-        var wrapLoron = document.getElementById('wrap-loron');
-        if (wrapLoron) { wrapLoron.style.display = aluga ? '' : 'none'; }
         var tlat = form.elements['destinu_lat'].value, tlng = form.elements['destinu_lng'].value;
         var teks = '', prontu = !!(foti && tlat);   // foti = GPS kliente, destinu = klik iha mapa
-        if (aluga) {
-            var n = parseInt(form.elements['loron_aluga'].value || '0', 10);
-            var loronOk = n >= 1 && n <= 30;
-            if (TARIFA_ALUGA <= 0) {
-                teks = 'Folin aluga seidauk determina, seidauk bele aluga.';
-            } else if (loronOk) {
-                teks = 'Aluga <b>' + n + ' loron</b> &times; $' + TARIFA_ALUGA.toFixed(2) +
-                    ' &middot; Total: <b>$' + (n * TARIFA_ALUGA).toFixed(2) + '</b>';
-            }
-            prontu = prontu && loronOk && TARIFA_ALUGA > 0;
-        } else if (prontu) {
-            var km = Math.round(distansiaKm(foti[0], foti[1], parseFloat(tlat), parseFloat(tlng)) * 100) / 100;
+        if (prontu) {
+            // km tuir dalan (OSRM); bainhira seidauk hetan rota: liña-lurus
+            var km = kmDalan !== null ? kmDalan : distansiaKm(foti[0], foti[1], parseFloat(tlat), parseFloat(tlng));
+            km = Math.round(km * 100) / 100;
             var baFila = tipu === 'ba_fila';
             var total = baFila ? km * 2 : km;
-            var tarifa = Math.max(total * (baFila ? TARIFA_BA_FILA : TARIFA_BA_DEIT), TARIFA_MIN);
+            var tarifa = folinTarifa(TARIFA, total);   // tuir tabela KM (2.3 km = 3 km)
             teks = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
                 (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') + ' &middot; ' +
                 esk(txt.tarifa) + ': <b>$' + tarifa.toFixed(2) + '</b>';
         }
         // Saida mak sei falta
-        var falta = gpsErro ? txt.erro : (!foti ? txt.hein : (!tlat ? txt.hili : ''));
+        // Enderesu HTTP (la'ós localhost/HTTPS): browser bloku GPS, nune'e rota husi ita-nia fatin la bele hatudu
+        var falta = gpsErro ? (window.isSecureContext ? txt.erro : txt.seguru) : (!foti ? txt.hein : (!tlat ? txt.hili : ''));
         info.className = 'alert alert-' + (gpsErro ? 'danger' : 'success');
         info.innerHTML = teks + (teks && falta ? '<br>' : '') + (falta ? '<small>' + esk(falta) + '</small>' : '');
         butaun.disabled = !(BELE && prontu);
@@ -147,11 +139,9 @@
     Array.prototype.forEach.call(form.querySelectorAll('input[name=tipu_viajen]'), function (r) {
         r.addEventListener('change', kalkula);
     });
-    var inpLoron = document.getElementById('loron-aluga');
-    if (inpLoron) { inpLoron.addEventListener('input', kalkula); }
 
     var gpsErro = false;
-    kalkula();   // hatudu kampu loron no folin kedas
+    kalkula();   // hatudu folin kedas
     var harukaOna = false;
     navigator.geolocation.getCurrentPosition(function (p) {
         foti = [p.coords.latitude, p.coords.longitude];
@@ -160,6 +150,7 @@
         L.marker(foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk(txt.hau));
         mapa.fitBounds(ojek[0] !== null ? [ojek, foti] : [foti, foti], { maxZoom: 15, padding: [30, 30] });
         gpsErro = false;
+        hatuduRota();   // destinu hili ona molok GPS to'o
         kalkula();
     }, function () {
         gpsErro = true;
@@ -169,13 +160,30 @@
     mapa.on('click', function (e) {
         form.elements['destinu_lat'].value = e.latlng.lat;
         form.elements['destinu_lng'].value = e.latlng.lng;
-        if (markaDestinu) { markaDestinu.setLatLng(e.latlng); }
-        else { markaDestinu = L.marker(e.latlng, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapa).bindPopup(esk(txt.destinu)); }
+        var desk = form.elements['destinu_deskrisaun'];
+        if (!desk.value || desk.dataset.auto) { desk.value = ''; desk.dataset.auto = '1'; }   // naran automátiku foun
+        if (markaDestinu) { markaDestinu.setLatLng(e.latlng); tauLabelFatin(markaDestinu, desk.value || '...'); }
+        else { markaDestinu = markaFatin(mapa, e.latlng, desk.value || '...'); }
+        hatuduRota();
         kalkula();
         {% if driver.jenis_kendaraan != 'taksi' %}
-        // Ojek: klik fatin iha mapa = bokin kedas
-        if (BELE && foti && !harukaOna) { harukaOna = true; form.requestSubmit(); }
+        var bokinKedas = BELE && foti && !harukaOna;      // Ojek: klik fatin iha mapa = bokin kedas
+        if (bokinKedas) { harukaOna = true; }
+        {% else %}
+        var bokinKedas = false;
         {% endif %}
+        // Naran fatin automátiku husi koordenada, hatudu iha pontu no prense deskrisaun destinu
+        var marka = markaDestinu;
+        buscaNaranFatin(e.latlng.lat, e.latlng.lng, function (n) {
+            if (n && desk.dataset.auto) { desk.value = n; }
+            if (marka === markaDestinu) { tauLabelFatin(marka, desk.value); }
+            if (bokinKedas) { form.requestSubmit(); }
+        });
+    });
+    // Kliente hakerek naran rasik: label iha mapa tuir, naran automátiku la troka tan
+    form.elements['destinu_deskrisaun'].addEventListener('input', function () {
+        delete this.dataset.auto;
+        if (markaDestinu) { tauLabelFatin(markaDestinu, this.value); }
     });
     {% endif %}
 

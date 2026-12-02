@@ -19,9 +19,11 @@ from django.utils import timezone
 from account.models import tb_log
 from account.seguransa import KOOKIE_SAI, kliente_perangkat
 from account.views import tama_perangkat
-from Ojek.models import tb_tarifa
+from Ojek.distansia import tarifa_json
+from Ojek.multa import total_deve
+from .context_processors import versi_aset
 from .lian import LISTA_LIAN
-from .zona import MEDIA_KLIEN
+from .zona import MEDIA_KLIEN, bele_haree_media
 
 
 def home(request):
@@ -56,10 +58,11 @@ def home(request):
         logout(request)
         return redirect('rejistu_kliente')
     return render(request, 'Home/home.html', {
-        'tarifa_ba_deit': settings.TARIFA_BA_DEIT_PER_KM,   # ba bokin direta iha mapa (kalkula tarifa)
-        'tarifa_ba_fila': settings.TARIFA_BA_FILA_PER_KM,
-        'tarifa_minimu': settings.TARIFA_MINIMU,
-        'tarifa_aluga': tb_tarifa.folin_aluga(),
+        # Tarifa tuir KM (Admin hatama): motor ba bokin direta iha mapa, kareta ba folin hahú iha kartaun
+        'tarifa_ojek_json': tarifa_json('ojek'),
+        'tarifa_taksi_json': tarifa_json('taksi'),
+        # Multa kansela ne'ebé kliente seidauk selu (selu ba driver iha viajen tuir mai)
+        'multa_deve': total_deve(request.user),
     })
 
 
@@ -87,9 +90,10 @@ def instala_ok(request):
 def media_aman(request, path):
     """Sirvi file media ho login. Zona kliente haree foto ojek de'it; dokumentu/SIM = painel de'it.
     Produsaun (PythonAnywhere): la tau /media/ iha Static files, tenke liu iha ne'e."""
-    if not request.user.is_authenticated:
-        raise Http404
     if request.zona != 'painel' and not path.startswith(MEDIA_KLIEN):
+        raise Http404
+    # Dokumentu pesoál (SIM, STNK): Admin/Staff ka driver na'in de'it (haree Main/zona.py)
+    if not bele_haree_media(request.user, path):
         raise Http404
     return serve(request, path, document_root=settings.MEDIA_ROOT)
 
@@ -117,9 +121,9 @@ def manifest(request):
         'background_color': '#ffffff',                    # fundu mutin hanesan logo (splash)
         'theme_color': '#1c1c5e',                         # navy logo LIMORIDE (hanesan header)
         'icons': [
-            {'src': static('ikon/ikon-192.png'), 'sizes': '192x192', 'type': 'image/png'},
-            {'src': static('ikon/ikon-512.png'), 'sizes': '512x512', 'type': 'image/png'},
-            {'src': static('ikon/ikon-maskable-512.png'), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+            {'src': static('ikon/ikon-192.png') + '?v=' + versi_aset(), 'sizes': '192x192', 'type': 'image/png'},
+            {'src': static('ikon/ikon-512.png') + '?v=' + versi_aset(), 'sizes': '512x512', 'type': 'image/png'},
+            {'src': static('ikon/ikon-maskable-512.png') + '?v=' + versi_aset(), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
         ],
     }, content_type='application/manifest+json')
 

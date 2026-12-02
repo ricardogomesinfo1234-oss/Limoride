@@ -22,10 +22,21 @@
                 <form method="post" id="alerta-rejeita" class="d-inline" hidden>{% csrf_token %}
                     <button class="btn btn-sm btn-light"><i class="fa fa-times"></i> {% t 'rejeita' %}</button>
                 </form>
+                <button type="button" class="btn btn-sm btn-warning" id="alerta-halangan-btn" hidden><i class="fa fa-exclamation-triangle"></i> {% t 'butaun_halangan' %}</button>
                 <a href="#" id="alerta-link" class="btn btn-sm btn-light">{% t 'detail' %}</a>
                 <button type="button" class="btn btn-sm btn-outline-light" id="soru-hapara"><i class="fa fa-volume-off"></i> {% t 'soru_hapara' %}</button>
             </span>
         </div>
+        {# Iha halangan: klik razaun ida = kansela kedas, kliente simu notifikasaun no buka ojek seluk #}
+        <form method="post" id="alerta-halangan" class="mt-2" hidden>{% csrf_token %}
+            <div class="small mb-1">{% t 'kansela_hili_razaun' %}</div>
+            <input type="text" name="kansela_deskrisaun" maxlength="200" class="form-control form-control-sm mb-2" placeholder="{% t 'kansela_deskrisaun_hint' %}">
+            <div class="d-flex flex-wrap" style="gap:6px;">
+                {% for r in razaun_kansela %}
+                <button type="submit" name="kansela_razaun" value="{{ r }}" class="btn btn-sm btn-light">{% tr r 'razaun_' %}</button>
+                {% endfor %}
+            </div>
+        </form>
     </div>
     <div class="row">
         <div class="col-lg-4">
@@ -79,13 +90,14 @@
                             <div class="flex-fill">
                                 <b>{{ p.kliente.get_full_name|default:p.kliente.username }}</b><br>
                                 <small class="text-muted">{{ p.plat_hili }} &middot;
-                                    {% if p.tipu_viajen == 'aluga' %}Aluga {{ p.loron_aluga }} loron{% else %}{% tr p.tipu_viajen '' %} &middot; {{ p.distansia_total_km }} km{% endif %}</small>
+                                    {% tr p.tipu_viajen '' %} &middot; {{ p.distansia_total_km }} km</small>
                             </div>
                             {% with tel=p.kliente.kliente_perfil %}{% if tel.numeru_telefone %}
                             <a href="tel:{{ tel.kodigu_nasaun }}{{ tel.numeru_telefone }}" class="btn btn-sm btn-success butaun-telefone" title="Telefone kliente"><i class="fa fa-phone"></i></a>
                             {% endif %}{% endwith %}
                         </div>
                         {% if p.destinu_deskrisaun %}<div class="mt-2"><i class="fa fa-flag"></i> {{ p.destinu_deskrisaun }}</div>{% endif %}
+                        {% if p.iha_multa %}<div class="alert alert-danger py-1 px-2 small mt-2 mb-0"><i class="fa fa-money"></i> {% t 'multa_driver_kartaun' %}</div>{% endif %}
                         <div class="mt-2 d-flex flex-wrap align-items-center" style="gap:6px;">
                             {% if p.status == 'pendente' %}
                             <form method="post" action="{% url 'pedidu_simu' p.pk %}" class="d-inline">{% csrf_token %}
@@ -94,11 +106,15 @@
                             <form method="post" action="{% url 'pedidu_rejeita' p.pk %}" class="d-inline">{% csrf_token %}
                                 <button class="btn btn-sm btn-outline-danger">{% t 'rejeita' %}</button>
                             </form>
+                            {% url 'pedidu_kansela_driver' p.pk as url_kansela %}
+                            {% include "Ojek/_kansela_form.html" with aksaun=url_kansela xave=p.pk halangan=True %}
                             {% elif p.status == 'simu' %}
                             <p class="small text-muted mb-0 w-100">1. Ba foti kliente &nbsp; 2. Klik butaun ne'e bainhira kliente sa'e ona</p>
                             <form method="post" action="{% url 'pedidu_kaer' p.pk %}" class="d-inline">{% csrf_token %}
                                 <button class="btn btn-sm btn-primary"><i class="fa fa-user"></i> {% t 'pasajeiru_kaer' %}</button>
                             </form>
+                            {% url 'pedidu_kansela_driver' p.pk as url_kansela %}
+                            {% include "Ojek/_kansela_form.html" with aksaun=url_kansela xave=p.pk halangan=True multa=multa_driver_kansela %}
                             {% elif p.status == 'kaer' %}
                             <p class="small text-muted mb-0 w-100">Lori kliente ba destinu. To'o ona? Klik butaun ne'e.</p>
                             <form method="post" action="{% url 'pedidu_remata' p.pk %}" class="d-inline">{% csrf_token %}
@@ -106,6 +122,9 @@
                             </form>
                             {% endif %}
                             <a href="{% url 'pedidu_detail' p.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-map"></i> Haree rota iha mapa</a>
+                            {% if p.status != 'pendente' %}{# Chat mosu depois driver simu pedidu #}
+                            <a href="{% url 'pedidu_detail' p.pk %}#chat" class="btn btn-sm btn-primary"><i class="fa fa-comments"></i> {% t 'chat' %}{% if p.chat_foun %} <span class="badge badge-light">{{ p.chat_foun }}</span>{% endif %}</a>
+                            {% endif %}
                         </div>
                     </div>
                     {% empty %}
@@ -124,7 +143,7 @@
                     {% for n in notifikasaun %}
                     <a href="{% url 'notifikasaun_loke' n.pk %}" class="d-block border-bottom py-2 text-dark">
                         {% if not n.lee_ona %}<span class="badge badge-danger">{% t 'foun' %}</span>{% endif %}
-                        {{ n.mensajem }}
+                        {% if n.kansela and n.pedidu.kansela_razaun %}<i class="fa fa-times-circle text-danger"></i> {% t 'pedidu_kansela' %}: {{ n.pedidu.kliente.get_full_name|default:n.pedidu.kliente.username }} &middot; {{ n.pedidu.teks_kansela }}{% else %}{{ n.mensajem }}{% endif %}
                         <br><small class="text-muted">{{ n.data|date:"d/m H:i" }}</small>
                     </a>
                     {% empty %}
@@ -140,8 +159,9 @@
      data-ok="{% t 'gps_ok' %}" data-erro="{% t 'lokasaun_la_hetan' %}" data-off="{% t 'gps_off' %}"
      data-seguru="{% t 'gps_la_seguru' %}"
      data-soru-ativu="{% t 'soru_ativu' %}" data-soru-hein="{% t 'soru_hein' %}"
-     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela="{% t 'pedidu_kansela' %}"
-     data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}" data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"></div>
+     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela="{% t 'pedidu_kansela' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}" data-chat-foun="{% t 'chat_foun_kliente' %}"
+     data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}" data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
+     data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -149,6 +169,12 @@
 <script>
     var txt = document.getElementById('txt').dataset;
     var URL_SIMU = "{% url 'pedidu_simu' 0 %}", URL_REJEITA = "{% url 'pedidu_rejeita' 0 %}";
+    var URL_HALANGAN = "{% url 'pedidu_kansela_driver' 0 %}";
+    document.getElementById('alerta-halangan-btn').addEventListener('click', function () {
+        var f = document.getElementById('alerta-halangan');
+        f.hidden = !f.hidden;
+        if (!f.hidden) { soruHaparaOna = true; soruRai(); }     // bunyi para bainhira hili razaun
+    });
     var testu = document.getElementById('gps-testu');
     var harukaIkus = 0;
 
@@ -234,7 +260,7 @@
     }
 
     // ---------- Bunyi pedidu foun (la depende ba GPS) ----------
-    var audio = null, ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null;
+    var audio = null, ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null, chatLama = null;
     var soruTeks = document.getElementById('soru-teks'), soruBtn = document.getElementById('soru-ativa');
     var judulAsal = document.title;
 
@@ -308,15 +334,25 @@
     }
 
     // ---------- Rota iha dalan (Leaflet Routing Machine + OSRM) ba pedidu la'o ----------
-    var rotaDriver = null, rotaPedidu = null, markaFoti = null, markaDestinuDrv = null;
+    var rotaDriver = null, rotaViajenDrv = null, rotaPedidu = null, markaFoti = null, markaDestinuDrv = null;
     var rotaEl = document.getElementById('driver-rota');
+    var teksBaDrv = '', teksViajenDrv = '';
+    function tulisRotaDriver() {
+        var lina = [];
+        if (teksBaDrv && rotaDriver) { lina.push(rotaDriver.label + ' \u00b7 ' + teksBaDrv); }
+        if (teksViajenDrv) { lina.push(txt.rotaDestinu + ': ' + teksViajenDrv); }
+        rotaEl.hidden = !lina.length;
+        rotaEl.querySelector('span').innerHTML = lina.map(esk).join('<br>');
+    }
     function hamoosRotaDriver() {
-        if (rotaDriver) { rotaDriver.hamoos(); rotaDriver = null; }
+        [rotaDriver, rotaViajenDrv].forEach(function (r) { if (r) { r.hamoos(); } });
+        rotaDriver = rotaViajenDrv = null;
         [markaFoti, markaDestinuDrv].forEach(function (m) { if (m) { mapaDriver.removeLayer(m); } });
         markaFoti = markaDestinuDrv = null; rotaPedidu = null;
+        teksBaDrv = teksViajenDrv = '';
         rotaEl.hidden = true;
     }
-    // simu: ojek -> fatin foti kliente; kaer: ojek -> destinu
+    // pendente (notifikasaun foun) / simu: ojek -> fatin kliente (azul) + kliente -> destinu (metan); kaer: ojek -> destinu
     function atualizaRotaDriver(a) {
         if (!a) { hamoosRotaDriver(); return; }
         var pos = posIkus || (markaDriver ? [markaDriver.getLatLng().lat, markaDriver.getLatLng().lng] : null);
@@ -324,24 +360,49 @@
         if (rotaPedidu !== a.id) {      // pedidu foun: harii fali pontu no rota
             hamoosRotaDriver();
             rotaPedidu = a.id;
-            markaFoti = L.marker(a.foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapaDriver).bindPopup(esk(txt.hau));
-            markaDestinuDrv = L.marker(a.destinu, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapaDriver).bindPopup(esk(txt.destinu));
+            markaFoti = L.marker(a.foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapaDriver).bindPopup(esk(txt.lokasaunKliente));
+            // Destinu ho naran fatin iha leten pontu
+            markaDestinuDrv = markaFatin(mapaDriver, a.destinu, a.destinu_naran);
         }
-        var label = a.status === 'simu' ? txt.baFoti : txt.baDestinu;
+        var baKliente = a.status !== 'kaer';
         if (!rotaDriver) {
-            rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) {
-                rotaEl.hidden = false;
-                rotaEl.querySelector('span').textContent = rotaDriver.label + ' \u00b7 ' + rotaTeks(r);
-            } });
+            rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) { teksBaDrv = rotaTeks(r); tulisRotaDriver(); } });
         }
-        rotaDriver.label = label;
-        rotaDriver.tau(pos, a.status === 'simu' ? a.foti : a.destinu);   // OSRM husu fali de'it se ojek muda liu 50 m
+        rotaDriver.label = baKliente ? txt.baFoti : txt.baDestinu;
+        rotaDriver.tau(pos, baKliente ? a.foti : a.destinu);   // OSRM husu fali de'it se ojek muda liu 50 m
+        // Rota viajen kliente -> destinu: driver komprende viajen tomak molok to'o
+        if (baKliente) {
+            if (!rotaViajenDrv) {
+                rotaViajenDrv = new RotaOSRM(mapaDriver, '#111827', { fit: false, onFound: function (r) { teksViajenDrv = rotaTeks(r); tulisRotaDriver(); } });
+            }
+            rotaViajenDrv.tau(a.foti, a.destinu);
+        } else if (rotaViajenDrv) {
+            rotaViajenDrv.hamoos(); rotaViajenDrv = null; teksViajenDrv = ''; tulisRotaDriver();
+        }
+    }
+
+    function avizuChat(url) {
+        var avizu = document.createElement('a');
+        avizu.href = url;
+        avizu.className = 'alert alert-primary shadow d-block';
+        avizu.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;color:inherit;text-decoration:none;';
+        avizu.innerHTML = '<i class="fa fa-comments"></i> <b>' + esk(txt.chatFoun) + '</b>';
+        document.body.appendChild(avizu);
+        setTimeout(function () { avizu.remove(); }, 10000);
+        soruBip(2);
+        if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
+        if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+            new Notification(txt.chatFoun, { tag: 'chat', renotify: true });
+        }
     }
 
     // Koko pedidu kada segundu 3: pedidu pendente = alerta mean + bunyi repete to'o driver simu/rejeita
     function periksaPedidu() {
         fetch("{% url 'driver_pedidu_json' %}").then(function (r) { return r.json(); }).then(function (j) {
-            var kunci = j.n + ':' + j.baru + ':' + j.pendente;
+            var kunci = j.n + ':' + j.baru + ':' + j.pendente + ':' + j.chat;   // chat foun: atualiza badge iha kartaun
+            // Mensajem chat foun husi kliente: bunyi + notifikasaun badak (klik = loke chat)
+            if (chatLama !== null && j.chat > chatLama && j.chat_url) { avizuChat(j.chat_url); }
+            chatLama = j.chat;
             if (kunciIni === null) { kunciIni = kunci; }
             else if (kunci !== kunciIni) { kunciIni = kunci; segarKolom(); }
 
@@ -358,16 +419,20 @@
                 }
                 var fSimu = document.getElementById('alerta-simu'), fRejeita = document.getElementById('alerta-rejeita');
                 fSimu.hidden = fRejeita.hidden = !adaPedidu;
+                var fHalangan = document.getElementById('alerta-halangan');
+                document.getElementById('alerta-halangan-btn').hidden = !adaPedidu;
+                if (!adaPedidu) { fHalangan.hidden = true; }
                 document.getElementById('alerta-link').hidden = !!adaPedidu;
                 if (adaPedidu) {
                     document.getElementById('alerta-detalle').textContent = j.ikus.kliente + ' · ' + (j.ikus.teks || (j.ikus.km + ' km · $' + j.ikus.tarifa));
                     fSimu.action = URL_SIMU.replace('/0/', '/' + j.ikus.id + '/');
                     fRejeita.action = URL_REJEITA.replace('/0/', '/' + j.ikus.id + '/');
+                    fHalangan.action = URL_HALANGAN.replace('/0/', '/' + j.ikus.id + '/');
                 } else {
                     document.getElementById('alerta-detalle').textContent = j.notif.teks;
                     document.getElementById('alerta-link').href = j.notif.url;
                 }
-                document.getElementById('alerta-titulu').textContent = !adaPedidu && j.notif.kansela ? txt.kansela : txt.alerta;
+                document.getElementById('alerta-titulu').textContent = !adaPedidu && j.notif.kansela ? txt.kanselaKliente : txt.alerta;
                 alerta.hidden = false;
                 document.title = '\uD83D\uDD14 ' + txt.alerta;
                 soruHahu();

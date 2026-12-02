@@ -10,9 +10,9 @@
     <div class="ibox">
         <div class="ibox-body d-flex flex-wrap align-items-center" style="gap: 1rem;">
             {% if driver.foto_driver %}
-                <img src="{{ driver.foto_driver.url }}" alt="" class="rounded-circle" style="width:72px;height:72px;object-fit:cover;">
+                <img src="{{ driver.foto_driver.url }}" alt="" class="foto-utuh" style="width:72px;height:72px;">
             {% else %}
-                <span class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center" style="width:72px;height:72px;"><i class="fa fa-user fa-2x text-muted"></i></span>
+                <span class="bg-light border rounded d-inline-flex align-items-center justify-content-center" style="width:72px;height:72px;"><i class="fa fa-user fa-2x text-muted"></i></span>
             {% endif %}
             <div class="flex-grow-1">
                 <h4 class="mb-1">{{ driver.naran_kompletu }}</h4>
@@ -37,7 +37,7 @@
                     <form method="post" action="{% url 'driver_reset_password' driver.pk %}" class="d-inline"
                           onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_reset_password' %}">
                         {% csrf_token %}
-                        <button class="btn btn-outline-secondary" title="Troka password ba inisiál ({{ password_base }})"><i class="fa fa-key"></i></button>
+                        <button class="btn btn-outline-secondary" title="{% t 'reset_password_aleatoriu' %}"><i class="fa fa-key"></i></button>
                     </form>
                     <form method="post" action="{% url 'driver_hapus' driver.pk %}" class="d-inline"
                           onsubmit="return confirm(this.dataset.konfirma);" data-konfirma="{% t 'konfirma_hapus_driver' %}">

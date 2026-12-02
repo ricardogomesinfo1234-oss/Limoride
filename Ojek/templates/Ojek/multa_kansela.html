@@ -1,0 +1,45 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-ban"></i> {% t 'multa_kansela' %}</h1>
+    <p class="text-muted mb-0">{% t 'multa_kansela_esplika' %}</p>
+</div>
+<div class="page-content">
+    <form method="post">
+        {% csrf_token %}
+        <div class="row">
+            {% for s in seksaun %}
+            <div class="col-lg-6">
+                <div class="ibox">
+                    <div class="ibox-head">
+                        <div class="ibox-title">
+                            <i class="fa {% if s.jenis == 'taksi' %}fa-car{% else %}fa-motorcycle{% endif %}"></i>
+                            {% tr s.jenis 'jenis_' %}
+                        </div>
+                    </div>
+                    <div class="ibox-body">
+                        <div class="form-group">
+                            <label><i class="fa fa-user text-muted"></i> {% t 'multa_kliente_lbl' %}</label>
+                            {{ s.form.multa_kliente }}
+                            {% for e in s.form.multa_kliente.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                            <small class="text-muted">{% t 'multa_kliente_esplika' %}</small>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label><i class="fa fa-id-card text-muted"></i> {% t 'multa_driver_lbl' %}</label>
+                            {{ s.form.multa_driver }}
+                            {% for e in s.form.multa_driver.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                            <small class="text-muted">{% t 'multa_driver_esplika' %}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+        <a href="{% url 'mapa_admin' %}" class="btn btn-light">{% t 'fila' %}</a>
+    </form>
+</div>
+{% endblock %}

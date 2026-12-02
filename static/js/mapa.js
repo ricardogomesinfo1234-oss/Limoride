@@ -1,10 +1,11 @@
 ﻿// Funsaun mapa hamutuk (Leaflet + OpenStreetMap). Dili mak sentru bazeia.
 var SENTRU_DILI = [-8.5586, 125.5736];
 
+// Escape HTML: & < > " ' (aspas mós, tanba esk() uza iha atributu: href="...", alt="...", title="...")
 function esk(testu) {
-    var d = document.createElement('div');
-    d.textContent = testu == null ? '' : String(testu);
-    return d.innerHTML;
+    return (testu == null ? '' : String(testu))
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 // CSRF_USE_SESSIONS = True: la iha kookie csrftoken, token foti husi <meta> iha Layout.html
@@ -87,11 +88,73 @@ function ikonaPontu(kelas, ikon) {
     });
 }
 
+// ---------- Fatin destinu: bandeira + naran fatin iha leten pontu (la uza numeru) ----------
+function markaFatin(mapa, pos, naran) {
+    var m = L.marker(pos, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapa);
+    tauLabelFatin(m, naran);
+    return m;
+}
+
+function tauLabelFatin(marka, naran) {
+    naran = String(naran || '').trim();
+    if (!naran) { if (marka.getTooltip()) { marka.unbindTooltip(); } return; }
+    if (marka.getTooltip()) { marka.setTooltipContent(esk(naran)); }
+    else { marka.bindTooltip(esk(naran), { permanent: true, direction: 'top', offset: [0, -20], className: 'label-fatin' }); }
+}
+
+// Naran fatin husi koordenada (OpenStreetMap Nominatim). callback(naran) ka callback('') se la hetan / >4 segundu.
+var NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse';
+var _naranFatin = {};
+function buscaNaranFatin(lat, lng, callback) {
+    var xave = Number(lat).toFixed(5) + ',' + Number(lng).toFixed(5);
+    if (_naranFatin[xave] !== undefined) { callback(_naranFatin[xave]); return; }
+    var lian = { tet: 'pt,id,en', id: 'id,en', en: 'en', pt: 'pt,en' }[document.documentElement.lang] || 'en';
+    var remata = false;
+    function fim(naran) {
+        if (remata) { return; }
+        remata = true; clearTimeout(tempu);
+        callback(naran);
+    }
+    var tempu = setTimeout(function () { fim(''); }, 4000);
+    fetch(NOMINATIM_URL + '?format=jsonv2&zoom=18&addressdetails=1&lat=' + lat + '&lon=' + lng +
+          '&accept-language=' + encodeURIComponent(lian))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            var a = d.address || {};
+            var fatin = d.name || a.amenity || a.shop || a.building || a.road || '';
+            var area = a.suburb || a.village || a.neighbourhood || a.city_district || a.town || a.city || '';
+            var naran = fatin && area && fatin !== area ? fatin + ', ' + area : (fatin || area);
+            _naranFatin[xave] = naran.slice(0, 100);
+            fim(_naranFatin[xave]);
+        })
+        .catch(function () { fim(''); });
+}
+
 function distansiaKm(lat1, lng1, lat2, lng2) {
     var r = Math.PI / 180;
     var a = Math.pow(Math.sin((lat2 - lat1) * r / 2), 2) +
         Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.pow(Math.sin((lng2 - lng1) * r / 2), 2);
     return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+// ---------- Tarifa tuir KM (Admin hatama kada jenis kendaraan) ----------
+// tabela = { lista: [[km, folin], ...], aumenta: folin kada km tan depois km ikus }. Hanesan folin_tuir_tabela() iha distansia.py:
+// km la tomak sa'e ba km tuir mai (2.3 km = 3 km), minimu 1 km.
+function folinTarifa(tabela, km) {
+    var n = Math.max(1, Math.ceil(km - 0.000001));
+    var lista = tabela.lista;
+    for (var i = 0; i < lista.length; i++) {
+        if (lista[i][0] >= n) { return lista[i][1]; }
+    }
+    var ikus = lista[lista.length - 1];
+    return ikus[1] + tabela.aumenta * (n - ikus[0]);
+}
+
+// Tekstu badak: "1 km $1.50 · 2 km $2.00 · 3 km $2.50 · +$0.50/km"
+function teksTarifa(tabela, maks) {
+    var lista = tabela.lista.slice(0, maks || 3).map(function (r) { return r[0] + ' km $' + r[1].toFixed(2); });
+    if (tabela.aumenta > 0) { lista.push('+$' + tabela.aumenta.toFixed(2) + '/km'); }
+    return lista.join(' · ');
 }
 
 // ---------- Rota iha dalan: Leaflet Routing Machine + OSRM ----------
@@ -117,10 +180,15 @@ RotaOSRM.prototype.tau = function (husi, ba) {
     var tuan = this._husi, self = this;
     if (tuan && this._ba && distansiaKm(tuan[0], tuan[1], husi[0], husi[1]) < 0.05 &&
         distansiaKm(this._ba[0], this._ba[1], ba[0], ba[1]) < 0.05) {
-        return;    // la muda (< 50 m)
+        return false;    // la muda (< 50 m): rota tuan nafatin
     }
     this._husi = husi; this._ba = ba;
-    var wp = [L.latLng(husi[0], husi[1]), L.latLng(ba[0], ba[1])];
+    this._waypoints([L.latLng(husi[0], husi[1]), L.latLng(ba[0], ba[1])]);
+    return true;     // husu rota foun
+};
+
+RotaOSRM.prototype._waypoints = function (wp) {
+    var self = this;
     if (!this.kontrola) {
         this.kontrola = L.Routing.control({
             waypoints: wp,

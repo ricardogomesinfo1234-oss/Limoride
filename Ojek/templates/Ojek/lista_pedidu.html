@@ -5,13 +5,16 @@
     <h1 class="page-title">{% t 'menu_pedidu' %}</h1>
 </div>
 <div class="page-content">
+    {% if multa_deve %}
+    <div class="alert alert-danger" id="multa-deve"><i class="fa fa-exclamation-triangle"></i> {% t 'multa_deve_lista' %} <b>-${{ multa_deve }}</b></div>
+    {% endif %}
     <div class="ibox">
         <div class="ibox-body table-responsive">
             <table class="table table-hover">
                 <thead>
                     <tr>
                         <th>#</th><th>{% t 'kliente' %}</th><th>{% t 'ojek' %}</th><th>{% t 'distansia' %}</th>
-                        <th>{% t 'tarifa' %}</th><th>{% t 'status' %}</th><th>{% t 'data' %}</th><th></th>
+                        <th>{% t 'tarifa' %}</th><th>{% t 'multa_kansela' %}</th><th>{% t 'status' %}</th><th>{% t 'data' %}</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -22,12 +25,20 @@
                         <td><span class="pontu-kor" style="background: {{ p.driver.kor }}"></span>{{ p.driver.naran_kompletu }}</td>
                         <td>{{ p.distansia_total_km }} km<br><small class="text-muted">{% tr p.tipu_viajen '' %}</small></td>
                         <td>${{ p.tarifa }}</td>
+                        {# Multa kansela: kliente haree multa rasik; driver haree multa rasik; admin haree hotu #}
+                        <td class="text-nowrap">
+                            {% if p.multa and grupu == 'Kliente' and p.kansela_husi != 'kliente' or p.multa and grupu == 'Driver' and p.kansela_husi != 'driver' %}-
+                            {% elif p.multa and p.kansela_husi == 'driver' %}<span class="text-danger font-weight-bold">-${{ p.multa }}</span><br><span class="badge badge-secondary">{% t 'multa_depozitu' %}</span>
+                            {% elif p.multa and p.multa_lunas %}<span class="text-success font-weight-bold">$0.00</span><br><span class="badge badge-success">{% t 'multa_lunas' %}</span>
+                            {% elif p.multa %}<span class="text-danger font-weight-bold">-${{ p.multa }}</span><br><span class="badge badge-danger">{% t 'multa_seidauk_selu' %}</span>
+                            {% else %}-{% endif %}
+                        </td>
                         <td><span class="st st-{{ p.status }}">{% tr p.status 'pedidu_' %}</span></td>
                         <td>{{ p.data_pedidu|date:"d/m/Y H:i" }}</td>
                         <td><a href="{% url 'pedidu_detail' p.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-eye"></i></a></td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="8" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    <tr><td colspan="9" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

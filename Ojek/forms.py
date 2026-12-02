@@ -1,16 +1,24 @@
-﻿from django import forms
+﻿import io
+from decimal import Decimal, InvalidOperation
+
+from django import forms
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
+from django.db import transaction
 
 from Main.forms_tetun import ErroTetunMixin
 from Main.lian import tradus
 from account.seguransa import email_reservadu
-from .models import lokasaun_dadus, tb_driver, tb_kareta_taksi, tb_pedidu, tb_tarifa
+from .models import (KANSELA_RAZAUN, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
+                     tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta,
+                     tb_tarifa_km)
 
 TAMANU_MAKS = 5 * 1024 * 1024
+MAKS_KARETA = 10   # kareta hira maksimu kada driver taksi (kareta utama + tambahan)
 
 
 class DriverForm(ErroTetunMixin, forms.ModelForm):
-    """Login driver = email ativu; password inisiál = settings.DRIVER_PASSWORD_BASE."""
+    """Login driver = email ativu; password inisiál aleatóriu (hatudu dala ida ba admin, haree Fviews.password_foun)."""
 
     class Meta:
         model = tb_driver
@@ -62,14 +70,14 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
             choices=[('', '---')] + [(n, str(n)) for n in range(2, 9)], coerce=int, empty_value=None,
             required=False, label='Kadeira',
         )
+        # Kareta hira: la hili numeru; butaun "Aumenta transporte" (JS) mak atualiza kampu subar ne'e
         self.fields['jumlah_kareta'] = forms.TypedChoiceField(
-            choices=[(n, str(n)) for n in range(1, 11)], coerce=int, required=False, initial=1,
-            label='Jumlah Kareta',
+            choices=[(n, str(n)) for n in range(1, MAKS_KARETA + 1)], coerce=int, required=False, initial=1,
+            label='Jumlah Kareta', widget=forms.HiddenInput,
         )
         if self.instance.pk and not self.is_bound:
             self.fields['jumlah_kareta'].initial = 1 + self.instance.kareta_tambahan.count()
-        for naran in ('kadeira_kareta', 'jumlah_kareta'):
-            self.fields[naran].widget.attrs['class'] = 'form-control'
+        self.fields['kadeira_kareta'].widget.attrs['class'] = 'form-control'
         # Seksu: Mane (por defeitu) ka Feto, tradús tuir lian ne'ebé hili
         self.fields['sexu'].choices = [('Mane', tradus('sexu_Mane')), ('Feto', tradus('sexu_Feto'))]
         self.lokasaun = lokasaun_dadus()
@@ -121,11 +129,13 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
         return self._verifika_tamanu('dokumentu_motor')
 
     def kareta_initial(self):
-        """Dadus kareta tambahan (#2..#N) ba JS: husi POST karik erru, husi database karik edit."""
+        """Dadus kareta tambahan (#2..#N) ba JS: husi POST karik erru, husi database karik edit.
+        'orijinal' = numero kareta iha database (edit), nune'e hamoos kareta ida la troka dadus kareta seluk."""
         if self.is_bound:
             n = _int_ou(self.data.get('jumlah_kareta'), 1)
             return [{
                 'numero': i,
+                'orijinal': self.data.get(f'kareta_{i}_orijinal', ''),
                 'merek': self.data.get(f'kareta_{i}_merek', ''),
                 'kadeira': self.data.get(f'kareta_{i}_kadeira', ''),
                 'plat': self.data.get(f'kareta_{i}_plaka', ''),
@@ -134,7 +144,7 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
             } for i in range(2, n + 1)]
         if self.instance.pk:
             return [{
-                'numero': k.numero, 'merek': k.merek_kareta, 'kadeira': k.kadeira,
+                'numero': k.numero, 'orijinal': k.numero, 'merek': k.merek_kareta, 'kadeira': k.kadeira,
                 'plat': k.plat_kareta, 'dono': k.naran_dono,
                 'dok_nome': k.dokumentu_kareta.name.rsplit('/', 1)[-1],
             } for k in self.instance.kareta_tambahan.all()]
@@ -174,7 +184,10 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
             plates = {dadus.get('plat_motor')} if dadus.get('plat_motor') else set()
             existing = {k.numero: k for k in self.instance.kareta_tambahan.all()} if self.instance.pk else {}
             for i in range(2, n + 1):
-                old = existing.get(i)
+                orijinal = _int_ou(self.data.get(f'kareta_{i}_orijinal'), None)
+                old = existing.get(orijinal)
+                if not old:
+                    orijinal = None
                 merek = self.data.get(f'kareta_{i}_merek', '').strip()
                 kadeira_i = self.data.get(f'kareta_{i}_kadeira', '')
                 plat = self.data.get(f'kareta_{i}_plaka', '').strip().upper()
@@ -193,8 +206,8 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
                     continue
                 plates.add(plat)
                 self.kareta_tambahan.append({
-                    'numero': i, 'merek': merek, 'kadeira': int(kadeira_i), 'plat': plat, 'dono': dono,
-                    'foto': foto, 'dok': dok,
+                    'numero': i, 'orijinal': orijinal, 'merek': merek, 'kadeira': int(kadeira_i), 'plat': plat,
+                    'dono': dono, 'foto': foto, 'dok': dok,
                 })
             if erros:
                 raise forms.ValidationError(erros)
@@ -267,17 +280,178 @@ class PediduForm(ErroTetunMixin, forms.ModelForm):
         return dadus
 
 
-class TarifaForm(ErroTetunMixin, forms.ModelForm):
+
+
+
+class KanselaForm(ErroTetunMixin, forms.ModelForm):
+    """Kansela pedidu: razaun (hili husi menu) + deskrisaun badak. Razaun tuir se mak kansela (kliente/driver)."""
     class Meta:
-        model = tb_tarifa
-        fields = ['aluga_loron']
+        model = tb_pedidu
+        fields = ['kansela_razaun', 'kansela_deskrisaun']
         widgets = {
-            'aluga_loron': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'kansela_deskrisaun': forms.TextInput(attrs={'class': 'form-control', 'maxlength': '200'}),
         }
 
-    def clean_aluga_loron(self):
-        folin = self.cleaned_data['aluga_loron']
-        if folin < 0:
-            raise forms.ValidationError('Folin la bele ki\'ik liu 0.')
-        return folin
+    def __init__(self, *args, husi='kliente', **kwargs):
+        super().__init__(*args, **kwargs)
+        lista = RAZAUN_DRIVER if husi == 'driver' else RAZAUN_KLIENTE
+        self.fields['kansela_razaun'].choices = [(k, v) for k, v in KANSELA_RAZAUN if k in lista]
+        self.fields['kansela_razaun'].required = True
 
+
+MAKS_KM_TARIFA = 30   # liña hira maksimu iha tabela tarifa (1 km to'o 30 km)
+
+
+class TarifaKmForm(ErroTetunMixin, forms.Form):
+    """Tarifa KM ba jenis kendaraan ida. Prefix = jenis kendaraan (ojek / taksi). Modu rua:
+    - otomátiku: folin 1 km (folin_hahu) + aumenta kada km tan -> km seluk kalkula automátiku;
+    - manuál: folin ba 1 km, 2 km, 3 km... (lista <jenis>-folin) + aumenta kada km tan depois km ikus."""
+    modu = forms.ChoiceField(choices=MODU_TARIFA, initial='manual', widget=forms.RadioSelect)
+    folin_hahu = forms.DecimalField(
+        min_value=0, max_digits=8, decimal_places=2, required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}))
+    aumenta = forms.DecimalField(
+        min_value=0, max_digits=8, decimal_places=2, required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}))
+
+    def __init__(self, *args, jenis, **kwargs):
+        super().__init__(*args, prefix=jenis, **kwargs)
+        self.jenis = jenis
+
+    def folin_lista(self):
+        """Folin ba km 1, 2, 3... (teks) ba template: husi POST karik erru, husi database karik la."""
+        if self.is_bound:
+            return self.data.getlist(f'{self.jenis}-folin')
+        return [str(r.folin) for r in tb_tarifa_km.objects.filter(jenis_kendaraan=self.jenis)]
+
+    def clean(self):
+        dadus = super().clean()
+        dadus['aumenta'] = dadus.get('aumenta') or Decimal('0')
+        if dadus.get('modu') == 'otomatiku':
+            # Otomátiku: folin 1 km de'it iha tabela; km seluk = folin 1 km + aumenta x (km - 1)
+            folin_hahu = dadus.get('folin_hahu')
+            if not folin_hahu or folin_hahu <= 0:
+                raise forms.ValidationError(tradus('erro_tarifa_km'))
+            dadus['lista'] = [folin_hahu]
+            return dadus
+        lista = []
+        for valor in self.data.getlist(f'{self.jenis}-folin'):
+            try:
+                folin = Decimal(valor.strip().replace(',', '.')).quantize(Decimal('0.01'))
+            except InvalidOperation:
+                raise forms.ValidationError(tradus('erro_tarifa_km'))
+            if folin <= 0:
+                raise forms.ValidationError(tradus('erro_tarifa_km'))
+            lista.append(folin)
+        if not 1 <= len(lista) <= MAKS_KM_TARIFA:
+            raise forms.ValidationError(tradus('erro_tarifa_km'))
+        dadus['lista'] = lista
+        return dadus
+
+    def save(self):
+        with transaction.atomic():
+            tb_tarifa_km.objects.filter(jenis_kendaraan=self.jenis).delete()
+            tb_tarifa_km.objects.bulk_create([
+                tb_tarifa_km(jenis_kendaraan=self.jenis, km=km, folin=folin)
+                for km, folin in enumerate(self.cleaned_data['lista'], start=1)
+            ])
+            tb_tarifa_aumenta.objects.update_or_create(
+                jenis_kendaraan=self.jenis,
+                defaults={'folin_kada_km': self.cleaned_data['aumenta'], 'modu': self.cleaned_data['modu']})
+
+
+CHAT_FOTO_MAKS = 5 * 1024 * 1024      # foto orijinál maksimu (depois kompresaun ~200-300 KB)
+CHAT_AUDIO_MAKS = 2 * 1024 * 1024     # voz maksimu (segundu 60 ~ 0.5-1 MB)
+CHAT_AUDIO_SEGUNDU = 60
+
+
+def _tipu_audio(kabesa):
+    """Ekstensaun audio husi bytes dahuluk (la fiar naran file): webm, ogg, m4a (mp4), mp3. None = la'ós audio."""
+    if kabesa[:4] == b'\x1aE\xdf\xa3':
+        return 'webm'
+    if kabesa[:4] == b'OggS':
+        return 'ogg'
+    if kabesa[4:8] == b'ftyp':
+        return 'm4a'
+    if kabesa[:3] == b'ID3' or kabesa[:2] in (b'\xff\xfb', b'\xff\xf3', b'\xff\xf2'):
+        return 'mp3'
+    return None
+
+
+class MensajemForm(ErroTetunMixin, forms.ModelForm):
+    """Mensajem chat ida: teks, voz (audio) ka foto. Foto kompresa no hamoos EXIF (lokasaun GPS);
+    voz koko husi bytes file (la fiar naran ka content-type)."""
+    class Meta:
+        model = tb_mensajem
+        fields = ['tipu', 'teks', 'arkivu', 'duru']
+
+    def clean(self):
+        dadus = super().clean()
+        tipu = dadus.get('tipu')
+        teks = (dadus.get('teks') or '').strip()
+        arkivu = self.files.get('arkivu')
+        dadus['teks'] = teks
+        if tipu == 'teks':
+            if not teks:
+                raise forms.ValidationError(tradus('chat_erro_mamuk'))
+            dadus['arkivu'] = None
+        elif tipu == 'foto':
+            dadus['arkivu'] = self._foto(arkivu)
+        elif tipu == 'audio':
+            dadus['arkivu'] = self._audio(arkivu)
+            duru = dadus.get('duru') or 0
+            dadus['duru'] = max(1, min(duru, CHAT_AUDIO_SEGUNDU))
+        return dadus
+
+    def _foto(self, arkivu):
+        from PIL import Image, ImageOps
+        if not arkivu or arkivu.size > CHAT_FOTO_MAKS:
+            raise forms.ValidationError(tradus('chat_erro_foto'))
+        try:
+            img = Image.open(arkivu)
+            img = ImageOps.exif_transpose(img).convert('RGB')   # rotasaun loos; EXIF (GPS) la tuir
+            img.thumbnail((1280, 1280))
+        except Exception:
+            raise forms.ValidationError(tradus('chat_erro_foto'))
+        buf = io.BytesIO()
+        img.save(buf, 'JPEG', quality=80, optimize=True)
+        return ContentFile(buf.getvalue(), name='foto.jpg')
+
+    def _audio(self, arkivu):
+        if not arkivu or arkivu.size > CHAT_AUDIO_MAKS:
+            raise forms.ValidationError(tradus('chat_erro_audio'))
+        kabesa = arkivu.read(12)
+        arkivu.seek(0)
+        ext = _tipu_audio(kabesa)
+        if not ext:
+            raise forms.ValidationError(tradus('chat_erro_audio'))
+        return ContentFile(arkivu.read(), name=f'voz.{ext}')
+
+    def save(self, commit=True):
+        mensajem = super().save(commit=False)
+        mensajem.teks = self.cleaned_data['teks']
+        mensajem.duru = self.cleaned_data.get('duru') if mensajem.tipu == 'audio' else None
+        if self.cleaned_data.get('arkivu'):
+            mensajem.arkivu = self.cleaned_data['arkivu']
+        if commit:
+            mensajem.save()
+        return mensajem
+
+
+class MultaKanselaForm(ErroTetunMixin, forms.ModelForm):
+    """Multa kansela ba jenis kendaraan ida (prefix = jenis): kliente / driver ne'ebé kansela depois driver simu.
+    0 = la iha multa."""
+    class Meta:
+        model = tb_multa_kansela
+        fields = ['multa_kliente', 'multa_driver']
+        widgets = {
+            'multa_kliente': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'multa_driver': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+        }
+
+    def clean(self):
+        dadus = super().clean()
+        for naran in ('multa_kliente', 'multa_driver'):
+            if dadus.get(naran) is not None and dadus[naran] < 0:
+                self.add_error(naran, tradus('erro_folin_negativu'))
+        return dadus

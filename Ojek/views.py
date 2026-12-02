@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -19,7 +19,10 @@ from account.seguransa import konta_tentativa
 from .models import *
 from .forms import *
 from .depozitu import driver_bele_servisu, driver_bloku, kurangu_tarifa
-from .distansia import kalkula_distansia_km, kalkula_tarifa
+from .chat import CHAT_ATIVU, CHAT_LALAIS, parte_chat
+from .multa import (aplika_multa_kansela, liga_multa, multa_ba, multa_hein, muda_multa, selu_multa, solta_multa,
+                    total_deve)
+from .distansia import kalkula_distansia_km, kalkula_distansia_dalan_km, kalkula_tarifa, tarifa_json
 from .diagnostiku import hamoos_erro, rai_erro, tanda_dashboard, teks_diag
 
 
@@ -116,14 +119,12 @@ def driver_detail(request, pk):
     context = {
         'driver': driver,
         'form': form,
-        'tarifa_ba_deit': settings.TARIFA_BA_DEIT_PER_KM,
-        'tarifa_ba_fila': settings.TARIFA_BA_FILA_PER_KM,
-        'tarifa_minimu': settings.TARIFA_MINIMU,
+        # Tarifa tuir KM (Admin hatama) ba jenis kendaraan driver ne'e
+        'tarifa_json': tarifa_json(driver.jenis_kendaraan),
+        # Multa kansela uluk ne'ebé kliente seidauk selu (selu ba driver iha viajen tuir mai)
+        'multa_deve': total_deve(request.user) if _grupu(request.user) == 'Kliente' else 0,
         'karetas': karetas,
         'kareta_hili': kareta_hili,
-        # ?tipu=ba_deit (menu Bokin) / aluga (menu Aluga); mamuk = hatudu opsaun hotu
-        'menu': request.GET.get('tipu') if request.GET.get('tipu') in ('ba_deit', 'aluga') else '',
-        'tarifa_aluga': tb_tarifa.folin_aluga(),
     }
     return render(request, 'Ojek/driver_detail.html', context)
 
@@ -131,12 +132,8 @@ def driver_detail(request, pk):
 def _haruka_notifikasaun(request, pedidu):
     driver = pedidu.driver
     naran = pedidu.kliente.get_full_name() or pedidu.kliente.username
-    if pedidu.tipu_viajen == 'aluga':
-        tipu = f'aluga {pedidu.loron_aluga} loron'
-        mensajem = f'Pedidu foun husi {naran} ({tipu}): ${pedidu.tarifa}'
-    else:
-        tipu = "ba no fila" if pedidu.tipu_viajen == 'ba_fila' else "ba de'it"
-        mensajem = f'Pedidu foun husi {naran} ({tipu}): {pedidu.distansia_total_km} km, ${pedidu.tarifa}'
+    tipu = "ba no fila" if pedidu.tipu_viajen == 'ba_fila' else "ba de'it"
+    mensajem = f'Pedidu foun husi {naran} ({tipu}): {pedidu.distansia_total_km} km, ${pedidu.tarifa}'
     mensajem += f' - {pedidu.plat_hili}'
     if pedidu.destinu_deskrisaun:
         mensajem += f' - {pedidu.destinu_deskrisaun}'
@@ -167,24 +164,7 @@ def bokin(request, pk):
         messages.error(request, 'iha_pedidu_ativu')
         return redirect('lista_pedidu')
 
-    data = request.POST.copy()
-    aluga = data.get('tipu_viajen') == 'aluga'
-    loron = None
-    if aluga:
-        # Aluga: taksi de'it; presiza tarifa loron no jumlah loron (1-30); tenke hili destinu iha mapa
-        folin_aluga = tb_tarifa.folin_aluga()
-        if driver.jenis_kendaraan != 'taksi' or folin_aluga <= 0:
-            messages.error(request, 'aluga_la_disponivel')
-            return redirect('driver_detail', pk=pk)
-        try:
-            loron = int(data.get('loron_aluga', ''))
-        except ValueError:
-            loron = None
-        if loron is None or not 1 <= loron <= 30:
-            messages.error(request, 'dadus_la_kompletu')
-            return redirect('driver_detail', pk=pk)
-
-    form = PediduForm(data)
+    form = PediduForm(request.POST)
     if not form.is_valid():
         messages.error(request, 'dadus_la_kompletu')
         return redirect('driver_detail', pk=pk)
@@ -206,19 +186,14 @@ def bokin(request, pk):
         pedidu.kliente = request.user
         pedidu.driver = driver
         pedidu.kareta_numero = kareta_numero
-        if aluga:
-            pedidu.loron_aluga = loron
-            pedidu.distansia_km = 0
-            pedidu.distansia_total_km = 0
-            # Folin kada loron (admin determina) x loron hira
-            pedidu.tarifa = (Decimal(str(folin_aluga)) * loron).quantize(Decimal('0.01'))
-        else:
-            km = kalkula_distansia_km(pedidu.foti_lat, pedidu.foti_lng, pedidu.destinu_lat, pedidu.destinu_lng)
-            pedidu.distansia_km = round(km, 2)
-            pedidu.distansia_total_km, pedidu.tarifa = kalkula_tarifa(pedidu.distansia_km, pedidu.tipu_viajen)
+        km = kalkula_distansia_dalan_km(pedidu.foti_lat, pedidu.foti_lng, pedidu.destinu_lat, pedidu.destinu_lng)
+        pedidu.distansia_km = round(km, 2)
+        pedidu.distansia_total_km, pedidu.tarifa = kalkula_tarifa(
+            pedidu.distansia_km, pedidu.tipu_viajen, driver.jenis_kendaraan)
         # Driver simu ka rejeita husi notifikasaun (bunyi to'o driver responde)
         pedidu.status = 'pendente'
         pedidu.save()
+        liga_multa(pedidu)        # multa kansela uluk ne'ebé seidauk selu: driver ne'e simu osan
         _haruka_notifikasaun(request, pedidu)
     messages.success(request, 'pedidu_tama')
     return redirect('pedidu_detail', pk=pedidu.pk)
@@ -240,7 +215,21 @@ def pedidu_detail(request, pk):
     pedidu = get_object_or_404(tb_pedidu, pk=pk)
     if not _bele_haree_pedidu(request.user, pedidu):
         return render(request, 'Home/404.html', status=403)
-    return render(request, 'Ojek/pedidu_detail.html', {'pedidu': pedidu})
+    context = {
+        'pedidu': pedidu,
+        # Menu razaun kansela: kliente (hein/simu) ka driver (simu ona, molok ba foti)
+        'razaun_kansela': RAZAUN_DRIVER if _grupu(request.user) == 'Driver' else RAZAUN_KLIENTE,
+    }
+    # Chat kliente-driver: kliente/driver bele haruka; Admin/Staff lee de'it
+    parte = parte_chat(request.user, pedidu)
+    context['parte_chat'] = parte
+    # Multa: kliente nia multa uluk ne'ebé driver tenke simu; folin multa se kansela agora (depois simu)
+    context['multa_hein'] = multa_hein(pedidu)
+    grupu = _grupu(request.user)
+    if pedidu.status == 'simu' and grupu in ('Kliente', 'Driver'):
+        context['multa_kansela'] = multa_ba(pedidu.driver.jenis_kendaraan, 'driver' if grupu == 'Driver' else 'kliente')
+    context['chat_lalais'] = CHAT_LALAIS.get(parte, [])
+    return render(request, 'Ojek/pedidu_detail.html', context)
 
 
 @login_required
@@ -271,7 +260,12 @@ def driver_dashboard(request):
         'driver': driver,
         'notifikasaun': driver.notifikasaun.select_related('pedidu__kliente')[:10],
         'pedidu_ativu': driver.pedidu.filter(status__in=['pendente', 'simu', 'kaer']).select_related(
-            'kliente', 'kliente__kliente_perfil'),
+            'kliente', 'kliente__kliente_perfil').annotate(   # chat_foun = mensajem kliente seidauk lee
+            chat_foun=Count('mensajem', filter=Q(mensajem__husi='kliente', mensajem__lee_ona=False)),
+            # Kliente deve multa kansela uluk: driver tenke simu osan molok viajen
+            iha_multa=Exists(tb_pedidu.objects.filter(multa_selu_iha=OuterRef('pk'), multa_lunas=False))),
+        'razaun_kansela': RAZAUN_DRIVER,
+        'multa_driver_kansela': multa_ba(driver.jenis_kendaraan, 'driver'),
     }
     return render(request, 'Ojek/driver_dashboard.html', context)
 
@@ -290,11 +284,24 @@ def pedidu_kliente_json(request):
     """Pedidu kliente nian (24 oras ikus): status atual. Layout polling no hatudu notifikasaun + bunyi bainhira
     driver simu, rejeita, kaer ka remata (haree Layout.html)."""
     sejak = timezone.now() - timedelta(days=1)
-    pedidu = request.user.pedidu.filter(data_pedidu__gte=sejak, pedidu_foun=None).select_related('driver').order_by('-id')[:5]
+    pedidu = (request.user.pedidu.filter(data_pedidu__gte=sejak, pedidu_foun=None).select_related('driver')
+              .annotate(chat_foun=Count('mensajem', filter=Q(mensajem__husi='driver', mensajem__lee_ona=False)))
+              .order_by('-id')[:5])
     return JsonResponse({'pedidu': [{
         'id': p.pk, 'status': p.status, 'driver': p.driver.naran_kompletu,
         'url': reverse('pedidu_detail', args=[p.pk]),
+        # Driver kansela: razaun ba notifikasaun kliente (lian kliente nian)
+        'kansela_husi': p.kansela_husi, 'razaun': p.teks_kansela,
+        'chat': p.chat_foun,      # mensajem chat foun husi driver
     } for p in pedidu]})
+
+
+def _teks_notif(notif):
+    """Notifikasaun kansela: naran kliente + razaun tuir lian driver nian; seluk: mensajem rai ona."""
+    if notif.kansela and notif.pedidu.kansela_razaun:
+        kliente = notif.pedidu.kliente
+        return f'{kliente.get_full_name() or kliente.username} · {notif.pedidu.teks_kansela}'
+    return notif.mensajem
 
 
 @login_required
@@ -306,26 +313,33 @@ def driver_pedidu_json(request):
     pendente = driver.pedidu.filter(status='pendente').select_related('kliente').order_by('-id')
     ikus = pendente.first()
     aktivu = driver.pedidu.filter(status__in=['simu', 'kaer']).order_by('-id').first()   # ba rota iha mapa driver
+    # Notifikasaun pedidu foun (pendente): rota ba fatin kliente hatudu kedas, molok driver simu
+    aktivu = aktivu or ikus
     notif = driver.notifikasaun.filter(lee_ona=False).order_by('-id').first()           # notifikasaun foun ba bunyi
+    chat_foun = tb_mensajem.objects.filter(
+        pedidu__driver=driver, pedidu__status__in=CHAT_ATIVU, husi='kliente', lee_ona=False).order_by('-pk')
     return JsonResponse({
         'n': driver.pedidu.filter(status__in=['pendente', 'simu', 'kaer']).count(),
         'baru': driver.notifikasaun.filter(lee_ona=False).count(),
-        'notif': None if not notif else {'url': reverse('notifikasaun_loke', args=[notif.pk]), 'teks': notif.mensajem,
-                                         'kansela': notif.pedidu.status == 'kansela'},
+        'notif': None if not notif else {'url': reverse('notifikasaun_loke', args=[notif.pk]), 'teks': _teks_notif(notif),
+                                         'kansela': notif.kansela or notif.pedidu.status == 'kansela'},
         # Pedidu ne'ebé seidauk responde: dashboard hasoru bunyi (soru) to'o driver simu ka rejeita
         'pendente': pendente.count(),
         'ikus': None if not ikus else {
             'id': ikus.pk,
             'kliente': ikus.kliente.get_full_name() or ikus.kliente.username,
             'km': str(ikus.distansia_km), 'tarifa': str(ikus.tarifa),
-            'teks': (f'Aluga {ikus.loron_aluga} loron' if ikus.tipu_viajen == 'aluga' else f'{ikus.distansia_total_km} km')
-                    + f' · ${ikus.tarifa}' + (f' · {ikus.destinu_deskrisaun}' if ikus.destinu_deskrisaun else ''),
+            'teks': f'{ikus.distansia_total_km} km · ${ikus.tarifa}' + (f' · {ikus.destinu_deskrisaun}' if ikus.destinu_deskrisaun else ''),
             'url': reverse('pedidu_detail', args=[ikus.pk]),
         },
+        # Chat: mensajem kliente seidauk lee (pedidu sei la'o) -> bunyi + kartaun hatudu badge
+        'chat': chat_foun.count(),
+        'chat_url': (reverse('pedidu_detail', args=[chat_foun.first().pedidu_id]) + '#chat') if chat_foun.exists() else None,
         # Pedidu la'o (simu = ba foti kliente, kaer = ba destinu): dashboard dezeña rota OSRM iha mapa
         'aktivu': None if not aktivu else {
             'id': aktivu.pk, 'status': aktivu.status,
             'foti': [aktivu.foti_lat, aktivu.foti_lng], 'destinu': [aktivu.destinu_lat, aktivu.destinu_lng],
+            'destinu_naran': aktivu.destinu_deskrisaun,   # naran fatin iha leten pontu destinu
         },
     })
 
@@ -388,9 +402,13 @@ def pedidu_simu(request, pk):
     with transaction.atomic():
         pedidu = _pedidu_driver(request, pk)
         driver = pedidu.driver
-        if pedidu.status != 'pendente' or driver.status != 'aktivu':
+        # Simu bele bainhira pedidu sei hein no driver la iha viajen seluk ne'ebé la'o
+        # (la depende ba status ONLINE/OFFLINE, nune'e butaun Simu la falla no bunyi la repete)
+        la_o = driver.pedidu.filter(status__in=['simu', 'kaer']).exclude(pk=pedidu.pk).exists()
+        if pedidu.status != 'pendente' or la_o:
+            pedidu.notifikasaun.update(lee_ona=True)     # bunyi para
             messages.error(request, 'la_bele_simu')
-            return redirect('driver_dashboard')
+            return redirect('pedidu_detail', pk=pk)
         pedidu.status = 'simu'
         pedidu.save(update_fields=['status'])
         pedidu.notifikasaun.update(lee_ona=True)
@@ -411,6 +429,8 @@ def pedidu_rejeita(request, pk):
             pedidu.save(update_fields=['status'])
             pedidu.notifikasaun.update(lee_ona=True)
             foun = _pasa_ba_driver_seluk(request, pedidu)
+            if not foun:
+                solta_multa(pedidu)
         if foun:
             messages.success(request, f'Pedidu pasa ona ba driver seluk: {foun.driver.naran_kompletu}')
     # Driver haree detalle pedidu ne'ebé nia rejeita
@@ -444,10 +464,11 @@ def _pasa_ba_driver_seluk(request, pedidu):
         kliente=pedidu.kliente, driver=driver, foti_lat=pedidu.foti_lat, foti_lng=pedidu.foti_lng,
         destinu_lat=pedidu.destinu_lat, destinu_lng=pedidu.destinu_lng, destinu_deskrisaun=pedidu.destinu_deskrisaun,
         tipu_viajen=pedidu.tipu_viajen, distansia_km=pedidu.distansia_km, distansia_total_km=pedidu.distansia_total_km,
-        tarifa=pedidu.tarifa, status='pendente', loron_aluga=pedidu.loron_aluga,
+        tarifa=pedidu.tarifa, status='pendente',
         kareta_numero=1 if driver.jenis_kendaraan == 'taksi' else None)
     pedidu.pedidu_foun = foun
     pedidu.save(update_fields=['pedidu_foun'])
+    muda_multa(pedidu, foun)
     _haruka_notifikasaun(request, foun)
     return foun
 
@@ -457,6 +478,10 @@ def _pasa_ba_driver_seluk(request, pedidu):
 @require_POST
 def pedidu_kaer(request, pk):
     pedidu = _pedidu_driver(request, pk)
+    if pedidu.status == 'simu' and multa_hein(pedidu) > 0:
+        # Kliente tenke selu multa kansela uluk molok viajen hahú
+        messages.error(request, 'multa_tenke_lunas')
+        return redirect('pedidu_detail', pk=pk)
     if pedidu.status == 'simu':
         pedidu.status = 'kaer'
         pedidu.save(update_fields=['status'])
@@ -483,16 +508,72 @@ def pedidu_remata(request, pk):
 @allowed_users(allowed_roles=['Kliente'])
 @require_POST
 def pedidu_kansela(request, pk):
+    """Kliente kansela (hein simu ka driver simu ona): hili razaun -> notifikasaun + bunyi ba driver kedas."""
     pedidu = get_object_or_404(tb_pedidu, pk=pk, kliente=request.user)
     # Depois pasajeiru foti ona, kliente la bele kansela pedidu
-    if pedidu.status in ('pendente', 'simu'):
-        pedidu.status = 'kansela'
-        pedidu.save(update_fields=['status'])
-        _libre_driver(pedidu.driver)
+    if pedidu.status not in ('pendente', 'simu'):
+        return redirect('pedidu_detail', pk=pk)
+    form = KanselaForm(request.POST, instance=pedidu, husi='kliente')
+    if not form.is_valid():
+        messages.error(request, 'kansela_hili_razaun')
+        return redirect('pedidu_detail', pk=pk)
+    with transaction.atomic():
+        _kansela(form, 'kliente')
         naran = request.user.get_full_name() or request.user.username
         tb_notifikasaun.objects.create(
-            driver=pedidu.driver, pedidu=pedidu, mensajem=f'{naran} kansela pedidu #{pedidu.pk}'[:200])
+            driver=pedidu.driver, pedidu=pedidu, kansela=True,
+            mensajem=f'{naran} kansela pedidu #{pedidu.pk}: {pedidu.teks_kansela}'[:200])
+    messages.success(request, 'kansela_ok')
     return redirect('lista_pedidu')
+
+
+@login_required
+@allowed_users(allowed_roles=['Driver'])
+@require_POST
+def pedidu_multa_lunas(request, pk):
+    """Driver simu ona osan multa kansela husi kliente: multa sai 'lunas' (lista pedidu kliente fila ba $0)."""
+    pedidu = _pedidu_driver(request, pk)
+    if pedidu.status in ('simu', 'kaer'):
+        total = selu_multa(pedidu)
+        if total:
+            messages.success(request, 'multa_lunas_ok')
+    return redirect('pedidu_detail', pk=pk)
+
+
+def _kansela(form, husi):
+    """Rai kansela (status, se mak kansela, razaun, deskrisaun) no libre driver.
+    Kansela depois driver simu ona: multa (driver = kurangu depozitu; kliente = deve, selu iha pedidu tuir mai)."""
+    status_molok = form.instance.status
+    pedidu = form.save(commit=False)
+    pedidu.status = 'kansela'
+    pedidu.kansela_husi = husi
+    pedidu.data_kansela = timezone.now()
+    pedidu.save()
+    pedidu.notifikasaun.filter(kansela=False).update(lee_ona=True)   # bunyi pedidu foun para
+    solta_multa(pedidu)                       # multa tuan ne'ebé seidauk selu fila ba kliente
+    aplika_multa_kansela(pedidu, husi, status_molok)
+    _libre_driver(pedidu.driver)
+    return pedidu
+
+
+@login_required
+@allowed_users(allowed_roles=['Driver'])
+@require_POST
+def pedidu_kansela_driver(request, pk):
+    """Driver iha halangan (notifikasaun foun ka simu ona, molok ba foti): hili razaun -> kliente simu
+    notifikasaun kedas (haree Layout.html) no bele buka ojek seluk."""
+    pedidu = _pedidu_driver(request, pk)
+    if pedidu.status not in ('pendente', 'simu'):
+        messages.error(request, 'kansela_la_bele')
+        return redirect('pedidu_detail', pk=pk)
+    form = KanselaForm(request.POST, instance=pedidu, husi='driver')
+    if not form.is_valid():
+        messages.error(request, 'kansela_hili_razaun')
+        return redirect('pedidu_detail', pk=pk)
+    with transaction.atomic():
+        _kansela(form, 'driver')
+    messages.success(request, 'kansela_ok')
+    return redirect('driver_dashboard')
 
 
 

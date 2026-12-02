@@ -19,15 +19,17 @@ BELE_KLIEN = {
     'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali',
     'instala_app', 'instala_ok', 'mapa_json', 'driver_detail', 'bokin',
     'lista_pedidu', 'pedidu_detail', 'pedidu_json', 'pedidu_kansela', 'pedidu_kliente_json',
+    'chat_json', 'chat_haruka', 'chat_arkivu',
 }
 BELE_PAINEL = {
     'home', 'troka_lian', 'manifest', 'service_worker', 'logout',
     'login', 'troka_password',
     'mapa_json', 'lista_pedidu', 'pedidu_detail', 'pedidu_json',
+    'chat_json', 'chat_haruka', 'chat_arkivu',
     # Driver
     'driver_dashboard', 'driver_mapa', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'driver_status', 'notifikasaun_loke',
     'driver_bloku', 'driver_depozitu',
-    'pedidu_simu', 'pedidu_rejeita', 'pedidu_kaer', 'pedidu_remata',
+    'pedidu_simu', 'pedidu_rejeita', 'pedidu_kaer', 'pedidu_remata', 'pedidu_kansela_driver', 'pedidu_multa_lunas',
     # Superadmin, Admin, Staff
     'mapa_admin', 'lista_driver', 'driver_admin_detail', 'driver_status_admin', 'driver_foun',
     'driver_edit', 'driver_aprova', 'driver_hapus', 'driver_reset_password', 'relatoriu',
@@ -37,7 +39,7 @@ BELE_PAINEL = {
     # Lokasaun administrativu & dashboard driver online (Superadmin, Admin, Staff)
     'lokasaun_lista', 'lokasaun_aumenta', 'lokasaun_hasai',
     'online_dashboard', 'online_tipu', 'online_relatoriu',
-    'depozitu_lista', 'depozitu_tambah', 'tarifa_aluga',
+    'depozitu_lista', 'depozitu_tambah', 'tarifa_km', 'multa_kansela',
     'kartaun_lista', 'kartaun_imprime',
 }
 # Ema la login bele asesu (halo la presiza login)
@@ -45,10 +47,30 @@ PUBLIKU_KLIEN = {'home', 'troka_lian', 'manifest', 'service_worker',
                  'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali', 'instala_app', 'instala_ok'}
 PUBLIKU_PAINEL = {'home', 'troka_lian', 'manifest', 'service_worker', 'login'}
 # Endpoint JSON: ema la login simu 403 JSON, la redirect
-NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee'}
+NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee',
+             'chat_json', 'chat_haruka'}
 
 # Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
 MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/')
+
+
+def bele_haree_media(user, relativu):
+    """Se mak bele loke file iha /media/. Foto ojek/motor/kareta: ema hotu ne'ebé login.
+    Dokumentu pesoál (SIM, STNK, dokumentu motor): Admin/Staff ka driver na'in rasik de'it
+    (driver seluk no kliente la bele, maske hatene naran file)."""
+    from account.decorators import GRUPU_INTERNU, grupu_user
+    if not user.is_authenticated:
+        return False
+    if relativu.startswith(MEDIA_KLIEN):
+        return True
+    if grupu_user(user) in GRUPU_INTERNU:
+        return True
+    driver = getattr(user, 'driver', None)
+    if driver is None:
+        return False
+    rasik = {driver.foto_sim.name, driver.dokumentu_motor.name, driver.dokumentu_kareta.name}
+    rasik.update(k.dokumentu_kareta.name for k in driver.kareta_tambahan.all())
+    return relativu in (rasik - {'', None})
 
 KOOKIE_PAINEL = ('sessionid', 'messages', 'csrftoken')
 
@@ -164,10 +186,9 @@ class ZonaMiddleware:
 
     def _media(self, request, zona, path):
         relativu = path[len(settings.MEDIA_URL):]
-        if zona == KLIEN:
-            if not (request.user.is_authenticated and relativu.startswith(MEDIA_KLIEN)):
-                raise Http404
-        elif not request.user.is_authenticated:
+        if zona == KLIEN and not relativu.startswith(MEDIA_KLIEN):
+            raise Http404
+        if not bele_haree_media(request.user, relativu):
             raise Http404
         return self.get_response(request)
 

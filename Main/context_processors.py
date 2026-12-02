@@ -10,7 +10,7 @@ from account.decorators import GRUPU_INTERNU, GRUPU_KELOLA, SUPERADMIN, grupu_us
 from .lian import LISTA_LIAN, LIAN_BASE
 
 
-ARKIVU_ASET = ('css/tulahau.css', 'js/mapa.js')
+ARKIVU_ASET = ('css/tulahau.css', 'js/mapa.js', 'js/chat.js', 'img/logo-limoride.jpg')
 _versi_cache = {}
 
 

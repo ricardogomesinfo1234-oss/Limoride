@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views
 
 urlpatterns = [
     # Mapa no bokin
@@ -11,6 +11,10 @@ urlpatterns = [
     path('pedidu/<int:pk>/', views.pedidu_detail, name='pedidu_detail'),
     path('pedidu/<int:pk>/json/', views.pedidu_json, name='pedidu_json'),
     path('pedidu/<int:pk>/kansela/', views.pedidu_kansela, name='pedidu_kansela'),
+    # Chat kliente-driver (teks, voz, foto)
+    path('pedidu/<int:pk>/chat/', chat_views.chat_json, name='chat_json'),
+    path('pedidu/<int:pk>/chat/haruka/', chat_views.chat_haruka, name='chat_haruka'),
+    path('chat/arkivu/<int:pk>/', chat_views.chat_arkivu, name='chat_arkivu'),
 
     # Driver
     path('driver/', views.driver_dashboard, name='driver_dashboard'),
@@ -24,9 +28,13 @@ urlpatterns = [
     path('driver/pedidu/<int:pk>/rejeita/', views.pedidu_rejeita, name='pedidu_rejeita'),
     path('driver/pedidu/<int:pk>/kaer/', views.pedidu_kaer, name='pedidu_kaer'),
     path('driver/pedidu/<int:pk>/remata/', views.pedidu_remata, name='pedidu_remata'),
+    path('driver/pedidu/<int:pk>/kansela/', views.pedidu_kansela_driver, name='pedidu_kansela_driver'),
+    path('driver/pedidu/<int:pk>/multa-lunas/', views.pedidu_multa_lunas, name='pedidu_multa_lunas'),
 
     # Admin
     path('mapa-admin/', Lviews.mapa_admin, name='mapa_admin'),
+    path('tarifa-km/', Fviews.tarifa_km, name='tarifa_km'),
+    path('multa-kansela/', Fviews.multa_kansela, name='multa_kansela'),
     path('lista-driver/', Lviews.lista_driver, name='lista_driver'),
     path('lista-driver/<int:pk>/', Lviews.driver_admin_detail, name='driver_admin_detail'),
     path('lista-driver/<int:pk>/status/', Fviews.driver_status, name='driver_status_admin'),
@@ -36,7 +44,6 @@ urlpatterns = [
     path('lista-driver/<int:pk>/hapus/', Fviews.driver_hapus, name='driver_hapus'),
     path('lista-driver/<int:pk>/reset-password/', Fviews.driver_reset_password, name='driver_reset_password'),
     path('relatoriu/', Lviews.relatoriu, name='relatoriu'),
-    path('tarifa/', Fviews.tarifa_aluga, name='tarifa_aluga'),
 
     # Lokasaun administrativu (munisipiu, postu, suku, aldeia)
     path('lokasaun/', lokasaun_views.lokasaun_lista, name='lokasaun_lista'),

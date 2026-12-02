@@ -49,7 +49,7 @@ if not DEBUG:
 else:
     SECRET_KEY = config('DJANGO_SECRET_KEY', default='dev-only-insecure-key-ganti-iha-produsaun')
     # .localhost = painel.localhost (zona painel)
-    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '192.168.1.48', '192.168.137.1', '.localhost']
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '192.168.1.48', '192.168.137.1', '192.168.0.105','192.168.0.103','.localhost']
 
 # Ba HTTPS: lista origin, separa ho vírgula. Se la hakerek, foti automátiku husi ALLOWED_HOSTS
 CSRF_TRUSTED_ORIGINS = config('DJANGO_CSRF_ORIGINS', default='', cast=Csv()) or [
@@ -177,6 +177,11 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'   # python manage.py collectstatic -> Pyt
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media/'
 
+# Chat kliente-driver (foto no voz): folder privadu, LA'ÓS iha MEDIA_ROOT (la bele loke liuhusi /media/).
+# File sai de'it liuhusi view chat_arkivu ne'ebé koko kliente/driver pedidu ne'e.
+CHAT_ROOT = BASE_DIR / 'privadu' / 'chat'
+CHAT_LORON_RAI = 30   # foto no voz hamoos automátiku loron 30 depois pedidu remata (testu rai nafatin)
+
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 
@@ -233,11 +238,13 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 TARIFA_BA_DEIT_PER_KM = 0.60
 TARIFA_BA_FILA_PER_KM = 0.50
 TARIFA_MINIMU = 1.00
-# Aluga kareta per loron (USD). 0 = seidauk determina: kliente la bele aluga kedas.
-TARIFA_ALUGA_LOROM = config('TARIFA_ALUGA_LOROM', default=0.0, cast=float)
+# Distansia tarifa tuir dalan (OSRM), la'ós liña-lurus. Mamuk = liña-lurus de'it (tes la uza internet).
+OSRM_URL = '' if 'test' in sys.argv else config('OSRM_URL', default='https://router.project-osrm.org/route/v1')
 
-# Password inisiál ba driver foun (driver bele troka iha menu "Troka Password")
-DRIVER_PASSWORD_BASE = config('DRIVER_PASSWORD_BASE', default='tulahau2026')
+# Password antigu ne'ebé driver hotu uza uluk (komandu 'garante_password_driver' buka driver ne'ebé sei uza)
+DRIVER_PASSWORD_TUAN = 'tulahau2026'
+# Mensajem (inklui password inisiál driver) rai iha sesaun servidor, la'ós iha kookie (kookie la enkripta)
+MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 
 # Kodigu konfirmasaun kliente nian
 KODIGU_VALIDU_MINUTU = 3

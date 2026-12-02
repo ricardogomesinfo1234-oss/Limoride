@@ -2,83 +2,96 @@
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">Driver Online - Relatoriu</h1>
-    <p class="text-muted">Registu driver foun tuir loron, semana, fulan no tinan.</p>
 </div>
+<div class="page-content">
+    {% include 'Ojek/_online_menu.html' %}
 
-{% include 'Ojek/_online_menu.html' %}
-
-<div class="btn-group mb-3" role="group">
-    {% for kodigu, naran in periodu_lista %}
-        <a class="btn btn-sm {% if periodu == kodigu %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?periodu={{ kodigu }}">{{ naran }}</a>
-    {% endfor %}
-</div>
-
-<div class="row mb-3">
-    <div class="col-6 col-md-3 mb-3">
-        <div class="ibox"><div class="ibox-body text-center">
-            <div class="text-muted small">Total registu</div>
-            <div class="fs-2 fw-bold">{{ totais_hili.total }}</div>
-        </div></div>
+    <!-- Filtru periodu -->
+    <div class="d-flex flex-wrap align-items-center mb-3" style="gap:8px;">
+        <div class="btn-group" role="group">
+            {% for kodigu, naran in periodu_lista %}
+            <a class="btn btn-sm {% if periodu == kodigu %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?periodu={{ kodigu }}">{{ naran }}</a>
+            {% endfor %}
+        </div>
+        <small class="text-muted">Registu driver foun tuir loron, semana, fulan no tinan.</small>
     </div>
-    <div class="col-6 col-md-3 mb-3">
-        <div class="ibox"><div class="ibox-body text-center">
-            <div class="text-muted small">Feto / Mane</div>
-            <div class="fs-4 fw-bold"><span style="color:#e83e8c;">{{ totais_hili.Feto }}</span> / <span style="color:#1b1f5e;">{{ totais_hili.Mane }}</span></div>
-            <div class="small mt-1">Nebe sae liu: <strong>{{ totais_hili.sexu_liu }}</strong></div>
-        </div></div>
-    </div>
-    <div class="col-6 col-md-3 mb-3">
-        <div class="ibox"><div class="ibox-body text-center">
-            <div class="text-muted small">Motor / Kareta</div>
-            <div class="fs-4 fw-bold"><span style="color:#f5a623;">{{ totais_hili.Motor }}</span> / <span style="color:#0ba497;">{{ totais_hili.Kareta }}</span></div>
-            <div class="small mt-1">Nebe sae liu: <strong>{{ totais_hili.jenis_liu }}</strong></div>
-        </div></div>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-lg-6">
-        <div class="ibox">
-            <div class="ibox-head"><div class="ibox-title">Feto no Mane</div></div>
-            <div class="ibox-body"><canvas id="grafiku-sexu" height="220"></canvas></div>
+    <!-- Kartaun total (hanesan pájina Relatoriu) -->
+    <div class="row">
+        <div class="col-6 col-md-4 mb-3">
+            <div class="kartaun-total kartaun-total-boot">
+                <div class="kartaun-label"><i class="fa fa-users"></i> Total registu</div>
+                <div class="kartaun-valor">{{ totais_hili.total }}</div>
+                <div class="kartaun-sub">driver foun</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 mb-3">
+            <div class="kartaun-total">
+                <div class="kartaun-label"><i class="fa fa-venus-mars"></i> Feto / Mane</div>
+                <div class="kartaun-valor"><span style="color:#e83e8c;">{{ totais_hili.Feto }}</span> / <span style="color:#1b1f5e;">{{ totais_hili.Mane }}</span></div>
+                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.sexu_liu }}</b></div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4 mb-3">
+            <div class="kartaun-total">
+                <div class="kartaun-label"><i class="fa fa-motorcycle"></i> Motor / <i class="fa fa-car"></i> Kareta</div>
+                <div class="kartaun-valor"><span style="color:#f5a623;">{{ totais_hili.Motor }}</span> / <span style="color:#0ba497;">{{ totais_hili.Kareta }}</span></div>
+                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.jenis_liu }}</b></div>
+            </div>
         </div>
     </div>
-    <div class="col-lg-6">
-        <div class="ibox">
-            <div class="ibox-head"><div class="ibox-title">Motor no Kareta</div></div>
-            <div class="ibox-body"><canvas id="grafiku-jenis" height="220"></canvas></div>
+
+    <!-- Grafiku -->
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-venus-mars"></i> Feto no Mane</div></div>
+                <div class="ibox-body"><canvas id="grafiku-sexu" height="220"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> Motor no Kareta</div></div>
+                <div class="ibox-body"><canvas id="grafiku-jenis" height="220"></canvas></div>
+            </div>
         </div>
     </div>
-</div>
 
-<div class="ibox">
-    <div class="ibox-head"><div class="ibox-title">Resumu tuir periodu</div></div>
-    <div class="ibox-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead><tr>
-                    <th>Periodu</th><th>Total</th><th>Feto</th><th>Mane</th><th>Nebe sae liu (sexu)</th><th>Motor</th><th>Kareta</th><th>Nebe sae liu (veíkulu)</th>
-                </tr></thead>
-                <tbody>
-                {% for r in resumu %}
-                    <tr>
-                        <td class="fw-semibold">{{ r.naran }}</td>
-                        <td>{{ r.total }}</td>
-                        <td>{{ r.Feto }}</td>
-                        <td>{{ r.Mane }}</td>
-                        <td>{{ r.sexu_liu }}</td>
-                        <td>{{ r.Motor }}</td>
-                        <td>{{ r.Kareta }}</td>
-                        <td>{{ r.jenis_liu }}</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
+    <!-- Tabela resumu -->
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-table"></i> Resumu tuir periodu</div></div>
+        <div class="ibox-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr>
+                        <th>Periodu</th><th class="text-right">Total</th>
+                        <th class="text-right">Feto</th><th class="text-right">Mane</th><th>Barak liu (seksu)</th>
+                        <th class="text-right">Motor</th><th class="text-right">Kareta</th><th>Barak liu (veíkulu)</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for r in resumu %}
+                        <tr{% if r.kodigu == periodu %} class="table-active"{% endif %}>
+                            <td><b>{{ r.naran }}</b></td>
+                            <td class="text-right"><b>{{ r.total }}</b></td>
+                            <td class="text-right">{{ r.Feto }}</td>
+                            <td class="text-right">{{ r.Mane }}</td>
+                            <td>{{ r.sexu_liu }}</td>
+                            <td class="text-right">{{ r.Motor }}</td>
+                            <td class="text-right">{{ r.Kareta }}</td>
+                            <td>{{ r.jenis_liu }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
 {{ grafiku|json_script:"grafiku-dadus" }}
+{% endblock %}
+
+{% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function () {
