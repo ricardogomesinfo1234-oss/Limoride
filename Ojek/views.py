@@ -334,7 +334,7 @@ def driver_pedidu_json(request):
         },
         # Chat: mensajem kliente seidauk lee (pedidu sei la'o) -> bunyi + kartaun hatudu badge
         'chat': chat_foun.count(),
-        'chat_url': (reverse('pedidu_detail', args=[chat_foun.first().pedidu_id]) + '#chat') if chat_foun.exists() else None,
+        'chat_url': reverse('chat_pajina', args=[chat_foun.first().pedidu_id]) if chat_foun.exists() else None,
         # Pedidu la'o (simu = ba foti kliente, kaer = ba destinu): dashboard dezeña rota OSRM iha mapa
         'aktivu': None if not aktivu else {
             'id': aktivu.pk, 'status': aktivu.status,

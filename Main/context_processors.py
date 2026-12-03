@@ -35,6 +35,13 @@ def versi_aset():
     return _versi_cache['nilai']
 
 
+def _menu_chat(user, group):
+    if group not in ('Kliente', 'Driver'):
+        return False
+    from Ojek.chat import menu_chat_hatudu
+    return menu_chat_hatudu(user)
+
+
 def lian(request):
     kodigu = request.session.get('lian', LIAN_BASE)
     group = grupu_user(request.user)
@@ -54,6 +61,7 @@ def lian(request):
         'internu': group in GRUPU_INTERNU,       # Superadmin / Admin / Staff
         'bele_kelola': group in GRUPU_KELOLA,    # Superadmin / Admin
         'superadmin': group == SUPERADMIN,
+        'menu_chat': _menu_chat(request.user, group),   # Kliente/Driver: menu chat mosu de'it se iha order
     }
 
 

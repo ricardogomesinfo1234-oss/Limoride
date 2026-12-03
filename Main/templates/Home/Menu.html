@@ -6,6 +6,9 @@
         <li><a href="{% url 'home' %}" class="{% if nama_url == 'home' %}ativu{% endif %}"><i class="fa fa-map"></i> {% t 'menu_mapa' %}</a></li>
         <li class="heading">{% t 'menu_kliente' %}</li>
         <li><a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i> {% t 'menu_pedidu_hau' %}</a></li>
+        {% if menu_chat %}
+        <li><a href="{% url 'chat_lista' %}" class="{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %}ativu{% endif %}"><i class="fa fa-comments"></i> {% t 'chat' %}</a></li>
+        {% endif %}
 
         {% elif internu %}
         <li class="heading">{% if superadmin %}{% t 'menu_superadmin' %}{% elif group == 'Staff' %}{% t 'menu_staff' %}{% else %}{% t 'menu_admin' %}{% endif %}</li>
@@ -42,6 +45,9 @@
         <li><a href="{% url 'driver_status' %}" class="{% if nama_url == 'driver_status' %}ativu{% endif %}"><i class="fa fa-heartbeat"></i> {% t 'menu_status' %}</a></li>
         <li><a href="{% url 'driver_depozitu' %}" class="{% if nama_url == 'driver_depozitu' %}ativu{% endif %}"><i class="fa fa-money"></i> Depozitu Ngua</a></li>
         <li><a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i> {% t 'menu_pedidu' %}</a></li>
+        {% if menu_chat %}
+        <li><a href="{% url 'chat_lista' %}" class="{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %}ativu{% endif %}"><i class="fa fa-comments"></i> {% t 'chat' %}</a></li>
+        {% endif %}
         {% endif %}
     </ul>
 </nav>

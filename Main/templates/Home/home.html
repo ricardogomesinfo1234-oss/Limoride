@@ -25,7 +25,12 @@
         <div class="col-lg-8 order-1 order-lg-2">
             <div class="ibox">
                 <div class="ibox-body p-2">
-                    <div id="mapa" class="mapa mapa-boot"></div>
+                    {# Butaun "Mapa boot": mapa layar tomak; "Fila ba Mapa" fila ba pajina #}
+                    <div class="mapa-kaixa" id="mapa-kaixa">
+                        <div id="mapa" class="mapa mapa-boot"></div>
+                        <button type="button" class="btn btn-light border shadow-sm mapa-btn-penuh" title="{% t 'mapa_penuh' %}"><i class="fa fa-expand"></i> {% t 'mapa_penuh' %}</button>
+                        <button type="button" class="btn btn-primary shadow mapa-btn-fila"><i class="fa fa-arrow-left"></i> {% t 'fila_ba_mapa' %}</button>
+                    </div>
                     {% include 'Ojek/_lenda_mapa.html' %}
                 </div>
             </div>
@@ -113,6 +118,7 @@
     document.getElementById('tarifa-teks').textContent = teksTarifa(TARIFA_OJEK, 3);
     var URL_BOKIN = "{% url 'bokin' 0 %}";      // '/ojek/0/bokin/' -> troka 0 ho id ojek
     var mapa = kriaMapa('mapa');
+    mapaLayarTomak(mapa, 'mapa-kaixa');
     var marka = {};
     var pozisaun = null;          // lokasaun kliente (GPS)
     var markaKliente = null;

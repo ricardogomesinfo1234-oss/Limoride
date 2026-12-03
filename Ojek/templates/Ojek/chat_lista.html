@@ -1,0 +1,40 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-comments"></i> {% t 'chat' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-body p-0">
+            {% for item in lista %}
+            {% with p=item.pedidu %}
+            <a href="{% url 'chat_pajina' p.pk %}" class="chat-item{% if p.chat_foun %} foun{% endif %}">
+                <span class="chat-avatar">
+                    {% if parte == 'kliente' and p.driver.foto_driver %}<img src="{{ p.driver.foto_driver.url }}" alt="">
+                    {% else %}<i class="fa fa-user"></i>{% endif %}
+                </span>
+                <span class="chat-item-info">
+                    <span class="d-flex justify-content-between">
+                        <b class="text-truncate">{% if parte == 'kliente' %}{{ p.driver.naran_kompletu }}{% else %}{{ p.kliente.get_full_name|default:p.kliente.username }}{% endif %}</b>
+                        <small class="text-muted text-nowrap ml-2">{% if item.ikus %}{{ item.ikus.data|date:"d/m H:i" }}{% else %}{{ p.data_pedidu|date:"d/m H:i" }}{% endif %}</small>
+                    </span>
+                    <span class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted text-truncate">
+                            {% if item.ikus %}
+                                {% if item.ikus.husi == parte %}<i class="fa fa-check"></i> {% endif %}
+                                {% if item.ikus.teks %}{{ item.ikus.teks }}{% elif item.ikus.tipu == 'foto' %}<i class="fa fa-camera"></i> {% t 'chat_foto' %}{% else %}<i class="fa fa-microphone"></i> {% t 'chat_voz' %}{% endif %}
+                            {% else %}{% t 'pedidu' %} #{{ p.pk }} &middot; {% tr p.status 'pedidu_' %}{% endif %}
+                        </small>
+                        {% if p.chat_foun %}<span class="badge badge-pill badge-success ml-2">{{ p.chat_foun }}</span>{% endif %}
+                    </span>
+                </span>
+            </a>
+            {% endwith %}
+            {% empty %}
+            <div class="text-center text-muted p-4"><i class="fa fa-comments-o fa-2x d-block mb-2"></i>{% t 'chat_lista_mamuk' %}</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

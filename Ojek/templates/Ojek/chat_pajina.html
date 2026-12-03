@@ -1,0 +1,22 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags static %}
+{% block mapa_css %}{% endblock %}
+{% block banner_instala %}{% endblock %}
+{% block content %}
+<div class="page-content chat-pajina">
+    <div class="d-flex align-items-center mb-2" style="gap:6px;">
+        <a href="{% url 'chat_lista' %}" class="btn btn-light border" title="{% t 'fila' %}"><i class="fa fa-arrow-left"></i></a>
+        <div class="flex-fill text-truncate">
+            <b>{% if parte_chat == 'kliente' %}{{ pedidu.driver.naran_kompletu }}{% else %}{{ pedidu.kliente.get_full_name|default:pedidu.kliente.username }}{% endif %}</b><br>
+            <small class="text-muted">{% t 'pedidu' %} #{{ pedidu.pk }} &middot; {% tr pedidu.status 'pedidu_' %}</small>
+        </div>
+        <a href="{% url 'pedidu_detail' pedidu.pk %}" class="btn btn-outline-primary" title="{% t 'chat_haree_mapa' %}"><i class="fa fa-map"></i></a>
+        {% if parte_chat == 'kliente' %}<a href="tel:{{ pedidu.driver.numeru_telefone }}" class="btn btn-success"><i class="fa fa-phone"></i></a>{% endif %}
+    </div>
+    {% include "Ojek/_chat.html" %}
+</div>
+{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/chat.js' %}?v={{ aset_versi }}"></script>
+{% endblock %}

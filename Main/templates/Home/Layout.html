@@ -49,6 +49,13 @@
                     </div>
                 </div>
                 {% endif %}
+                {% if group == 'Kliente' or group == 'Driver' %}
+                {# Menu chat: badge = mensajem seidauk lee; notifikasaun mensajem foun (klik = loke chat) #}
+                <a class="btn-header" href="{% url 'chat_lista' %}" id="chat-header"{% if not menu_chat %} hidden{% endif %} aria-label="{% t 'chat' %}"
+                   data-url="{% url 'chat_foun_json' %}" data-teks="{% if group == 'Kliente' %}{% t 'chat_foun_driver' %}{% else %}{% t 'chat_foun_kliente' %}{% endif %}">
+                    <i class="fa fa-comments"></i> <span class="badge badge-danger" id="chat-header-n" hidden>0</span>
+                </a>
+                {% endif %}
                 <button class="btn-header" id="butaun-instala" hidden><i class="fa fa-download"></i> {% t 'instala_app' %}</button>
                 <!-- Pilihan lian: klik, sistema tuir lian ne'ebé hili -->
                 <div class="dropdown">
@@ -192,7 +199,7 @@
         (function () {
             {% t 'notif_pedidu_simu' as t_simu %}{% t 'notif_pedidu_rejeita' as t_rejeita %}
             {% t 'notif_pedidu_kaer' as t_kaer %}{% t 'notif_pedidu_remata' as t_remata %}
-            {% t 'notif_pedidu_kansela_driver' as t_kansela %}{% t 'chat_foun_driver' as t_chat %}
+            {% t 'notif_pedidu_kansela_driver' as t_kansela %}
             var teks = { simu: '{{ t_simu|escapejs }}', rejeita: '{{ t_rejeita|escapejs }}',
                          kaer: '{{ t_kaer|escapejs }}', remata: '{{ t_remata|escapejs }}',
                          kansela: '{{ t_kansela|escapejs }}' };   // kansela: driver kansela de'it (kliente rasik la presiza)
@@ -216,29 +223,9 @@
                     new Notification(teks[p.status], { body: detalle, tag: 'pedidu-' + p.id, renotify: true });
                 }
             }
-            // Chat: mensajem foun husi driver -> notifikasaun + bunyi (la'ós bainhira ita loke ona pájina pedidu ne'e)
-            var chatLama = {};
-            function periksaChat(p) {
-                var lama = chatLama[p.id];
-                chatLama[p.id] = p.chat;
-                if (lama === undefined || !(p.chat > lama) || location.pathname === p.url) { return; }
-                var avizu = document.createElement('a');
-                avizu.href = p.url + '#chat';
-                avizu.className = 'alert alert-primary shadow d-block';
-                avizu.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;color:inherit;text-decoration:none;';
-                avizu.innerHTML = '<i class="fa fa-comments"></i> <b>' + esk('{{ t_chat|escapejs }}') + '</b><br><small>' + esk(p.driver) + '</small>';
-                document.body.appendChild(avizu);
-                setTimeout(function () { avizu.remove(); }, 10000);
-                soruBip(2);
-                if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
-                if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-                    new Notification('{{ t_chat|escapejs }}', { body: p.driver, tag: 'chat-' + p.id, renotify: true });
-                }
-            }
             function periksaPedidu() {
                 fetch(urlPedidu).then(function (r) { return r.json(); }).then(function (j) {
                     j.pedidu.forEach(function (p) {
-                        periksaChat(p);
                         var kunci = 'tl_ped_' + p.id, lama = lee(kunci);
                         if (lama === p.status || sudah[kunci + p.status]) { return; }
                         rai(kunci, p.status);
@@ -254,6 +241,44 @@
             document.addEventListener('visibilitychange', function () { if (!document.hidden) { periksaPedidu(); } });
         })();
         {% endif %}
+        // Chat (kliente no driver): ikon iha header ho badge; mensajem foun -> notifikasaun + bunyi, klik = loke chat
+        (function () {
+            var chatBtn = document.getElementById('chat-header');
+            if (!chatBtn) { return; }
+            var chatN = document.getElementById('chat-header-n');
+            var chatIkus = null;   // id mensajem ikus ne'ebé notifika ona (null = seidauk karga dahuluk)
+            function avizu(m) {
+                var toast = document.createElement('a');
+                toast.href = m.url;
+                toast.className = 'alert alert-primary shadow d-block';
+                toast.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:2100;max-width:420px;margin:0 auto;color:inherit;text-decoration:none;';
+                toast.innerHTML = '<i class="fa fa-comments"></i> <b>' + esk(chatBtn.dataset.teks) + '</b><br>' +
+                    '<b>' + esk(m.naran) + ':</b> <span>' + esk(m.teks) + '</span>';
+                document.body.appendChild(toast);
+                setTimeout(function () { toast.remove(); }, 10000);
+                soruBip(2);
+                if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
+                if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                    var n = new Notification(chatBtn.dataset.teks, { body: m.naran + ': ' + m.teks, tag: 'chat', renotify: true });
+                    n.onclick = function () { window.focus(); location.href = m.url; n.close(); };
+                }
+            }
+            function koko() {
+                fetch(chatBtn.dataset.url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+                    chatBtn.hidden = !j.hatudu;
+                    chatN.textContent = j.n;
+                    chatN.hidden = !j.n;
+                    var id = j.ikus ? j.ikus.id : 0;
+                    // La notifika bainhira ita loke hela chat ne'e
+                    if (chatIkus !== null && id > chatIkus && location.pathname !== j.ikus.url) { avizu(j.ikus); }
+                    chatIkus = Math.max(chatIkus || 0, id);
+                }).catch(function () {});
+            }
+            koko();
+            setInterval(function () { if (!document.hidden) { koko(); } }, 4000);
+            setInterval(function () { if (document.hidden) { koko(); } }, 12000);
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) { koko(); } });
+        })();
         // Instala aplikasaun (PWA): butaun hatudu bainhira browser permite
         var pediduInstala = null;
         var butaunInstala = document.getElementById('butaun-instala');

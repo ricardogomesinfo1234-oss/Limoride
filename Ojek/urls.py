@@ -12,6 +12,9 @@ urlpatterns = [
     path('pedidu/<int:pk>/json/', views.pedidu_json, name='pedidu_json'),
     path('pedidu/<int:pk>/kansela/', views.pedidu_kansela, name='pedidu_kansela'),
     # Chat kliente-driver (teks, voz, foto)
+    path('chat/', chat_views.chat_lista, name='chat_lista'),
+    path('chat/foun-json/', chat_views.chat_foun_json, name='chat_foun_json'),
+    path('chat/<int:pk>/', chat_views.chat_pajina, name='chat_pajina'),
     path('pedidu/<int:pk>/chat/', chat_views.chat_json, name='chat_json'),
     path('pedidu/<int:pk>/chat/haruka/', chat_views.chat_haruka, name='chat_haruka'),
     path('chat/arkivu/<int:pk>/', chat_views.chat_arkivu, name='chat_arkivu'),

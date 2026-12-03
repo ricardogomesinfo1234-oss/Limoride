@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from account.decorators import grupu_user
-from .models import tb_mensajem
+from .models import tb_mensajem, tb_pedidu
 
 # Chat loke de'it depois driver simu pedidu: simu (ba foti) no kaer (iha dalan) = bele haruka;
 # remata = lee de'it (istóriku). Pendente (driver seidauk simu) ka rejeita = la iha chat.
@@ -18,6 +18,20 @@ def chat_hatudu(pedidu):
     if pedidu.status in ('simu', 'kaer', 'remata'):
         return True
     return pedidu.status == 'kansela' and pedidu.mensajem.exists()
+
+def menu_chat_hatudu(user):
+    """Menu chat (ikon header + menu sidebar) mosu de'it bainhira iha order ne'ebe driver simu ona
+    (simu/kaer), ka sei iha mensajem seidauk lee. Seidauk order = menu chat la mosu."""
+    grupu = grupu_user(user)
+    if grupu == 'Kliente':
+        pedidu, seluk = tb_pedidu.objects.filter(kliente=user), 'driver'
+    elif grupu == 'Driver':
+        pedidu, seluk = tb_pedidu.objects.filter(driver__user=user), 'kliente'
+    else:
+        return False
+    if pedidu.filter(status__in=CHAT_ATIVU).exists():
+        return True
+    return tb_mensajem.objects.filter(pedidu__in=pedidu, husi=seluk, lee_ona=False).exists()
 
 # Mensajem lalais (xave disionáriu): driver bele haruka la presiza hakerek bainhira kondús
 CHAT_LALAIS = {

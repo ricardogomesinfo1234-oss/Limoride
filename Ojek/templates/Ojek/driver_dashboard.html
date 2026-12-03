@@ -123,7 +123,7 @@
                             {% endif %}
                             <a href="{% url 'pedidu_detail' p.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-map"></i> Haree rota iha mapa</a>
                             {% if p.status != 'pendente' %}{# Chat mosu depois driver simu pedidu #}
-                            <a href="{% url 'pedidu_detail' p.pk %}#chat" class="btn btn-sm btn-primary"><i class="fa fa-comments"></i> {% t 'chat' %}{% if p.chat_foun %} <span class="badge badge-light">{{ p.chat_foun }}</span>{% endif %}</a>
+                            <a href="{% url 'chat_pajina' p.pk %}" class="btn btn-sm btn-primary"><i class="fa fa-comments"></i> {% t 'chat' %}{% if p.chat_foun %} <span class="badge badge-light">{{ p.chat_foun }}</span>{% endif %}</a>
                             {% endif %}
                         </div>
                     </div>
@@ -260,7 +260,7 @@
     }
 
     // ---------- Bunyi pedidu foun (la depende ba GPS) ----------
-    var audio = null, ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null, chatLama = null;
+    var audio = null, ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null;
     var soruTeks = document.getElementById('soru-teks'), soruBtn = document.getElementById('soru-ativa');
     var judulAsal = document.title;
 
@@ -381,28 +381,11 @@
         }
     }
 
-    function avizuChat(url) {
-        var avizu = document.createElement('a');
-        avizu.href = url;
-        avizu.className = 'alert alert-primary shadow d-block';
-        avizu.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;color:inherit;text-decoration:none;';
-        avizu.innerHTML = '<i class="fa fa-comments"></i> <b>' + esk(txt.chatFoun) + '</b>';
-        document.body.appendChild(avizu);
-        setTimeout(function () { avizu.remove(); }, 10000);
-        soruBip(2);
-        if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
-        if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-            new Notification(txt.chatFoun, { tag: 'chat', renotify: true });
-        }
-    }
-
     // Koko pedidu kada segundu 3: pedidu pendente = alerta mean + bunyi repete to'o driver simu/rejeita
     function periksaPedidu() {
         fetch("{% url 'driver_pedidu_json' %}").then(function (r) { return r.json(); }).then(function (j) {
             var kunci = j.n + ':' + j.baru + ':' + j.pendente + ':' + j.chat;   // chat foun: atualiza badge iha kartaun
-            // Mensajem chat foun husi kliente: bunyi + notifikasaun badak (klik = loke chat)
-            if (chatLama !== null && j.chat > chatLama && j.chat_url) { avizuChat(j.chat_url); }
-            chatLama = j.chat;
+            // Notifikasaun chat foun: husi ikon chat iha header (Layout.html)
             if (kunciIni === null) { kunciIni = kunci; }
             else if (kunci !== kunciIni) { kunciIni = kunci; segarKolom(); }
 

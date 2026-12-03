@@ -19,13 +19,13 @@ BELE_KLIEN = {
     'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali',
     'instala_app', 'instala_ok', 'mapa_json', 'driver_detail', 'bokin',
     'lista_pedidu', 'pedidu_detail', 'pedidu_json', 'pedidu_kansela', 'pedidu_kliente_json',
-    'chat_json', 'chat_haruka', 'chat_arkivu',
+    'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
 }
 BELE_PAINEL = {
     'home', 'troka_lian', 'manifest', 'service_worker', 'logout',
     'login', 'troka_password',
     'mapa_json', 'lista_pedidu', 'pedidu_detail', 'pedidu_json',
-    'chat_json', 'chat_haruka', 'chat_arkivu',
+    'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
     # Driver
     'driver_dashboard', 'driver_mapa', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'driver_status', 'notifikasaun_loke',
     'driver_bloku', 'driver_depozitu',

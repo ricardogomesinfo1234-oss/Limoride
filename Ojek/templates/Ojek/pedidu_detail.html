@@ -32,7 +32,7 @@
                     </table>
 
                     {% if group == 'Driver' %}
-                        {% if parte_chat %}<a href="#chat" class="btn btn-outline-primary btn-block mb-2"><i class="fa fa-comments"></i> {% t 'chat' %}</a>{% endif %}
+                        {% if parte_chat %}<a href="{% url 'chat_pajina' pedidu.pk %}" class="btn btn-outline-primary btn-block mb-2"><i class="fa fa-comments"></i> {% t 'chat' %}</a>{% endif %}
                         <a href="{{ pedidu.google_maps_foti }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-block mb-2">
                             <i class="fa fa-map-o"></i> {% t 'loke_google_maps' %}
                         </a>
@@ -82,7 +82,6 @@
                     {% endif %}
                 </div>
             </div>
-            {% if parte_chat %}{% include "Ojek/_chat.html" %}{% endif %}
         </div>
 
         <div class="col-lg-8 order-first order-lg-last">
@@ -94,7 +93,7 @@
                         <b>{{ pedidu.driver.naran_kompletu }}</b><br>
                         <span class="badge badge-dark">{{ pedidu.plat_hili }}</span>
                     </div>
-                    {% if parte_chat %}<a href="#chat" class="btn btn-primary" title="{% t 'chat' %}"><i class="fa fa-comments"></i></a>{% endif %}
+                    {% if parte_chat %}<a href="{% url 'chat_pajina' pedidu.pk %}" class="btn btn-primary" title="{% t 'chat' %}"><i class="fa fa-comments"></i></a>{% endif %}
                     <a href="tel:{{ pedidu.driver.numeru_telefone }}" class="btn btn-success"><i class="fa fa-phone"></i></a>
                 </div>
                 {% if multa_hein %}
@@ -120,7 +119,14 @@
                     <div class="ibox-title"><i class="fa fa-road"></i> {% t 'rota_ojek' %}</div>
                 </div>
                 <div class="alert alert-info m-2 mb-0 text-center" id="info-rota" style="font-size:1.15rem;font-weight:600;" hidden></div>
-                <div class="ibox-body p-2"><div id="mapa" class="mapa mapa-boot"></div></div>
+                {# Mapa detallu: klik = layar tomak (telemóvel), butaun "Fila ba Mapa" atu taka #}
+                <div class="ibox-body p-2">
+                    <div class="mapa-kaixa" id="mapa-kaixa">
+                        <div id="mapa" class="mapa mapa-boot"></div>
+                        <button type="button" class="btn btn-light border shadow-sm mapa-btn-penuh" id="mapa-penuh-btn" title="{% t 'mapa_penuh' %}"><i class="fa fa-expand"></i> {% t 'mapa_penuh' %}</button>
+                        <button type="button" class="btn btn-primary shadow mapa-btn-fila" id="mapa-fila-btn"><i class="fa fa-arrow-left"></i> {% t 'fila_ba_mapa' %}</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -202,11 +208,14 @@
             tulisInfo();
         });
     }
+    // ---------- Mapa layar tomak (mapa.js); telemovel: klik iha mapa mos loke ----------
+    var mapaPenuh = mapaLayarTomak(mapa, 'mapa-kaixa');
+    mapa.on('click', function () { if (window.innerWidth < 992) { mapaPenuh(true); } });
+
     atualiza();
     {% if pedidu.ativu %}setInterval(atualiza, 4000);{% endif %}
 </script>
 {% endlocalize %}
-{% if parte_chat %}<script src="{% static 'js/chat.js' %}?v={{ aset_versi }}"></script>{% endif %}
 {% endblock %}
 
 

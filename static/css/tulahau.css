@@ -16,13 +16,13 @@
 
 * { box-sizing: border-box; }
 
-/* Latar peta kota husi logo LIMORIDE; lapisan klaru iha leten (la hanesan ba kartaun/mapa = kartaun brankus) */
+/* Latar: logo LIMORIDE; lapisan klaru iha leten (la hanesan ba kartaun/mapa = kartaun brankus) */
 body {
-    background: linear-gradient(rgba(244, 246, 251, .9), rgba(244, 246, 251, .9)), url('../img/bg-peta.jpg?v=2') center / cover no-repeat fixed, var(--matak-fundu);
+    background: linear-gradient(rgba(244, 246, 251, .9), rgba(244, 246, 251, .9)), url('../img/bg-peta.jpg?v=3') center / cover no-repeat fixed, var(--matak-fundu);
 }
 /* Pájina sein login (rejistu, tama, login, instala): pin koordinat iha latar hatudu klaru; kartaun neba transparente */
 body.tanpa-menu {
-    background: linear-gradient(rgba(244, 246, 251, .35), rgba(244, 246, 251, .35)), url('../img/bg-peta.jpg?v=2') center / cover no-repeat fixed, var(--matak-fundu);
+    background: linear-gradient(rgba(244, 246, 251, .35), rgba(244, 246, 251, .35)), url('../img/bg-peta.jpg?v=3') center / cover no-repeat fixed, var(--matak-fundu);
 }
 body.tanpa-menu .kaixa-login .ibox { background: rgba(255, 255, 255, .9); }
 /* Kartaun rejistu kostumer: transparente sedikit liu, latar peta hatudu iha kotuk */
@@ -61,7 +61,7 @@ a:hover { color: var(--matak-nakukun); }
 .header .brand { white-space: nowrap; }
 .header .toolbar { flex-shrink: 0; }
 /* Logo iha pájina rejistu/kodigu/instala/login (tamanu médiu, fundu transparente) */
-.logo-kaixa { width: 170px; max-width: 50%; margin: 0 auto 14px; border-radius: 50%; overflow: hidden; box-shadow: 0 4px 16px rgba(28, 28, 94, .35); }
+.logo-kaixa { width: 170px; max-width: 50%; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(28, 28, 94, .35); }
 .logo-kaixa img { width: 100%; height: auto; display: block; }
 .header .toolbar { display: flex; align-items: center; gap: 4px; }
 .header .btn-header {
@@ -456,3 +456,32 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
 .chat-grava { display: flex; align-items: center; gap: 6px; }
 .chat-grava-pontu { width: 10px; height: 10px; border-radius: 50%; background: #dc2626; animation: ema-kedip 1s infinite; }
 .chat-kaixa.haruka-hela #chat-haruka, .chat-kaixa.haruka-hela .chat-lalais-btn { opacity: .5; pointer-events: none; }
+
+/* Ikon chat iha header */
+.header #chat-header { position: relative; }
+.header #chat-header .badge { position: absolute; top: 2px; right: 0; font-size: 10px; }
+
+/* Menu chat: lista konversa */
+.chat-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--linha);
+             color: inherit; text-decoration: none; }
+.chat-item:hover { background: #f5f7fb; color: inherit; text-decoration: none; }
+.chat-item.foun { background: #f0fdf4; }
+.chat-avatar { width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: #e5e7eb;
+               display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 20px; }
+.chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.chat-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* Pájina chat rasik: chat enche layar */
+.chat-pajina { display: flex; flex-direction: column; }
+.chat-pajina .chat-kaixa { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
+.chat-pajina .chat-lista { flex: 1; height: calc(100vh - 290px); max-height: none; min-height: 260px; }
+
+/* Mapa detallu pedidu: layar tomak (klik mapa / butaun Mapa boot), butaun Fila ba Mapa */
+.mapa-kaixa { position: relative; }
+.mapa-btn-penuh { position: absolute; top: 10px; right: 10px; z-index: 500; font-size: 13px; }
+.mapa-btn-fila { display: none; }
+.mapa-kaixa.penuh { position: fixed; inset: 0; z-index: 3000; background: #fff; }
+.mapa-kaixa.penuh .mapa { height: 100vh; height: 100dvh; border-radius: 0; border: 0; }
+.mapa-kaixa.penuh .mapa-btn-penuh { display: none; }
+.mapa-kaixa.penuh .mapa-btn-fila { display: inline-block; position: absolute; top: 12px; left: 12px; z-index: 600; }
+body.mapa-penuh-loke { overflow: hidden; }

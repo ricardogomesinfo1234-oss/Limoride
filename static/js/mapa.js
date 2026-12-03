@@ -234,6 +234,22 @@ function rotaTeks(r) {
     return '~' + r.menit + ' min \u00b7 ' + r.km.toFixed(1) + ' km' + (r.loos ? '' : ' (liña-lurus)');
 }
 
-
-
-
+// Mapa layar tomak: butaun "Mapa boot" (.mapa-btn-penuh) loke, butaun "Fila ba Mapa" (.mapa-btn-fila) ka
+// butaun back telemóvel taka. kaixa = <div class="mapa-kaixa"> ne'ebé iha mapa no butaun rua. Return funsaun loke/taka.
+function mapaLayarTomak(mapa, kaixa) {
+    if (typeof kaixa === 'string') { kaixa = document.getElementById(kaixa); }
+    if (!kaixa) { return function () {}; }
+    function penuh(loke) {
+        if (kaixa.classList.contains('penuh') === loke) { return; }
+        kaixa.classList.toggle('penuh', loke);
+        document.body.classList.toggle('mapa-penuh-loke', loke);
+        if (loke) { history.pushState({ mapaPenuh: true }, ''); }
+        setTimeout(function () { mapa.invalidateSize(); }, 50);
+    }
+    kaixa.querySelector('.mapa-btn-penuh').addEventListener('click', function () { penuh(true); });
+    kaixa.querySelector('.mapa-btn-fila').addEventListener('click', function () {
+        if (history.state && history.state.mapaPenuh) { history.back(); } else { penuh(false); }
+    });
+    window.addEventListener('popstate', function () { penuh(false); });
+    return penuh;
+}

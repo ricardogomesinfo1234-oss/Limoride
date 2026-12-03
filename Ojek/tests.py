@@ -1592,7 +1592,12 @@ class ChatTest(TestCase):
         self.client.force_login(self.driver.user)
         j = self.client.get(reverse('driver_pedidu_json')).json()
         self.assertEqual(j['chat'], 1)
-        self.assertTrue(j['chat_url'].endswith('#chat'))
+        self.assertEqual(j['chat_url'], reverse('chat_pajina', args=[self.pedidu.pk]))
+        # Ikon chat iha header: badge 1 + mensajem ikus ba notifikasaun (klik = pájina chat)
+        j = self.client.get(reverse('chat_foun_json')).json()
+        self.assertEqual(j['n'], 1)
+        self.assertEqual(j['ikus']['url'], reverse('chat_pajina', args=[self.pedidu.pk]))
+        self.assertEqual(j['ikus']['teks'], "Ha'u hein iha ne'e")
         # Driver loke chat: haree mensajem, sai 'lee ona'
         j = self._json(self.driver.user).json()
         self.assertEqual([(m['teks'], m['ita'], m['husi']) for m in j['mensajem']], [("Ha'u hein iha ne'e", False, 'kliente')])
@@ -1714,15 +1719,18 @@ class ChatTest(TestCase):
         self.pedidu.status = 'pendente'
         self.pedidu.save()
         url = reverse('pedidu_detail', args=[self.pedidu.pk])
+        url_chat = reverse('chat_pajina', args=[self.pedidu.pk])
         for user in (self.kliente, self.driver.user):
             self.client.force_login(user)
             r = self.client.get(url)
             self.assertNotContains(r, 'id="chat"')
-            self.assertNotContains(r, 'href="#chat"')
+            self.assertNotContains(r, f'href="{url_chat}"')
+            self.assertEqual(self.client.get(url_chat).status_code, 403)
+            self.assertNotContains(self.client.get(reverse('chat_lista')), url_chat)
             self.assertEqual(self._json(user).status_code, 403)
             self.assertEqual(self._haruka(user, tipu='teks', teks='hi').status_code, 403)
         self.client.force_login(self.driver.user)
-        self.assertNotContains(self.client.get(reverse('driver_dashboard')), '#chat')
+        self.assertNotContains(self.client.get(reverse('driver_dashboard')), url_chat)
         # Driver simu pedidu -> chat mosu
         self.client.post(reverse('pedidu_simu', args=[self.pedidu.pk]))
         self.pedidu.refresh_from_db()
@@ -1730,11 +1738,14 @@ class ChatTest(TestCase):
         for user in (self.kliente, self.driver.user):
             self.client.force_login(user)
             r = self.client.get(url)
-            self.assertContains(r, 'id="chat"')
-            self.assertContains(r, 'href="#chat"')
+            # Mapa la iha chat ona: butaun ba pájina chat rasik
+            self.assertNotContains(r, 'id="chat"')
+            self.assertContains(r, f'href="{url_chat}"')
+            self.assertContains(self.client.get(url_chat), 'id="chat"')
+            self.assertContains(self.client.get(reverse('chat_lista')), url_chat)
             self.assertEqual(self._haruka(user, tipu='teks', teks='halo').status_code, 200)
         self.client.force_login(self.driver.user)
-        self.assertContains(self.client.get(reverse('driver_dashboard')), f'{url}#chat')
+        self.assertContains(self.client.get(reverse('driver_dashboard')), url_chat)
 
     def test_pedidu_rejeita_ka_kansela_molok_simu_la_iha_chat(self):
         for status in ('rejeita', 'kansela'):
@@ -1743,12 +1754,48 @@ class ChatTest(TestCase):
             self.assertEqual(self._json(self.kliente).status_code, 403)
             self.assertNotContains(self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk])), 'id="chat"')
 
-    def test_pajina_pedidu_iha_chat(self):
+    def test_menu_chat_mosu_de_it_se_iha_order(self):
+        """Seidauk iha order (ka order pendente): menu chat la mosu. Driver simu order: menu chat mosu."""
+        url_lista = reverse('chat_lista')
+        self.pedidu.status = 'pendente'
+        self.pedidu.save()
+        for user in (self.kliente, self.driver.user):
+            self.client.force_login(user)
+            r = self.client.get(reverse('lista_pedidu'))
+            self.assertContains(r, 'id="chat-header" hidden')
+            self.assertNotContains(r, f'<li><a href="{url_lista}"')
+            self.assertFalse(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
+        self.pedidu.status = 'simu'
+        self.pedidu.save()
+        for user in (self.kliente, self.driver.user):
+            self.client.force_login(user)
+            r = self.client.get(reverse('lista_pedidu'))
+            self.assertNotContains(r, 'id="chat-header" hidden')
+            self.assertContains(r, f'<li><a href="{url_lista}"')
+            self.assertTrue(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
+        # Order remata no mensajem hotu lee ona: menu chat subar fali
+        self.pedidu.status = 'remata'
+        self.pedidu.save()
+        self.client.force_login(self.kliente)
+        self.assertFalse(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
+
+    def test_pajina_chat_rasik(self):
+        """Chat iha pájina rasik (la'ós iha mapa); mapa iha butaun layar tomak + Fila ba Mapa."""
+        url_chat = reverse('chat_pajina', args=[self.pedidu.pk])
         self.client.force_login(self.driver.user)
-        r = self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk]))
-        for xave in ('id="chat"', 'js/chat.js', reverse('chat_haruka', args=[self.pedidu.pk]), 'chat-lalais-btn'):
+        r = self.client.get(url_chat)
+        for xave in ('id="chat"', 'js/chat.js', reverse('chat_haruka', args=[self.pedidu.pk]), 'chat-lalais-btn',
+                     reverse('pedidu_detail', args=[self.pedidu.pk])):
             self.assertContains(r, xave)
+        r = self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk]))
+        self.assertNotContains(r, 'js/chat.js')
+        for xave in ('id="mapa-penuh-btn"', 'id="mapa-fila-btn"', 'id="chat-header"'):
+            self.assertContains(r, xave)
+        # Ema seluk la bele loke chat ka haree iha lista
         self.client.force_login(self.kliente_seluk)
+        self.assertEqual(self.client.get(url_chat).status_code, 403)
+        self.assertNotContains(self.client.get(reverse('chat_lista')), url_chat)
+        self.assertEqual(self.client.get(reverse('chat_foun_json')).json()['n'], 0)
         self.assertEqual(self.client.get(reverse('pedidu_detail', args=[self.pedidu.pk])).status_code, 403)
 
 

@@ -19,11 +19,11 @@ body { font-family: Arial, Helvetica, sans-serif; background: #777; color: #222;
            border: .2mm solid #bbb;   /* liña atu tesi */
            background: linear-gradient(180deg, #f1ddb0 20%, var(--krema) 45%, #fffdf7 65%, #f1ddb0 100%); }
 .marka { position: absolute; left: 50%; top: 55%; width: 42mm; height: 42mm; transform: translate(-50%, -50%);
-         border-radius: 50%; opacity: .09; }
+         opacity: .09; }
 
 .kabesallu { position: relative; display: flex; align-items: center; justify-content: center; height: 12.5mm; padding: 0 3mm;
              background: linear-gradient(180deg, var(--marun-metan), var(--marun)); color: #fff; text-align: center; }
-.oin .kabesallu img { position: absolute; left: 3mm; width: 10.5mm; height: 10.5mm; border-radius: 50%; background: #fff; }
+.oin .kabesallu img { position: absolute; left: 3mm; width: 10.5mm; height: 10.5mm; border-radius: 1.2mm; background: #fff; }
 .oin .kabesallu > div { padding-left: 8mm; }
 .empreza { font-size: 4.4mm; font-weight: 800; letter-spacing: .4mm; }
 .titulu { margin-top: .6mm; font-size: 2.7mm; font-weight: 700; letter-spacing: .3mm; color: #ffd978; }
