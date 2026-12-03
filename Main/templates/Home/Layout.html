@@ -22,7 +22,7 @@
     {% block extra_head %}{% endblock %}
 </head>
 
-<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}">
+<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}" data-nada-pedidu="{{ nada_pedidu }}" data-nada-chat="{{ nada_chat }}">
     <div class="page-wrapper">
         <!-- START HEADER-->
         <header class="header">
@@ -77,6 +77,9 @@
                     <div class="dropdown-menu dropdown-menu-right">
                         <span class="dropdown-item-text text-muted small">{{ group|default:"-" }} &middot; {{ user.email }}</span>
                         <div class="dropdown-divider"></div>
+                        {% if group == 'Kliente' or group == 'Driver' %}
+                        <a class="dropdown-item" href="{% url 'nada_konfigurasaun' %}"><i class="fa fa-music"></i> {% t 'menu_nada' %}</a>
+                        {% endif %}
                         {% if zona == 'painel' %}
                         <a class="dropdown-item" href="{% url 'troka_password' %}"><i class="fa fa-key"></i> {% t 'troka_password' %}</a>
                         {% endif %}
@@ -217,7 +220,7 @@
                 toast.innerHTML = '<i class="fa fa-bell"></i> <b>' + esk(teks[p.status]) + '</b><br><small>' + esk(detalle) + '</small>';
                 document.body.appendChild(toast);
                 setTimeout(function () { toast.remove(); }, 15000);
-                soruBip(3);
+                soruBip(3, 'pedidu');
                 if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
                 if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
                     new Notification(teks[p.status], { body: detalle, tag: 'pedidu-' + p.id, renotify: true });
@@ -256,7 +259,7 @@
                     '<b>' + esk(m.naran) + ':</b> <span>' + esk(m.teks) + '</span>';
                 document.body.appendChild(toast);
                 setTimeout(function () { toast.remove(); }, 10000);
-                soruBip(2);
+                soruBip(1, 'chat');
                 if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
                 if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
                     var n = new Notification(chatBtn.dataset.teks, { body: m.naran + ': ' + m.teks, tag: 'chat', renotify: true });

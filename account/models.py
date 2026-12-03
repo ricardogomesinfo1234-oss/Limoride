@@ -148,3 +148,26 @@ class tb_kliente(models.Model):
     @property
     def telefone_kompletu(self):
         return f'{self.kodigu_nasaun}{self.numeru_telefone}'
+
+
+# Nada (soru) notifikasaun: kliente no driver hili rasik. Soru halo iha browser (static/js/mapa.js NADA).
+NADA_LISTA = [
+    ('klasiku', 'Klásiku'),
+    ('sinu', 'Sinu'),
+    ('marimba', 'Marimba'),
+    ('alarme', 'Alarme'),
+    ('kmaan', 'Kmaan'),
+    ('dijital', 'Dijitál'),
+    ('la_iha', "La iha soru (getar de'it)"),
+]
+
+
+class tb_nada(models.Model):
+    """Nada notifikasaun ne'ebé uza-na'in hili. Rai iha server: login/online fali, nada sei hanesan."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='nada', verbose_name="Uza-na'in")
+    nada_pedidu = models.CharField(
+        max_length=10, choices=NADA_LISTA, default='klasiku', verbose_name='Nada Pedidu / Notifikasaun')
+    nada_chat = models.CharField(max_length=10, choices=NADA_LISTA, default='sinu', verbose_name='Nada Mensajem Chat')
+
+    def __str__(self):
+        return f'{self.user.username} | {self.nada_pedidu} | {self.nada_chat}'

@@ -53,7 +53,7 @@
                     if (tun) { lista.scrollTop = lista.scrollHeight; }
                     // Mensajem foun husi parte seluk (la'ós bainhira loke pájina): bunyi + getar
                     if (!dahuluk && foun.some(function (m) { return !m.ita; })) {
-                        if (typeof soruBip === 'function') { soruBip(1); }
+                        if (typeof soruBip === 'function') { soruBip(1, 'chat'); }
                         if (navigator.vibrate) { navigator.vibrate(200); }
                     }
                 }

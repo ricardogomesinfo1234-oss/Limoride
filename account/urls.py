@@ -7,6 +7,8 @@ urlpatterns = [
     path('login/', views.LoginPainelView.as_view(), name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('troka-password/', login_required(views.TrokaPasswordView.as_view()), name='troka_password'),
+    # Kliente no driver: hili nada notifikasaun
+    path('nada/', views.nada_konfigurasaun, name='nada_konfigurasaun'),
     # Kliente: naran kompletu + email -> kodigu konfirmasaun
     path('rejistu/', views.rejistu_kliente, name='rejistu_kliente'),
     path('tama/', views.tama_kliente, name='tama_kliente'),     # kliente ne'ebé iha konta ona (telemóvel seluk)

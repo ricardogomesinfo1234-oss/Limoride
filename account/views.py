@@ -7,13 +7,15 @@ from django.contrib.auth.models import Group, User
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 
 from Main.lian import tradus
-from .decorators import anauthenticated_user, grupu_user, GRUPU_INTERNU, DRIVER
-from .forms import EmailKonfirmaForm, KlienteForm, KodigguForm, TamaForm, TrokaPasswordForm
-from .models import tb_kliente, tb_kodigu, tb_log, tb_notifikasaun_staff
+from .decorators import allowed_users, anauthenticated_user, grupu_user, GRUPU_INTERNU, DRIVER
+from .forms import EmailKonfirmaForm, KlienteForm, KodigguForm, NadaForm, TamaForm, TrokaPasswordForm
+from .models import NADA_LISTA, tb_kliente, tb_kodigu, tb_log, tb_nada, tb_notifikasaun_staff
 from .seguransa import KOOKIE_SAI, PERANGKAT_SEGUNDU, email_reservadu, ip_kliente, kliente_perangkat, konta_tentativa, liu_limite, tau_perangkat
 
 BACKEND = 'account.backends.EmailBackend'
@@ -267,4 +269,22 @@ class TrokaPasswordView(PasswordChangeView):
         return super().form_valid(form)
 
 
-
+@login_required
+@allowed_users(allowed_roles=['Kliente', 'Driver'])
+def nada_konfigurasaun(request):
+    """Hili nada notifikasaun. Hili de'it = rai automátiku (JS haruka fetch); la presiza klik butaun ativa."""
+    nada, _ = tb_nada.objects.get_or_create(user=request.user)
+    auto = request.headers.get('X-Requested-With') == 'fetch'
+    if request.method == 'POST':
+        form = NadaForm(request.POST, instance=nada)
+        if form.is_valid():
+            form.save()
+            if auto:
+                return JsonResponse({'ok': True, 'nada_pedidu': nada.nada_pedidu, 'nada_chat': nada.nada_chat})
+            messages.success(request, 'nada_rai_ona')
+            return redirect('nada_konfigurasaun')
+        if auto:
+            return JsonResponse({'erro': tradus('nada_erro')}, status=400)
+    else:
+        form = NadaForm(instance=nada)
+    return render(request, 'Konta/nada.html', {'form': form, 'nada_lista': NADA_LISTA, 'nada': nada})

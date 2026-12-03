@@ -6,6 +6,7 @@ from Main.forms_tetun import ErroTetunMixin, valida_password
 from Main.kodigu_nasaun import KODIGU_BA_NASAUN, NASAUN_KODIGU, bandeira
 from Main.lian import tradus
 
+from .models import tb_nada
 from .seguransa import email_reservadu
 
 
@@ -122,5 +123,12 @@ class TrokaPasswordForm(ErroTetunMixin, PasswordChangeForm):
         return password2
 
 
-
-
+class NadaForm(forms.ModelForm):
+    """Hili nada notifikasaun (pedidu no chat). Pájina rai automátiku bainhira hili (JS)."""
+    class Meta:
+        model = tb_nada
+        fields = ['nada_pedidu', 'nada_chat']
+        widgets = {
+            'nada_pedidu': forms.RadioSelect(),
+            'nada_chat': forms.RadioSelect(),
+        }

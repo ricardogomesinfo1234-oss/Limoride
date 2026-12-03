@@ -50,25 +50,60 @@ function soruSiap() {
         return _soruCtx.state === 'running';
     } catch (e) { return false; }
 }
-// Bip rua nada (880/660 Hz); 'kali' = ia dala hira ho intervalu 0,6s
-function soruBip(kali) {
+// Nada notifikasaun (hanesan account/models.py NADA_LISTA). Nota ida = [frekuénsia Hz, hahú (s), duru (s), forma onda, volume]
+var NADA = {
+    klasiku: [[880, 0, 0.2, 'square', 0.3], [660, 0.22, 0.2, 'square', 0.3]],
+    sinu: [[1318.5, 0, 0.9, 'sine', 0.5], [1975.5, 0, 0.6, 'sine', 0.2], [1046.5, 0.35, 0.9, 'sine', 0.5]],
+    marimba: [[784, 0, 0.25, 'triangle', 0.6], [988, 0.15, 0.25, 'triangle', 0.6], [1175, 0.3, 0.4, 'triangle', 0.6]],
+    alarme: [[1000, 0, 0.12, 'sawtooth', 0.25], [1400, 0.15, 0.12, 'sawtooth', 0.25],
+             [1000, 0.3, 0.12, 'sawtooth', 0.25], [1400, 0.45, 0.12, 'sawtooth', 0.25]],
+    kmaan: [[523.3, 0, 0.5, 'sine', 0.5], [659.3, 0.25, 0.5, 'sine', 0.5], [784, 0.5, 0.7, 'sine', 0.5]],
+    dijital: [[1568, 0, 0.08, 'square', 0.2], [1568, 0.14, 0.08, 'square', 0.2], [1568, 0.28, 0.08, 'square', 0.2]],
+    la_iha: []
+};
+// Duru nada ida (segundu), ba repete
+function nadaDuru(naran) {
+    var notas = NADA[naran] || NADA.klasiku, fim = 0;
+    notas.forEach(function (n) { fim = Math.max(fim, n[1] + n[2]); });
+    return fim + 0.25;
+}
+// Toka nada ida 'kali' dala. naran = 'klasiku', 'sinu', ...
+function soruNada(naran, kali) {
     if (!soruSiap()) { return false; }
+    var notas = NADA[naran] || NADA.klasiku, duru = nadaDuru(naran);
     for (var i = 0; i < (kali || 1); i++) {
-        [[880, 0], [660, 0.22]].forEach(function (n) {
-            var t0 = _soruCtx.currentTime + i * 0.6 + n[1];
+        notas.forEach(function (n) {
+            var t0 = _soruCtx.currentTime + i * duru + n[1];
             var o = _soruCtx.createOscillator(), g = _soruCtx.createGain();
-            o.type = 'square'; o.frequency.value = n[0];
+            o.type = n[3]; o.frequency.value = n[0];
             g.gain.setValueAtTime(0.0001, t0);
-            g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+            g.gain.exponentialRampToValueAtTime(n[4], t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[2]);
             o.connect(g); g.connect(_soruCtx.destination);
-            o.start(t0); o.stop(t0 + 0.22);
+            o.start(t0); o.stop(t0 + n[2] + 0.02);
         });
     }
     return true;
 }
+// Nada ne'ebé uza-na'in hili (Layout: <body data-nada-pedidu / data-nada-chat>). tipu = 'pedidu' (default) ka 'chat'
+function nadaUza(tipu) {
+    var d = document.body ? document.body.dataset : {};
+    return (tipu === 'chat' ? d.nadaChat : d.nadaPedidu) || 'klasiku';
+}
+// Bunyi notifikasaun tuir nada uza-na'in; 'kali' = dala hira
+function soruBip(kali, tipu) {
+    return soruNada(nadaUza(tipu), kali);
+}
+// Toka ekran dala ida (iha fatin ne'ebé de'it) = bunyi ativa automátiku; la presiza butaun 'Ativa'.
+// Izin notifikasaun telemóvel mós husu automátiku iha toka dahuluk.
+function _soruToka() {
+    soruSiap();
+    if ('Notification' in window && Notification.permission === 'default') {
+        try { Notification.requestPermission(); } catch (e) {}
+    }
+}
 ['click', 'touchstart', 'keydown'].forEach(function (ev) {
-    document.addEventListener(ev, soruSiap, { passive: true });
+    document.addEventListener(ev, _soruToka, { passive: true });
 });
 
 // Naran ojek (naran dahuluk) permanente iha okos pontu: pontu jelas iha mapa

@@ -476,3 +476,44 @@ class SesaunPainelTest(TestCase):
     def test_staff_sesaun_kurtu(self):
         self.assertEqual(self._login('Staff'), 2 * 60 * 60)
 
+
+@override_settings(ZONA_PISAH=False)
+class NadaTest(TestCase):
+    """Kliente no driver hili nada notifikasaun: rai automatiku (fetch), Layout uza nada ne'e iha login tuir mai."""
+
+    def setUp(self):
+        for naran in ('Kliente', 'Driver', 'Staff'):
+            Group.objects.get_or_create(name=naran)
+        self.kliente = User.objects.create_user('k@x.com', email='k@x.com', password='Rahasia-Kuat-123')
+        self.kliente.groups.add(Group.objects.get(name='Kliente'))
+        self.driver = User.objects.create_user('d@x.com', email='d@x.com', password='Rahasia-Kuat-123')
+        self.driver.groups.add(Group.objects.get(name='Driver'))
+        self.staff = User.objects.create_user('s@x.com', email='s@x.com', password='Rahasia-Kuat-123')
+        self.staff.groups.add(Group.objects.get(name='Staff'))
+
+    def test_hili_nada_rai_automatiku_no_uza_iha_layout(self):
+        from account.models import tb_nada
+        for user in (self.kliente, self.driver):
+            self.client.force_login(user)
+            r = self.client.get(reverse('nada_konfigurasaun'))
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, 'name="nada_pedidu" value="klasiku" checked')
+            self.assertContains(r, 'data-nada-pedidu="klasiku" data-nada-chat="sinu"')
+            # Hili nada (JS fetch): rai kedas, la iha butaun ativa
+            r = self.client.post(reverse('nada_konfigurasaun'), {'nada_pedidu': 'marimba', 'nada_chat': 'dijital'},
+                                 HTTP_X_REQUESTED_WITH='fetch')
+            self.assertEqual(r.json()['ok'], True)
+            self.assertEqual((user.nada.nada_pedidu, tb_nada.objects.get(user=user).nada_chat), ('marimba', 'dijital'))
+            # Login fali / pajina seluk: nada hili ona uza automatiku
+            self.client.logout()
+            self.client.force_login(user)
+            self.assertContains(self.client.get(reverse('nada_konfigurasaun')),
+                                'data-nada-pedidu="marimba" data-nada-chat="dijital"')
+        # Nada la validu: la rai
+        r = self.client.post(reverse('nada_konfigurasaun'), {'nada_pedidu': 'xxx', 'nada_chat': 'sinu'},
+                             HTTP_X_REQUESTED_WITH='fetch')
+        self.assertEqual(r.status_code, 400)
+
+    def test_staff_la_iha_menu_nada(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('nada_konfigurasaun')).status_code, 403)

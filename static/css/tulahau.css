@@ -485,3 +485,10 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
 .mapa-kaixa.penuh .mapa-btn-penuh { display: none; }
 .mapa-kaixa.penuh .mapa-btn-fila { display: inline-block; position: absolute; top: 12px; left: 12px; z-index: 600; }
 body.mapa-penuh-loke { overflow: hidden; }
+
+/* Hili nada notifikasaun */
+.nada-opsaun { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 0;
+               border-bottom: 1px solid var(--linha); cursor: pointer; }
+.nada-opsaun:last-child { border-bottom: 0; }
+.nada-opsaun input { width: 18px; height: 18px; flex-shrink: 0; }
+.nada-opsaun:has(input:checked) { background: var(--matak-klaru); font-weight: 600; }

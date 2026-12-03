@@ -701,7 +701,7 @@ class AlurOjekTest(TestCase):
                          {'n': 0, 'baru': 0, 'notif': None, 'pendente': 0, 'ikus': None, 'aktivu': None,
                           'chat': 0, 'chat_url': None})
         # Bunyi pedidu foun: banner ativa bunyi, alerta no kolum ne'ebé atualiza ho JS (la reload)
-        for xave in ('id="soru-ativa"', 'id="alerta-pedidu"', 'id="kolom-order"', 'periksaPedidu', 'createOscillator'):
+        for xave in ('id="soru-kaixa"', 'id="alerta-pedidu"', 'id="kolom-order"', 'periksaPedidu', "soruBip(1, 'pedidu')"):
             self.assertContains(r, xave)
 
     def test_kliente_bokin_notifikasaun_bunyi_otomatis_simu(self):
@@ -729,7 +729,7 @@ class AlurOjekTest(TestCase):
         pedidu = tb_pedidu.objects.get()
         # Pájina kliente iha kódigu notifikasaun + bunyi (poll status pedidu)
         r = self.client.get(reverse('home'))
-        for xave in ('periksaPedidu', reverse('pedidu_kliente_json'), 'soruBip(3)'):
+        for xave in ('periksaPedidu', reverse('pedidu_kliente_json'), "soruBip(3, 'pedidu')"):
             self.assertContains(r, xave)
         j = self.client.get(reverse('pedidu_kliente_json')).json()['pedidu']
         self.assertEqual([(p['id'], p['status']) for p in j], [(pedidu.pk, 'pendente')])

@@ -35,6 +35,15 @@ def versi_aset():
     return _versi_cache['nilai']
 
 
+def _nada(user, group):
+    """Nada notifikasaun ne'ebé kliente/driver hili (default klasiku/sinu). Layout tau iha <body data-nada-...>."""
+    if group not in ('Kliente', 'Driver'):
+        return {'nada_pedidu': 'klasiku', 'nada_chat': 'sinu'}
+    from account.models import tb_nada
+    nada = tb_nada.objects.filter(user=user).first()
+    return {'nada_pedidu': nada.nada_pedidu if nada else 'klasiku', 'nada_chat': nada.nada_chat if nada else 'sinu'}
+
+
 def _menu_chat(user, group):
     if group not in ('Kliente', 'Driver'):
         return False
@@ -61,6 +70,7 @@ def lian(request):
         'internu': group in GRUPU_INTERNU,       # Superadmin / Admin / Staff
         'bele_kelola': group in GRUPU_KELOLA,    # Superadmin / Admin
         'superadmin': group == SUPERADMIN,
+        **_nada(request.user, group),
         'menu_chat': _menu_chat(request.user, group),   # Kliente/Driver: menu chat mosu de'it se iha order
     }
 

@@ -6,10 +6,10 @@
     <h1 class="page-title">{% t 'menu_dashboard' %}</h1>
 </div>
 <div class="page-content">
-    {# Bunyi pedidu foun: ativa dala ida (browser husu klik), depois soru kontinua to'o driver simu/rejeita #}
-    <div id="soru-kaixa" class="alert alert-secondary d-flex justify-content-between align-items-center flex-wrap">
-        <span><i class="fa fa-volume-up"></i> <span id="soru-teks">{% t 'soru_hein' %}</span></span>
-        <button type="button" class="btn btn-sm btn-primary" id="soru-ativa"><i class="fa fa-bell"></i> {% t 'soru_ativa' %}</button>
+    {# Bunyi pedidu foun: ativa automatiku bainhira driver toka ekran (browser regra); nada tuir hili iha menu Nada #}
+    <div id="soru-kaixa" class="alert alert-secondary d-flex justify-content-between align-items-center flex-wrap py-2">
+        <span><i class="fa fa-volume-up"></i> <span id="soru-teks">{% t 'soru_auto' %}</span></span>
+        <a href="{% url 'nada_konfigurasaun' %}" class="small"><i class="fa fa-music"></i> {% t 'menu_nada' %}</a>
     </div>
     <div id="alerta-pedidu" class="alert alert-danger shadow" hidden>
         <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
@@ -260,42 +260,21 @@
     }
 
     // ---------- Bunyi pedidu foun (la depende ba GPS) ----------
-    var audio = null, ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null;
-    var soruTeks = document.getElementById('soru-teks'), soruBtn = document.getElementById('soru-ativa');
+    var ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null;
     var judulAsal = document.title;
 
-    function audioSiap() {
-        try {
-            if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); }
-            if (audio.state === 'suspended') { audio.resume(); }
-            return audio.state === 'running';
-        } catch (e) { return false; }
-    }
+    // Bunyi ativa ona? (mapa.js soruSiap: ativa automatiku iha toka ekran dahuluk). Ativu = kaixa info subar
     function tamaSoru() {
-        var ok = audio && audio.state === 'running';
-        soruTeks.textContent = ok ? txt.soruAtivu : txt.soruHein;
-        soruBtn.hidden = !!ok;
+        var ok = soruSiap();
         var kaixa = document.getElementById('soru-kaixa');
         if (ok) { kaixa.style.setProperty('display', 'none', 'important'); } else { kaixa.style.removeProperty('display'); }
     }
-    // Bip rua nada (dering): 880 Hz depois 660 Hz
-    function bip() {
-        if (!audioSiap()) { return false; }
-        [[880, 0], [660, 0.22]].forEach(function (n) {
-            var o = audio.createOscillator(), g = audio.createGain();
-            o.type = 'square'; o.frequency.value = n[0];
-            g.gain.setValueAtTime(0.0001, audio.currentTime + n[1]);
-            g.gain.exponentialRampToValueAtTime(0.3, audio.currentTime + n[1] + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + n[1] + 0.2);
-            o.connect(g); g.connect(audio.destination);
-            o.start(audio.currentTime + n[1]); o.stop(audio.currentTime + n[1] + 0.22);
-        });
-        return true;
-    }
+    // Dering pedidu foun: nada ne'ebe driver hili (menu Nada)
+    function bip() { return soruBip(1, 'pedidu'); }
     function soruHahu() {
         if (ringTimer || soruHaparaOna) { return; }
         bip();
-        ringTimer = setInterval(bip, 1400);
+        ringTimer = setInterval(bip, Math.max(1400, nadaDuru(nadaUza('pedidu')) * 1000 + 400));
         if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
     }
     function soruRai() {
@@ -303,13 +282,9 @@
     }
     // Klik/touch dahuluk iha pájina = browser fó lisensa bunyi
     ['click', 'touchstart', 'keydown'].forEach(function (ev) {
-        document.addEventListener(ev, function () { audioSiap(); tamaSoru(); }, { passive: true });
+        document.addEventListener(ev, function () { tamaSoru(); }, { passive: true });
     });
-    soruBtn.addEventListener('click', function () {
-        if (audioSiap()) { bip(); }
-        tamaSoru();
-        if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission(); }
-    });
+    tamaSoru();    // App instala (PWA) / browser permite ona: bunyi ativa kedas, la presiza toka
     document.getElementById('soru-hapara').addEventListener('click', function () {
         soruHaparaOna = true;
         soruRai();
