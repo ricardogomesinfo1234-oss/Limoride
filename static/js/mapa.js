@@ -14,11 +14,11 @@ function csrfToken() {
     return m ? m.content : '';
 }
 
-// Mapa ba Dili de'it (sidade, Tibar to'o Metinaro nia sorin; Atauro la inklui): [sul-oeste], [norte-leste]
-var LIMITE_DILI = [[-8.65, 125.44], [-8.47, 125.75]];
+// Mapa ba Timor-Leste tomak (inklui Oecusse no Atauro): [sul-oeste], [norte-leste]. Mapa loke iha Dili.
+var LIMITE_TL = [[-9.55, 124.0], [-8.10, 127.40]];
 
 function kriaMapa(id, sentru, zoom) {
-    var mapa = L.map(id, { minZoom: 12, maxBounds: LIMITE_DILI, maxBoundsViscosity: 1.0 })
+    var mapa = L.map(id, { minZoom: 8, maxBounds: LIMITE_TL, maxBoundsViscosity: 1.0 })
         .setView(sentru || SENTRU_DILI, zoom || 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,

@@ -106,7 +106,13 @@ def mapa_json(request):
     internu = _grupu(request.user) in GRUPU_INTERNU
     if internu:
         qs = qs.select_related('user')
-    return JsonResponse({'driver': [_driver_json(d, diag=internu) for d in qs]})
+    lista = [_driver_json(d, diag=internu) for d in qs]
+    if not internu:
+        # Driver ne'ebe kliente bokin ona / antar hela: koordenada la haruka (la hatudu iha mapa), lista de'it
+        for d in lista:
+            if d['estadu'] == 'order':
+                d['lat'] = d['lng'] = d['area'] = None
+    return JsonResponse({'driver': lista})
 
 
 @login_required

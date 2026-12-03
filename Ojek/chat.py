@@ -20,8 +20,8 @@ def chat_hatudu(pedidu):
     return pedidu.status == 'kansela' and pedidu.mensajem.exists()
 
 def menu_chat_hatudu(user):
-    """Menu chat (ikon header + menu sidebar) mosu de'it bainhira iha order ne'ebe driver simu ona
-    (simu/kaer), ka sei iha mensajem seidauk lee. Seidauk order = menu chat la mosu."""
+    """Menu chat (ikon header + menu sidebar) mosu bainhira iha order ne'ebe driver simu ona, inklui order
+    remata (istoriku chat). Seidauk order (ka order pendente de'it) = menu chat la mosu."""
     grupu = grupu_user(user)
     if grupu == 'Kliente':
         pedidu, seluk = tb_pedidu.objects.filter(kliente=user), 'driver'
@@ -29,9 +29,10 @@ def menu_chat_hatudu(user):
         pedidu, seluk = tb_pedidu.objects.filter(driver__user=user), 'kliente'
     else:
         return False
-    if pedidu.filter(status__in=CHAT_ATIVU).exists():
+    # Istoriku chat: order ne'ebe driver simu ona (simu/kaer/remata) ka kansela ne'ebe iha mensajem
+    if pedidu.filter(status__in=('simu', 'kaer', 'remata')).exists():
         return True
-    return tb_mensajem.objects.filter(pedidu__in=pedidu, husi=seluk, lee_ona=False).exists()
+    return tb_mensajem.objects.filter(pedidu__in=pedidu).exists()
 
 # Mensajem lalais (xave disionáriu): driver bele haruka la presiza hakerek bainhira kondús
 CHAT_LALAIS = {

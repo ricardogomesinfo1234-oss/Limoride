@@ -1,5 +1,5 @@
 """Dadus Munisípiu -> Postu Administrativu -> Suku ba select tinkat iha form driver.
-Agora Dili de'it. Atu aumenta munisípiu seluk, tau de'it iha dicionáriu ne'e.
+Munisípiu hotu Timor-Leste ho postu administrativu; suku iha Dili de'it (seluk admin aumenta iha menu Lokasaun).
 Aldeia la iha lista: prense rasik.
 """
 
@@ -13,13 +13,44 @@ LOKASAUN = {
         'Vera Cruz': ['Caicoli', 'Colmera', 'Gricenfor', 'Lahane Ocidental', 'Lahane Oriental',
                       'Mascarenhas', 'Motael', 'Vila Verde'],
     },
+    # Munisípiu seluk: postu administrativu de'it, suku/aldeia admin aumenta iha menu Lokasaun
+    'Aileu': {'Aileu Vila': [], 'Laulara': [], 'Lequidoe': [], 'Remexio': []},
+    'Ainaro': {'Ainaro': [], 'Hatu-Builico': [], 'Hatudo': [], 'Maubisse': []},
+    'Atauro': {},
+    'Baucau': {'Baguia': [], 'Baucau': [], 'Laga': [], 'Quelicai': [], 'Vemasse': [], 'Venilale': []},
+    'Bobonaro': {'Atabae': [], 'Balibo': [], 'Bobonaro': [], 'Cailaco': [], 'Lolotoe': [], 'Maliana': []},
+    'Covalima': {'Fatululic': [], 'Fatumean': [], 'Fohorem': [], 'Maucatar': [], 'Suai': [], 'Tilomar': [],
+                 'Zumalai': []},
+    'Ermera': {'Atsabe': [], 'Ermera': [], 'Hatulia': [], 'Letefoho': [], 'Railaco': []},
+    'Lautém': {'Iliomar': [], 'Lautém': [], 'Lospalos': [], 'Luro': [], 'Tutuala': []},
+    'Liquiçá': {'Bazartete': [], 'Liquiçá': [], 'Maubara': []},
+    'Manatuto': {'Barique': [], 'Laclo': [], 'Laclubar': [], 'Laleia': [], 'Manatuto': [], 'Soibada': []},
+    'Manufahi': {'Alas': [], 'Fatuberliu': [], 'Same': [], 'Turiscai': []},
+    'Oecusse': {'Nitibe': [], 'Oesilo': [], 'Pante Macassar': [], 'Passabe': []},
+    'Viqueque': {'Lacluta': [], 'Ossu': [], 'Uatocarbau': [], 'Uatolari': [], 'Viqueque': []},
 }
 
 
 # ---------- Koordenada aproximadu (lat, lng) sentru area ----------
 # Ojek ne'ebé seidauk haruka GPS live tama mapa iha fatin PERKIRAAN tuir alamat rejistu (postu/suku), to'o GPS loos mai.
 # Ne'e la'ós GPS: nia sentru area (sala to'o kilómetru balun). Bele hadi'a/aumenta ba suku ida-idak iha SENTRU_SUKU.
-SENTRU_MUNISIPIU = {'Dili': (-8.5586, 125.5736)}
+# Munisípiu: sentru kapitál munisípiu (aproximadu). Driver seidauk GPS iha munisípiu seluk la tuun iha sentru Dili.
+SENTRU_MUNISIPIU = {
+    'Dili': (-8.5586, 125.5736),
+    'Aileu': (-8.7281, 125.5664),
+    'Ainaro': (-8.9922, 125.5083),
+    'Atauro': (-8.2500, 125.5800),
+    'Baucau': (-8.4667, 126.4500),
+    'Bobonaro': (-8.9919, 125.2197),     # Maliana
+    'Covalima': (-9.3129, 125.2565),     # Suai
+    'Ermera': (-8.7239, 125.4361),       # Gleno
+    'Lautém': (-8.5167, 127.0000),       # Lospalos
+    'Liquiçá': (-8.5875, 125.3419),
+    'Manatuto': (-8.5114, 126.0136),
+    'Manufahi': (-9.0000, 125.6500),     # Same
+    'Oecusse': (-9.2000, 124.3833),      # Pante Macassar
+    'Viqueque': (-8.8583, 126.3647),
+}
 SENTRU_POSTU = {
     ('Dili', 'Atauro'): (-8.2500, 125.5800),
     ('Dili', 'Cristo Rei'): (-8.5500, 125.6150),

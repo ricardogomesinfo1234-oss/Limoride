@@ -167,6 +167,11 @@ class AlurOjekTest(TestCase):
         self.assertEqual(self._bokin(driver).status_code, 302)
         j = peta()[0]
         self.assertEqual((j['estadu'], j['warna'], j['bele']), ('order', '#facc15', False))
+        # Driver bokin ona: kliente la simu koordenada (pontu la iha mapa, lista de'it); staff haree nafatin
+        self.assertEqual((j['lat'], j['lng'], j['area']), (None, None, None))
+        self.client.force_login(self.staff)
+        self.assertEqual(peta()[0]['lat'], -8.55)
+        self.client.force_login(self.kliente)
         outru = User.objects.create_user('beto', password='x-Bet-12345')
         outru.groups.add(Group.objects.get(name='Kliente'))
         self.client.force_login(outru)
@@ -992,7 +997,8 @@ class LokasaunAdminTest(TestCase):
         self.client.post(reverse('lokasaun_aumenta'), {'tipu': 'aldeia', 'pai': suku.pk, 'nome': 'Aldeia X'})
         self.assertTrue(tb_aldeia.objects.filter(nome='Aldeia X', suku=suku).exists())
         estrutura = {m['nome']: m for m in lokasaun_dadus()}
-        suku_dadus = estrutura['Baucau']['postu'][0]['suku'][0]
+        postu_dadus = [p for p in estrutura['Baucau']['postu'] if p['nome'] == 'Baucau Vila'][0]
+        suku_dadus = postu_dadus['suku'][0]
         self.assertEqual(suku_dadus['nome'], 'Caicua')
         self.assertEqual([a['nome'] for a in suku_dadus['aldeia']], ['Aldeia X'])
 
@@ -1773,11 +1779,13 @@ class ChatTest(TestCase):
             self.assertNotContains(r, 'id="chat-header" hidden')
             self.assertContains(r, f'<li><a href="{url_lista}"')
             self.assertTrue(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
-        # Order remata no mensajem hotu lee ona: menu chat subar fali
+        # Order remata: menu chat mosu nafatin (istoriku chat)
         self.pedidu.status = 'remata'
         self.pedidu.save()
-        self.client.force_login(self.kliente)
-        self.assertFalse(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
+        for user in (self.kliente, self.driver.user):
+            self.client.force_login(user)
+            self.assertTrue(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
+            self.assertContains(self.client.get(reverse('chat_lista')), reverse('chat_pajina', args=[self.pedidu.pk]))
 
     def test_pajina_chat_rasik(self):
         """Chat iha pájina rasik (la'ós iha mapa); mapa iha butaun layar tomak + Fila ba Mapa."""
