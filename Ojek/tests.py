@@ -825,9 +825,14 @@ class AlurOjekTest(TestCase):
         self.client.force_login(self.kliente)
         r = self.client.get(reverse('home'))
         html = r.content.decode()
-        self.assertGreater(html.index('id="buka-destinu"'), html.index('id="panel-bokin"'))
-        self.assertContains(r, 'data-tandai=')
-        self.assertNotContains(r, 'formBokin.requestSubmit()')
+        # Buka direta iha leten mapa (molok panel Bokin); modal konfirma -> Haruka Bokin
+        self.assertLess(html.index('id="buka-destinu"'), html.index('id="panel-bokin"'))
+        for xave in ('data-tandai=', 'id="modal-bokin"', 'id="modal-haruka"', 'iha-buka'):
+            self.assertContains(r, xave)
+        # Driver: avizu "toka ekran atu ativa bunyi" iha pájina hotu
+        self.client.force_login(driver.user)
+        self.assertContains(self.client.get(reverse('driver_mapa')), 'soru-ativa-bar')
+        self.client.force_login(self.kliente)
         r = self.client.get(reverse('driver_detail', args=[driver.pk]))
         self.assertContains(r, 'id="buka-destinu"')
         self.assertContains(r, "kaixaBukaFatin('buka-destinu'")

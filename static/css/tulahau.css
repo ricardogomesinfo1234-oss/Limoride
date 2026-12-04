@@ -517,3 +517,7 @@ body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) 
 
 /* Ikon matan iha kampu password: hatudu / subar password */
 .password-matan .btn { border-color: #ced4da; }
+
+/* Avizu ativa bunyi (pájina driver): leten, klaran, to'o driver toka ekran */
+#soru-ativa-bar { position: fixed; top: 64px; left: 12px; right: 12px; max-width: 420px; margin: 0 auto; z-index: 2050; text-align: center; }
+#soru-ativa-bar[hidden] { display: none !important; }

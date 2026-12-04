@@ -306,7 +306,12 @@
             function periksaDriver() {
                 fetch(urlDriver, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
                     var adaPedidu = j.pendente > 0 && j.ikus;
-                    // Pedidu pendente: driver simu/rejeita iha dashboard. Notifikasaun seluk (kansela): loke link notifikasaun
+                    // Pedidu pendente: bunyi repete kada polling to'o driver Simu ka Rejeita (la lakon se HP la kaer)
+                    if (adaPedidu && kunciIkus === 'p' + j.ikus.id) {
+                        soruBip(1, 'pedidu');
+                        if (navigator.vibrate) { navigator.vibrate([400, 150, 400]); }
+                    }
+                    // Notifikasaun seluk (kansela): loke link notifikasaun
                     var kunci = adaPedidu ? 'p' + j.ikus.id : (j.notif ? j.notif.url : null);
                     if (!kunci) {
                         if (toastIkus) { toastIkus.remove(); toastIkus = null; }
@@ -315,8 +320,8 @@
                     }
                     if (kunci === kunciIkus) { return; }
                     kunciIkus = kunci;
-                    // Toast mosu to'o driver responde; bunyi dala ida ba pedidu ida (la repete iha pájina foun)
-                    var foun = lee('tl_drv_notif') !== kunci;
+                    // Toast mosu to'o driver responde. Pedidu pendente: bunyi nafatin iha pájina foun; kansela: dala ida de'it
+                    var foun = adaPedidu || lee('tl_drv_notif') !== kunci;
                     rai('tl_drv_notif', kunci);
                     if (adaPedidu) {
                         hatudu('{{ t_foun|escapejs }}', j.ikus.kliente + ' · ' + j.ikus.teks, j.ikus.url, foun, j.ikus.id);
@@ -330,6 +335,24 @@
             document.addEventListener('visibilitychange', function () { if (!document.hidden) { periksaDriver(); } });
         })();
         {% endif %}{% endblock %}
+        {% if group == 'Driver' %}
+        // Browser bloku bunyi to'o ema toka ekran dala ida (kada pájina foun). Pájina driver hotu: avizu kinur
+        // "Toka ekran atu ativa bunyi" to'o bunyi ativu (dashboard iha kaixa rasik #soru-kaixa)
+        (function () {
+            if (document.getElementById('soru-kaixa')) { return; }
+            {% t 'soru_toka_ekran' as t_toka %}
+            var bar = document.createElement('div');
+            bar.id = 'soru-ativa-bar';
+            bar.className = 'alert alert-warning shadow py-2 mb-0';
+            bar.innerHTML = '<i class="fa fa-volume-up"></i> {{ t_toka|escapejs }}';
+            document.body.appendChild(bar);
+            function koko() { bar.hidden = soruSiap(); }
+            koko();
+            ['click', 'touchstart', 'keydown'].forEach(function (ev) {
+                document.addEventListener(ev, function () { setTimeout(koko, 300); }, { passive: true });
+            });
+        })();
+        {% endif %}
         // Chat (kliente no driver): ikon iha header ho badge; mensajem foun -> notifikasaun + bunyi, klik = loke chat
         (function () {
             var chatBtn = document.getElementById('chat-header');

@@ -269,6 +269,12 @@
                 if (j.pendente > pendenteLama || j.baru > baruLama) {
                     soruBip(3, 'pedidu');
                     if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
+                    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                        new Notification(txt.alerta, { body: document.getElementById('alerta-detalle').textContent, tag: 'pedidu', renotify: true });
+                    }
+                } else if (adaPedidu) {
+                    soruBip(1, 'pedidu');      // pedidu pendente: bunyi repete to'o driver Simu ka Rejeita
+                    if (navigator.vibrate) { navigator.vibrate([400, 150, 400]); }
                 }
             } else { alerta.hidden = true; }
             pendenteLama = j.pendente;
