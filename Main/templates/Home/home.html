@@ -34,9 +34,12 @@
                             <p class="small mb-2" id="buka-rota"><i class="fa fa-map-marker text-danger"></i> <span>{% t 'bokin_tandai_dahuluk' %}</span></p>
                         </div>
                         {% endif %}
-                        <div id="mapa" class="mapa mapa-boot"></div>
-                        <button type="button" class="btn btn-light border shadow-sm mapa-btn-penuh" title="{% t 'mapa_penuh' %}"><i class="fa fa-expand"></i> {% t 'mapa_penuh' %}</button>
-                        <button type="button" class="btn btn-primary shadow mapa-btn-fila"><i class="fa fa-arrow-left"></i> {% t 'fila_ba_mapa' %}</button>
+                        {# Butaun "Mapa boot" iha kanto mapa (la taka kaixa buka) #}
+                        <div class="position-relative">
+                            <div id="mapa" class="mapa mapa-boot"></div>
+                            <button type="button" class="btn btn-light border shadow-sm mapa-btn-penuh" title="{% t 'mapa_penuh' %}"><i class="fa fa-expand"></i> {% t 'mapa_penuh' %}</button>
+                        </div>
+                        <button type="button" class="btn btn-primary shadow mapa-btn-fila" title="{% t 'fila_ba_mapa' %}"><i class="fa fa-arrow-left"></i> <span class="teks-fila">{% t 'fila_ba_mapa' %}</span></button>
                     </div>
                     {% include 'Ojek/_lenda_mapa.html' %}
                 </div>
