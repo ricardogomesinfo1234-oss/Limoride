@@ -1,12 +1,14 @@
 {% load lian_tags %}
 {# Menu kansela: hakerek deskrisaun badak (opsionál), klik razaun ida = kansela kedas + notifikasaun ba parte seluk #}
 {# Uza: {% include "Ojek/_kansela_form.html" with aksaun=url_kansela xave=p.pk halangan=True %} (presiza razaun_kansela iha context) #}
+{# fila='mapa': depois kansela fila ba mapa driver #}
 <button type="button" class="btn btn-sm btn-outline-danger{% if blok %} btn-block{% endif %}" data-toggle="collapse" data-target="#kansela-{{ xave }}" aria-expanded="false">
     {% if halangan %}<i class="fa fa-exclamation-triangle"></i> {% t 'butaun_halangan' %}{% else %}<i class="fa fa-times-circle"></i> {% t 'kansela' %}{% endif %}
 </button>
 <div class="collapse w-100" id="kansela-{{ xave }}">
     <form method="post" action="{{ aksaun }}" class="kansela-menu mt-2">
         {% csrf_token %}
+        {% if fila %}<input type="hidden" name="fila" value="{{ fila }}">{% endif %}
         {% if multa %}<div class="alert alert-danger py-1 px-2 small mb-2"><i class="fa fa-exclamation-circle"></i> {% t 'multa_kansela_avizu' %} <b>${{ multa }}</b></div>{% endif %}
         <div class="small text-muted mb-1">{% t 'kansela_hili_razaun' %}</div>
         <input type="text" name="kansela_deskrisaun" maxlength="200" class="form-control form-control-sm mb-2"

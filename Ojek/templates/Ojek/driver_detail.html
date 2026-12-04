@@ -38,7 +38,7 @@
                     </div>
 
                     {% if group == 'Kliente' %}
-                    <p class="mt-2 mb-1 text-muted" id="klik-hint"><i class="fa fa-hand-pointer-o"></i> {% t 'klik_destinu' %}</p>
+                    <div class="alert alert-info py-2 mt-2 mb-2" id="klik-hint"><i class="fa fa-map-marker"></i> {% t 'bokin_tandai_dahuluk' %}</div>
                     <form method="post" action="{% url 'bokin' driver.pk %}" id="form-bokin">
                         {% csrf_token %}
                         {{ form.foti_lat }}{{ form.foti_lng }}{{ form.destinu_lat }}{{ form.destinu_lng }}
@@ -161,7 +161,6 @@
 
     var gpsErro = false;
     kalkula();   // hatudu folin kedas
-    var harukaOna = false;
     navigator.geolocation.getCurrentPosition(function (p) {
         foti = [p.coords.latitude, p.coords.longitude];
         form.elements['foti_lat'].value = foti[0];
@@ -193,19 +192,12 @@
             mapa.fitBounds(foti ? [foti, ba] : [ba, ba], { maxZoom: 16, padding: [40, 40] });
             return;
         }
-        var e = { latlng: latlng };
-        {% if driver.jenis_kendaraan != 'taksi' %}
-        var bokinKedas = BELE && foti && !harukaOna;      // Ojek: klik fatin iha mapa = bokin kedas
-        if (bokinKedas) { harukaOna = true; }
-        {% else %}
-        var bokinKedas = false;
-        {% endif %}
-        // Naran fatin automátiku husi koordenada, hatudu iha pontu no prense deskrisaun destinu
+        // Naran fatin automátiku husi koordenada, hatudu iha pontu no prense deskrisaun destinu.
+        // Pedidu la haruka automátiku: kliente klik butaun Bokin
         var marka = markaDestinu;
-        buscaNaranFatin(e.latlng.lat, e.latlng.lng, function (n) {
+        buscaNaranFatin(latlng.lat, latlng.lng, function (n) {
             if (n && desk.dataset.auto) { desk.value = n; }
             if (marka === markaDestinu) { tauLabelFatin(marka, desk.value); }
-            if (bokinKedas) { form.requestSubmit(); }
         });
     }
     mapa.on('click', function (e) { hiliDestinu(e.latlng); });

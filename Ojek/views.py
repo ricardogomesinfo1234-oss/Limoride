@@ -281,7 +281,14 @@ def driver_dashboard(request):
 @driver_bele_servisu
 def driver_mapa(request):
     "Ita-nia lokasaun: mapa driver ne'ebé login ho email nia rasik, ho rota OSRM ba pedidu ativu."
-    return render(request, 'Ojek/driver_mapa.html', {'driver': request.user.driver})
+    driver = request.user.driver
+    context = {
+        'driver': driver,
+        # Aksi pedidu hotu iha mapa (Kaer, Remata, Halangan, Multa): driver la presiza ba detalle
+        'razaun_kansela': RAZAUN_DRIVER,
+        'multa_driver_kansela': multa_ba(driver.jenis_kendaraan, 'driver'),
+    }
+    return render(request, 'Ojek/driver_mapa.html', context)
 
 
 @login_required
@@ -346,6 +353,8 @@ def driver_pedidu_json(request):
             'id': aktivu.pk, 'status': aktivu.status,
             'kliente': aktivu.kliente.get_full_name() or aktivu.kliente.username,
             'url': reverse('pedidu_detail', args=[aktivu.pk]),
+            # Multa kansela uluk husi kliente: driver simu osan no klik Lunas molok Kaer
+            'multa': str(multa_hein(aktivu)) if multa_hein(aktivu) > 0 else None,
             'foti': [aktivu.foti_lat, aktivu.foti_lng], 'destinu': [aktivu.destinu_lat, aktivu.destinu_lng],
             'destinu_naran': aktivu.destinu_deskrisaun,   # naran fatin iha leten pontu destinu
         },
@@ -371,7 +380,8 @@ def driver_lokasaun(request):
     driver.save(update_fields=['latitude', 'longitude', 'lokasaun_data'])
     tanda_dashboard(driver.pk)
     hamoos_erro(driver.pk)
-    return JsonResponse({'ok': True})
+    # To ona fatin kliente / destinu (<= 5 m): status muda automátiku
+    return JsonResponse({'ok': True, 'status': _status_automatiku(driver, lat, lng)})
 
 
 @login_required
@@ -400,6 +410,13 @@ def notifikasaun_loke(request, pk):
 
 def _pedidu_driver(request, pk):
     return get_object_or_404(tb_pedidu, pk=pk, driver=request.user.driver)
+
+
+def _fila(request, resposta):
+    """Aksi husi mapa driver ('Ita nia lokalizasaun', fila=mapa): fila ba mapa, la ba detalle pedidu."""
+    if request.POST.get('fila') == 'mapa':
+        return redirect('driver_mapa')
+    return resposta
 
 
 @login_required
@@ -442,8 +459,8 @@ def pedidu_rejeita(request, pk):
                 solta_multa(pedidu)
         if foun:
             messages.success(request, f'Pedidu pasa ona ba driver seluk: {foun.driver.naran_kompletu}')
-    # Driver haree detalle pedidu ne'ebé nia rejeita
-    return redirect('pedidu_detail', pk=pk)
+    # Driver haree detalle pedidu ne'ebé nia rejeita (husi mapa: fila ba mapa)
+    return _fila(request, redirect('pedidu_detail', pk=pk))
 
 
 def _driver_rejeita_ona(pedidu):
@@ -490,11 +507,10 @@ def pedidu_kaer(request, pk):
     if pedidu.status == 'simu' and multa_hein(pedidu) > 0:
         # Kliente tenke selu multa kansela uluk molok viajen hahú
         messages.error(request, 'multa_tenke_lunas')
-        return redirect('pedidu_detail', pk=pk)
+        return _fila(request, redirect('pedidu_detail', pk=pk))
     if pedidu.status == 'simu':
-        pedidu.status = 'kaer'
-        pedidu.save(update_fields=['status'])
-    return redirect('pedidu_detail', pk=pk)
+        _kaer(pedidu)
+    return _fila(request, redirect('pedidu_detail', pk=pk))
 
 
 @login_required
@@ -503,12 +519,42 @@ def pedidu_kaer(request, pk):
 def pedidu_remata(request, pk):
     pedidu = _pedidu_driver(request, pk)
     if pedidu.status == 'kaer':
-        pedidu.status = 'remata'
-        pedidu.data_remata = timezone.now()
-        pedidu.save(update_fields=['status', 'data_remata'])
-        kurangu_tarifa(pedidu)  # tarifa bazeia KM kurangu husi depozitu
-        _libre_driver(pedidu.driver)
-    return redirect('driver_dashboard')
+        _remata(pedidu)
+    return _fila(request, redirect('driver_dashboard'))
+
+
+def _kaer(pedidu):
+    """Driver foti ona kliente: viajen ba destinu hahú."""
+    pedidu.status = 'kaer'
+    pedidu.save(update_fields=['status'])
+
+
+def _remata(pedidu):
+    """Viajen remata: tarifa bazeia KM kurangu husi depozitu, driver libre fali."""
+    pedidu.status = 'remata'
+    pedidu.data_remata = timezone.now()
+    pedidu.save(update_fields=['status', 'data_remata'])
+    kurangu_tarifa(pedidu)
+    _libre_driver(pedidu.driver)
+
+
+# Driver to ona fatin (metru): status muda automátiku husi GPS
+DISTANSIA_TO_ONA_M = 20
+
+
+def _besik(lat, lng, ba_lat, ba_lng):
+    return kalkula_distansia_km(lat, lng, ba_lat, ba_lng) * 1000 <= DISTANSIA_TO_ONA_M
+
+
+def _status_automatiku(driver, lat, lng):
+    """GPS driver: pedidu 'simu' no driver besik fatin kliente (<= 20 m) -> 'kaer' (Pasajeiru kaer ona,
+    viajen ba destinu hahú). Remata la automátiku: driver klik butaun Remata rasik. Return status foun ka None."""
+    with transaction.atomic():
+        pedidu = tb_pedidu.objects.select_for_update().filter(driver=driver, status='simu').order_by('-id').first()
+        if pedidu and _besik(lat, lng, pedidu.foti_lat, pedidu.foti_lng) and multa_hein(pedidu) <= 0:   # multa uluk: selu dahuluk
+            _kaer(pedidu)
+            return 'kaer'
+    return None
 
 
 # ---------- Aksi kliente ----------
@@ -546,7 +592,7 @@ def pedidu_multa_lunas(request, pk):
         total = selu_multa(pedidu)
         if total:
             messages.success(request, 'multa_lunas_ok')
-    return redirect('pedidu_detail', pk=pk)
+    return _fila(request, redirect('pedidu_detail', pk=pk))
 
 
 def _kansela(form, husi):
@@ -574,15 +620,15 @@ def pedidu_kansela_driver(request, pk):
     pedidu = _pedidu_driver(request, pk)
     if pedidu.status not in ('pendente', 'simu'):
         messages.error(request, 'kansela_la_bele')
-        return redirect('pedidu_detail', pk=pk)
+        return _fila(request, redirect('pedidu_detail', pk=pk))
     form = KanselaForm(request.POST, instance=pedidu, husi='driver')
     if not form.is_valid():
         messages.error(request, 'kansela_hili_razaun')
-        return redirect('pedidu_detail', pk=pk)
+        return _fila(request, redirect('pedidu_detail', pk=pk))
     with transaction.atomic():
         _kansela(form, 'driver')
     messages.success(request, 'kansela_ok')
-    return redirect('driver_dashboard')
+    return _fila(request, redirect('driver_dashboard'))
 
 
 

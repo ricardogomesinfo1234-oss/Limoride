@@ -1,4 +1,5 @@
 ﻿import io
+import json
 import shutil
 import tempfile
 from decimal import Decimal
@@ -763,6 +764,54 @@ class AlurOjekTest(TestCase):
         driver.refresh_from_db()
         self.assertTrue(driver.troka_password)
 
+    def test_aksi_status_hotu_iha_mapa_driver(self):
+        # Kaer, Remata, Halangan, Multa: butaun iha mapa driver; depois aksi fila ba mapa (la ba detalle)
+        driver = self._driver()
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self._simu(driver, pedidu)
+        r = self.client.get(reverse('driver_mapa'))
+        for xave in ('id="form-kaer"', 'id="form-remata"', 'id="aksi-halangan"', 'id="form-multa"', 'name="fila" value="mapa"'):
+            self.assertContains(r, xave)
+        r = self.client.post(reverse('pedidu_kaer', args=[pedidu.pk]), {'fila': 'mapa'})
+        self.assertRedirects(r, reverse('driver_mapa'), fetch_redirect_response=False)
+        r = self.client.post(reverse('pedidu_remata', args=[pedidu.pk]), {'fila': 'mapa'})
+        self.assertRedirects(r, reverse('driver_mapa'), fetch_redirect_response=False)
+        pedidu.refresh_from_db()
+        self.assertEqual(pedidu.status, 'remata')
+        # La husi mapa: hanesan uluk (detalle / dashboard)
+        self._bokin(driver)
+        p2 = tb_pedidu.objects.exclude(pk=pedidu.pk).get()
+        self._simu(driver, p2)
+        self.assertRedirects(self.client.post(reverse('pedidu_kaer', args=[p2.pk])),
+                             reverse('pedidu_detail', args=[p2.pk]), fetch_redirect_response=False)
+
+    def test_status_automatiku_kaer_besik_kliente_remata_manual(self):
+        # _bokin: foti (-8.55, 125.57), destinu (-8.60, 125.60)
+        driver = self._driver(lat=-8.54, lng=125.56)
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self._simu(driver, pedidu)
+
+        def gps(lat, lng):
+            return self.client.post(reverse('driver_lokasaun'), json.dumps({'lat': lat, 'lng': lng}),
+                                    content_type='application/json').json()['status']
+        # Dook husi kliente (~40 m): status la muda
+        self.assertIsNone(gps(-8.55036, 125.57))
+        pedidu.refresh_from_db()
+        self.assertEqual(pedidu.status, 'simu')
+        # Besik kliente <= 20 m (~11 m): Pasajeiru kaer ona
+        self.assertEqual(gps(-8.55010, 125.57), 'kaer')
+        pedidu.refresh_from_db()
+        self.assertEqual(pedidu.status, 'kaer')
+        # To ona destinu: la remata automátiku (driver klik Remata rasik)
+        self.assertIsNone(gps(-8.60, 125.60))
+        pedidu.refresh_from_db()
+        self.assertEqual(pedidu.status, 'kaer')
+        self.client.post(reverse('pedidu_remata', args=[pedidu.pk]))
+        pedidu.refresh_from_db(); driver.refresh_from_db()
+        self.assertEqual((pedidu.status, driver.status), ('remata', 'aktivu'))
+
     def test_login_iha_ikon_matan_password(self):
         r = self.client.get(reverse('login'))
         self.assertContains(r, 'type="password"')
@@ -770,10 +819,15 @@ class AlurOjekTest(TestCase):
         self.assertContains(r, 'fa-eye')
 
     def test_kliente_buka_fatin_destinu_iha_detalle_bokin(self):
-        # Kaixa buka fatin (ex: Aimutin) iha detalle bokin ojek/kareta de'it, la iha mapa ojek ativu
+        # Kaixa buka fatin (ex: Aimutin): iha panel Bokin mapa ojek (mosu bainhira klik Bokin) no iha detalle ojek.
+        # Pedidu la haruka automátiku: kliente tandai/buka destinu dahuluk, depois klik Bokin
         driver = self._driver()
         self.client.force_login(self.kliente)
-        self.assertNotContains(self.client.get(reverse('home')), 'id="buka-destinu"')
+        r = self.client.get(reverse('home'))
+        html = r.content.decode()
+        self.assertGreater(html.index('id="buka-destinu"'), html.index('id="panel-bokin"'))
+        self.assertContains(r, 'data-tandai=')
+        self.assertNotContains(r, 'formBokin.requestSubmit()')
         r = self.client.get(reverse('driver_detail', args=[driver.pk]))
         self.assertContains(r, 'id="buka-destinu"')
         self.assertContains(r, "kaixaBukaFatin('buka-destinu'")

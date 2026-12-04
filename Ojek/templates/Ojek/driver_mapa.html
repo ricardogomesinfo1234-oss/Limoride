@@ -16,12 +16,16 @@
                     <button class="btn btn-sm btn-success"><i class="fa fa-check"></i> {% t 'simu' %}</button>
                 </form>
                 <form method="post" id="alerta-rejeita" class="d-inline" hidden>{% csrf_token %}
+                    <input type="hidden" name="fila" value="mapa">
                     <button class="btn btn-sm btn-light"><i class="fa fa-times"></i> {% t 'rejeita' %}</button>
                 </form>
                 <a href="#" id="alerta-link" class="btn btn-sm btn-light">{% t 'detail' %}</a>
             </span>
         </div>
     </div>
+
+    {# Status muda automátiku husi GPS: to ona fatin kliente (kaer) #}
+    <div id="avizu-status" class="alert alert-success shadow" hidden><i class="fa fa-flag-checkered"></i> <b></b></div>
 
     <div class="ibox">
         <div class="ibox-head">
@@ -40,6 +44,27 @@
                         <a href="#" id="aktivu-detalle" class="btn btn-sm btn-light">{% t 'detail' %}</a>
                     </span>
                 </div>
+                {# Aksi status iha mapa ne'e hotu (la presiza ba detalle): Multa lunas, Kaer, Remata, Halangan #}
+                <div class="mt-2" id="aksi-pedidu">
+                    <div class="alert alert-danger py-2 mb-2" id="aksi-multa" hidden>
+                        <i class="fa fa-money"></i> {% t 'multa_driver_simu' %} <b>$<span></span></b>
+                        <form method="post" id="form-multa" class="mt-2">{% csrf_token %}
+                            <input type="hidden" name="fila" value="mapa">
+                            <button class="btn btn-sm btn-success btn-block"><i class="fa fa-check"></i> {% t 'multa_butaun_lunas' %}</button>
+                        </form>
+                    </div>
+                    <form method="post" id="form-kaer" hidden>{% csrf_token %}
+                        <input type="hidden" name="fila" value="mapa">
+                        <button class="btn btn-primary btn-block mb-2"><i class="fa fa-user"></i> {% t 'pasajeiru_kaer' %}</button>
+                    </form>
+                    <form method="post" id="form-remata" hidden>{% csrf_token %}
+                        <input type="hidden" name="fila" value="mapa">
+                        <button class="btn btn-success btn-block mb-2"><i class="fa fa-check"></i> {% t 'remata' %}</button>
+                    </form>
+                    <div id="aksi-halangan" hidden>
+                        {% include "Ojek/_kansela_form.html" with aksaun="#" xave="mapa" blok=True halangan=True multa=multa_driver_kansela fila="mapa" %}
+                    </div>
+                </div>
             </div>
             <div id="mapa" class="mapa mapa-boot"></div>
             <div class="alert alert-primary mt-2 mb-0" id="info-rota" hidden><i class="fa fa-road"></i> <span></span></div>
@@ -55,7 +80,8 @@
      data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
      data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"
      data-ba-kliente="{% t 'driver_ba_kliente' %}" data-hein-simu="{% t 'driver_hein_simu' %}"
-     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}"></div>
+     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}"
+     data-to-kliente="{% t 'to_ona_kliente' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -96,7 +122,20 @@
             body: JSON.stringify({ lat: lat, lng: lng })
         }).then(function (r) {
             testu.textContent = (r.ok ? txt.ok : 'Server: ' + r.status) + ' (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')';
+            return r.ok ? r.json() : null;
+        }).then(function (j) {
+            if (j && j.status) { avizuStatus(j.status); }
         }).catch(function (e) { testu.textContent = 'Rede/servidor la simu: ' + e.message; });
+    }
+    // To ona fatin kliente (kaer automátiku): avizu + bunyi, rota troka kedas ba destinu
+    function avizuStatus(status) {
+        var el = document.getElementById('avizu-status');
+        el.querySelector('b').textContent = txt.toKliente;
+        el.hidden = false;
+        setTimeout(function () { el.hidden = true; }, 15000);
+        soruBip(2, 'pedidu');
+        if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
+        periksaPedidu();
     }
     function simuPozisaun(p) {
         posIkus = [p.coords.latitude, p.coords.longitude];
@@ -150,6 +189,21 @@
             a.status === 'pendente' ? txt.heinSimu : (baKliente ? txt.baKliente : txt.baDestinu);
         document.getElementById('aktivu-nav').href = linkNavigasaun(baKliente ? a.foti : a.destinu);
         document.getElementById('aktivu-detalle').href = a.url;
+        // Aksi tuir status: simu = Kaer (multa lunas uluk se iha); kaer = Remata; pendente/simu = Halangan
+        function url(baze) { return baze.replace('/0/', '/' + a.id + '/'); }
+        var fKaer = document.getElementById('form-kaer'), fRemata = document.getElementById('form-remata');
+        var multa = document.getElementById('aksi-multa'), halangan = document.getElementById('aksi-halangan');
+        fKaer.action = url(URL_KAER); fRemata.action = url(URL_REMATA);
+        document.getElementById('form-multa').action = url(URL_MULTA);
+        document.querySelector('#kansela-mapa form').action = url(URL_HALANGAN);
+        fKaer.hidden = a.status !== 'simu';
+        fRemata.hidden = a.status !== 'kaer';
+        multa.hidden = !(a.multa && (a.status === 'simu' || a.status === 'kaer'));
+        if (a.multa) { multa.querySelector('span').textContent = a.multa; }
+        halangan.hidden = !(a.status === 'pendente' || a.status === 'simu');
+        // Multa kansela driver: de'it bainhira simu ona (pendente la iha multa)
+        var avizuMulta = document.querySelector('#kansela-mapa .alert');
+        if (avizuMulta) { avizuMulta.hidden = a.status !== 'simu'; }
     }
     function atualizaRota(a) {
         aktivuAtual = a;
@@ -190,6 +244,8 @@
     });
 
     var URL_SIMU = "{% url 'pedidu_simu' 0 %}", URL_REJEITA = "{% url 'pedidu_rejeita' 0 %}";
+    var URL_KAER = "{% url 'pedidu_kaer' 0 %}", URL_REMATA = "{% url 'pedidu_remata' 0 %}";
+    var URL_MULTA = "{% url 'pedidu_multa_lunas' 0 %}", URL_HALANGAN = "{% url 'pedidu_kansela_driver' 0 %}";
     var pendenteLama = 0, baruLama = 0;
     function periksaPedidu() {
         fetch("{% url 'driver_pedidu_json' %}").then(function (r) { return r.json(); }).then(function (j) {
