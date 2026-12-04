@@ -67,7 +67,7 @@ class AlurOjekTest(TestCase):
     def _driver(self, username='budi', plat='DILI 1', sim='S1', lat=-8.55, lng=125.57, status='aktivu'):
         user = User.objects.create_user(username, password='x-Drv-12345')
         user.groups.add(Group.objects.get(name='Driver'))
-        return tb_driver.objects.create(
+        return tb_driver.objects.create(troka_password=False,
             user=user, naran_kompletu=username.title(), data_moris='1990-01-01', hela_fatin='Dili',
             email=f'{username}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat',
             plat_motor=plat, tipu_sim='A1', numeru_sim=sim, foto_driver='driver/foto/x.png',
@@ -181,6 +181,7 @@ class AlurOjekTest(TestCase):
         self.assertEqual(tb_pedidu.objects.count(), 1)
         # Driver simu (antar) = nafatin KUNING; remata = fila HIJAU
         pedidu = tb_pedidu.objects.get()
+        tb_driver.objects.filter(pk=driver.pk).update(troka_password=False)   # driver troka ona password admin
         self.client.force_login(driver.user)
         self.client.post(reverse('pedidu_simu', args=[pedidu.pk]))
         self.client.force_login(self.kliente)
@@ -338,6 +339,7 @@ class AlurOjekTest(TestCase):
         self.assertAlmostEqual(lista[outru.pk]['area'][0], -8.5586, delta=0.01)
         self.assertNotEqual(lista[driver.pk]['area'], lista[outru.pk]['area'])
         # GPS loos mai: area la uza tan (null), pontu loos
+        tb_driver.objects.filter(pk=driver.pk).update(troka_password=False)   # driver troka ona password admin
         self.client.force_login(driver.user)
         self.client.post(reverse('driver_lokasaun'), '{"lat": -8.5601, "lng": 125.5302}', content_type='application/json')
         self.client.force_login(self.kliente)
@@ -734,6 +736,39 @@ class AlurOjekTest(TestCase):
         for naran in ('driver_dashboard', 'driver_mapa'):
             self.assertNotContains(self.client.get(reverse(naran)), 'periksaDriver')
 
+    def test_driver_tenke_troka_password_molok_uza_menu(self):
+        driver = self._driver()
+        tb_driver.objects.filter(pk=driver.pk).update(troka_password=True)   # password husi admin
+        self.client.force_login(driver.user)
+        # Pájina hotu redirect ba troka password; JSON simu 403
+        for naran in ('driver_dashboard', 'driver_mapa', 'lista_pedidu', 'chat_lista'):
+            self.assertRedirects(self.client.get(reverse(naran)), reverse('troka_password'), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse('driver_pedidu_json')).status_code, 403)
+        # Pájina troka password: avizu, menu la ativu (body class), la iha butaun Fila
+        r = self.client.get(reverse('troka_password'))
+        self.assertContains(r, 'tenke-troka-pw')
+        self.assertContains(r, 'fa-lock')
+        # Troka password -> dashboard, menu ativu fali
+        r = self.client.post(reverse('troka_password'), {
+            'old_password': 'x-Drv-12345', 'new_password1': 'Foun-Pass-2026x', 'new_password2': 'Foun-Pass-2026x'})
+        self.assertRedirects(r, reverse('driver_dashboard'), fetch_redirect_response=False)
+        driver.refresh_from_db()
+        self.assertFalse(driver.troka_password)
+        r = self.client.get(reverse('driver_dashboard'))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'tenke-troka-pw')
+        # Admin reset password -> driver tenke troka fali
+        self.client.force_login(self.admin)
+        self.client.post(reverse('driver_reset_password', args=[driver.pk]))
+        driver.refresh_from_db()
+        self.assertTrue(driver.troka_password)
+
+    def test_login_iha_ikon_matan_password(self):
+        r = self.client.get(reverse('login'))
+        self.assertContains(r, 'type="password"')
+        self.assertContains(r, 'password-matan')
+        self.assertContains(r, 'fa-eye')
+
     def test_kliente_buka_fatin_destinu_iha_detalle_bokin(self):
         # Kaixa buka fatin (ex: Aimutin) iha detalle bokin ojek/kareta de'it, la iha mapa ojek ativu
         driver = self._driver()
@@ -1109,7 +1144,7 @@ class DriverOnlineDashboardTest(TestCase):
         from django.utils import timezone
         user = User.objects.create_user(username, password='x-Drv-12345')
         user.groups.add(Group.objects.get(name='Driver'))
-        return tb_driver.objects.create(
+        return tb_driver.objects.create(troka_password=False,
             user=user, naran_kompletu=username.title(), data_moris='1990-01-01', hela_fatin='Dili',
             email=f'{username}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat',
             plat_motor=plat, tipu_sim='A1', foto_driver='driver/foto/x.png', status='aktivu',
@@ -1173,7 +1208,7 @@ class DepozituDriverTest(TestCase):
         from .depozitu import aumenta_depozitu
         user = User.objects.create_user(username, password='x-Drv-12345')
         user.groups.add(Group.objects.get(name='Driver'))
-        driver = tb_driver.objects.create(
+        driver = tb_driver.objects.create(troka_password=False,
             user=user, naran_kompletu=username.title(), data_moris='1990-01-01', hela_fatin='Dili',
             email=f'{username}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat',
             plat_motor=plat, tipu_sim='A1', foto_driver='driver/foto/x.png', status='aktivu',
@@ -1262,7 +1297,7 @@ class KarTaksiPilihTest(TestCase):
         self.kliente.groups.add(Group.objects.get(name='Kliente'))
         user = User.objects.create_user('drv-kar', password='x-Drv-12345')
         user.groups.add(Group.objects.get(name='Driver'))
-        self.driver = tb_driver.objects.create(
+        self.driver = tb_driver.objects.create(troka_password=False,
             user=user, naran_kompletu='Taksi Teste', data_moris='1990-01-01', hela_fatin='Dili',
             email='drv-kar@example.com', numeru_telefone='1', merek_motor='', naran_motor='',
             plat_motor='TX 1', tipu_sim='A1', foto_driver='driver/foto/x.png', status='aktivu',
@@ -1428,7 +1463,7 @@ class KanselaRazaunTest(TestCase):
         self.kliente.groups.add(Group.objects.get(name='Kliente'))
         user = User.objects.create_user('budi', password='x-Drv-12345')
         user.groups.add(Group.objects.get(name='Driver'))
-        self.driver = tb_driver.objects.create(
+        self.driver = tb_driver.objects.create(troka_password=False,
             user=user, naran_kompletu='Budi', data_moris='1990-01-01', hela_fatin='Dili',
             email='budi@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat',
             plat_motor='DILI 1', tipu_sim='A1', numeru_sim='S1', foto_driver='driver/foto/x.png',
@@ -1621,7 +1656,7 @@ class ChatTest(TestCase):
         return user
 
     def _driver(self, naran, plat):
-        return tb_driver.objects.create(
+        return tb_driver.objects.create(troka_password=False,
             user=self._user(naran, 'Driver'), naran_kompletu=naran.title(), data_moris='1990-01-01', hela_fatin='Dili',
             email=f'{naran}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat', plat_motor=plat,
             tipu_sim='A1', numeru_sim=plat, foto_driver='driver/foto/x.png', status='antar', kor='#e6194b')
@@ -1953,7 +1988,7 @@ class MultaKanselaTest(TestCase):
     def _driver(self, naran, plat):
         user = User.objects.create_user(naran, password='x-Drv-12345')
         user.groups.add(Group.objects.get(name='Driver'))
-        return tb_driver.objects.create(
+        return tb_driver.objects.create(troka_password=False,
             user=user, naran_kompletu=naran.title(), data_moris='1990-01-01', hela_fatin='Dili',
             email=f'{naran}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat', plat_motor=plat,
             tipu_sim='A1', numeru_sim=plat, foto_driver='driver/foto/x.png', status='aktivu',

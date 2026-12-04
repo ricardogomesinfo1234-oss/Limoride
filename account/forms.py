@@ -118,7 +118,8 @@ class TrokaPasswordForm(ErroTetunMixin, PasswordChangeForm):
         }
 
     def clean_new_password2(self):
-        password2 = super().clean_new_password2()
+        # Django 5.1+: PasswordChangeForm la iha tan clean_new_password2 (konfirmasaun iha clean())
+        password2 = self.cleaned_data.get('new_password2')
         valida_password(password2)
         return password2
 

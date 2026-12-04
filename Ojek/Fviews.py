@@ -172,6 +172,8 @@ def driver_reset_password(request, pk):
     password = password_foun()
     driver.user.set_password(password)
     driver.user.save(update_fields=['password'])
+    driver.troka_password = True          # password husi admin: driver tenke troka fali
+    driver.save(update_fields=['troka_password'])
     tb_log.rai(request, 'driver_reset_pw', f'Reset password driver: {driver.email}')
     # Password foun aleatóriu: hatudu dala ida de'it ba admin atu fó ba driver
     messages.warning(request, f"{tradus('password_reset_ok')} {driver.email}: {password}")

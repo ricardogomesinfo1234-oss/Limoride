@@ -22,7 +22,7 @@
     {% block extra_head %}{% endblock %}
 </head>
 
-<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}" data-nada-pedidu="{{ nada_pedidu }}" data-nada-chat="{{ nada_chat }}">
+<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}{% if tenke_troka_pw %} tenke-troka-pw{% endif %}" data-nada-pedidu="{{ nada_pedidu }}" data-nada-chat="{{ nada_chat }}">
     <div class="page-wrapper">
         <!-- START HEADER-->
         <header class="header">
@@ -83,7 +83,7 @@
                         {% if zona == 'painel' %}
                         <a class="dropdown-item" href="{% url 'troka_password' %}"><i class="fa fa-key"></i> {% t 'troka_password' %}</a>
                         {% endif %}
-                        <a class="dropdown-item" href="{% url 'logout' %}"><i class="fa fa-power-off"></i> {% t 'menu_sai' %}</a>
+                        <a class="dropdown-item butaun-sai" href="{% url 'logout' %}"><i class="fa fa-power-off"></i> {% t 'menu_sai' %}</a>
                     </div>
                 </div>
                 {% endif %}
@@ -136,6 +136,26 @@
     {% endblock %}
     <script src="{% static 'js/mapa.js' %}?v={{ aset_versi }}"></script>
     <script>
+        // Ikon matan iha kampu password hotu (login, troka password): klik = hatudu / subar password
+        {% t 'hatudu_password' as t_matan %}
+        Array.prototype.forEach.call(document.querySelectorAll('input[type=password]'), function (inp) {
+            var grupu = document.createElement('div');
+            grupu.className = 'input-group password-matan';
+            inp.parentNode.insertBefore(grupu, inp);
+            grupu.appendChild(inp);
+            var kaixa = document.createElement('div');
+            kaixa.className = 'input-group-append';
+            kaixa.innerHTML = '<button type="button" class="btn btn-light" tabindex="-1" aria-label="{{ t_matan|escapejs }}" title="{{ t_matan|escapejs }}"><i class="fa fa-eye"></i></button>';
+            grupu.appendChild(kaixa);
+            var btn = kaixa.querySelector('button'), ikon = btn.querySelector('i');
+            btn.addEventListener('click', function () {
+                var hatudu = inp.type === 'password';
+                inp.type = hatudu ? 'text' : 'password';
+                ikon.className = hatudu ? 'fa fa-eye-slash' : 'fa fa-eye';
+                inp.focus();
+            });
+        });
+
         var butaunMenu = document.getElementById('butaun-menu');
         if (butaunMenu) {
             butaunMenu.addEventListener('click', function () {

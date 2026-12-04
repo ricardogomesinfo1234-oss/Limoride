@@ -138,6 +138,8 @@ class tb_driver(models.Model):
     lokasaun_data = models.DateTimeField(null=True, blank=True)
     kor = models.CharField(max_length=7, default='#e6194b', verbose_name='Kór iha Mapa')
     data_registu = models.DateField(auto_now_add=True, verbose_name='Data Registu')
+    # Password husi admin (foun ka reset): driver tenke troka molok uza menu/butaun (Main/middleware.py)
+    troka_password = models.BooleanField(default=True, verbose_name='Tenke Troka Password')
 
     def __str__(self):
         return self.naran_kompletu

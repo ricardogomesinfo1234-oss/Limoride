@@ -266,7 +266,14 @@ class TrokaPasswordView(PasswordChangeView):
     def form_valid(self, form):
         messages.success(self.request, 'password_troka_ok')
         tb_log.rai(self.request, 'troka_password', 'Troka password rasik')
-        return super().form_valid(form)
+        resposta = super().form_valid(form)
+        # Driver troka ona password rasik: menu no butaun ativu fali, ba dashboard
+        driver = getattr(self.request.user, 'driver', None)
+        if driver and driver.troka_password:
+            driver.troka_password = False
+            driver.save(update_fields=['troka_password'])
+            return redirect('driver_dashboard')
+        return resposta
 
 
 @login_required

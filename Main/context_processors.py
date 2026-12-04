@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from account.decorators import GRUPU_INTERNU, GRUPU_KELOLA, SUPERADMIN, grupu_user
 from .lian import LISTA_LIAN, LIAN_BASE
+from .middleware import tenke_troka_password
 
 
 ARKIVU_ASET = ('css/tulahau.css', 'js/mapa.js', 'js/chat.js', 'img/logo-limoride.jpg')
@@ -72,6 +73,8 @@ def lian(request):
         'superadmin': group == SUPERADMIN,
         **_nada(request.user, group),
         'menu_chat': _menu_chat(request.user, group),   # Kliente/Driver: menu chat mosu de'it se iha order
+        # Driver seidauk troka password husi admin: menu no butaun la ativu (Layout body class)
+        'tenke_troka_pw': group == 'Driver' and tenke_troka_password(request.user),
     }
 
 

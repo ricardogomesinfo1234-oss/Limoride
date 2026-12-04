@@ -109,6 +109,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'Main.zona.ZonaMiddleware',         # tenke depois Authentication
     'django.contrib.messages.middleware.MessageMiddleware',
+    'Main.middleware.TrokaPasswordMiddleware',   # driver tenke troka password (depois Auth no Message)
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 

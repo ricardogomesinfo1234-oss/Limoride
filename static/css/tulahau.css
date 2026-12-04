@@ -506,3 +506,14 @@ body.mapa-penuh-loke { overflow: hidden; }
 /* Layar tomak: butaun zoom +/- (no kontrola Leaflet seluk) tun ba okos, la subar husi "Fila ba Mapa" ka kaixa buka */
 .mapa-kaixa.penuh .leaflet-top { top: 52px; }
 .mapa-kaixa.penuh.iha-buka .leaflet-top { top: 132px; }
+
+/* Driver tenke troka password: menu samping no menu header la ativu (kinur, la bele klik). Sai/lian ativu nafatin */
+body.tenke-troka-pw .page-sidebar a,
+body.tenke-troka-pw .header .brand,
+body.tenke-troka-pw #chat-header,
+body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) {
+    pointer-events: none; opacity: .45; cursor: not-allowed;
+}
+
+/* Ikon matan iha kampu password: hatudu / subar password */
+.password-matan .btn { border-color: #ced4da; }
