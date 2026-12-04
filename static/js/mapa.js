@@ -165,6 +165,64 @@ function buscaNaranFatin(lat, lng, callback) {
         .catch(function () { fim(''); });
 }
 
+// ---------- Buka fatin: naran (ex: "Aimutin") -> koordenada. Nominatim search, Timor-Leste de'it ----------
+var NOMINATIM_BUKA_URL = 'https://nominatim.openstreetmap.org/search';
+var _bukaCache = {};
+// callback(lista [{lat, lng, naran, detalle}]) ka callback(null) bainhira erro
+function buscaFatin(teks, callback) {
+    var xave = teks.toLowerCase();
+    if (_bukaCache[xave]) { callback(_bukaCache[xave]); return; }
+    var lian = { tet: 'pt,id,en', id: 'id,en', en: 'en', pt: 'pt,en' }[document.documentElement.lang] || 'en';
+    fetch(NOMINATIM_BUKA_URL + '?format=jsonv2&limit=6&countrycodes=tl&q=' + encodeURIComponent(teks) +
+          '&accept-language=' + encodeURIComponent(lian))
+        .then(function (r) { return r.json(); })
+        .then(function (dadus) {
+            var lista = (dadus || []).map(function (d) {
+                var parte = (d.display_name || '').split(', ');
+                return { lat: parseFloat(d.lat), lng: parseFloat(d.lon), naran: (d.name || parte[0] || '').slice(0, 100),
+                         detalle: parte.slice(d.name ? 1 : 0, 4).join(', ') };
+            });
+            _bukaCache[xave] = lista;
+            callback(lista);
+        })
+        .catch(function () { callback(null); });
+}
+// Kaixa buka (Ojek/_buka_fatin.html): hakerek naran -> lista rezultadu -> klik ida = onHili({lat, lng, naran})
+function kaixaBukaFatin(kaixa, onHili) {
+    if (typeof kaixa === 'string') { kaixa = document.getElementById(kaixa); }
+    if (!kaixa) { return; }
+    var input = kaixa.querySelector('.buka-input'), lista = kaixa.querySelector('.buka-lista'), tempu = null;
+    function taka() { lista.hidden = true; lista.innerHTML = ''; }
+    function hatudu(rez) {
+        lista.innerHTML = '';
+        if (!rez || !rez.length) {
+            lista.innerHTML = '<span class="list-group-item small text-muted">' + esk(kaixa.dataset.mamuk || '') + '</span>';
+        }
+        (rez || []).forEach(function (f) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'list-group-item list-group-item-action py-2';
+            b.innerHTML = '<i class="fa fa-map-marker text-danger"></i> <b>' + esk(f.naran) + '</b>' +
+                (f.detalle ? '<br><small class="text-muted">' + esk(f.detalle) + '</small>' : '');
+            b.addEventListener('click', function () { input.value = f.naran; taka(); onHili(f); });
+            lista.appendChild(b);
+        });
+        lista.hidden = false;
+    }
+    function buka() {
+        var teks = input.value.trim();
+        if (teks.length < 3) { taka(); return; }
+        buscaFatin(teks, function (rez) { if (input.value.trim() === teks) { hatudu(rez); } });
+    }
+    // Hein 0,6s depois hakerek (Nominatim: pedidu ida kada segundu)
+    input.addEventListener('input', function () { clearTimeout(tempu); tempu = setTimeout(buka, 600); });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tempu); buka(); }
+    });
+    kaixa.querySelector('.buka-butaun').addEventListener('click', function () { clearTimeout(tempu); buka(); });
+    document.addEventListener('click', function (e) { if (!kaixa.contains(e.target)) { taka(); } });
+}
+
 function distansiaKm(lat1, lng1, lat2, lng2) {
     var r = Math.PI / 180;
     var a = Math.pow(Math.sin((lat2 - lat1) * r / 2), 2) +
@@ -198,13 +256,15 @@ var OSRM_URL = 'https://router.project-osrm.org/route/v1';
 
 // Rota ida iha mapa (husi -> ba). tau() bele valia dala barak: halo pedidu foun de'it se pozisaun muda liu 50 m
 // (OSRM demo la hakarak pedidu barak). Se OSRM falla: liña-lurus tasak no estimativa km.
-// opsaun: { fit: ajusta mapa ba rota (default true), onFound: function ({ km, menit, loos }) }
+// opsaun: { fit: ajusta mapa ba rota (default true), onFound: function ({ km, menit, loos }),
+//           instrusaun: hatudu panel hatudu dalan (lisuk karuk/loos) kedas (default false: klik ikon iha kanto) }
 function RotaOSRM(mapa, kor, opsaun) {
     opsaun = opsaun || {};
     this.mapa = mapa;
     this.kor = kor || '#2563eb';
     this.fit = opsaun.fit !== false;
     this.onFound = opsaun.onFound || function () {};
+    this.instrusaun = !!opsaun.instrusaun;
     this.kontrola = null;
     this.garis = null;
     this._husi = null;
@@ -231,7 +291,7 @@ RotaOSRM.prototype._waypoints = function (wp) {
             createMarker: function () { return null; },          // pontu rasik (ojek, kliente, destinu)
             addWaypoints: false, draggableWaypoints: false, routeWhileDragging: false,
             fitSelectedRoutes: this.fit ? 'smart' : false,
-            show: false, collapsible: true,                       // instrusaun dalan: klik ikon iha kanto
+            show: this.instrusaun, collapsible: true,             // instrusaun dalan: loke kedas ka klik ikon iha kanto
             lineOptions: { styles: [{ color: this.kor, weight: 6, opacity: .85 }], addWaypoints: false }
         }).addTo(this.mapa);
         this.kontrola.on('routesfound', function (e) {
@@ -263,6 +323,11 @@ RotaOSRM.prototype.hamoos = function () {
     this._hamoosGaris();
     this._husi = null; this._ba = null;
 };
+
+// Link navigasaun Google Maps (app iha telemóvel): hatudu dalan ho lian no lisuk ba fatin 'ba'
+function linkNavigasaun(ba) {
+    return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + ba[0] + ',' + ba[1];
+}
 
 // Tekstu badak: "~12 min · 5.3 km"
 function rotaTeks(r) {

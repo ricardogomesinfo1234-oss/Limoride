@@ -463,7 +463,7 @@ class AlurOjekTest(TestCase):
         self.assertTrue(notif.lee_ona)
 
         # Driver simu -> ojek antar, klien bisa lihat posisi ojek
-        self.assertRedirects(self._simu(driver, pedidu), reverse('pedidu_detail', args=[pedidu.pk]),
+        self.assertRedirects(self._simu(driver, pedidu), reverse('driver_mapa'),
                              fetch_redirect_response=False)
         pedidu.refresh_from_db(); driver.refresh_from_db()
         self.assertEqual(pedidu.status, 'simu')
@@ -722,6 +722,47 @@ class AlurOjekTest(TestCase):
         j = self.client.get(reverse('driver_pedidu_json')).json()
         self.assertEqual((j['baru'], j['notif'], j['pendente']), (0, None, 0))
         self.assertEqual((j['aktivu']['id'], j['aktivu']['status']), (pedidu.pk, 'simu'))
+
+    def test_notifikasaun_driver_iha_pajina_hotu(self):
+        # Driver iha pájina seluk (lista pedidu, chat, nada...): Layout koko pedidu foun no hatudu toast + bunyi
+        driver = self._driver()
+        self.client.force_login(driver.user)
+        r = self.client.get(reverse('lista_pedidu'))
+        self.assertContains(r, 'periksaDriver')
+        self.assertContains(r, reverse('driver_pedidu_json'))
+        # Dashboard no mapa driver iha alerta rasik: Layout la koko dala rua
+        for naran in ('driver_dashboard', 'driver_mapa'):
+            self.assertNotContains(self.client.get(reverse(naran)), 'periksaDriver')
+
+    def test_kliente_buka_fatin_destinu_iha_detalle_bokin(self):
+        # Kaixa buka fatin (ex: Aimutin) iha detalle bokin ojek/kareta de'it, la iha mapa ojek ativu
+        driver = self._driver()
+        self.client.force_login(self.kliente)
+        self.assertNotContains(self.client.get(reverse('home')), 'id="buka-destinu"')
+        r = self.client.get(reverse('driver_detail', args=[driver.pk]))
+        self.assertContains(r, 'id="buka-destinu"')
+        self.assertContains(r, "kaixaBukaFatin('buka-destinu'")
+
+    def test_driver_simu_husi_notifikasaun_loke_mapa_ho_rota_ba_kliente(self):
+        driver = self._driver()
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self.client.force_login(driver.user)
+        # Mapa driver: alerta iha butaun Simu/Rejeita, panel pedidu no navigasaun
+        r = self.client.get(reverse('driver_mapa'))
+        for xave in ('id="alerta-simu"', 'id="alerta-rejeita"', 'id="pedidu-aktivu"', 'id="aktivu-nav"', 'instrusaun: true'):
+            self.assertContains(r, xave)
+        # Molok simu: rota ba kliente hatudu ona (pendente) ho naran kliente
+        a = self.client.get(reverse('driver_pedidu_json')).json()['aktivu']
+        self.assertEqual((a['id'], a['status'], a['url']), (pedidu.pk, 'pendente', reverse('pedidu_detail', args=[pedidu.pk])))
+        self.assertTrue(a['kliente'])
+        # Klik Simu -> pedidu simu, driver 'antar' (ba foti kliente), loke mapa driver
+        r = self._simu(driver, pedidu)
+        self.assertRedirects(r, reverse('driver_mapa'), fetch_redirect_response=False)
+        pedidu.refresh_from_db(); driver.refresh_from_db()
+        self.assertEqual((pedidu.status, driver.status, driver.estadu_mapa), ('simu', 'antar', 'order'))
+        a = self.client.get(reverse('driver_pedidu_json')).json()['aktivu']
+        self.assertEqual((a['id'], a['status']), (pedidu.pk, 'simu'))
 
     def test_kliente_simu_notifikasaun_bunyi_bainhira_driver_simu(self):
         driver = self._driver()
@@ -1333,7 +1374,8 @@ class SimuRobustuTest(KarTaksiPilihTest):
         tb_driver.objects.filter(pk=self.driver.pk).update(status='la_aktivu')
         self.client.force_login(self.driver.user)
         r = self.client.post(reverse('pedidu_simu', args=[p.pk]))
-        self.assertRedirects(r, reverse('pedidu_detail', args=[p.pk]), fetch_redirect_response=False)
+        # Simu ona -> mapa driver (rota ba kliente)
+        self.assertRedirects(r, reverse('driver_mapa'), fetch_redirect_response=False)
         p.refresh_from_db(); self.driver.refresh_from_db()
         self.assertEqual((p.status, self.driver.status), ('simu', 'antar'))
 

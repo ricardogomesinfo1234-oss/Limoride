@@ -244,6 +244,72 @@
             document.addEventListener('visibilitychange', function () { if (!document.hidden) { periksaPedidu(); } });
         })();
         {% endif %}
+        {% block notif_driver %}{% if group == 'Driver' %}
+        // Notifikasaun driver iha pájina hotu (chat, lista pedidu, nada, ...): pedidu foun / kliente kansela -> toast + bunyi.
+        // Dashboard no mapa driver iha alerta rasik (block notif_driver mamuk iha ne'ebá).
+        (function () {
+            {% t 'pedidu_foun_alerta' as t_foun %}{% t 'notif_pedidu_kansela_kliente' as t_kansela %}
+            {% t 'simu' as t_simu_btn %}{% t 'rejeita' as t_rejeita_btn %}{% t 'detail' as t_detail %}
+            var urlDriver = "{% url 'driver_pedidu_json' %}";
+            var URL_SIMU_DRV = "{% url 'pedidu_simu' 0 %}", URL_REJEITA_DRV = "{% url 'pedidu_rejeita' 0 %}";
+            var toastIkus = null, kunciIkus = null;
+            function lee(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+            function rai(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+            // Butaun POST (Simu/Rejeita) ho token CSRF. Simu -> mapa driver ho rota ba kliente
+            function butaunPost(url, kor, ikon, teks) {
+                return '<form method="post" class="d-inline" action="' + esk(url) + '">' +
+                    '<input type="hidden" name="csrfmiddlewaretoken" value="' + esk(csrfToken()) + '">' +
+                    '<button class="btn btn-sm ' + kor + '"><i class="fa ' + ikon + '"></i> ' + esk(teks) + '</button></form> ';
+            }
+            // pedidu = id pedidu pendente (butaun Simu/Rejeita) ka null (notifikasaun seluk: butaun Detalle)
+            function hatudu(titulu, detalle, url, bunyi, pedidu) {
+                if (toastIkus) { toastIkus.remove(); }
+                var toast = document.createElement('div');
+                toast.className = 'alert alert-danger shadow';
+                toast.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;';
+                var butaun = pedidu
+                    ? butaunPost(URL_SIMU_DRV.replace('/0/', '/' + pedidu + '/'), 'btn-success', 'fa-check', '{{ t_simu_btn|escapejs }}') +
+                      butaunPost(URL_REJEITA_DRV.replace('/0/', '/' + pedidu + '/'), 'btn-light', 'fa-times', '{{ t_rejeita_btn|escapejs }}')
+                    : '';
+                toast.innerHTML = '<i class="fa fa-bell"></i> <b>' + esk(titulu) + '</b><br><small>' + esk(detalle) + '</small>' +
+                    '<div class="mt-2">' + butaun + '<a class="btn btn-sm btn-light" href="' + esk(url) + '">{{ t_detail|escapejs }}</a></div>';
+                document.body.appendChild(toast);
+                toastIkus = toast;
+                if (!bunyi) { return; }
+                soruBip(3, 'pedidu');
+                if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
+                if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                    var n = new Notification(titulu, { body: detalle, tag: 'pedidu', renotify: true });
+                    n.onclick = function () { window.focus(); location.href = url; n.close(); };
+                }
+            }
+            function periksaDriver() {
+                fetch(urlDriver, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+                    var adaPedidu = j.pendente > 0 && j.ikus;
+                    // Pedidu pendente: driver simu/rejeita iha dashboard. Notifikasaun seluk (kansela): loke link notifikasaun
+                    var kunci = adaPedidu ? 'p' + j.ikus.id : (j.notif ? j.notif.url : null);
+                    if (!kunci) {
+                        if (toastIkus) { toastIkus.remove(); toastIkus = null; }
+                        kunciIkus = null;
+                        return;
+                    }
+                    if (kunci === kunciIkus) { return; }
+                    kunciIkus = kunci;
+                    // Toast mosu to'o driver responde; bunyi dala ida ba pedidu ida (la repete iha pájina foun)
+                    var foun = lee('tl_drv_notif') !== kunci;
+                    rai('tl_drv_notif', kunci);
+                    if (adaPedidu) {
+                        hatudu('{{ t_foun|escapejs }}', j.ikus.kliente + ' · ' + j.ikus.teks, j.ikus.url, foun, j.ikus.id);
+                    } else {
+                        hatudu(j.notif.kansela ? '{{ t_kansela|escapejs }}' : '{{ t_foun|escapejs }}', j.notif.teks, j.notif.url, foun, null);
+                    }
+                }).catch(function () {});
+            }
+            periksaDriver();
+            setInterval(periksaDriver, 4000);
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) { periksaDriver(); } });
+        })();
+        {% endif %}{% endblock %}
         // Chat (kliente no driver): ikon iha header ho badge; mensajem foun -> notifikasaun + bunyi, klik = loke chat
         (function () {
             var chatBtn = document.getElementById('chat-header');

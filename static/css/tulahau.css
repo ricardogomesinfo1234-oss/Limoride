@@ -492,3 +492,17 @@ body.mapa-penuh-loke { overflow: hidden; }
 .nada-opsaun:last-child { border-bottom: 0; }
 .nada-opsaun input { width: 18px; height: 18px; flex-shrink: 0; }
 .nada-opsaun:has(input:checked) { background: var(--matak-klaru); font-weight: 600; }
+
+/* Buka fatin destinu (Ojek/_buka_fatin.html): lista rezultadu iha okos input, leten mapa */
+.buka-fatin { position: relative; }
+.buka-lista { position: absolute; left: 0; right: 0; top: 100%; z-index: 1100; max-height: 260px; overflow-y: auto; }
+.buka-lista[hidden] { display: none !important; }
+/* Mapa layar tomak (detalle ojek): kaixa buka iha leten mapa, okos butaun "Fila ba Mapa" */
+.buka-info { display: none; }
+.mapa-kaixa.penuh .buka-mapa { position: absolute; top: 56px; left: 12px; right: 12px; z-index: 650;
+                               max-width: 480px; background: #fff; border-radius: 8px; padding: 8px 8px 0;
+                               box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.mapa-kaixa.penuh .buka-info:not([hidden]) { display: block; }
+/* Layar tomak: butaun zoom +/- (no kontrola Leaflet seluk) tun ba okos, la subar husi "Fila ba Mapa" ka kaixa buka */
+.mapa-kaixa.penuh .leaflet-top { top: 52px; }
+.mapa-kaixa.penuh.iha-buka .leaflet-top { top: 132px; }

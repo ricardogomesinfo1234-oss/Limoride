@@ -1,0 +1,11 @@
+{% load lian_tags %}
+{# Buka fatin destinu ho naran (ex: Aimutin): JS kaixaBukaFatin('{{ id }}', ...) iha mapa.js #}
+<div class="buka-fatin mb-2" id="{{ id }}" data-mamuk="{% t 'buka_fatin_mamuk' %}">
+    <div class="input-group">
+        <input type="search" class="form-control buka-input" placeholder="{% t 'buka_fatin' %}" autocomplete="off">
+        <div class="input-group-append">
+            <button type="button" class="btn btn-primary buka-butaun"><i class="fa fa-search"></i></button>
+        </div>
+    </div>
+    <div class="list-group buka-lista shadow" hidden></div>
+</div>

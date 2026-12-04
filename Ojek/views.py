@@ -344,6 +344,8 @@ def driver_pedidu_json(request):
         # Pedidu la'o (simu = ba foti kliente, kaer = ba destinu): dashboard dezeña rota OSRM iha mapa
         'aktivu': None if not aktivu else {
             'id': aktivu.pk, 'status': aktivu.status,
+            'kliente': aktivu.kliente.get_full_name() or aktivu.kliente.username,
+            'url': reverse('pedidu_detail', args=[aktivu.pk]),
             'foti': [aktivu.foti_lat, aktivu.foti_lng], 'destinu': [aktivu.destinu_lat, aktivu.destinu_lng],
             'destinu_naran': aktivu.destinu_deskrisaun,   # naran fatin iha leten pontu destinu
         },
@@ -421,7 +423,8 @@ def pedidu_simu(request, pk):
         driver.status = 'antar'
         driver.save(update_fields=['status'])
     messages.success(request, 'pedidu_simu_ok')
-    return redirect('pedidu_detail', pk=pk)
+    # Simu ona: loke mapa driver kedas -> rota no distánsia ba fatin kliente hatudu automátiku
+    return redirect('driver_mapa')
 
 
 @login_required

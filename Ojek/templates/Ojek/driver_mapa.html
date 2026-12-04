@@ -1,15 +1,25 @@
 {% extends "Home/Layout.html" %}
+{# Alerta pedidu rasik iha pájina ne'e: notifikasaun driver iha Layout la presiza #}
+{% block notif_driver %}{% endblock %}
 {% load lian_tags l10n %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">{% t 'menu_lokasaun_ita' %}</h1>
 </div>
 <div class="page-content">
-    {# Pedidu foun: la presiza husi pájina ne'e, ba dashboard atu simu/rejeita (ho bunyi) #}
+    {# Pedidu foun: Simu/Rejeita kedas husi mapa. Simu -> status 'antar', rota ba kliente hatudu automátiku #}
     <div id="alerta-pedidu" class="alert alert-danger shadow" hidden>
         <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
-            <span><i class="fa fa-bell"></i> <b>{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
-            <a href="{% url 'driver_dashboard' %}" class="btn btn-sm btn-light">{% t 'menu_dashboard' %}</a>
+            <span><i class="fa fa-bell"></i> <b id="alerta-titulu">{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
+            <span>
+                <form method="post" id="alerta-simu" class="d-inline" hidden>{% csrf_token %}
+                    <button class="btn btn-sm btn-success"><i class="fa fa-check"></i> {% t 'simu' %}</button>
+                </form>
+                <form method="post" id="alerta-rejeita" class="d-inline" hidden>{% csrf_token %}
+                    <button class="btn btn-sm btn-light"><i class="fa fa-times"></i> {% t 'rejeita' %}</button>
+                </form>
+                <a href="#" id="alerta-link" class="btn btn-sm btn-light">{% t 'detail' %}</a>
+            </span>
         </div>
     </div>
 
@@ -21,6 +31,16 @@
             </button>
         </div>
         <div class="ibox-body p-2">
+            {# Pedidu la'o: naran kliente, estadu (hein simu / ba foti kliente / ba destinu), navigasaun #}
+            <div id="pedidu-aktivu" class="alert alert-warning mb-2 py-2" hidden>
+                <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 6px;">
+                    <span><i class="fa fa-user"></i> <b id="aktivu-kliente"></b> &middot; <span id="aktivu-estadu"></span></span>
+                    <span>
+                        <a href="#" id="aktivu-nav" class="btn btn-sm btn-primary" target="_blank" rel="noopener"><i class="fa fa-location-arrow"></i> {% t 'navigasaun' %}</a>
+                        <a href="#" id="aktivu-detalle" class="btn btn-sm btn-light">{% t 'detail' %}</a>
+                    </span>
+                </div>
+            </div>
             <div id="mapa" class="mapa mapa-boot"></div>
             <div class="alert alert-primary mt-2 mb-0" id="info-rota" hidden><i class="fa fa-road"></i> <span></span></div>
             <p class="small text-muted mt-2 mb-0" id="la-pedidu">{% t 'la_iha_pedidu_ativu' %}</p>
@@ -33,7 +53,9 @@
      data-ok="{% t 'gps_ok' %}" data-erro="{% t 'lokasaun_la_hetan' %}" data-seguru="{% t 'gps_la_seguru' %}"
      data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}"
      data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
-     data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"></div>
+     data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"
+     data-ba-kliente="{% t 'driver_ba_kliente' %}" data-hein-simu="{% t 'driver_hein_simu' %}"
+     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -117,8 +139,21 @@
         infoEl.hidden = true; laPedidu.hidden = false;
     }
     // pendente (notifikasaun foun) / simu: ojek -> fatin kliente (azul) + kliente -> destinu (metan); kaer: ojek -> destinu
+    // Panel pedidu la'o: kliente + estadu + butaun navigasaun (Google Maps) ba fatin kliente ka destinu
+    var panelAktivu = document.getElementById('pedidu-aktivu');
+    function atualizaPanel(a) {
+        panelAktivu.hidden = !a;
+        if (!a) { return; }
+        var baKliente = a.status !== 'kaer';
+        document.getElementById('aktivu-kliente').textContent = a.kliente;
+        document.getElementById('aktivu-estadu').textContent =
+            a.status === 'pendente' ? txt.heinSimu : (baKliente ? txt.baKliente : txt.baDestinu);
+        document.getElementById('aktivu-nav').href = linkNavigasaun(baKliente ? a.foti : a.destinu);
+        document.getElementById('aktivu-detalle').href = a.url;
+    }
     function atualizaRota(a) {
         aktivuAtual = a;
+        atualizaPanel(a);
         if (!a) { if (rotaDriver || markaFoti) { hamoosRota(); } return; }
         if (!posIkus) { return; }
         if (rotaPedidu !== a.id) {          // pedidu foun: harii pontu no rota
@@ -131,9 +166,10 @@
         var baKliente = a.status !== 'kaer';
         rotaAlvu = baKliente ? a.foti : a.destinu;
         if (!rotaDriver) {
-            rotaDriver = new RotaOSRM(mapa, '#2563eb', { onFound: function (r) { teksBa = rotaTeks(r); tulisRota(); } });
+            // instrusaun: panel hatudu dalan (lisuk karuk/loos) loke kedas
+            rotaDriver = new RotaOSRM(mapa, '#2563eb', { instrusaun: true, onFound: function (r) { teksBa = rotaTeks(r); tulisRota(); } });
         }
-        rotaDriver.label = baKliente ? txt.baFoti : txt.baDestinu;
+        rotaDriver.label = baKliente ? txt.baKliente : txt.baDestinu;
         rotaDriver.tau(posIkus, rotaAlvu);   // OSRM husu fali de'it se ojek muda liu 50 m
         // Rota viajen kliente -> destinu: driver komprende viajen tomak
         if (baKliente) {
@@ -153,17 +189,31 @@
         else { mapa.setView(posIkus, 17); }
     });
 
+    var URL_SIMU = "{% url 'pedidu_simu' 0 %}", URL_REJEITA = "{% url 'pedidu_rejeita' 0 %}";
     var pendenteLama = 0, baruLama = 0;
     function periksaPedidu() {
         fetch("{% url 'driver_pedidu_json' %}").then(function (r) { return r.json(); }).then(function (j) {
-            atualizaRota(j.aktivu);
+            atualizaRota(j.aktivu);     // pedidu foun (pendente): rota ba kliente hatudu kedas, molok simu
             var alerta = document.getElementById('alerta-pedidu');
             var adaPedidu = j.pendente > 0 && j.ikus;
             if (adaPedidu || j.notif) {
-                document.getElementById('alerta-detalle').textContent = adaPedidu
-                    ? j.ikus.kliente + ' · ' + j.ikus.km + ' km · $' + j.ikus.tarifa : j.notif.teks;
+                var fSimu = document.getElementById('alerta-simu'), fRejeita = document.getElementById('alerta-rejeita');
+                fSimu.hidden = fRejeita.hidden = !adaPedidu;
+                document.getElementById('alerta-link').hidden = !!adaPedidu;
+                if (adaPedidu) {
+                    document.getElementById('alerta-detalle').textContent = j.ikus.kliente + ' · ' + j.ikus.teks;
+                    fSimu.action = URL_SIMU.replace('/0/', '/' + j.ikus.id + '/');
+                    fRejeita.action = URL_REJEITA.replace('/0/', '/' + j.ikus.id + '/');
+                } else {
+                    document.getElementById('alerta-detalle').textContent = j.notif.teks;
+                    document.getElementById('alerta-link').href = j.notif.url;
+                }
+                document.getElementById('alerta-titulu').textContent = !adaPedidu && j.notif.kansela ? txt.kanselaKliente : txt.alerta;
                 alerta.hidden = false;
-                if (j.pendente > pendenteLama || j.baru > baruLama) { soruBip(3); }
+                if (j.pendente > pendenteLama || j.baru > baruLama) {
+                    soruBip(3, 'pedidu');
+                    if (navigator.vibrate) { navigator.vibrate([500, 200, 500]); }
+                }
             } else { alerta.hidden = true; }
             pendenteLama = j.pendente;
             baruLama = j.baru;

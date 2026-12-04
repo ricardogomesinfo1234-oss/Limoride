@@ -49,7 +49,7 @@ if not DEBUG:
 else:
     SECRET_KEY = config('DJANGO_SECRET_KEY', default='dev-only-insecure-key-ganti-iha-produsaun')
     # .localhost = painel.localhost (zona painel)
-    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '192.168.1.48', '192.168.137.1', '192.168.0.105','192.168.0.103','.localhost']
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '192.168.1.48', '192.168.137.1', '192.168.0.105','192.168.0.103','192.168.0.101','.localhost']
 
 # Ba HTTPS: lista origin, separa ho vírgula. Se la hakerek, foti automátiku husi ALLOWED_HOSTS
 CSRF_TRUSTED_ORIGINS = config('DJANGO_CSRF_ORIGINS', default='', cast=Csv()) or [

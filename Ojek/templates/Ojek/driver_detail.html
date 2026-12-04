@@ -21,7 +21,21 @@
                         <div class="alert alert-info">{% t 'kliente_deit' %}</div>
                     {% endif %}
 
-                    <div id="mapa" class="mapa"></div>
+                    {# Butaun "Mapa boot": mapa layar tomak (hanesan Mapa Ojek); kaixa buka fatin hatudu hamutuk ho mapa #}
+                    <div class="mapa-kaixa{% if group == 'Kliente' %} iha-buka{% endif %}" id="mapa-kaixa">
+                        {% if group == 'Kliente' %}
+                        <div class="buka-mapa">
+                            {% include 'Ojek/_buka_fatin.html' with id='buka-destinu' %}
+                            {# Distansia + tarifa iha layar tomak (iha pájina normal hatudu iha okos mapa) #}
+                            <p class="small mb-2 buka-info" id="buka-info" hidden></p>
+                        </div>
+                        {% endif %}
+                        <div class="position-relative">
+                            <div id="mapa" class="mapa"></div>
+                            <button type="button" class="btn btn-light border shadow-sm mapa-btn-penuh" title="{% t 'mapa_penuh' %}"><i class="fa fa-expand"></i> {% t 'mapa_penuh' %}</button>
+                        </div>
+                        <button type="button" class="btn btn-primary shadow mapa-btn-fila"><i class="fa fa-arrow-left"></i> {% t 'fila_ba_mapa' %}</button>
+                    </div>
 
                     {% if group == 'Kliente' %}
                     <p class="mt-2 mb-1 text-muted" id="klik-hint"><i class="fa fa-hand-pointer-o"></i> {% t 'klik_destinu' %}</p>
@@ -90,6 +104,7 @@
     // Pontu sama ho kartu iha mapa utama: GPS live; se seidauk iha GPS, fatin perkiraan husi alamat (area_mapa)
     var ojek = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}[{{ driver.area_mapa.0 }}, {{ driver.area_mapa.1 }}]{% endif %};
     var mapa = kriaMapa('mapa', ojek, 14);
+    mapaLayarTomak(mapa, 'mapa-kaixa');
 
     var markaOjek = L.marker(ojek, { icon: ikonaOjek('{{ driver.warna_mapa }}', '{{ driver.estadu_mapa }}', false, false, '{{ driver.jenis_kendaraan }}') }).addTo(mapa);
 
@@ -134,6 +149,10 @@
         var falta = gpsErro ? (window.isSecureContext ? txt.erro : txt.seguru) : (!foti ? txt.hein : (!tlat ? txt.hili : ''));
         info.className = 'alert alert-' + (gpsErro ? 'danger' : 'success');
         info.innerHTML = teks + (teks && falta ? '<br>' : '') + (falta ? '<small>' + esk(falta) + '</small>' : '');
+        // Layar tomak: distansia + tarifa iha okos kaixa buka
+        var bukaInfo = document.getElementById('buka-info');
+        bukaInfo.innerHTML = teks;
+        bukaInfo.hidden = !teks;
         butaun.disabled = !(BELE && prontu);
     }
     Array.prototype.forEach.call(form.querySelectorAll('input[name=tipu_viajen]'), function (r) {
@@ -157,15 +176,24 @@
         kalkula();
     }, { enableHighAccuracy: true });
 
-    mapa.on('click', function (e) {
-        form.elements['destinu_lat'].value = e.latlng.lat;
-        form.elements['destinu_lng'].value = e.latlng.lng;
+    // Hili destinu: klik iha mapa, ka buka naran fatin (naranBuka). Buka: pontu + rota + distansia hatudu,
+    // kliente klik Bokin rasik (la haruka kedas)
+    function hiliDestinu(latlng, naranBuka) {
+        form.elements['destinu_lat'].value = latlng.lat;
+        form.elements['destinu_lng'].value = latlng.lng;
         var desk = form.elements['destinu_deskrisaun'];
-        if (!desk.value || desk.dataset.auto) { desk.value = ''; desk.dataset.auto = '1'; }   // naran automátiku foun
-        if (markaDestinu) { markaDestinu.setLatLng(e.latlng); tauLabelFatin(markaDestinu, desk.value || '...'); }
-        else { markaDestinu = markaFatin(mapa, e.latlng, desk.value || '...'); }
+        if (naranBuka) { desk.value = naranBuka; desk.dataset.auto = '1'; }
+        else if (!desk.value || desk.dataset.auto) { desk.value = ''; desk.dataset.auto = '1'; }   // naran automátiku foun
+        if (markaDestinu) { markaDestinu.setLatLng(latlng); tauLabelFatin(markaDestinu, desk.value || '...'); }
+        else { markaDestinu = markaFatin(mapa, latlng, desk.value || '...'); }
         hatuduRota();
         kalkula();
+        if (naranBuka) {
+            var ba = [latlng.lat, latlng.lng];
+            mapa.fitBounds(foti ? [foti, ba] : [ba, ba], { maxZoom: 16, padding: [40, 40] });
+            return;
+        }
+        var e = { latlng: latlng };
         {% if driver.jenis_kendaraan != 'taksi' %}
         var bokinKedas = BELE && foti && !harukaOna;      // Ojek: klik fatin iha mapa = bokin kedas
         if (bokinKedas) { harukaOna = true; }
@@ -179,7 +207,9 @@
             if (marka === markaDestinu) { tauLabelFatin(marka, desk.value); }
             if (bokinKedas) { form.requestSubmit(); }
         });
-    });
+    }
+    mapa.on('click', function (e) { hiliDestinu(e.latlng); });
+    kaixaBukaFatin('buka-destinu', function (f) { hiliDestinu(L.latLng(f.lat, f.lng), f.naran); });
     // Kliente hakerek naran rasik: label iha mapa tuir, naran automátiku la troka tan
     form.elements['destinu_deskrisaun'].addEventListener('input', function () {
         delete this.dataset.auto;
