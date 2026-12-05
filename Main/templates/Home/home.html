@@ -217,7 +217,7 @@
                 if (a.km === null || b.km === null) { return a.naran.localeCompare(b.naran); }
                 return a.km - b.km;
             });
-            var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps; })[0] : null;
+            var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps && !(d.umur > 180); })[0] : null;
 
             var lista = document.getElementById('lista-ojek');
             lista.innerHTML = '';
@@ -258,7 +258,9 @@
                         ? '<button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button> '
                         : '') +
                     '<a href="' + esk(d.url) + '" class="btn btn-sm btn-outline-secondary mt-1">' + esk(txt.detail) + '</a>';
-                if (d.pos && estadu !== 'order') {
+                // Pontu iha mapa: driver online de'it (GPS haruka iha minutu 3 ikus). Offline / seidauk GPS: pontu la mosu
+                var online = d.iha_gps && !offline;
+                if (online && estadu !== 'order') {
                     iha[d.id] = true;      // driver hetan order: pontu hamoos husi mapa iha polling tuir mai
                     // Icon troka de'it se estadu muda (la troka tuir polling: nune'e pontu la'o mulus no kedip la reinisia)
                     var kead = estadu + (offline ? 'x' : '') + (d.perkiraan ? 'p' : '');

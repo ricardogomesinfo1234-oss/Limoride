@@ -900,7 +900,7 @@ class AlurOjekTest(TestCase):
         # Ojek iha koordenada hanesan: pontu fahe iha sirkulu (separaMarka), fahe fali bainhira zoom
         self.client.force_login(self.kliente)
         r = self.client.get(reverse('home'))
-        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos'):
+        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos', "if (online && estadu !== 'order')"):
             self.assertContains(r, xave)
 
     def test_kliente_simu_notifikasaun_bunyi_bainhira_driver_simu(self):
