@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -66,6 +66,7 @@ def _driver_json(d, diag=False):
         'kor': d.kor,
         'status': d.status,
         'estadu': d.estadu_mapa,     # bebas (hijau) / order (kuning) / la_aktivu / moras / halangan
+        'status_pedidu': getattr(d, 'status_pedidu', None),   # pendente / simu / kaer / None
         'warna': d.warna_mapa,
         'bele': d.bele_bokin,
         'foto': d.foto_driver.url if d.foto_driver else '',
@@ -95,8 +96,12 @@ def mapa_json(request):
     Tenke login (fatin ojek la públiku)."""
     if not request.user.is_authenticated:
         return JsonResponse({'erro': 'tenke login'}, status=403)
-    qs = tb_driver.objects.annotate(ada_order=Exists(
-        tb_pedidu.objects.filter(driver=OuterRef('pk'), status__in=PEDIDU_LA_O))).prefetch_related('kareta_tambahan')
+    la_o = tb_pedidu.objects.filter(driver=OuterRef('pk'), status__in=PEDIDU_LA_O)
+    qs = tb_driver.objects.annotate(
+        ada_order=Exists(la_o),
+        # Status pedidu ikus ne'ebé la'o hela (pendente / simu / kaer) ba lista status driver iha mapa kliente
+        status_pedidu=Subquery(la_o.order_by('-id').values('status')[:1]),
+    ).prefetch_related('kareta_tambahan')
     # ?semua=1 (mapa kliente): ojek ativu ne'ebé seidauk haruka GPS mós tama lista (lat/lng = null)
     if not request.GET.get('semua'):
         qs = qs.exclude(latitude=None).exclude(longitude=None)

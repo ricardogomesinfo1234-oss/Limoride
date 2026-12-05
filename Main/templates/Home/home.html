@@ -21,6 +21,13 @@
                     <div class="text-muted" id="mamuk-ojek">{% t 'la_iha_ojek' %}</div>
                 </div>
             </div>
+            {# Lista status driver: liña ida kada driver (Bele Bokin / Hein Simu / Simu - Ba Foti / Pasajeiru Kaer Ona / Offline) #}
+            <div class="ibox">
+                <div class="ibox-head">
+                    <div class="ibox-title"><i class="fa fa-info-circle"></i> {% t 'lista_status_driver' %}</div>
+                </div>
+                <div class="ibox-body py-2" id="lista-status"></div>
+            </div>
         </div>
         <div class="col-lg-8 order-1 order-lg-2">
             <div class="ibox">
@@ -137,7 +144,9 @@
      data-eta-ojek="{% t 'eta_ojek' %}" data-rota-destinu="{% t 'rota_destinu' %}"
      data-hili="{% t 'hili_destinu' %}" data-tandai="{% t 'bokin_tandai_dahuluk' %}" data-hili-ojek="{% t 'bokin_hili_ojek' %}"
      data-tarifa="{% t 'tarifa' %}"
-     data-la-disponivel="{% t 'driver_la_disponivel' %}"></div>
+     data-la-disponivel="{% t 'driver_la_disponivel' %}"
+     data-st-pendente="{% t 'pedidu_pendente' %}" data-st-simu="{% t 'pedidu_simu' %}" data-st-kaer="{% t 'pedidu_kaer' %}"
+     data-st-offline="{% t 'status_offline' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -174,6 +183,35 @@
     function labelStatus(s) {
         var el = document.querySelector('#status-labels [data-st="' + s + '"]');
         return el ? el.textContent : s;
+    }
+
+    // Lista status driver (liña ida kada driver): status tuir pedidu (Hein Simu / Simu - Ba Foti / Pasajeiru Kaer Ona),
+    // Bele Bokin, Offline ka status driver (Moras, Halangan...). Orden: bele bokin uluk, offline ikus
+    function listaStatus(driverSira) {
+        var orden = { bele: 0, pendente: 1, simu: 2, kaer: 3, seluk: 4, offline: 5 };
+        var liña = driverSira.map(function (d) {
+            var offline = !d.iha_gps || (d.umur !== null && d.umur !== undefined && d.umur > 180);
+            var xave, teks, kor, sp = d['status_pedidu'];   // pendente / simu / kaer / null
+            if (sp) {
+                xave = sp; kor = sp === 'pendente' ? 'order' : sp;
+                teks = txt['st' + sp.charAt(0).toUpperCase() + sp.slice(1)];
+            } else if (offline) {
+                xave = 'offline'; kor = 'la_aktivu'; teks = txt.stOffline;
+            } else if (d.bele) {
+                xave = 'bele'; kor = 'aktivu'; teks = txt.bele;
+            } else {
+                xave = 'seluk'; kor = d.status; teks = labelStatus(d.status);
+            }
+            return { d: d, xave: xave, teks: teks, kor: kor };
+        });
+        liña.sort(function (a, b) { return (orden[a.xave] - orden[b.xave]) || a.d.naran.localeCompare(b.d.naran); });
+        document.getElementById('lista-status').innerHTML = liña.length ? liña.map(function (l) {
+            var ikon = l.d.jenis === 'taksi' ? 'fa-car' : 'fa-motorcycle';
+            return '<div class="lina-status' + (l.xave === 'offline' ? ' offline' : '') + '">' +
+                '<span class="pontu-kor" style="background:' + esk(l.d.warna) + '"></span>' +
+                '<span class="lina-naran"><b>' + esk(l.d.naran) + '</b> <small class="text-muted"><i class="fa ' + ikon + '"></i> ' + esk(l.d.plat) + '</small></span>' +
+                '<span class="st st-' + esk(l.kor) + '">' + esk(l.teks) + '</span></div>';
+        }).join('') : '<div class="text-muted">' + esk(txt.mamuk) + '</div>';
     }
 
     function distansiaTeks(km) {
@@ -260,7 +298,8 @@
                     '<a href="' + esk(d.url) + '" class="btn btn-sm btn-outline-secondary mt-1">' + esk(txt.detail) + '</a>';
                 // Pontu iha mapa: driver online de'it (GPS haruka iha minutu 3 ikus). Offline / seidauk GPS: pontu la mosu
                 var online = d.iha_gps && !offline;
-                if (online && estadu !== 'order') {
+                // Pontu mosu de'it ba driver online no bele bokin (status Aktivu, seidauk tula ema / la iha order)
+                if (online && d.bele && estadu !== 'order') {
                     iha[d.id] = true;      // driver hetan order: pontu hamoos husi mapa iha polling tuir mai
                     // Icon troka de'it se estadu muda (la troka tuir polling: nune'e pontu la'o mulus no kedip la reinisia)
                     var kead = estadu + (offline ? 'x' : '') + (d.perkiraan ? 'p' : '');
@@ -308,6 +347,7 @@
             });
             // Ojek iha fatin hanesan: fahe pontu sira (la kumpul iha fatin ida) atu kliente bele hili
             separaMarka(mapa, Object.keys(marka).map(function (id) { return marka[id]; }));
+            listaStatus(j.driver);
             document.getElementById('total-ojek').textContent = j.driver.length;
             if (!j.driver.length) {
                 lista.innerHTML = '<div class="text-muted">' + esk(txt.mamuk) + '</div>';

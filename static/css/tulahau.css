@@ -560,3 +560,10 @@ body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) 
 
 /* Butaun Fila (←) iha titulu pajina */
 .butaun-fila-pajina { margin-right: 8px; vertical-align: middle; border-radius: 50%; width: 32px; height: 32px; padding: 0; }
+
+/* Lista status driver iha mapa kliente: liña ida kada driver */
+.lina-status { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef0f4; font-size: 14px; }
+.lina-status:last-child { border-bottom: 0; }
+.lina-status .lina-naran { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lina-status .st { flex: none; font-size: 11px; padding: 2px 8px; }
+.lina-status.offline { opacity: .65; }

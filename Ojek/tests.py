@@ -900,8 +900,30 @@ class AlurOjekTest(TestCase):
         # Ojek iha koordenada hanesan: pontu fahe iha sirkulu (separaMarka), fahe fali bainhira zoom
         self.client.force_login(self.kliente)
         r = self.client.get(reverse('home'))
-        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos', "if (online && estadu !== 'order')"):
+        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos', "if (online && d.bele && estadu !== 'order')"):
             self.assertContains(r, xave)
+
+    def test_mapa_kliente_lista_status_driver(self):
+        # Lista status (liña ida kada driver): JSON fó status pedidu (pendente -> simu -> kaer)
+        driver = self._driver()
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('home'))
+        self.assertContains(r, 'id="lista-status"')
+        self.assertContains(r, 'listaStatus(j.driver)')
+
+        def status_pedidu():
+            self.client.force_login(self.kliente)
+            j = self.client.get(reverse('mapa_json') + '?semua=1').json()['driver']
+            return [d['status_pedidu'] for d in j if d['id'] == driver.pk][0]
+        self.assertIsNone(status_pedidu())
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self.assertEqual(status_pedidu(), 'pendente')
+        self._simu(driver, pedidu)
+        self.assertEqual(status_pedidu(), 'simu')
+        self.client.force_login(driver.user)
+        self.client.post(reverse('pedidu_kaer', args=[pedidu.pk]))
+        self.assertEqual(status_pedidu(), 'kaer')
 
     def test_kliente_simu_notifikasaun_bunyi_bainhira_driver_simu(self):
         driver = self._driver()
