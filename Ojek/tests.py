@@ -843,6 +843,9 @@ class AlurOjekTest(TestCase):
         self.assertContains(self.client.get(reverse('driver_dashboard')), f'10 viajen iha {agora.year}')
         self.client.force_login(self.kliente)
         self.assertContains(self.client.get(reverse('lista_pedidu')), f'10 viajen iha {agora.year}')
+        r = self.client.get(reverse('home'))      # mapa kliente: naran + bintang
+        self.assertContains(r, 'class="kliente-rankin"')
+        self.assertContains(r, f'10 viajen iha {agora.year}')
         # Admin: pájina rankin (driver no kliente) tuir tinan
         admin = User.objects.create_user('adm-r', password='x-Adm-12345')
         admin.groups.add(Group.objects.get_or_create(name='Admin')[0])

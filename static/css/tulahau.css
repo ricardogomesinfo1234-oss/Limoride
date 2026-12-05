@@ -572,3 +572,4 @@ body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) 
 .rankin-bintang { white-space: nowrap; }
 .rankin-bintang .fa-star, .rankin-bintang .fa-star-o { color: #f59e0b; }
 .rankin-bintang small { white-space: normal; }
+.kliente-rankin { font-size: 14px; margin: 2px 0 4px; }

@@ -1,8 +1,12 @@
 ﻿{% extends "Home/Layout.html" %}
-{% load lian_tags l10n %}
+{% load lian_tags l10n rankin_tags %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">{% t 'mapa_ojek' %}</h1>
+    {# Kliente: naran + bintang rankin (viajen iha tinan ne'e) #}
+    {% if group == 'Kliente' %}
+    <div class="kliente-rankin"><i class="fa fa-user-circle"></i> <b>{{ user.first_name|default:user.username }}</b> {% rankin_kliente user %}</div>
+    {% endif %}
     <div class="guia-passu">
         <span><b>1</b> Hili ojek ka kareta</span>
         <span><b>2</b> Tandai fatin ba</span>
