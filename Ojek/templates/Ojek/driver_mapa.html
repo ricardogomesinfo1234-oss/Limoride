@@ -41,6 +41,7 @@
                     <span><i class="fa fa-user"></i> <b id="aktivu-kliente"></b> &middot; <span id="aktivu-estadu"></span></span>
                     <span>
                         <a href="#" id="aktivu-nav" class="btn btn-sm btn-primary" target="_blank" rel="noopener"><i class="fa fa-location-arrow"></i> {% t 'navigasaun' %}</a>
+                        <a href="#" id="aktivu-chat" class="btn btn-sm btn-success" hidden><i class="fa fa-comments"></i> {% t 'chat' %} <span class="badge badge-light" hidden></span></a>
                         <a href="#" id="aktivu-detalle" class="btn btn-sm btn-light">{% t 'detail' %}</a>
                     </span>
                 </div>
@@ -189,6 +190,16 @@
             a.status === 'pendente' ? txt.heinSimu : (baKliente ? txt.baKliente : txt.baDestinu);
         document.getElementById('aktivu-nav').href = linkNavigasaun(baKliente ? a.foti : a.destinu);
         document.getElementById('aktivu-detalle').href = a.url;
+        // Chat ho kliente: mosu automátiku bainhira driver simu (la presiza refresh) + badge mensajem foun
+        var chat = document.getElementById('aktivu-chat'), chatN = chat.querySelector('.badge');
+        chat.hidden = !a.chat;
+        if (a.chat) {
+            chat.href = a.chat;
+            chatN.textContent = a.chat_foun;
+            chatN.hidden = !a.chat_foun;
+            var chatHeader = document.getElementById('chat-header');
+            if (chatHeader) { chatHeader.hidden = false; }
+        }
         // Aksi tuir status: simu = Kaer (multa lunas uluk se iha); kaer = Remata; pendente/simu = Halangan
         function url(baze) { return baze.replace('/0/', '/' + a.id + '/'); }
         var fKaer = document.getElementById('form-kaer'), fRemata = document.getElementById('form-remata');

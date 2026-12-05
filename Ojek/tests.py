@@ -797,6 +797,20 @@ class AlurOjekTest(TestCase):
         self.assertRedirects(self.client.post(reverse('pedidu_kaer', args=[p2.pk])),
                              reverse('pedidu_detail', args=[p2.pk]), fetch_redirect_response=False)
 
+    def test_butaun_chat_iha_mapa_driver_automatiku(self):
+        # Pendente: seidauk iha chat; depois simu: JSON fó link chat + mensajem foun husi kliente (badge)
+        from .models import tb_mensajem
+        driver = self._driver()
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self.client.force_login(driver.user)
+        self.assertContains(self.client.get(reverse('driver_mapa')), 'id="aktivu-chat"')
+        self.assertIsNone(self.client.get(reverse('driver_pedidu_json')).json()['aktivu']['chat'])
+        self._simu(driver, pedidu)
+        tb_mensajem.objects.create(pedidu=pedidu, husi='kliente', teks='Hau hein ona')
+        a = self.client.get(reverse('driver_pedidu_json')).json()['aktivu']
+        self.assertEqual((a['chat'], a['chat_foun']), (reverse('chat_pajina', args=[pedidu.pk]), 1))
+
     def test_status_automatiku_kaer_besik_kliente_remata_manual(self):
         # _bokin: foti (-8.55, 125.57), destinu (-8.60, 125.60)
         driver = self._driver(lat=-8.54, lng=125.56)

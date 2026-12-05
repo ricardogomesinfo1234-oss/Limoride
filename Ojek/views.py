@@ -360,6 +360,9 @@ def driver_pedidu_json(request):
             'multa': str(multa_hein(aktivu)) if multa_hein(aktivu) > 0 else None,
             'foti': [aktivu.foti_lat, aktivu.foti_lng], 'destinu': [aktivu.destinu_lat, aktivu.destinu_lng],
             'destinu_naran': aktivu.destinu_deskrisaun,   # naran fatin iha leten pontu destinu
+            # Chat ho kliente (butaun iha panel mapa driver): mosu depois driver simu
+            'chat': reverse('chat_pajina', args=[aktivu.pk]) if aktivu.status in CHAT_ATIVU else None,
+            'chat_foun': aktivu.mensajem.filter(husi='kliente', lee_ona=False).count(),
         },
     })
 
