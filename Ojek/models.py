@@ -434,13 +434,26 @@ class tb_tarifa_aumenta(models.Model):
     modu = models.CharField(max_length=9, choices=MODU_TARIFA, default='manual', verbose_name='Modu Tarifa')
     folin_kada_km = models.DecimalField(
         max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')
-    # Aplikasi kurangu husi depozitu driver kada viajen remata: folin ne'e x km (ex. Motor $0.25/km, Kareta $1/km).
-    # Mamuk (None) = kurangu tarifa tomak (hanesan uluk)
-    komisaun_kada_km = models.DecimalField(
-        max_digits=8, decimal_places=2, null=True, blank=True, verbose_name='Kurangu Aplikasi kada KM (USD)')
+    # Modu otomátiku: folin_hahu ba distansia dahuluk ne'e (ex. 1.50 km dahuluk = $1.50), depois aumenta kada km
+    km_hahu = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('1'), verbose_name='Distansia Dahuluk (km)')
 
     def __str__(self):
         return f'{self.jenis_kendaraan} | +${self.folin_kada_km}/km'
+
+
+class tb_komisaun(models.Model):
+    """Aplikasi kurangu husi depozitu driver kada viajen remata: folin kada X km
+    (ex. Motor $0.25 kada 1 km, Kareta $1.00 kada 1.50 km). La iha regra = kurangu tarifa tomak."""
+    jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, unique=True, verbose_name='Jenis Kendaraan')
+    km = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('1'), verbose_name='Kada KM')
+    folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Kurangu (USD)')
+
+    class Meta:
+        ordering = ['jenis_kendaraan']
+
+    def __str__(self):
+        return f'{self.jenis_kendaraan} | ${self.folin} kada {self.km} km'
 
 
 class tb_depozitu(models.Model):

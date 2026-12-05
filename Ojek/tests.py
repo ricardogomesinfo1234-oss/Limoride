@@ -12,7 +12,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from .models import tb_driver, tb_kareta_taksi, tb_pedidu, tb_notifikasaun
+from .models import tb_driver, tb_kareta_taksi, tb_komisaun, tb_pedidu, tb_notifikasaun
 
 MEDIA_TEST = tempfile.mkdtemp()
 
@@ -1356,7 +1356,7 @@ class DepozituDriverTest(TestCase):
 
     def test_aplikasi_kurangu_kada_km_motor_no_kareta(self):
         from .depozitu import folin_kurangu
-        from .models import tb_tarifa_aumenta
+        from .models import tb_komisaun
         driver = self._driver_ho_depozitu(10)
 
         def pedidu(km, tarifa):
@@ -1369,11 +1369,41 @@ class DepozituDriverTest(TestCase):
         driver.jenis_kendaraan = 'taksi'
         self.assertEqual(folin_kurangu(pedidu('1', '3.00')), Decimal('1.00'))
         self.assertEqual(folin_kurangu(pedidu('4', '9.00')), Decimal('4.00'))
-        # La liu tarifa; mamuk = tarifa tomak (hanesan uluk)
-        tb_tarifa_aumenta.objects.filter(jenis_kendaraan='taksi').update(komisaun_kada_km=Decimal('5'))
+        # Kada 1.50 km: 3 km = 2 x, 3.1 km = 3 x
+        tb_komisaun.objects.filter(jenis_kendaraan='taksi').update(km=Decimal('1.50'))
+        self.assertEqual(folin_kurangu(pedidu('3', '9.00')), Decimal('2.00'))
+        self.assertEqual(folin_kurangu(pedidu('3.1', '9.00')), Decimal('3.00'))
+        # La liu tarifa; la iha regra = tarifa tomak (hanesan uluk)
+        tb_komisaun.objects.filter(jenis_kendaraan='taksi').update(km=1, folin=Decimal('5'))
         self.assertEqual(folin_kurangu(pedidu('1', '3.00')), Decimal('3.00'))
-        tb_tarifa_aumenta.objects.filter(jenis_kendaraan='taksi').update(komisaun_kada_km=None)
+        tb_komisaun.objects.filter(jenis_kendaraan='taksi').delete()
         self.assertEqual(folin_kurangu(pedidu('4', '9.00')), Decimal('9.00'))
+
+    def test_admin_tambah_edit_hamoos_kurangu_aplikasi(self):
+        admin = User.objects.create_user('adm-k', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'id="kurangu-aplikasi"')
+        ojek = tb_komisaun.objects.get(jenis_kendaraan='ojek')
+        self.assertContains(r, reverse('komisaun_edit', args=[ojek.pk]))
+        # Hamoos -> tambah fali (kada 1.50 km) -> edit
+        self.client.post(reverse('komisaun_hamoos', args=[ojek.pk]))
+        self.assertFalse(tb_komisaun.objects.filter(jenis_kendaraan='ojek').exists())
+        r = self.client.post(reverse('komisaun_tambah'), {'jenis_kendaraan': 'ojek', 'km': '1.50', 'folin': '0.25'})
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        ojek = tb_komisaun.objects.get(jenis_kendaraan='ojek')
+        self.assertEqual((ojek.km, ojek.folin), (Decimal('1.50'), Decimal('0.25')))
+        # Jenis kendaraan ida regra ida de'it
+        r = self.client.post(reverse('komisaun_tambah'), {'jenis_kendaraan': 'ojek', 'km': '1', 'folin': '0.10'})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(tb_komisaun.objects.filter(jenis_kendaraan='ojek').count(), 1)
+        self.assertEqual(self.client.get(reverse('komisaun_edit', args=[ojek.pk])).status_code, 200)
+        self.client.post(reverse('komisaun_edit', args=[ojek.pk]), {'jenis_kendaraan': 'ojek', 'km': '2', 'folin': '0.40'})
+        ojek.refresh_from_db()
+        self.assertEqual((ojek.km, ojek.folin), (Decimal('2.00'), Decimal('0.40')))
+        # Hamoos tenke POST
+        self.assertEqual(self.client.get(reverse('komisaun_hamoos', args=[ojek.pk])).status_code, 405)
 
     def test_driver_bele_haree_depozitu_no_bloku(self):
         from .depozitu import garante_depozitu
@@ -1682,23 +1712,16 @@ class TarifaKmTest(TestCase):
         admin.groups.add(Group.objects.get(name='Admin'))
         self.client.force_login(admin)
         r = self.client.get(reverse('tarifa_km'))
-        self.assertContains(r, 'name="ojek-komisaun" value="0.25"')
-        self.assertContains(r, 'name="taksi-komisaun" value="1.00"')
         self.assertContains(r, 'name="ojek-folin" value="1.50"')
         self.assertContains(r, 'name="taksi-folin" value="4.50"')
         r = self.client.post(reverse('tarifa_km'), {
             'ojek-modu': 'manual', 'ojek-folin': ['1.00', '1.80'], 'ojek-aumenta': '0.70',
             'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1.25',
-            'ojek-komisaun': '0.30', 'taksi-komisaun': '0.80',
         })
         self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
         self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('1.80'))
         self.assertEqual(kalkula_tarifa(4, 'ba_deit', 'ojek')[1], Decimal('3.20'))     # 1.80 + 0.70 x 2
         self.assertEqual(kalkula_tarifa(3, 'ba_deit', 'taksi')[1], Decimal('5.00'))    # 2.50 + 1.25 x 2
-        # Kurangu aplikasi kada KM rai ona
-        from .models import tb_tarifa_aumenta
-        self.assertEqual(tb_tarifa_aumenta.objects.get(jenis_kendaraan='ojek').komisaun_kada_km, Decimal('0.30'))
-        self.assertEqual(tb_tarifa_aumenta.objects.get(jenis_kendaraan='taksi').komisaun_kada_km, Decimal('0.80'))
         # Folin la válidu: la rai
         self.client.post(reverse('tarifa_km'), {'ojek-modu': 'manual', 'ojek-folin': ['0', 'abc'], 'ojek-aumenta': '1',
                                                  'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1'})
@@ -1735,6 +1758,24 @@ class TarifaKmTest(TestCase):
         self.client.post(reverse('tarifa_km'), {'ojek-modu': 'otomatiku', 'ojek-folin_hahu': '', 'ojek-aumenta': '1',
                                                  'taksi-modu': 'manual', 'taksi-folin': ['3.00'], 'taksi-aumenta': '1'})
         self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('2.00'))
+
+    def test_otomatiku_distansia_dahuluk_bele_edit(self):
+        # Motor otomátiku: 1.50 km dahuluk = $1.50, depois +$0.50 kada km tan
+        from .distansia import kalkula_tarifa, tarifa_json
+        Group.objects.get_or_create(name='Admin')
+        admin = User.objects.create_user('adm-h', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'otomatiku', 'ojek-km_hahu': '1.50', 'ojek-folin_hahu': '1.50', 'ojek-aumenta': '0.50',
+            'taksi-modu': 'manual', 'taksi-folin': ['3.00'], 'taksi-aumenta': '1',
+        })
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        for km, folin in {'0.8': '1.50', '1.5': '1.50', '1.6': '2.00', '2.5': '2.00', '3': '2.50'}.items():
+            self.assertEqual(kalkula_tarifa(Decimal(km), 'ba_deit', 'ojek')[1], Decimal(folin), km)
+        self.assertEqual(json.loads(tarifa_json('ojek'))['km_hahu'], 1.5)
+        self.assertNotIn('km_hahu', json.loads(tarifa_json('taksi')))   # manuál: la muda
+        self.assertContains(self.client.get(reverse('tarifa_km')), 'name="ojek-km_hahu" value="1.50"')
 
 
 CHAT_TEST = tempfile.mkdtemp()

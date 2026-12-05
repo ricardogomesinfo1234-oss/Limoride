@@ -37,6 +37,9 @@ urlpatterns = [
     # Admin
     path('mapa-admin/', Lviews.mapa_admin, name='mapa_admin'),
     path('tarifa-km/', Fviews.tarifa_km, name='tarifa_km'),
+    path('tarifa-km/kurangu/tambah/', Fviews.komisaun_tambah, name='komisaun_tambah'),
+    path('tarifa-km/kurangu/<int:pk>/edit/', Fviews.komisaun_edit, name='komisaun_edit'),
+    path('tarifa-km/kurangu/<int:pk>/hamoos/', Fviews.komisaun_hamoos, name='komisaun_hamoos'),
     path('multa-kansela/', Fviews.multa_kansela, name='multa_kansela'),
     path('lista-driver/', Lviews.lista_driver, name='lista_driver'),
     path('lista-driver/<int:pk>/', Lviews.driver_admin_detail, name='driver_admin_detail'),

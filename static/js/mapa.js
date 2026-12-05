@@ -234,8 +234,12 @@ function distansiaKm(lat1, lng1, lat2, lng2) {
 // tabela = { lista: [[km, folin], ...], aumenta: folin kada km tan depois km ikus }. Hanesan folin_tuir_tabela() iha distansia.py:
 // km la tomak sa'e ba km tuir mai (2.3 km = 3 km), minimu 1 km.
 function folinTarifa(tabela, km) {
-    var n = Math.max(1, Math.ceil(km - 0.000001));
     var lista = tabela.lista;
+    if (tabela.km_hahu) {
+        // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan
+        return lista[0][1] + tabela.aumenta * Math.max(0, Math.ceil(km - tabela.km_hahu - 0.000001));
+    }
+    var n = Math.max(1, Math.ceil(km - 0.000001));
     for (var i = 0; i < lista.length; i++) {
         if (lista[i][0] >= n) { return lista[i][1]; }
     }
@@ -245,7 +249,9 @@ function folinTarifa(tabela, km) {
 
 // Tekstu badak: "1 km $1.50 · 2 km $2.00 · 3 km $2.50 · +$0.50/km"
 function teksTarifa(tabela, maks) {
-    var lista = tabela.lista.slice(0, maks || 3).map(function (r) { return r[0] + ' km $' + r[1].toFixed(2); });
+    var lista = tabela.km_hahu
+        ? [tabela.km_hahu + ' km $' + tabela.lista[0][1].toFixed(2)]
+        : tabela.lista.slice(0, maks || 3).map(function (r) { return r[0] + ' km $' + r[1].toFixed(2); });
     if (tabela.aumenta > 0) { lista.push('+$' + tabela.aumenta.toFixed(2) + '/km'); }
     return lista.join(' · ');
 }

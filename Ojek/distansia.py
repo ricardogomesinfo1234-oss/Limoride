@@ -43,7 +43,10 @@ def tabela_tarifa(jenis_kendaraan):
     if not lista:
         return None
     aumenta = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=jenis_kendaraan).first()
-    return {'lista': lista, 'aumenta': float(aumenta.folin_kada_km) if aumenta else 0.0}
+    tabela = {'lista': lista, 'aumenta': float(aumenta.folin_kada_km) if aumenta else 0.0}
+    if aumenta and aumenta.modu == 'otomatiku':
+        tabela['km_hahu'] = float(aumenta.km_hahu)   # folin 1 ba distansia dahuluk ne'e (ex. 1.5 km)
+    return tabela
 
 
 def tarifa_json(jenis_kendaraan):
@@ -58,8 +61,12 @@ def tarifa_json(jenis_kendaraan):
 def folin_tuir_tabela(km, tabela):
     """Folin ba distansia 'km' tuir tabela. KM la tomak sa'e ba km tuir mai (2.3 km = 3 km); minimu 1 km.
     Liu km ikus iha tabela: folin km ikus + aumenta x km hira tan. (Hanesan folinTarifa() iha mapa.js)"""
-    n = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
     lista = tabela['lista']
+    if tabela.get('km_hahu'):
+        # Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan (sa'e ba tomak)
+        tan = max(0, ceil(Decimal(str(km)) - Decimal(str(tabela['km_hahu'])) - Decimal('0.000001')))
+        return Decimal(str(lista[0][1])) + Decimal(str(tabela['aumenta'])) * tan
+    n = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
     for km_tabela, folin in lista:
         if km_tabela >= n:
             return Decimal(str(folin))

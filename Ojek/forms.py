@@ -3,13 +3,14 @@ from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
 
 from Main.forms_tetun import ErroTetunMixin
 from Main.lian import tradus
 from account.seguransa import email_reservadu
-from .models import (KANSELA_RAZAUN, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
+from .models import (KANSELA_RAZAUN, tb_komisaun, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
                      tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta,
                      tb_tarifa_km)
 
@@ -313,10 +314,10 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
     aumenta = forms.DecimalField(
         min_value=0, max_digits=8, decimal_places=2, required=False,
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}))
-    # Kurangu aplikasi kada KM (husi depozitu driver bainhira viajen remata). Mamuk = tarifa tomak
-    komisaun = forms.DecimalField(
-        min_value=0, max_digits=8, decimal_places=2, required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}))
+    # Otomátiku: distansia dahuluk (ex. 1.50 km) ba folin_hahu
+    km_hahu = forms.DecimalField(
+        min_value=Decimal('0.01'), max_digits=5, decimal_places=2, required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}))
 
     def __init__(self, *args, jenis, **kwargs):
         super().__init__(*args, prefix=jenis, **kwargs)
@@ -337,6 +338,7 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
             if not folin_hahu or folin_hahu <= 0:
                 raise forms.ValidationError(tradus('erro_tarifa_km'))
             dadus['lista'] = [folin_hahu]
+            dadus['km_hahu'] = dadus.get('km_hahu') or Decimal('1')
             return dadus
         lista = []
         for valor in self.data.getlist(f'{self.jenis}-folin'):
@@ -362,7 +364,37 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
             tb_tarifa_aumenta.objects.update_or_create(
                 jenis_kendaraan=self.jenis,
                 defaults={'folin_kada_km': self.cleaned_data['aumenta'], 'modu': self.cleaned_data['modu'],
-                          'komisaun_kada_km': self.cleaned_data.get('komisaun')})
+                          'km_hahu': self.cleaned_data.get('km_hahu') or Decimal('1')})
+
+
+class KomisaunForm(ErroTetunMixin, forms.ModelForm):
+    """Regra kurangu aplikasi (Admin): jenis kendaraan, kada km hira, folin hira."""
+    class Meta:
+        model = tb_komisaun
+        fields = ['jenis_kendaraan', 'km', 'folin']
+        widgets = {
+            'jenis_kendaraan': forms.Select(attrs={'class': 'form-control'}),
+            'km': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
+            'folin': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+        }
+
+    def clean_km(self):
+        km = self.cleaned_data.get('km')
+        if km is None or km <= 0:
+            raise forms.ValidationError(tradus('erro_invalidu'))
+        return km
+
+    def clean_folin(self):
+        folin = self.cleaned_data.get('folin')
+        if folin is None or folin < 0:
+            raise forms.ValidationError(tradus('erro_invalidu'))
+        return folin
+
+    def validate_unique(self):
+        try:
+            self.instance.validate_unique(exclude=self._get_validation_exclusions())
+        except ValidationError:
+            self.add_error('jenis_kendaraan', tradus('komisaun_iha_ona'))
 
 
 CHAT_FOTO_MAKS = 5 * 1024 * 1024      # foto orijinál maksimu (depois kompresaun ~200-300 KB)

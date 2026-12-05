@@ -5,18 +5,19 @@ from math import ceil
 from django.db import transaction
 from django.shortcuts import redirect
 
-from .models import tb_depozitu, tb_tarifa_aumenta, tb_transasaun
+from .models import tb_depozitu, tb_komisaun, tb_transasaun
 
 
 def folin_kurangu(pedidu):
-    """Folin ne'ebé aplikasi kurangu husi depozitu driver ba viajen ida: kurangu kada KM (Admin hatama
-    iha Tarifa KM) x distansia (km la tomak sa'e: 2.3 km = 3 km). La liu tarifa. Seidauk hatama: tarifa tomak."""
-    konfig = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=pedidu.driver.jenis_kendaraan).first()
-    if konfig is None or konfig.komisaun_kada_km is None:
+    """Folin ne'ebé aplikasi kurangu husi depozitu driver ba viajen ida (Admin hatama iha Tarifa KM):
+    folin x (distansia / kada km), sa'e ba tomak (ex. $0.25 kada 1.50 km, viajen 2 km = 2 x $0.25).
+    La liu tarifa. La iha regra ba jenis kendaraan ne'e: tarifa tomak."""
+    konfig = tb_komisaun.objects.filter(jenis_kendaraan=pedidu.driver.jenis_kendaraan).first()
+    if konfig is None or konfig.km <= 0:
         return pedidu.tarifa
-    km = pedidu.distansia_total_km or pedidu.distansia_km or Decimal('0')
-    n = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
-    return min(konfig.komisaun_kada_km * n, pedidu.tarifa)
+    km = Decimal(str(pedidu.distansia_total_km or pedidu.distansia_km or 0))
+    n = max(1, ceil(km / konfig.km - Decimal('0.000001')))
+    return min(konfig.folin * n, pedidu.tarifa)
 
 
 def garante_depozitu(driver):

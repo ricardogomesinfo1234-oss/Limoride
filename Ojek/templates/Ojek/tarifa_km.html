@@ -38,9 +38,15 @@
                         {# Otomátiku: folin 1 km de'it #}
                         <div class="bloku-otomatiku">
                             <p class="small text-muted mb-2">{% t 'modu_otomatiku_esplika' %}</p>
-                            <div class="form-group mb-2">
-                                <label>{% t 'lbl_tarifa_hahu' %}</label>
-                                {{ s.form.folin_hahu }}
+                            <div class="form-row">
+                                <div class="form-group col-6 mb-2">
+                                    <label>{% t 'lbl_km_hahu' %}</label>
+                                    {{ s.form.km_hahu }}
+                                </div>
+                                <div class="form-group col-6 mb-2">
+                                    <label>{% t 'lbl_tarifa_hahu' %}</label>
+                                    {{ s.form.folin_hahu }}
+                                </div>
                             </div>
                         </div>
 
@@ -69,14 +75,6 @@
                         </div>
                         <div class="small text-muted ezemplu"></div>
 
-                        {# Kurangu aplikasi kada KM: husi depozitu driver bainhira viajen remata #}
-                        <div class="form-group mt-3 mb-0 border-top pt-3">
-                            <label><i class="fa fa-percent text-danger"></i> <b>{% t 'lbl_komisaun_km' %}</b></label>
-                            {{ s.form.komisaun }}
-                            {% for e in s.form.komisaun.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-                            <small class="text-muted">{% t 'komisaun_km_esplika' %}</small>
-                        </div>
-
                     </div>
                 </div>
             </div>
@@ -85,6 +83,62 @@
         <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
         <a href="{% url 'mapa_admin' %}" class="btn btn-light">{% t 'fila' %}</a>
     </form>
+
+    {# Kurangu aplikasi: husi depozitu driver bainhira viajen remata (tambah / edit / hamoos) #}
+    <div class="ibox mt-3" id="kurangu-aplikasi">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-percent text-danger"></i> {% t 'komisaun_titulu' %}</div>
+        </div>
+        <div class="ibox-body">
+            <p class="small text-muted">{% t 'komisaun_esplika' %}</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr><th>{% t 'jenis_kendaraan' %}</th><th>{% t 'lbl_kada_km' %}</th><th>{% t 'lbl_kurangu' %}</th><th>{% t 'ezemplu' %}</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% t 'komisaun_hamoos_konfirma' as t_hamoos_konfirma %}
+                        {% for k in komisaun_lista %}
+                        <tr>
+                            <td>{% tr k.jenis_kendaraan 'jenis_' %}</td>
+                            <td>{{ k.km }} km</td>
+                            <td>${{ k.folin }}</td>
+                            <td class="small text-muted">{{ k.km }} km = ${{ k.folin }}</td>
+                            <td class="text-nowrap text-right">
+                                <a href="{% url 'komisaun_edit' k.pk %}" class="btn btn-sm btn-warning"><i class="fa fa-pencil"></i> {% t 'edit' %}</a>
+                                <form method="post" action="{% url 'komisaun_hamoos' k.pk %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos_konfirma|escapejs }}');">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {% t 'hapus' %}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {# Formuláriu tambah regra foun #}
+            <form method="post" action="{% url 'komisaun_tambah' %}" class="form-row align-items-end">
+                {% csrf_token %}
+                <div class="form-group col-sm-4 mb-2">
+                    <label>{% t 'jenis_kendaraan' %}</label>
+                    {{ form_komisaun.jenis_kendaraan }}
+                </div>
+                <div class="form-group col-6 col-sm-3 mb-2">
+                    <label>{% t 'lbl_kada_km' %}</label>
+                    {{ form_komisaun.km }}
+                </div>
+                <div class="form-group col-6 col-sm-3 mb-2">
+                    <label>{% t 'lbl_kurangu' %}</label>
+                    {{ form_komisaun.folin }}
+                </div>
+                <div class="form-group col-sm-2 mb-2">
+                    <button type="submit" class="btn btn-success btn-block"><i class="fa fa-plus"></i> {% t 'komisaun_tambah' %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 <div id="txt-tarifa" hidden data-maks="{{ maks_km }}" data-ezemplu="{% t 'ezemplu' %}"></div>
 {% endblock %}
@@ -107,6 +161,8 @@
         sek.querySelectorAll('.bloku-manual input').forEach(function (i) { i.disabled = oto; });
         var hahu = sek.querySelector('[name="' + jenis + '-folin_hahu"]');
         hahu.disabled = !oto; hahu.required = oto;
+        var kmHahu = sek.querySelector('[name="' + jenis + '-km_hahu"]');
+        kmHahu.disabled = !oto; kmHahu.required = oto;
         var lbl = sek.querySelector('.lbl-aumenta');
         lbl.textContent = oto ? lbl.dataset.oto : lbl.dataset.man;
 
@@ -116,6 +172,15 @@
         var el = sek.querySelector('.ezemplu');
         if (!folin.length || !folin[0]) { el.textContent = ''; return; }
         var partes = [];
+        if (oto) {
+            // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan
+            var d = valor(kmHahu) || 1;
+            for (var i = 0; i < 6; i++) {
+                partes.push(+(d + i).toFixed(2) + ' km $' + (folin[0] + aumenta * i).toFixed(2));
+            }
+            el.textContent = txt.ezemplu + ': ' + partes.join(' · ') + ' ...';
+            return;
+        }
         for (var km = 1; km <= Math.max(folin.length + 3, 6); km++) {
             var f = km <= folin.length ? folin[km - 1] : folin[folin.length - 1] + aumenta * (km - folin.length);
             partes.push(km + ' km $' + f.toFixed(2));

@@ -223,12 +223,54 @@ def tarifa_km(request):
                 'modu': aumenta.modu if aumenta else 'manual',
                 'folin_hahu': km1.folin if km1 else None,
                 'aumenta': aumenta.folin_kada_km if aumenta else 0,
-                'komisaun': aumenta.komisaun_kada_km if aumenta else None,
+                'km_hahu': aumenta.km_hahu if aumenta else 1,
             }))
     # Modu (otomátiku / manuál) ba hatudu seksaun ne'ebé tuir iha template
     seksaun = [{'jenis': form.jenis, 'form': form, 'lista': form.folin_lista(), 'modu': form['modu'].value()}
                for form in formularius]
-    return render(request, 'Ojek/tarifa_km.html', {'seksaun': seksaun, 'maks_km': MAKS_KM_TARIFA})
+    return render(request, 'Ojek/tarifa_km.html', {
+        'seksaun': seksaun, 'maks_km': MAKS_KM_TARIFA,
+        'komisaun_lista': tb_komisaun.objects.all(), 'form_komisaun': KomisaunForm(),
+    })
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def komisaun_tambah(request):
+    """Tambah regra kurangu aplikasi (kada jenis kendaraan ida de'it)."""
+    if request.method == 'POST':
+        form = KomisaunForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'komisaun_rai_ok')
+            return redirect('tarifa_km')
+    else:
+        form = KomisaunForm()
+    return render(request, 'Ojek/komisaun_form.html', {'form': form})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def komisaun_edit(request, pk):
+    instance = get_object_or_404(tb_komisaun, pk=pk)
+    if request.method == 'POST':
+        form = KomisaunForm(request.POST, instance=instance)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'komisaun_rai_ok')
+            return redirect('tarifa_km')
+    else:
+        form = KomisaunForm(instance=instance)
+    return render(request, 'Ojek/komisaun_form.html', {'form': form, 'instance': instance})
+
+
+@require_POST
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def komisaun_hamoos(request, pk):
+    get_object_or_404(tb_komisaun, pk=pk).delete()
+    messages.success(request, 'komisaun_hamoos_ok')
+    return redirect('tarifa_km')
 
 
 @login_required

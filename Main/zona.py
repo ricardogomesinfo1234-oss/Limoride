@@ -42,6 +42,7 @@ BELE_PAINEL = {
     'lokasaun_lista', 'lokasaun_aumenta', 'lokasaun_hasai',
     'online_dashboard', 'online_tipu', 'online_relatoriu',
     'depozitu_lista', 'depozitu_tambah', 'tarifa_km', 'multa_kansela',
+    'komisaun_tambah', 'komisaun_edit', 'komisaun_hamoos',
     'kartaun_lista', 'kartaun_imprime',
 }
 # Ema la login bele asesu (halo la presiza login)
