@@ -33,7 +33,7 @@ def _grupu_alvu(request):
 def lista_kliente(request):
     kliente = (User.objects.filter(groups__name='Kliente')
                .annotate(n_pedidu=Count('pedidu')).order_by('-date_joined'))
-    kliente = list(kliente[:500])
+    kliente = list(kliente[:2000])   # tabela: buka + paginator + Excel/PDF (DataTables)
     kodigu = tb_kodigu.ativu_klaru([k.pk for k in kliente])
     for k in kliente:
         k.kodigu_klaru = kodigu.get(k.pk, '')
@@ -208,7 +208,7 @@ def lista_log(request):
     if aksaun:
         log = log.filter(aksaun=aksaun)
     context = {
-        'log': log[:300],
+        'log': log[:1000],
         'aksaun_hili': aksaun,
         'aksaun_lista': tb_log.objects.order_by().values_list('aksaun', flat=True).distinct(),
     }

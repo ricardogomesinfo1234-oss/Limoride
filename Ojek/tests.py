@@ -860,6 +860,22 @@ class AlurOjekTest(TestCase):
         self.client.force_login(self.kliente)
         self.assertNotEqual(self.client.get(reverse('rankin')).status_code, 200)
 
+    def test_tabela_buka_paginator_no_export_excel_pdf(self):
+        # Tabela hotu: buka + paginator (DataTables); lista driver no kliente: butaun Excel + PDF
+        admin = User.objects.create_user('adm-t2', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        for naran, export in (('lista_driver', 'Lista Driver'), ('lista_kliente', 'Lista Kliente')):
+            r = self.client.get(reverse(naran))
+            self.assertContains(r, f'tabela-dadus" data-export="{export}"')
+            self.assertContains(r, 'class="la-export la-sorta"')
+        for naran in ('lista_pedidu', 'rankin', 'depozitu_lista', 'relatoriu'):
+            r = self.client.get(reverse(naran))
+            self.assertContains(r, 'tabela-dadus')
+            self.assertContains(r, 'jquery.dataTables.min.js')
+        # Pájina la iha tabela: library la karga
+        self.assertNotContains(self.client.get(reverse('tarifa_km')), 'class="table table-hover tabela-dadus')
+
     def test_kaer_no_remata_manual_la_automatiku(self):
         # _bokin: foti (-8.55, 125.57), destinu (-8.60, 125.60)
         driver = self._driver(lat=-8.54, lng=125.56)

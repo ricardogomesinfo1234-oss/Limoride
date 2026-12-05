@@ -130,6 +130,10 @@
         </div>
     </div>
 
+    {# Testu ba tabela dadus (buka + paginator) #}
+    <div id="txt-tabela" hidden data-buka="{% t 'dt_buka' %}" data-hatudu="{% t 'dt_hatudu' %}" data-info="{% t 'dt_info' %}"
+         data-info-mamuk="{% t 'dt_info_mamuk' %}" data-filtradu="{% t 'dt_filtradu' %}" data-la-hetan="{% t 'dt_la_hetan' %}"
+         data-mamuk="{% t 'la_iha_dadus' %}" data-uluk="{% t 'pajina_uluk' %}" data-tuir="{% t 'pajina_tuir_mai' %}"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js" integrity="sha384-UG8ao2jwOWB7/oDdObZc6ItJmwUkR/PfMyt9Qs5AwX7PsnYn1CRKCTWyncPTWvaS" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.2/js/bootstrap.bundle.min.js" integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct" crossorigin="anonymous"></script>
     {% block mapa_js %}
@@ -179,6 +183,77 @@
             titulu.insertBefore(btn, titulu.firstChild);
         })();
         {% endif %}
+
+        // Tabela dadus (class "tabela-dadus"): buka + paginator (DataTables). data-export = butaun Excel no PDF.
+        // Library karga de'it iha pájina ne'ebé iha tabela (la todan pájina seluk)
+        (function () {
+            var tabela = document.querySelectorAll('table.tabela-dadus');
+            if (!tabela.length || !window.jQuery) { return; }
+            var CDN = 'https://cdn.jsdelivr.net/npm/';
+            var iha_export = document.querySelector('table.tabela-dadus[data-export]') !== null;
+            function css(url, sri) {
+                var l = document.createElement('link');
+                l.rel = 'stylesheet'; l.href = CDN + url; l.integrity = sri; l.crossOrigin = 'anonymous';
+                document.head.appendChild(l);
+            }
+            function skript(url, sri) {
+                return new Promise(function (ok, erru) {
+                    var s = document.createElement('script');
+                    s.src = CDN + url; s.integrity = sri; s.crossOrigin = 'anonymous';
+                    s.onload = ok; s.onerror = erru;
+                    document.body.appendChild(s);
+                });
+            }
+            css('datatables.net-bs4@1.13.8/css/dataTables.bootstrap4.min.css', 'sha384-kd/RqklH00JstKJyCd7RLGPx1OQUvU0Lm8aaUOyLe6+CmrFacfHr0aTYvcbGS/aS');
+            var lista = [
+                ['datatables.net@1.13.8/js/jquery.dataTables.min.js', 'sha384-EA0TH5FL18lz8e2FL4CeUXiVOMJ3ppD6fZo3QkEgERDV68Qa6ok9LFz0xQe2NLNv'],
+                ['datatables.net-bs4@1.13.8/js/dataTables.bootstrap4.min.js', 'sha384-vCX+UFRnh1Gp0hr9dL82snXI1HvdBaApGHMjbewoGQ69VkYcHt9jvTy+Q4CAWwPX']
+            ];
+            if (iha_export) {
+                css('datatables.net-buttons-bs4@2.4.2/css/buttons.bootstrap4.min.css', 'sha384-KLRZza3jwDNfVEnqGvyU+pM5jNL9KEoax4zyr0caivBD2HEhGyIfnbUVUZKAttbm');
+                lista = lista.concat([
+                    ['datatables.net-buttons@2.4.2/js/dataTables.buttons.min.js', 'sha384-57StXIwAbLcC8X3+3CfIRofQ1D7rMggjdwLqpqUhBcl7m8JdVqKH6/9F0Sn9B2j5'],
+                    ['datatables.net-buttons-bs4@2.4.2/js/buttons.bootstrap4.min.js', 'sha384-PwVcuOthq4E8AsFzUFglGmuSORMjxLGL8ZArn5KJdw4SNRsvixgKcdkurug7LYrJ'],
+                    ['jszip@3.10.1/dist/jszip.min.js', 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'],
+                    ['pdfmake@0.2.7/build/pdfmake.min.js', 'sha384-VFQrHzqBh5qiJIU0uGU5CIW3+OWpdGGJM9LBnGbuIH2mkICcFZ7lPd/AAtI7SNf7'],
+                    ['pdfmake@0.2.7/build/vfs_fonts.js', 'sha384-go03OGrgP7enVgJF/9UK2k6D5xW+f7Vq1WHLp75VqnMN5uu+CZDXu7uGjjzZReI5'],
+                    ['datatables.net-buttons@2.4.2/js/buttons.html5.min.js', 'sha384-CZe/qsxzVISKa8QreSVVnU6pxOMTg4t5AZ2iC74eHDK5ZysL2QrZS3ldIM7D4TkX']
+                ]);
+            }
+            var tx = document.getElementById('txt-tabela').dataset;
+            var lian = {
+                search: tx.buka, lengthMenu: tx.hatudu, info: tx.info, infoEmpty: tx.infoMamuk,
+                infoFiltered: tx.filtradu, zeroRecords: tx.laHetan, emptyTable: tx.mamuk,
+                paginate: { previous: tx.uluk, next: tx.tuir, first: '«', last: '»' }
+            };
+            lista.reduce(function (p, s) { return p.then(function () { return skript(s[0], s[1]); }); }, Promise.resolve())
+                .then(function () {
+                    Array.prototype.forEach.call(tabela, function (t) {
+                        // Liña "La iha dadus" (colspan): DataTables hatudu mensajem rasik
+                        jQuery(t).find('tbody tr').each(function () {
+                            var td = jQuery(this).children('td');
+                            if (td.length === 1 && td.attr('colspan')) { jQuery(this).remove(); }
+                        });
+                        var opsaun = {
+                            pageLength: 10, lengthMenu: [10, 25, 50, 100], order: [], autoWidth: false, language: lian,
+                            columnDefs: [{ orderable: false, targets: 'la-sorta' }]
+                        };
+                        if (t.hasAttribute('data-export')) {
+                            var titulu = t.getAttribute('data-export');
+                            var kolunu = { columns: ':not(.la-export)', stripHtml: true };
+                            opsaun.dom = "<'row'<'col-sm-12 col-md-6 mb-2'B><'col-sm-12 col-md-6'f>>" +
+                                "<'row'<'col-sm-12'tr>><'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>";
+                            opsaun.buttons = [
+                                { extend: 'excelHtml5', text: '<i class="fa fa-file-excel-o"></i> Excel', className: 'btn btn-sm btn-success',
+                                  title: titulu, filename: titulu, exportOptions: kolunu },
+                                { extend: 'pdfHtml5', text: '<i class="fa fa-file-pdf-o"></i> PDF', className: 'btn btn-sm btn-danger',
+                                  title: titulu, filename: titulu, orientation: 'landscape', pageSize: 'A4', exportOptions: kolunu }
+                            ];
+                        }
+                        jQuery(t).DataTable(opsaun);
+                    });
+                }).catch(function () {});
+        })();
 
         var butaunMenu = document.getElementById('butaun-menu');
         if (butaunMenu) {

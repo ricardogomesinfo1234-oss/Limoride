@@ -67,7 +67,7 @@ def lista_pedidu(request):
     elif grupu == 'Driver':
         pedidu = pedidu.filter(driver__user=request.user)
     context = {
-        'pedidu': pedidu[:200],
+        'pedidu': pedidu[:1000],      # tabela: buka + paginator iha pájina (DataTables)
         'grupu': grupu,
         # Kliente: total multa kansela ne'ebé seidauk selu (selu ba driver iha viajen tuir mai)
         'multa_deve': total_deve(request.user) if grupu == 'Kliente' else 0,

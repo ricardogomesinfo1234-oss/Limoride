@@ -7,12 +7,12 @@
 <div class="page-content">
     <div class="ibox">
         <div class="ibox-body table-responsive">
-            <table class="table table-hover">
+            <table class="table table-hover tabela-dadus" data-export="Lista Kliente">
                 <thead>
                     <tr>
                         <th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'lbl_numeru_telefone' %}</th><th>{% t 'data_rejistu' %}</th>
                         {% if hatudu_kodigu %}<th>{% t 'kodigu_konfirmasaun' %}</th>{% endif %}
-                        <th class="text-right">{% t 'menu_pedidu' %}</th><th>{% t 'status' %}</th><th></th>
+                        <th class="text-right">{% t 'menu_pedidu' %}</th><th>{% t 'status' %}</th><th class="la-export la-sorta"></th>
                     </tr>
                 </thead>
                 <tbody>
