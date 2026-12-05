@@ -567,3 +567,8 @@ body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) 
 .lina-status .lina-naran { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lina-status .st { flex: none; font-size: 11px; padding: 2px 8px; }
 .lina-status.offline { opacity: .65; }
+
+/* Rankin: bintang (viajen iha tinan ne'e) */
+.rankin-bintang { white-space: nowrap; }
+.rankin-bintang .fa-star, .rankin-bintang .fa-star-o { color: #f59e0b; }
+.rankin-bintang small { white-space: normal; }

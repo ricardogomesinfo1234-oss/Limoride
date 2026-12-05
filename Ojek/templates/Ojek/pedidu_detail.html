@@ -1,5 +1,5 @@
 ﻿{% extends "Home/Layout.html" %}
-{% load lian_tags static %}
+{% load lian_tags static rankin_tags %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">{% t 'pedidu' %} #{{ pedidu.pk }}</h1>
@@ -91,6 +91,7 @@
                     {% if pedidu.driver.foto_driver %}<img src="{{ pedidu.driver.foto_driver.url }}" alt="" class="foto-utuh" style="width:72px;height:72px;">{% endif %}
                     <div class="flex-fill">
                         <b>{{ pedidu.driver.naran_kompletu }}</b><br>
+                        {% rankin_driver pedidu.driver %}<br>
                         <span class="badge badge-dark">{{ pedidu.plat_hili }}</span>
                     </div>
                     {% if parte_chat %}<a href="{% url 'chat_pajina' pedidu.pk %}" class="btn btn-primary" title="{% t 'chat' %}"><i class="fa fa-comments"></i></a>{% endif %}

@@ -822,6 +822,41 @@ class AlurOjekTest(TestCase):
         r = self.client.get(reverse('driver_mapa'))
         self.assertContains(r, "fit: !posIkus")
 
+    def test_rankin_bintang_tinan_ida_no_reset_tinan_foun(self):
+        from django.utils import timezone
+        from .rankin import bintang, rankin_driver, rankin_kliente, total_driver, total_kliente
+        self.assertEqual([bintang(n) for n in (0, 1, 9, 10, 30, 59, 60, 100, 500)], [0, 1, 1, 2, 3, 3, 4, 5, 5])
+        driver = self._driver()
+        agora = timezone.now()
+        for i in range(12):
+            tb_pedidu.objects.create(
+                kliente=self.kliente, driver=driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+                destinu_lng=125.6, distansia_km=1, distansia_total_km=1, tarifa=1, status='remata', data_remata=agora)
+        # Viajen tinan kotuk la konta (tinan foun = hahú fali husi zero)
+        tb_pedidu.objects.filter(pk__in=list(tb_pedidu.objects.values_list('pk', flat=True)[:2])).update(
+            data_remata=agora.replace(year=agora.year - 1))
+        self.assertEqual((total_driver(driver), total_kliente(self.kliente)), (10, 10))
+        self.assertEqual(rankin_driver(agora.year)[0]['bintang'], 2)
+        self.assertEqual(rankin_kliente(agora.year - 1)[0]['n'], 2)
+        # Driver: bintang okos foto; kliente: bintang okos naran (header)
+        self.client.force_login(driver.user)
+        self.assertContains(self.client.get(reverse('driver_dashboard')), f'10 viajen iha {agora.year}')
+        self.client.force_login(self.kliente)
+        self.assertContains(self.client.get(reverse('lista_pedidu')), f'10 viajen iha {agora.year}')
+        # Admin: pájina rankin (driver no kliente) tuir tinan
+        admin = User.objects.create_user('adm-r', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        r = self.client.get(reverse('rankin'))
+        self.assertContains(r, driver.naran_kompletu)
+        self.assertContains(r, reverse('kliente_detail', args=[self.kliente.pk]))
+        self.assertEqual(r.context['rankin_driver'][0]['n'], 10)
+        r = self.client.get(reverse('rankin') + f'?tinan={agora.year - 1}')
+        self.assertEqual(r.context['rankin_kliente'][0]['n'], 2)
+        # Kliente la bele haree pájina rankin admin
+        self.client.force_login(self.kliente)
+        self.assertNotEqual(self.client.get(reverse('rankin')).status_code, 200)
+
     def test_kaer_no_remata_manual_la_automatiku(self):
         # _bokin: foti (-8.55, 125.57), destinu (-8.60, 125.60)
         driver = self._driver(lat=-8.54, lng=125.56)

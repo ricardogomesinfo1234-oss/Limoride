@@ -1,0 +1,74 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-star"></i> {% t 'menu_rankin' %} {{ tinan }}</h1>
+    <p class="text-muted mb-0">{% t 'rankin_esplika' %}</p>
+</div>
+<div class="page-content">
+    {# Hili tinan + esplikasaun bintang #}
+    <div class="ibox">
+        <div class="ibox-body d-flex flex-wrap align-items-center" style="gap: 12px;">
+            <form method="get" class="form-inline">
+                <label class="mr-2">{% t 'lbl_tinan' %}</label>
+                <select name="tinan" class="form-control form-control-sm" onchange="this.form.submit()">
+                    {% for x in tinan_lista %}<option value="{{ x }}"{% if x == tinan %} selected{% endif %}>{{ x }}</option>{% endfor %}
+                </select>
+            </form>
+            <div class="small text-muted">
+                {% for b, limite in limite %}<span class="mr-3 text-nowrap"><span class="rankin-bintang">{% for i in "12345"|make_list %}{% if forloop.counter <= b %}<i class="fa fa-star"></i>{% endif %}{% endfor %}</span> &ge; {{ limite }}</span>{% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        {# Driver: viajen antar barak liu #}
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> {% t 'rankin_driver' %}</div></div>
+                <div class="ibox-body table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead><tr><th>#</th><th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'rankin_viajen_kol' %}</th><th>{% t 'rankin_bintang' %}</th></tr></thead>
+                        <tbody>
+                            {% for r in rankin_driver %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td><a href="{% url 'driver_admin_detail' r.driver.pk %}">{{ r.driver.naran_kompletu }}</a><br><small class="text-muted">{{ r.driver.plat_motor }}</small></td>
+                                <td><b>{{ r.n }}</b></td>
+                                <td class="text-nowrap"><span class="rankin-bintang">{% for i in "12345"|make_list %}<i class="fa {% if forloop.counter <= r.bintang %}fa-star{% else %}fa-star-o{% endif %}"></i>{% endfor %}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {# Kliente: viajen bokin barak liu #}
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-users"></i> {% t 'rankin_kliente' %}</div></div>
+                <div class="ibox-body table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead><tr><th>#</th><th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'rankin_viajen_kol' %}</th><th>{% t 'rankin_bintang' %}</th></tr></thead>
+                        <tbody>
+                            {% for r in rankin_kliente %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td><a href="{% url 'kliente_detail' r.kliente.pk %}">{{ r.kliente.first_name|default:r.kliente.email|default:r.kliente.username }}</a></td>
+                                <td><b>{{ r.n }}</b></td>
+                                <td class="text-nowrap"><span class="rankin-bintang">{% for i in "12345"|make_list %}<i class="fa {% if forloop.counter <= r.bintang %}fa-star{% else %}fa-star-o{% endif %}"></i>{% endfor %}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -50,6 +50,7 @@ urlpatterns = [
     path('lista-driver/<int:pk>/hapus/', Fviews.driver_hapus, name='driver_hapus'),
     path('lista-driver/<int:pk>/reset-password/', Fviews.driver_reset_password, name='driver_reset_password'),
     path('relatoriu/', Lviews.relatoriu, name='relatoriu'),
+    path('rankin/', Lviews.rankin, name='rankin'),
 
     # Lokasaun administrativu (munisipiu, postu, suku, aldeia)
     path('lokasaun/', lokasaun_views.lokasaun_lista, name='lokasaun_lista'),

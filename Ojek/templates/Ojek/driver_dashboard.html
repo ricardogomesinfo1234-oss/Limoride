@@ -2,7 +2,7 @@
 {% extends "Home/Layout.html" %}
 {# Alerta pedidu rasik iha pájina ne'e: notifikasaun driver iha Layout la presiza #}
 {% block notif_driver %}{% endblock %}
-{% load lian_tags %}
+{% load lian_tags rankin_tags %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">{% t 'menu_dashboard' %}</h1>
@@ -45,6 +45,7 @@
             <div class="ibox kartaun-driver">
                 <div class="ibox-body text-center">
                     {% if driver.foto_driver %}<img src="{{ driver.foto_driver.url }}" alt="" class="foto-driver-boot">{% endif %}
+                    <div class="mt-1">{% rankin_driver driver %}</div>
                     <h5 class="mb-1 mt-2">{{ driver.naran_kompletu }}</h5>
                     <span class="plat-badge">{{ driver.plat_motor }}</span>
                     {% if driver.deskrisaun_halangan %}

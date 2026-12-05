@@ -1,4 +1,4 @@
-﻿{% load static lian_tags %}
+﻿{% load static lian_tags rankin_tags %}
 <!DOCTYPE html>
 <html lang="{{ lian_ativu }}">
 <head>
@@ -76,6 +76,8 @@
                     </button>
                     <div class="dropdown-menu dropdown-menu-right">
                         <span class="dropdown-item-text text-muted small">{{ group|default:"-" }} &middot; {{ user.email }}</span>
+                        {% if group == 'Kliente' %}<span class="dropdown-item-text small">{% rankin_kliente user %}</span>
+                        {% elif group == 'Driver' and user.driver %}<span class="dropdown-item-text small">{% rankin_driver user.driver %}</span>{% endif %}
                         <div class="dropdown-divider"></div>
                         {% if group == 'Kliente' or group == 'Driver' %}
                         <a class="dropdown-item" href="{% url 'nada_konfigurasaun' %}"><i class="fa fa-music"></i> {% t 'menu_nada' %}</a>

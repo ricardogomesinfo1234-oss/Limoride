@@ -30,6 +30,7 @@
         {% endif %}
         <li><a href="{% url 'lista_kliente' %}" class="{% if nama_url == 'lista_kliente' %}ativu{% endif %}"><i class="fa fa-users"></i> {% t 'menu_lista_kliente' %}{% if kliente_foun %} <span class="badge badge-danger">{{ kliente_foun }}</span>{% endif %}</a></li>
         <li><a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i> {% t 'menu_pedidu' %}</a></li>
+        <li><a href="{% url 'rankin' %}" class="{% if nama_url == 'rankin' %}ativu{% endif %}"><i class="fa fa-star"></i> {% t 'menu_rankin' %}</a></li>
         {% if bele_kelola %}
         <li><a href="{% url 'relatoriu' %}" class="{% if nama_url == 'relatoriu' %}ativu{% endif %}"><i class="fa fa-bar-chart"></i> {% t 'menu_relatoriu' %}</a></li>
         {% endif %}

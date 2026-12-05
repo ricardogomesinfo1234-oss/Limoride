@@ -1,5 +1,5 @@
 {% extends "Home/Layout.html" %}
-{% load lian_tags %}
+{% load lian_tags rankin_tags %}
 {% block mapa_css %}{% endblock %}
 {% block mapa_js %}{% endblock %}
 {% block content %}
@@ -16,6 +16,7 @@
             {% endif %}
             <div class="flex-grow-1">
                 <h4 class="mb-1">{{ driver.naran_kompletu }}</h4>
+                <div class="mb-1">{% rankin_driver driver %}</div>
                 <div class="small">
                     <span class="st st-{{ driver.status }}">{% tr driver.status 'status_' %}</span>
                     {% if driver.jenis_kendaraan == 'taksi' %}

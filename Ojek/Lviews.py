@@ -12,6 +12,7 @@ from account.decorators import allowed_users, GRUPU_INTERNU, GRUPU_KELOLA
 from account.models import tb_notifikasaun_staff
 from .diagnostiku import teks_diag
 from .multa import total_deve
+from .rankin import BINTANG_LIMITE, rankin_driver, rankin_kliente, tinan_ne
 from .models import *
 
 
@@ -205,3 +206,22 @@ def relatoriu(request):
     return render(request, 'Ojek/relatoriu.html', context)
 
 
+@login_required
+@allowed_users(allowed_roles=GRUPU_INTERNU)
+def rankin(request):
+    """Rankin tinan ida: kliente ne'ebé bokin barak liu no driver ne'ebé antar barak liu (viajen remata).
+    Tinan foun: hahú fali husi zero (konta tuir data_remata iha tinan ne'ebé hili)."""
+    tinan_agora = tinan_ne()
+    try:
+        tinan = int(request.GET.get('tinan') or tinan_agora)
+    except ValueError:
+        tinan = tinan_agora
+    dahuluk = tb_pedidu.objects.filter(status='remata', data_remata__isnull=False).order_by('data_remata').first()
+    hahu = timezone.localtime(dahuluk.data_remata).year if dahuluk else tinan_agora
+    return render(request, 'Ojek/rankin.html', {
+        'tinan': tinan,
+        'tinan_lista': list(range(tinan_agora, min(hahu, tinan_agora) - 1, -1)),
+        'rankin_driver': rankin_driver(tinan),
+        'rankin_kliente': rankin_kliente(tinan),
+        'limite': list(zip(range(1, 6), BINTANG_LIMITE)),
+    })

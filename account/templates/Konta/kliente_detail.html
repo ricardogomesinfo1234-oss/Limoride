@@ -1,5 +1,5 @@
 {% extends "Home/Layout.html" %}
-{% load lian_tags %}
+{% load lian_tags rankin_tags %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">{% t 'detail_kliente' %}</h1>
@@ -19,6 +19,7 @@
                 <tr><th>{% t 'data_rejistu' %}</th><td>{{ k.date_joined|date:"d/m/Y H:i" }}</td></tr>
                 <tr><th>{% t 'login_ikus' %}</th><td>{% if k.last_login %}{{ k.last_login|date:"d/m/Y H:i" }}{% else %}<span class="badge badge-warning">{% t 'seidauk_konfirma' %}</span>{% endif %}</td></tr>
                 <tr><th>{% t 'menu_pedidu' %}</th><td>{{ n_pedidu }}</td></tr>
+                <tr><th>{% t 'menu_rankin' %}</th><td>{% rankin_kliente k %}</td></tr>
                 {% if hatudu_kodigu %}
                 <tr><th>{% t 'kodigu_konfirmasaun' %}</th>
                     <td>{% if kodigu_klaru %}<b style="letter-spacing:2px">{{ kodigu_klaru }}</b>
