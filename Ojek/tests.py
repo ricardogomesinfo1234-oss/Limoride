@@ -811,7 +811,7 @@ class AlurOjekTest(TestCase):
         a = self.client.get(reverse('driver_pedidu_json')).json()['aktivu']
         self.assertEqual((a['chat'], a['chat_foun']), (reverse('chat_pajina', args=[pedidu.pk]), 1))
 
-    def test_status_automatiku_kaer_besik_kliente_remata_manual(self):
+    def test_kaer_no_remata_manual_la_automatiku(self):
         # _bokin: foti (-8.55, 125.57), destinu (-8.60, 125.60)
         driver = self._driver(lat=-8.54, lng=125.56)
         self._bokin(driver)
@@ -820,17 +820,16 @@ class AlurOjekTest(TestCase):
 
         def gps(lat, lng):
             return self.client.post(reverse('driver_lokasaun'), json.dumps({'lat': lat, 'lng': lng}),
-                                    content_type='application/json').json()['status']
-        # Dook husi kliente (~40 m): status la muda
-        self.assertIsNone(gps(-8.55036, 125.57))
+                                    content_type='application/json').json()
+        # Driver to ona fatin kliente (~11 m): status la muda (driver klik Pasajeiru Kaer rasik)
+        self.assertEqual(gps(-8.55010, 125.57), {'ok': True})
         pedidu.refresh_from_db()
         self.assertEqual(pedidu.status, 'simu')
-        # Besik kliente <= 20 m (~11 m): Pasajeiru kaer ona
-        self.assertEqual(gps(-8.55010, 125.57), 'kaer')
+        self.client.post(reverse('pedidu_kaer', args=[pedidu.pk]), {'fila': 'mapa'})
         pedidu.refresh_from_db()
         self.assertEqual(pedidu.status, 'kaer')
-        # To ona destinu: la remata automátiku (driver klik Remata rasik)
-        self.assertIsNone(gps(-8.60, 125.60))
+        # To ona destinu: la remata automátiku
+        gps(-8.60, 125.60)
         pedidu.refresh_from_db()
         self.assertEqual(pedidu.status, 'kaer')
         self.client.post(reverse('pedidu_remata', args=[pedidu.pk]))

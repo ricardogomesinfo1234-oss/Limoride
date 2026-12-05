@@ -386,8 +386,8 @@ def driver_lokasaun(request):
     driver.save(update_fields=['latitude', 'longitude', 'lokasaun_data'])
     tanda_dashboard(driver.pk)
     hamoos_erro(driver.pk)
-    # To ona fatin kliente / destinu (<= 5 m): status muda automátiku
-    return JsonResponse({'ok': True, 'status': _status_automatiku(driver, lat, lng)})
+    # Status pedidu (Kaer / Remata) la muda automátiku husi GPS: driver klik butaun rasik
+    return JsonResponse({'ok': True})
 
 
 @login_required
@@ -542,25 +542,6 @@ def _remata(pedidu):
     pedidu.save(update_fields=['status', 'data_remata'])
     kurangu_tarifa(pedidu)
     _libre_driver(pedidu.driver)
-
-
-# Driver to ona fatin (metru): status muda automátiku husi GPS
-DISTANSIA_TO_ONA_M = 20
-
-
-def _besik(lat, lng, ba_lat, ba_lng):
-    return kalkula_distansia_km(lat, lng, ba_lat, ba_lng) * 1000 <= DISTANSIA_TO_ONA_M
-
-
-def _status_automatiku(driver, lat, lng):
-    """GPS driver: pedidu 'simu' no driver besik fatin kliente (<= 20 m) -> 'kaer' (Pasajeiru kaer ona,
-    viajen ba destinu hahú). Remata la automátiku: driver klik butaun Remata rasik. Return status foun ka None."""
-    with transaction.atomic():
-        pedidu = tb_pedidu.objects.select_for_update().filter(driver=driver, status='simu').order_by('-id').first()
-        if pedidu and _besik(lat, lng, pedidu.foti_lat, pedidu.foti_lng) and multa_hein(pedidu) <= 0:   # multa uluk: selu dahuluk
-            _kaer(pedidu)
-            return 'kaer'
-    return None
 
 
 # ---------- Aksi kliente ----------

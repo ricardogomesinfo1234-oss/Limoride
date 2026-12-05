@@ -25,7 +25,6 @@
     </div>
 
     {# Status muda automátiku husi GPS: to ona fatin kliente (kaer) #}
-    <div id="avizu-status" class="alert alert-success shadow" hidden><i class="fa fa-flag-checkered"></i> <b></b></div>
 
     <div class="ibox">
         <div class="ibox-head">
@@ -81,8 +80,7 @@
      data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
      data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"
      data-ba-kliente="{% t 'driver_ba_kliente' %}" data-hein-simu="{% t 'driver_hein_simu' %}"
-     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}"
-     data-to-kliente="{% t 'to_ona_kliente' %}"></div>
+     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -123,20 +121,7 @@
             body: JSON.stringify({ lat: lat, lng: lng })
         }).then(function (r) {
             testu.textContent = (r.ok ? txt.ok : 'Server: ' + r.status) + ' (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')';
-            return r.ok ? r.json() : null;
-        }).then(function (j) {
-            if (j && j.status) { avizuStatus(j.status); }
         }).catch(function (e) { testu.textContent = 'Rede/servidor la simu: ' + e.message; });
-    }
-    // To ona fatin kliente (kaer automátiku): avizu + bunyi, rota troka kedas ba destinu
-    function avizuStatus(status) {
-        var el = document.getElementById('avizu-status');
-        el.querySelector('b').textContent = txt.toKliente;
-        el.hidden = false;
-        setTimeout(function () { el.hidden = true; }, 15000);
-        soruBip(2, 'pedidu');
-        if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
-        periksaPedidu();
     }
     function simuPozisaun(p) {
         posIkus = [p.coords.latitude, p.coords.longitude];
