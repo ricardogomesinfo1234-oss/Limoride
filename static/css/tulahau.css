@@ -101,9 +101,9 @@ a:hover { color: var(--matak-nakukun); }
     min-height: 100vh;
     display: flex; flex-direction: column;
 }
-.page-heading { padding: 18px 24px 4px; }
+.page-heading { padding: 8px 24px 2px; }      /* besik header: la han fatin */
 .page-title { font-size: 22px; font-weight: 600; color: var(--matak-nakukun); margin: 0; }
-.page-content { padding: 12px 24px 24px; flex: 1; }
+.page-content { padding: 8px 24px 24px; flex: 1; }
 .page-footer {
     padding: 12px 24px; border-top: 3px solid var(--matak-nakukun); color: #dff1e6; font-size: 12px;
     background: var(--matak-forte);                /* MATAK LOGO, hanesan header */
@@ -288,6 +288,12 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
     .table td, .table th { padding: .5rem .4rem; font-size: 13px; }
     .page-footer { padding: 10px 15px; }
     .logo-kaixa { width: 120px; }
+    .page-heading { padding-top: 6px; }
+    .page-content { padding-top: 6px; }
+    /* Kartaun login/rejistu: luan liu (besik layar tomak), kantu kabuar no sombra atu haree furak */
+    .kaixa-login { margin-left: -9px; margin-right: -9px; }
+    .kaixa-login .ibox { border-radius: 14px; box-shadow: 0 6px 20px rgba(28, 28, 94, .18); overflow: hidden; }
+    .kaixa-login .ibox-body { padding: 16px 14px; }
 }
 
 /* ---------- Gembok kodigu konfirmasaun (hasp) ---------- */
