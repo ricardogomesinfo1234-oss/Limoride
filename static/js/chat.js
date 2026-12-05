@@ -102,9 +102,13 @@
     });
 
     // ---------- Foto: kompresa (maks 1280px, JPEG) molok haruka ----------
-    var inpFoto = document.getElementById('chat-foto');
-    document.getElementById('chat-foto-btn').addEventListener('click', function () { inpFoto.click(); });
-    inpFoto.addEventListener('change', function () {
+    // Butaun kamera: loke kamera kedas (input ho capture). Butaun galeria: hili foto husi galeria
+    var inpKamera = document.getElementById('chat-kamera'), inpGaleria = document.getElementById('chat-foto');
+    document.getElementById('chat-foto-btn').addEventListener('click', function () { inpKamera.click(); });
+    document.getElementById('chat-galeria-btn').addEventListener('click', function () { inpGaleria.click(); });
+    inpKamera.addEventListener('change', function () { fotoHili(inpKamera); });
+    inpGaleria.addEventListener('change', function () { fotoHili(inpGaleria); });
+    function fotoHili(inpFoto) {
         var arkivu = inpFoto.files[0];
         inpFoto.value = '';
         if (!arkivu) { return; }
@@ -127,7 +131,7 @@
         };
         img.onerror = function () { URL.revokeObjectURL(url); harukaFoto(arkivu); };   // server koko/kompresa
         img.src = url;
-    });
+    }
 
     // ---------- Voz: klik mikrofone = hahú grava; Haruka ka X (kansela). Maksimu segundu 60 ----------
     var mik = document.getElementById('chat-mik');

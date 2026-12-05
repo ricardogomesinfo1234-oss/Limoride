@@ -925,6 +925,17 @@ class AlurOjekTest(TestCase):
         self.client.post(reverse('pedidu_kaer', args=[pedidu.pk]))
         self.assertEqual(status_pedidu(), 'kaer')
 
+    def test_chat_butaun_kamera_loke_kamera_kedas(self):
+        # Butaun kamera: input ho capture (kamera kedas, la liu Google Foto); galeria: butaun seluk
+        driver = self._driver()
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self._simu(driver, pedidu)
+        r = self.client.get(reverse('chat_pajina', args=[pedidu.pk]))
+        self.assertContains(r, 'id="chat-kamera" accept="image/*" capture="environment"')
+        self.assertContains(r, 'id="chat-galeria-btn"')
+        self.assertContains(r, 'id="chat-foto" accept="image/*" hidden')
+
     def test_kliente_simu_notifikasaun_bunyi_bainhira_driver_simu(self):
         driver = self._driver()
         self._bokin(driver)

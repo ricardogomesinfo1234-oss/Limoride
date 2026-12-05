@@ -131,6 +131,7 @@ DATA = [
     ('chat_hakerek', 'Hakerek mensajem...', 'Tulis pesan...', 'Write a message...', 'Escreva uma mensagem...'),
     ('chat_haruka', 'Haruka', 'Kirim', 'Send', 'Enviar'),
     ('chat_foto', 'Foto', 'Foto', 'Photo', 'Foto'),
+    ('chat_galeria', 'Hili foto husi galeria', 'Pilih foto dari galeri', 'Choose photo from gallery', 'Escolher foto da galeria'),
     ('chat_voz', 'Voz', 'Suara', 'Voice', 'Voz'),
     ('chat_grava', 'Grava hela...', 'Merekam...', 'Recording...', 'A gravar...'),
     ('chat_lee', 'Lee ona', 'Sudah dibaca', 'Read', 'Lida'),

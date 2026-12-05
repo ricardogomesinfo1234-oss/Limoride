@@ -24,7 +24,10 @@
         </div>
         {% endif %}
         <form id="chat-form" class="d-flex align-items-center" style="gap:6px;" autocomplete="off">
+            {# Kamera: loke kamera kedas (capture, la liu Google Foto / Files); Galeria: hili foto ne'ebé iha ona #}
             <button type="button" class="btn btn-light border" id="chat-foto-btn" title="{% t 'chat_foto' %}"><i class="fa fa-camera"></i></button>
+            <input type="file" id="chat-kamera" accept="image/*" capture="environment" hidden>
+            <button type="button" class="btn btn-light border" id="chat-galeria-btn" title="{% t 'chat_galeria' %}"><i class="fa fa-image"></i></button>
             <input type="file" id="chat-foto" accept="image/*" hidden>
             <input type="text" id="chat-teks" class="form-control" maxlength="500" placeholder="{% t 'chat_hakerek' %}">
             <button type="button" class="btn btn-light border" id="chat-mik" title="{% t 'chat_voz' %}"><i class="fa fa-microphone"></i></button>
