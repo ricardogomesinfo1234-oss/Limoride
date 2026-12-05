@@ -291,7 +291,13 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
     .page-heading { padding-top: 6px; }
     .page-content { padding-top: 6px; }
     /* Kartaun login/rejistu: luan liu (besik layar tomak), kantu kabuar no sombra atu haree furak */
-    .kaixa-login { margin-left: -9px; margin-right: -9px; }
+    /* Pájina hotu (kliente, driver, mapa): kartaun luan, besik layar tomak (jarak kanto 6px).
+       .row no kolun tuir jarak hanesan, nune'e pájina la meluap (la iha scroll horizontal) */
+    .page-heading, .page-content { padding-left: 6px; padding-right: 6px; }
+    .page-content .row { margin-left: -6px; margin-right: -6px; }
+    .page-content .row > [class*="col"] { padding-left: 6px; padding-right: 6px; }
+    .ibox { margin-bottom: 10px; }
+    .kaixa-login { margin-left: 0; margin-right: 0; }
     .kaixa-login .ibox { border-radius: 14px; box-shadow: 0 6px 20px rgba(28, 28, 94, .18); overflow: hidden; }
     .kaixa-login .ibox-body { padding: 16px 14px; }
 }
