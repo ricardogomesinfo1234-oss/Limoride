@@ -434,6 +434,10 @@ class tb_tarifa_aumenta(models.Model):
     modu = models.CharField(max_length=9, choices=MODU_TARIFA, default='manual', verbose_name='Modu Tarifa')
     folin_kada_km = models.DecimalField(
         max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')
+    # Aplikasi kurangu husi depozitu driver kada viajen remata: folin ne'e x km (ex. Motor $0.25/km, Kareta $1/km).
+    # Mamuk (None) = kurangu tarifa tomak (hanesan uluk)
+    komisaun_kada_km = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True, verbose_name='Kurangu Aplikasi kada KM (USD)')
 
     def __str__(self):
         return f'{self.jenis_kendaraan} | +${self.folin_kada_km}/km'

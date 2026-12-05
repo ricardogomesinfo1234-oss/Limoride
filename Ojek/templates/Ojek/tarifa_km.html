@@ -69,6 +69,14 @@
                         </div>
                         <div class="small text-muted ezemplu"></div>
 
+                        {# Kurangu aplikasi kada KM: husi depozitu driver bainhira viajen remata #}
+                        <div class="form-group mt-3 mb-0 border-top pt-3">
+                            <label><i class="fa fa-percent text-danger"></i> <b>{% t 'lbl_komisaun_km' %}</b></label>
+                            {{ s.form.komisaun }}
+                            {% for e in s.form.komisaun.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                            <small class="text-muted">{% t 'komisaun_km_esplika' %}</small>
+                        </div>
+
                     </div>
                 </div>
             </div>

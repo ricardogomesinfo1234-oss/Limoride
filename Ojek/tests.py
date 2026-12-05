@@ -1323,7 +1323,7 @@ class DepozituDriverTest(TestCase):
         self.assertEqual(driver.depozitu.transasaun.count(), 1)
 
     def test_remata_kurangu_tarifa_bloku_no_loke_fali(self):
-        driver = self._driver_ho_depozitu(1)  # $1 de'it
+        driver = self._driver_ho_depozitu(Decimal('0.50'))  # $0.50 de'it
         pedidu = tb_pedidu.objects.create(
             kliente=self.kliente, driver=driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
             destinu_lng=125.6, distansia_km=Decimal('2.5'), distansia_total_km=Decimal('2.5'),
@@ -1331,7 +1331,7 @@ class DepozituDriverTest(TestCase):
         self.client.force_login(driver.user)
         self.client.post(reverse('pedidu_remata', args=[pedidu.pk]))
         driver.depozitu.refresh_from_db()
-        self.assertEqual(driver.depozitu.saldo, Decimal('-0.50'))
+        self.assertEqual(driver.depozitu.saldo, Decimal('-0.25'))   # 0.50 - ($0.25 x 3 km)
         self.assertTrue(driver.depozitu.bloku)
         # Driver bloku: la bele haree dashboard
         response = self.client.get(reverse('driver_dashboard'))
@@ -1352,7 +1352,28 @@ class DepozituDriverTest(TestCase):
         kurangu_tarifa(pedidu)
         kurangu_tarifa(pedidu)
         driver.depozitu.refresh_from_db()
-        self.assertEqual(driver.depozitu.saldo, Decimal('8.00'))
+        self.assertEqual(driver.depozitu.saldo, Decimal('9.75'))    # $0.25 x 1 km, dala ida de'it
+
+    def test_aplikasi_kurangu_kada_km_motor_no_kareta(self):
+        from .depozitu import folin_kurangu
+        from .models import tb_tarifa_aumenta
+        driver = self._driver_ho_depozitu(10)
+
+        def pedidu(km, tarifa):
+            return tb_pedidu(kliente=self.kliente, driver=driver, foti_lat=0, foti_lng=0, destinu_lat=0, destinu_lng=0,
+                             distansia_km=Decimal(km), distansia_total_km=Decimal(km), tarifa=Decimal(tarifa))
+        # Motor: $0.25 kada km (km la tomak sa'e)
+        self.assertEqual(folin_kurangu(pedidu('1', '1.50')), Decimal('0.25'))
+        self.assertEqual(folin_kurangu(pedidu('2.3', '3.00')), Decimal('0.75'))
+        # Kareta: $1.00 kada km
+        driver.jenis_kendaraan = 'taksi'
+        self.assertEqual(folin_kurangu(pedidu('1', '3.00')), Decimal('1.00'))
+        self.assertEqual(folin_kurangu(pedidu('4', '9.00')), Decimal('4.00'))
+        # La liu tarifa; mamuk = tarifa tomak (hanesan uluk)
+        tb_tarifa_aumenta.objects.filter(jenis_kendaraan='taksi').update(komisaun_kada_km=Decimal('5'))
+        self.assertEqual(folin_kurangu(pedidu('1', '3.00')), Decimal('3.00'))
+        tb_tarifa_aumenta.objects.filter(jenis_kendaraan='taksi').update(komisaun_kada_km=None)
+        self.assertEqual(folin_kurangu(pedidu('4', '9.00')), Decimal('9.00'))
 
     def test_driver_bele_haree_depozitu_no_bloku(self):
         from .depozitu import garante_depozitu
@@ -1661,16 +1682,23 @@ class TarifaKmTest(TestCase):
         admin.groups.add(Group.objects.get(name='Admin'))
         self.client.force_login(admin)
         r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'name="ojek-komisaun" value="0.25"')
+        self.assertContains(r, 'name="taksi-komisaun" value="1.00"')
         self.assertContains(r, 'name="ojek-folin" value="1.50"')
         self.assertContains(r, 'name="taksi-folin" value="4.50"')
         r = self.client.post(reverse('tarifa_km'), {
             'ojek-modu': 'manual', 'ojek-folin': ['1.00', '1.80'], 'ojek-aumenta': '0.70',
             'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1.25',
+            'ojek-komisaun': '0.30', 'taksi-komisaun': '0.80',
         })
         self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
         self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('1.80'))
         self.assertEqual(kalkula_tarifa(4, 'ba_deit', 'ojek')[1], Decimal('3.20'))     # 1.80 + 0.70 x 2
         self.assertEqual(kalkula_tarifa(3, 'ba_deit', 'taksi')[1], Decimal('5.00'))    # 2.50 + 1.25 x 2
+        # Kurangu aplikasi kada KM rai ona
+        from .models import tb_tarifa_aumenta
+        self.assertEqual(tb_tarifa_aumenta.objects.get(jenis_kendaraan='ojek').komisaun_kada_km, Decimal('0.30'))
+        self.assertEqual(tb_tarifa_aumenta.objects.get(jenis_kendaraan='taksi').komisaun_kada_km, Decimal('0.80'))
         # Folin la válidu: la rai
         self.client.post(reverse('tarifa_km'), {'ojek-modu': 'manual', 'ojek-folin': ['0', 'abc'], 'ojek-aumenta': '1',
                                                  'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1'})

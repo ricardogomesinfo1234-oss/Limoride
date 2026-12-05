@@ -1,10 +1,22 @@
 from decimal import Decimal
 from functools import wraps
+from math import ceil
 
 from django.db import transaction
 from django.shortcuts import redirect
 
-from .models import tb_depozitu, tb_transasaun
+from .models import tb_depozitu, tb_tarifa_aumenta, tb_transasaun
+
+
+def folin_kurangu(pedidu):
+    """Folin ne'ebé aplikasi kurangu husi depozitu driver ba viajen ida: kurangu kada KM (Admin hatama
+    iha Tarifa KM) x distansia (km la tomak sa'e: 2.3 km = 3 km). La liu tarifa. Seidauk hatama: tarifa tomak."""
+    konfig = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=pedidu.driver.jenis_kendaraan).first()
+    if konfig is None or konfig.komisaun_kada_km is None:
+        return pedidu.tarifa
+    km = pedidu.distansia_total_km or pedidu.distansia_km or Decimal('0')
+    n = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
+    return min(konfig.komisaun_kada_km * n, pedidu.tarifa)
 
 
 def garante_depozitu(driver):
@@ -25,16 +37,17 @@ def aumenta_depozitu(driver, montante):
 
 @transaction.atomic
 def kurangu_tarifa(pedidu):
-    """Bainhira viajen remata: tarifa (bazeia KM) kurangu husi depozitu. La kurangu tan dala rua ba pedidu ida."""
+    """Bainhira viajen remata: kurangu aplikasi (kada KM) kurangu husi depozitu. La kurangu tan dala rua ba pedidu ida."""
     dep = tb_depozitu.objects.select_for_update().filter(driver=pedidu.driver).first()
     if dep is None:
         return  # driver antigu (la iha depozitu): la kurangu
     if tb_transasaun.objects.filter(pedidu=pedidu, tipu='tarifa').exists():
         return
-    dep.saldo = dep.saldo - pedidu.tarifa
+    folin = folin_kurangu(pedidu)
+    dep.saldo = dep.saldo - folin
     dep.save(update_fields=['saldo'])
     tb_transasaun.objects.create(
-        depozitu=dep, tipu='tarifa', montante=-pedidu.tarifa, saldo_depois=dep.saldo, pedidu=pedidu)
+        depozitu=dep, tipu='tarifa', montante=-folin, saldo_depois=dep.saldo, pedidu=pedidu)
 
 
 def driver_bloku(driver):

@@ -223,6 +223,7 @@ def tarifa_km(request):
                 'modu': aumenta.modu if aumenta else 'manual',
                 'folin_hahu': km1.folin if km1 else None,
                 'aumenta': aumenta.folin_kada_km if aumenta else 0,
+                'komisaun': aumenta.komisaun_kada_km if aumenta else None,
             }))
     # Modu (otomátiku / manuál) ba hatudu seksaun ne'ebé tuir iha template
     seksaun = [{'jenis': form.jenis, 'form': form, 'lista': form.folin_lista(), 'modu': form['modu'].value()}

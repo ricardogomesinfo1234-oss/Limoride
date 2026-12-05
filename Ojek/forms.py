@@ -313,6 +313,10 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
     aumenta = forms.DecimalField(
         min_value=0, max_digits=8, decimal_places=2, required=False,
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}))
+    # Kurangu aplikasi kada KM (husi depozitu driver bainhira viajen remata). Mamuk = tarifa tomak
+    komisaun = forms.DecimalField(
+        min_value=0, max_digits=8, decimal_places=2, required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}))
 
     def __init__(self, *args, jenis, **kwargs):
         super().__init__(*args, prefix=jenis, **kwargs)
@@ -357,7 +361,8 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
             ])
             tb_tarifa_aumenta.objects.update_or_create(
                 jenis_kendaraan=self.jenis,
-                defaults={'folin_kada_km': self.cleaned_data['aumenta'], 'modu': self.cleaned_data['modu']})
+                defaults={'folin_kada_km': self.cleaned_data['aumenta'], 'modu': self.cleaned_data['modu'],
+                          'komisaun_kada_km': self.cleaned_data.get('komisaun')})
 
 
 CHAT_FOTO_MAKS = 5 * 1024 * 1024      # foto orijinál maksimu (depois kompresaun ~200-300 KB)
