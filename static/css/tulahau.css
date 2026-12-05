@@ -298,6 +298,15 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
     .page-content .row > [class*="col"] { padding-left: 6px; padding-right: 6px; }
     .ibox { margin-bottom: 10px; }
     .kaixa-login { margin-left: 0; margin-right: 0; }
+    /* Mapa: jarak header -> mapa badak. Passu 1-2-3 liña ida (ki'ik, bele dada ba sorin), kartaun mapa padding ki'ik */
+    .page-heading { padding-bottom: 0; }
+    .guia-passu { margin-top: 3px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .guia-passu::-webkit-scrollbar { display: none; }
+    .guia-passu span { font-size: 11.5px; padding: 2px 8px 2px 2px; white-space: nowrap; }
+    .guia-passu b { width: 18px; height: 18px; line-height: 18px; margin-right: 4px; font-size: 11px; }
+    .page-content .ibox-body.p-2 { padding: 4px !important; }
+    .buka-mapa .buka-fatin { margin-bottom: 4px !important; }
+    .buka-mapa p { margin-bottom: 4px !important; }
     .kaixa-login .ibox { border-radius: 14px; box-shadow: 0 6px 20px rgba(28, 28, 94, .18); overflow: hidden; }
     .kaixa-login .ibox-body { padding: 16px 14px; }
 }
