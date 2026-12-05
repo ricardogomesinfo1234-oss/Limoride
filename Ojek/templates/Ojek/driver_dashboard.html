@@ -151,6 +151,24 @@
                     {% empty %}
                     <div class="text-muted">{% t 'la_iha_notifikasaun' %}</div>
                     {% endfor %}
+                    {# Paginator: 10 notifikasaun kada pájina #}
+                    {% if notifikasaun.has_other_pages %}
+                    <nav class="mt-2" aria-label="{% t 'notifikasaun' %}">
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            {% if notifikasaun.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?pajina={{ notifikasaun.previous_page_number }}">&laquo; {% t 'pajina_uluk' %}</a></li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">&laquo; {% t 'pajina_uluk' %}</span></li>
+                            {% endif %}
+                            <li class="page-item active"><span class="page-link">{{ notifikasaun.number }} / {{ notifikasaun.paginator.num_pages }}</span></li>
+                            {% if notifikasaun.has_next %}
+                            <li class="page-item"><a class="page-link" href="?pajina={{ notifikasaun.next_page_number }}">{% t 'pajina_tuir_mai' %} &raquo;</a></li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">{% t 'pajina_tuir_mai' %} &raquo;</span></li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
                 </div>
             </div>
         </div>

@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.http import JsonResponse
@@ -262,9 +263,11 @@ def pedidu_json(request, pk):
 @driver_bele_servisu
 def driver_dashboard(request):
     driver = request.user.driver
+    # Notifikasaun driver: pájina ida = 10 (paginator, ?pajina=2 ...)
+    pajina_notif = Paginator(driver.notifikasaun.select_related('pedidu__kliente'), 10).get_page(request.GET.get('pajina'))
     context = {
         'driver': driver,
-        'notifikasaun': driver.notifikasaun.select_related('pedidu__kliente')[:10],
+        'notifikasaun': pajina_notif,
         'pedidu_ativu': driver.pedidu.filter(status__in=['pendente', 'simu', 'kaer']).select_related(
             'kliente', 'kliente__kliente_perfil').annotate(   # chat_foun = mensajem kliente seidauk lee
             chat_foun=Count('mensajem', filter=Q(mensajem__husi='kliente', mensajem__lee_ona=False)),

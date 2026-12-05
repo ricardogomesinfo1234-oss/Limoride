@@ -334,6 +334,8 @@ DATA = [
     ('instala_desc','Instala aplikasaun ne\'e iha ita-nia telemóvel atu asesu lalais.', 'Pasang aplikasi ini di ponsel Anda agar akses lebih cepat.', 'Install this app on your phone for quicker access.', 'Instale esta aplicação no telemóvel para aceder mais depressa.'),
     ('instala_ios', 'Iha Safari klik "Share" depois "Add to Home Screen" atu instala aplikasaun.', 'Di Safari ketuk "Bagikan" lalu "Tambah ke Layar Utama" untuk memasang aplikasi.', 'In Safari tap "Share" then "Add to Home Screen" to install the app.', 'No Safari toque em "Partilhar" e depois "Adicionar ao ecrã principal" para instalar a aplicação.'),
     ('instala_app','Instala Aplikasaun', 'Pasang Aplikasi', 'Install App', 'Instalar Aplicação'),
+    ('pajina_uluk', 'Uluk', 'Sebelumnya', 'Previous', 'Anterior'),
+    ('pajina_tuir_mai', 'Tuir mai', 'Berikutnya', 'Next', 'Seguinte'),
     ('troka_password', 'Troka Password', 'Ganti Password', 'Change Password', 'Alterar Palavra-passe'),
     ('tenke_troka_password', "Ba seguransa, ita tenke troka password husi admin ba password foun rasik. Menu no butaun sei ativu depois troka.", 'Demi keamanan, Anda harus mengganti password dari admin dengan password baru Anda sendiri. Menu dan tombol akan aktif setelah diganti.', 'For security, you must change the password given by the admin to your own new password. Menus and buttons will be enabled after you change it.', 'Por segurança, tem de alterar a palavra-passe dada pelo admin para uma nova. Os menus e botões ficam ativos depois de alterar.'),
     ('hatudu_password', 'Hatudu / subar password', 'Tampilkan / sembunyikan password', 'Show / hide password', 'Mostrar / ocultar palavra-passe'),

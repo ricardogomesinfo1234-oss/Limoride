@@ -812,6 +812,20 @@ class AlurOjekTest(TestCase):
         pedidu.refresh_from_db(); driver.refresh_from_db()
         self.assertEqual((pedidu.status, driver.status), ('remata', 'aktivu'))
 
+    def test_notifikasaun_driver_paginator_10(self):
+        driver = self._driver()
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        for i in range(24):
+            tb_notifikasaun.objects.create(driver=driver, pedidu=pedidu, mensajem=f'notif {i}', lee_ona=True)
+        self.client.force_login(driver.user)
+        r = self.client.get(reverse('driver_dashboard'))
+        self.assertEqual(len(r.context['notifikasaun']), 10)
+        self.assertContains(r, '1 / 3')
+        self.assertContains(r, '?pajina=2')
+        r = self.client.get(reverse('driver_dashboard') + '?pajina=3')
+        self.assertEqual(len(r.context['notifikasaun']), 5)       # 25 notifikasaun (24 + bokin) -> 10, 10, 5
+
     def test_login_iha_ikon_matan_password(self):
         r = self.client.get(reverse('login'))
         self.assertContains(r, 'type="password"')
