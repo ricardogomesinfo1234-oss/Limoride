@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from account.decorators import allowed_users, GRUPU_INTERNU
 from account.seguransa import konta_tentativa
+from Main.lian import tradus
 from .models import *
 from .forms import *
 from .depozitu import driver_bele_servisu, driver_bloku, kurangu_tarifa
@@ -325,6 +326,14 @@ def _teks_notif(notif):
     return notif.mensajem
 
 
+def _teks_ba_kliente(driver, pedidu):
+    """'Ba kliente 0.8 km · ' (distansia lurus husi GPS driver ba fatin foti). Seidauk iha GPS: mamuk."""
+    if driver.latitude is None or driver.longitude is None:
+        return ''
+    km = kalkula_distansia_km(driver.latitude, driver.longitude, pedidu.foti_lat, pedidu.foti_lng)
+    return f"{tradus('ba_kliente_km')} {km:.1f} km · {tradus('viajen_km')} "
+
+
 @login_required
 @allowed_users(allowed_roles=['Driver'])
 def driver_pedidu_json(request):
@@ -350,7 +359,9 @@ def driver_pedidu_json(request):
             'id': ikus.pk,
             'kliente': ikus.kliente.get_full_name() or ikus.kliente.username,
             'km': str(ikus.distansia_km), 'tarifa': str(ikus.tarifa),
-            'teks': f'{ikus.distansia_total_km} km · ${ikus.tarifa}' + (f' · {ikus.destinu_deskrisaun}' if ikus.destinu_deskrisaun else ''),
+            # Distansia driver -> kliente (foti uluk) + viajen kliente -> destinu
+            'teks': _teks_ba_kliente(driver, ikus) + f'{ikus.distansia_total_km} km · ${ikus.tarifa}'
+                    + (f' · {ikus.destinu_deskrisaun}' if ikus.destinu_deskrisaun else ''),
             'url': reverse('pedidu_detail', args=[ikus.pk]),
         },
         # Chat: mensajem kliente seidauk lee (pedidu sei la'o) -> bunyi + kartaun hatudu badge

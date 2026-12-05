@@ -811,6 +811,17 @@ class AlurOjekTest(TestCase):
         a = self.client.get(reverse('driver_pedidu_json')).json()['aktivu']
         self.assertEqual((a['chat'], a['chat_foun']), (reverse('chat_pajina', args=[pedidu.pk]), 1))
 
+    def test_notifikasaun_pedidu_hatudu_distansia_ba_kliente(self):
+        # Notifikasaun pedidu: distansia driver -> kliente (foti uluk) + viajen kliente -> destinu
+        driver = self._driver(lat=-8.55, lng=125.58)      # foti (-8.55, 125.57): ~1.1 km
+        self._bokin(driver)
+        self.client.force_login(driver.user)
+        teks = self.client.get(reverse('driver_pedidu_json')).json()['ikus']['teks']
+        self.assertTrue(teks.startswith('Ba kliente 1.1 km · Viajen '), teks)
+        # Mapa driver: rota kliente -> destinu la hein GPS driver
+        r = self.client.get(reverse('driver_mapa'))
+        self.assertContains(r, "fit: !posIkus")
+
     def test_kaer_no_remata_manual_la_automatiku(self):
         # _bokin: foti (-8.55, 125.57), destinu (-8.60, 125.60)
         driver = self._driver(lat=-8.54, lng=125.56)

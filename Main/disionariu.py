@@ -335,6 +335,8 @@ DATA = [
     ('buka_fatin', 'Buka fatin destinu (ex: Aimutin)', 'Cari lokasi tujuan (mis: Aimutin)', 'Search destination (e.g. Aimutin)', 'Procurar destino (ex: Aimutin)'),
     ('buka_fatin_mamuk', "Fatin la hetan. Koko naran seluk ka klik iha mapa.", 'Lokasi tidak ditemukan. Coba nama lain atau klik di peta.', 'Place not found. Try another name or tap the map.', 'Local não encontrado. Tente outro nome ou toque no mapa.'),
     ('arah_dalan','Hatudu dalan', 'Petunjuk arah', 'Directions', 'Direções'),
+    ('ba_kliente_km', 'Ba kliente', 'Ke klien', 'To customer', 'Até ao cliente'),
+    ('viajen_km', 'Viajen', 'Perjalanan', 'Trip', 'Viagem'),
     ('lista_status_driver', 'Status Driver', 'Status Driver', 'Driver Status', 'Estado dos Motoristas'),
     ('status_offline', 'Offline', 'Offline', 'Offline', 'Offline'),
     ('estadu_order', 'Iha pedidu', 'Sedang dipesan', 'Has an order', 'Com pedido'),

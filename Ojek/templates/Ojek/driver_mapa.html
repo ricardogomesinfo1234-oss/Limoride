@@ -205,7 +205,6 @@
         aktivuAtual = a;
         atualizaPanel(a);
         if (!a) { if (rotaDriver || markaFoti) { hamoosRota(); } return; }
-        if (!posIkus) { return; }
         if (rotaPedidu !== a.id) {          // pedidu foun: harii pontu no rota
             hamoosRota();
             rotaPedidu = a.id;
@@ -215,21 +214,23 @@
         }
         var baKliente = a.status !== 'kaer';
         rotaAlvu = baKliente ? a.foti : a.destinu;
+        // Rota viajen kliente -> destinu: driver komprende viajen tomak (mosu kedas, la hein GPS driver)
+        if (baKliente) {
+            if (!rotaViajen) {
+                rotaViajen = new RotaOSRM(mapa, '#111827', { fit: !posIkus, onFound: function (r) { teksViajen = rotaTeks(r); tulisRota(); } });
+            }
+            rotaViajen.tau(a.foti, a.destinu);
+        } else if (rotaViajen) {
+            rotaViajen.hamoos(); rotaViajen = null; teksViajen = ''; tulisRota();
+        }
+        // Rota driver -> kliente (ka destinu): presiza GPS driver; mosu automátiku bainhira GPS tama
+        if (!posIkus) { return; }
         if (!rotaDriver) {
             // instrusaun: panel hatudu dalan (lisuk karuk/loos) loke kedas
             rotaDriver = new RotaOSRM(mapa, '#2563eb', { instrusaun: true, onFound: function (r) { teksBa = rotaTeks(r); tulisRota(); } });
         }
         rotaDriver.label = baKliente ? txt.baKliente : txt.baDestinu;
         rotaDriver.tau(posIkus, rotaAlvu);   // OSRM husu fali de'it se ojek muda liu 50 m
-        // Rota viajen kliente -> destinu: driver komprende viajen tomak
-        if (baKliente) {
-            if (!rotaViajen) {
-                rotaViajen = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) { teksViajen = rotaTeks(r); tulisRota(); } });
-            }
-            rotaViajen.tau(a.foti, a.destinu);
-        } else if (rotaViajen) {
-            rotaViajen.hamoos(); rotaViajen = null; teksViajen = ''; tulisRota();
-        }
     }
 
     // Butaun "Ita-nia lokasaun": direta ba ojek (ho rota pedidu ativu, se iha)

@@ -351,7 +351,6 @@
     function atualizaRotaDriver(a) {
         if (!a) { hamoosRotaDriver(); return; }
         var pos = posIkus || (markaDriver ? [markaDriver.getLatLng().lat, markaDriver.getLatLng().lng] : null);
-        if (!pos) { return; }
         if (rotaPedidu !== a.id) {      // pedidu foun: harii fali pontu no rota
             hamoosRotaDriver();
             rotaPedidu = a.id;
@@ -360,20 +359,22 @@
             markaDestinuDrv = markaFatin(mapaDriver, a.destinu, a.destinu_naran);
         }
         var baKliente = a.status !== 'kaer';
-        if (!rotaDriver) {
-            rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) { teksBaDrv = rotaTeks(r); tulisRotaDriver(); } });
-        }
-        rotaDriver.label = baKliente ? txt.baFoti : txt.baDestinu;
-        rotaDriver.tau(pos, baKliente ? a.foti : a.destinu);   // OSRM husu fali de'it se ojek muda liu 50 m
-        // Rota viajen kliente -> destinu: driver komprende viajen tomak molok to'o
+        // Rota viajen kliente -> destinu: driver komprende viajen tomak (mosu kedas, la hein GPS driver)
         if (baKliente) {
             if (!rotaViajenDrv) {
-                rotaViajenDrv = new RotaOSRM(mapaDriver, '#111827', { fit: false, onFound: function (r) { teksViajenDrv = rotaTeks(r); tulisRotaDriver(); } });
+                rotaViajenDrv = new RotaOSRM(mapaDriver, '#111827', { fit: !pos, onFound: function (r) { teksViajenDrv = rotaTeks(r); tulisRotaDriver(); } });
             }
             rotaViajenDrv.tau(a.foti, a.destinu);
         } else if (rotaViajenDrv) {
             rotaViajenDrv.hamoos(); rotaViajenDrv = null; teksViajenDrv = ''; tulisRotaDriver();
         }
+        // Rota driver -> kliente (ka destinu): presiza GPS driver; mosu automátiku bainhira GPS tama
+        if (!pos) { return; }
+        if (!rotaDriver) {
+            rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) { teksBaDrv = rotaTeks(r); tulisRotaDriver(); } });
+        }
+        rotaDriver.label = baKliente ? txt.baFoti : txt.baDestinu;
+        rotaDriver.tau(pos, baKliente ? a.foti : a.destinu);   // OSRM husu fali de'it se ojek muda liu 50 m
     }
 
     // Koko pedidu kada segundu 3: pedidu pendente = alerta mean + bunyi repete to'o driver simu/rejeita
