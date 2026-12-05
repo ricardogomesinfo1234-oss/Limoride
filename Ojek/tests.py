@@ -897,6 +897,13 @@ class AlurOjekTest(TestCase):
         a = self.client.get(reverse('driver_pedidu_json')).json()['aktivu']
         self.assertEqual((a['id'], a['status']), (pedidu.pk, 'simu'))
 
+    def test_mapa_kliente_fahe_pontu_ojek_fatin_hanesan(self):
+        # Ojek iha koordenada hanesan: pontu fahe iha sirkulu (separaMarka), fahe fali bainhira zoom
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('home'))
+        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos'):
+            self.assertContains(r, xave)
+
     def test_kliente_simu_notifikasaun_bunyi_bainhira_driver_simu(self):
         driver = self._driver()
         self._bokin(driver)

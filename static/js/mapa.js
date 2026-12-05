@@ -115,6 +115,29 @@ function tauNaran(marka, naran) {
     marka._nama = nama;
 }
 
+// Pontu ojek ne'ebé iha fatin hanesan (ka besik liu iha ekran): fahe sira iha sirkulu iha fatin loos nia leten,
+// nune'e kliente bele klik/hili ojek ne'ebé nia hakarak. marka._posLoos = koordenada loos. Bolu fali bainhira zoom muda.
+var SEPARA_PX = 26;     // pontu besik liu pixel ne'e = grupu ida
+function separaMarka(mapa, lista) {
+    var grupu = [];
+    lista.forEach(function (m) {
+        if (!m._posLoos) { return; }
+        var pt = mapa.latLngToLayerPoint(m._posLoos);
+        var g = grupu.filter(function (g) { return g.pt.distanceTo(pt) < SEPARA_PX; })[0];
+        if (g) { g.marka.push(m); } else { grupu.push({ pt: pt, marka: [m] }); }
+    });
+    grupu.forEach(function (g) {
+        var n = g.marka.length;
+        if (n === 1) { g.marka[0].setLatLng(g.marka[0]._posLoos); return; }
+        // Sirkulu: raiu boot tuir ojek hira (la sobrepoin), hahu husi leten
+        var raiu = Math.max(30, n * 11);
+        g.marka.forEach(function (m, i) {
+            var a = -Math.PI / 2 + 2 * Math.PI * i / n;
+            m.setLatLng(mapa.layerPointToLatLng(L.point(g.pt.x + raiu * Math.cos(a), g.pt.y + raiu * Math.sin(a))));
+        });
+    });
+}
+
 function ikonaPontu(kelas, ikon) {
     return L.divIcon({
         className: '',

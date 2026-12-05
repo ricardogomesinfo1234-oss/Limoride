@@ -199,6 +199,9 @@
         }).join('') + (bele ? '' : '<small class="text-danger d-block">' + esk(txt.laDisponivel) + '</small>');
     }
 
+    // Zoom muda: fahe fali pontu ojek tuir distansia iha ekran foun
+    mapa.on('zoomend', function () { separaMarka(mapa, Object.keys(marka).map(function (id) { return marka[id]; })); });
+
     function atualiza() {
         fetch("{% url 'mapa_json' %}?semua=1").then(function (r) { return r.json(); }).then(function (j) {
             // Kalkula distansia husi kliente ba ojek ida-idak, depois sorta: bele bokin dahuluk, dekát liu iha leten
@@ -260,7 +263,7 @@
                     // Icon troka de'it se estadu muda (la troka tuir polling: nune'e pontu la'o mulus no kedip la reinisia)
                     var kead = estadu + (offline ? 'x' : '') + (d.perkiraan ? 'p' : '');
                     if (marka[d.id]) {
-                        marka[d.id].setLatLng(d.pos);
+                        marka[d.id]._posLoos = d.pos;
                         // Troka popup de'it se muda, nune'e foto kareta la kedip kada polling
                         if (marka[d.id]._konteudu !== konteudu) { marka[d.id].setPopupContent(konteudu); }
                         if (marka[d.id]._kead !== kead) { marka[d.id].setIcon(ikonaOjek(d.warna, estadu, offline, d.perkiraan, d.jenis)); marka[d.id]._kead = kead; }
@@ -268,6 +271,7 @@
                         marka[d.id] = L.marker(d.pos, { icon: ikonaOjek(d.warna, estadu, offline, d.perkiraan, d.jenis) }).addTo(mapa).bindPopup(konteudu, { minWidth: 220, maxHeight: 300 });
                         marka[d.id]._kead = kead;
                     }
+                    marka[d.id]._posLoos = d.pos;
                     marka[d.id]._konteudu = konteudu;
                     tauNaran(marka[d.id], d.naran);
                     marka[d.id].setZIndexOffset(estadu === 'bebas' ? 600 : 400);   // hijau iha leten
@@ -300,6 +304,8 @@
             Object.keys(marka).forEach(function (id) {
                 if (!iha[id]) { mapa.removeLayer(marka[id]); delete marka[id]; }
             });
+            // Ojek iha fatin hanesan: fahe pontu sira (la kumpul iha fatin ida) atu kliente bele hili
+            separaMarka(mapa, Object.keys(marka).map(function (id) { return marka[id]; }));
             document.getElementById('total-ojek').textContent = j.driver.length;
             if (!j.driver.length) {
                 lista.innerHTML = '<div class="text-muted">' + esk(txt.mamuk) + '</div>';
