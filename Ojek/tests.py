@@ -737,6 +737,17 @@ class AlurOjekTest(TestCase):
         for naran in ('driver_dashboard', 'driver_mapa'):
             self.assertNotContains(self.client.get(reverse(naran)), 'periksaDriver')
 
+    def test_pedidu_kartaun_klaran_no_butaun_fila(self):
+        # Pedidu foun iha pajina seluk: kartaun iha klaran ekran; pajina lista iha butaun Fila (←)
+        driver = self._driver()
+        self.client.force_login(driver.user)
+        r = self.client.get(reverse('lista_pedidu'))
+        self.assertContains(r, 'kartaun-pedidu-klaran')
+        self.assertNotContains(r, 'left:12px;right:12px;bottom:16px')
+        self.assertContains(r, 'butaun-fila-pajina')
+        self.assertContains(r, 'data-pajina="lista_pedidu"')
+        self.assertContains(self.client.get(reverse('driver_dashboard')), 'data-pajina="driver_dashboard"')
+
     def test_driver_tenke_troka_password_molok_uza_menu(self):
         driver = self._driver()
         tb_driver.objects.filter(pk=driver.pk).update(troka_password=True)   # password husi admin

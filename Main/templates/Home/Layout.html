@@ -22,7 +22,7 @@
     {% block extra_head %}{% endblock %}
 </head>
 
-<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}{% if tenke_troka_pw %} tenke-troka-pw{% endif %}" data-nada-pedidu="{{ nada_pedidu }}" data-nada-chat="{{ nada_chat }}">
+<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}{% if tenke_troka_pw %} tenke-troka-pw{% endif %}" data-nada-pedidu="{{ nada_pedidu }}" data-nada-chat="{{ nada_chat }}" data-pajina="{{ request.resolver_match.url_name|default:'' }}">
     <div class="page-wrapper">
         <!-- START HEADER-->
         <header class="header">
@@ -156,6 +156,28 @@
             });
         });
 
+        // Butaun Fila (←) iha titulu pajina: fila ba pajina uluk (la iha pajina prinsipal)
+        {% if user.is_authenticated and not sembunyi_menu and not tenke_troka_pw %}{% t 'fila' as t_fila %}
+        (function () {
+            var titulu = document.querySelector('.page-title');
+            var pajina = document.body.getAttribute('data-pajina');
+            if (!titulu) { return; }
+            if (['home', 'driver_dashboard'].indexOf(pajina) !== -1) { return; }
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-light btn-sm butaun-fila-pajina';
+            btn.title = '{{ t_fila|escapejs }}';
+            btn.setAttribute('aria-label', '{{ t_fila|escapejs }}');
+            btn.innerHTML = '<i class="fa fa-arrow-left"></i>';
+            btn.addEventListener('click', function () {
+                var husi = document.referrer && document.referrer.indexOf(location.origin) === 0;
+                if (husi && history.length > 1) { history.back(); }
+                else { location.href = '{% url "home" %}'; }
+            });
+            titulu.insertBefore(btn, titulu.firstChild);
+        })();
+        {% endif %}
+
         var butaunMenu = document.getElementById('butaun-menu');
         if (butaunMenu) {
             butaunMenu.addEventListener('click', function () {
@@ -285,14 +307,15 @@
             function hatudu(titulu, detalle, url, bunyi, pedidu) {
                 if (toastIkus) { toastIkus.remove(); }
                 var toast = document.createElement('div');
-                toast.className = 'alert alert-danger shadow';
-                toast.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2000;max-width:420px;margin:0 auto;';
+                toast.className = 'alert alert-danger shadow kartaun-pedidu-klaran';
                 var butaun = pedidu
                     ? butaunPost(URL_SIMU_DRV.replace('/0/', '/' + pedidu + '/'), 'btn-success', 'fa-check', '{{ t_simu_btn|escapejs }}') +
                       butaunPost(URL_REJEITA_DRV.replace('/0/', '/' + pedidu + '/'), 'btn-light', 'fa-times', '{{ t_rejeita_btn|escapejs }}')
                     : '';
-                toast.innerHTML = '<i class="fa fa-bell"></i> <b>' + esk(titulu) + '</b><br><small>' + esk(detalle) + '</small>' +
+                toast.innerHTML = '<button type="button" class="close" aria-label="x">&times;</button>' +
+                    '<i class="fa fa-bell"></i> <b>' + esk(titulu) + '</b><br><small>' + esk(detalle) + '</small>' +
                     '<div class="mt-2">' + butaun + '<a class="btn btn-sm btn-light" href="' + esk(url) + '">{{ t_detail|escapejs }}</a></div>';
+                toast.querySelector('.close').addEventListener('click', function () { toast.remove(); });
                 document.body.appendChild(toast);
                 toastIkus = toast;
                 if (!bunyi) { return; }

@@ -546,3 +546,17 @@ body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) 
 /* Avizu ativa bunyi (pájina driver): leten, klaran, to'o driver toka ekran */
 #soru-ativa-bar { position: fixed; top: 64px; left: 12px; right: 12px; max-width: 420px; margin: 0 auto; z-index: 2050; text-align: center; }
 #soru-ativa-bar[hidden] { display: none !important; }
+
+/* Pedidu foun (driver iha pajina seluk): kartaun iha klaran ekran */
+.kartaun-pedidu-klaran {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: min(92vw, 420px); z-index: 2000; margin: 0;
+    padding: 18px 18px 14px; border-radius: 14px; text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35) !important;
+}
+.kartaun-pedidu-klaran .fa-bell { font-size: 26px; display: block; margin-bottom: 6px; }
+.kartaun-pedidu-klaran .btn { margin: 2px; }
+.kartaun-pedidu-klaran .close { position: absolute; top: 6px; right: 10px; }
+
+/* Butaun Fila (←) iha titulu pajina */
+.butaun-fila-pajina { margin-right: 8px; vertical-align: middle; border-radius: 50%; width: 32px; height: 32px; padding: 0; }
