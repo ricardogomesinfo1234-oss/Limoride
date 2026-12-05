@@ -19,11 +19,6 @@
                     {% for e in form.jenis_kendaraan.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                 </div>
                 <div class="form-group">
-                    <label>{% t 'lbl_kada_km' %}</label>
-                    {{ form.km }}
-                    {% for e in form.km.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-                </div>
-                <div class="form-group">
                     <label>{% t 'lbl_kurangu' %}</label>
                     {{ form.folin }}
                     {% for e in form.folin.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}

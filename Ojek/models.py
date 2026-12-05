@@ -443,17 +443,16 @@ class tb_tarifa_aumenta(models.Model):
 
 
 class tb_komisaun(models.Model):
-    """Aplikasi kurangu husi depozitu driver kada viajen remata: folin kada X km
-    (ex. Motor $0.25 kada 1 km, Kareta $1.00 kada 1.50 km). La iha regra = kurangu tarifa tomak."""
+    """Aplikasi kurangu husi depozitu driver kada viajen remata: folin fixu kada viajen (la depende ba km).
+    Ex. Motor $0.25, Kareta $1.00. La iha regra = kurangu tarifa tomak."""
     jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, unique=True, verbose_name='Jenis Kendaraan')
-    km = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('1'), verbose_name='Kada KM')
-    folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Kurangu (USD)')
+    folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Kurangu kada Viajen (USD)')
 
     class Meta:
         ordering = ['jenis_kendaraan']
 
     def __str__(self):
-        return f'{self.jenis_kendaraan} | ${self.folin} kada {self.km} km'
+        return f'{self.jenis_kendaraan} | ${self.folin} kada viajen'
 
 
 class tb_depozitu(models.Model):

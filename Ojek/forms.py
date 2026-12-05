@@ -368,21 +368,14 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
 
 
 class KomisaunForm(ErroTetunMixin, forms.ModelForm):
-    """Regra kurangu aplikasi (Admin): jenis kendaraan, kada km hira, folin hira."""
+    """Regra kurangu aplikasi (Admin): jenis kendaraan no folin fixu kada viajen."""
     class Meta:
         model = tb_komisaun
-        fields = ['jenis_kendaraan', 'km', 'folin']
+        fields = ['jenis_kendaraan', 'folin']
         widgets = {
             'jenis_kendaraan': forms.Select(attrs={'class': 'form-control'}),
-            'km': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'folin': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
-
-    def clean_km(self):
-        km = self.cleaned_data.get('km')
-        if km is None or km <= 0:
-            raise forms.ValidationError(tradus('erro_invalidu'))
-        return km
 
     def clean_folin(self):
         folin = self.cleaned_data.get('folin')

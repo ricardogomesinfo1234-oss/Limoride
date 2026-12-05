@@ -94,16 +94,14 @@
             <div class="table-responsive">
                 <table class="table table-sm table-hover">
                     <thead>
-                        <tr><th>{% t 'jenis_kendaraan' %}</th><th>{% t 'lbl_kada_km' %}</th><th>{% t 'lbl_kurangu' %}</th><th>{% t 'ezemplu' %}</th><th></th></tr>
+                        <tr><th>{% t 'jenis_kendaraan' %}</th><th>{% t 'lbl_kurangu' %}</th><th></th></tr>
                     </thead>
                     <tbody>
                         {% t 'komisaun_hamoos_konfirma' as t_hamoos_konfirma %}
                         {% for k in komisaun_lista %}
                         <tr>
                             <td>{% tr k.jenis_kendaraan 'jenis_' %}</td>
-                            <td>{{ k.km }} km</td>
-                            <td>${{ k.folin }}</td>
-                            <td class="small text-muted">{{ k.km }} km = ${{ k.folin }}</td>
+                            <td><b>${{ k.folin }}</b> <small class="text-muted">{% t 'kada_viajen' %}</small></td>
                             <td class="text-nowrap text-right">
                                 <a href="{% url 'komisaun_edit' k.pk %}" class="btn btn-sm btn-warning"><i class="fa fa-pencil"></i> {% t 'edit' %}</a>
                                 <form method="post" action="{% url 'komisaun_hamoos' k.pk %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos_konfirma|escapejs }}');">
@@ -113,7 +111,7 @@
                             </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="5" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                        <tr><td colspan="3" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -125,11 +123,7 @@
                     <label>{% t 'jenis_kendaraan' %}</label>
                     {{ form_komisaun.jenis_kendaraan }}
                 </div>
-                <div class="form-group col-6 col-sm-3 mb-2">
-                    <label>{% t 'lbl_kada_km' %}</label>
-                    {{ form_komisaun.km }}
-                </div>
-                <div class="form-group col-6 col-sm-3 mb-2">
+                <div class="form-group col-sm-4 mb-2">
                     <label>{% t 'lbl_kurangu' %}</label>
                     {{ form_komisaun.folin }}
                 </div>
