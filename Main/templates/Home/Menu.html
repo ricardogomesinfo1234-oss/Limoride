@@ -35,10 +35,15 @@
         <li><a href="{% url 'relatoriu' %}" class="{% if nama_url == 'relatoriu' %}ativu{% endif %}"><i class="fa fa-bar-chart"></i> {% t 'menu_relatoriu' %}</a></li>
         {% endif %}
         {% if superadmin %}
+        <li><a href="{% url 'owner_dashboard' %}" class="{% if nama_url == 'owner_dashboard' %}ativu{% endif %}"><i class="fa fa-pie-chart"></i> {% t 'menu_owner' %}</a></li>
         <li class="heading">{% t 'menu_sistema' %}</li>
         <li><a href="{% url 'lista_log' %}" class="{% if nama_url == 'lista_log' %}ativu{% endif %}"><i class="fa fa-history"></i> {% t 'menu_log' %}</a></li>
         <li><a href="{% url 'admin:index' %}"><i class="fa fa-database"></i> {% t 'menu_django_admin' %}</a></li>
         {% endif %}
+
+        {% elif owner %}
+        <li class="heading">Owner</li>
+        <li><a href="{% url 'owner_dashboard' %}" class="{% if nama_url == 'owner_dashboard' %}ativu{% endif %}"><i class="fa fa-pie-chart"></i> {% t 'menu_owner' %}</a></li>
 
         {% elif group == 'Driver' %}
         <li class="heading">{% t 'menu_driver' %}</li>

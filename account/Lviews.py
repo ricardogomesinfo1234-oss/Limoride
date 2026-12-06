@@ -18,12 +18,12 @@ from .forms import KontaForm
 from .models import tb_kodigu, tb_log, tb_notifikasaun_staff
 from .views import _haruka_kodigu
 
-GRUPU_KONTA = [SUPERADMIN, 'Admin', 'Staff']
+GRUPU_KONTA = [SUPERADMIN, 'Admin', 'Staff', 'Owner']
 
 
 def _grupu_alvu(request):
-    """Grupu ne'ebé bele kria/troka: Superadmin = Admin no Staff; Admin = Staff de'it."""
-    return ['Admin', 'Staff'] if grupu_user(request.user) == SUPERADMIN else ['Staff']
+    """Grupu ne'ebé bele kria/troka: Superadmin = Admin, Staff no Owner; Admin = Staff de'it."""
+    return ['Admin', 'Staff', 'Owner'] if grupu_user(request.user) == SUPERADMIN else ['Staff']
 
 
 # ---------- Kliente (Superadmin, Admin, Staff haree; Superadmin no Admin bele bloku) ----------

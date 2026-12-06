@@ -860,6 +860,40 @@ class AlurOjekTest(TestCase):
         self.client.force_login(self.kliente)
         self.assertNotEqual(self.client.get(reverse('rankin')).status_code, 200)
 
+    def test_owner_dashboard_rezumu_ohin(self):
+        # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)
+        from django.utils import timezone
+        driver = self._driver()
+        agora = timezone.now()
+        komun = dict(kliente=self.kliente, driver=driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+                     destinu_lng=125.6, distansia_km=1, distansia_total_km=1)
+        tb_pedidu.objects.create(tarifa=Decimal('1.50'), status='remata', data_remata=agora, **komun)
+        tb_pedidu.objects.create(tarifa=Decimal('2.00'), status='remata', data_remata=agora, **komun)
+        tb_pedidu.objects.create(tarifa=Decimal('3.00'), status='kaer', **komun)
+        owner = User.objects.create_user('owner1', password='x-Own-12345')
+        owner.groups.add(Group.objects.get_or_create(name='Owner')[0])
+        self.client.force_login(owner)
+        self.assertRedirects(self.client.get(reverse('home'), HTTP_X_ZONA='painel'),
+                             reverse('owner_dashboard'), fetch_redirect_response=False)
+        r = self.client.get(reverse('owner_dashboard'))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['total_tarifa'], Decimal('3.50'))
+        self.assertEqual(r.context['konta']['total'], 3)
+        self.assertEqual(len(r.context['viajen_lao']), 1)
+        self.assertEqual(r.context['top_driver_ohin'][0]['n'], 2)
+        self.assertIn(self.kliente, r.context['kliente_foun'])
+        self.assertContains(r, driver.naran_kompletu)
+        self.assertContains(r, reverse('owner_dashboard'))     # menu ida
+        self.assertNotContains(r, reverse('lista_driver'))     # menu admin la mosu
+        # Owner la bele tama pájina admin; Staff no kliente la bele tama dashboard owner
+        self.assertNotEqual(self.client.get(reverse('lista_driver')).status_code, 200)
+        staff = User.objects.create_user('stf-o', password='x-Stf-12345')
+        staff.groups.add(Group.objects.get_or_create(name='Staff')[0])
+        self.client.force_login(staff)
+        self.assertNotEqual(self.client.get(reverse('owner_dashboard')).status_code, 200)
+        self.client.force_login(self.kliente)
+        self.assertNotEqual(self.client.get(reverse('owner_dashboard')).status_code, 200)
+
     def test_tabela_buka_paginator_no_export_excel_pdf(self):
         # Tabela hotu: buka + paginator (DataTables); lista driver no kliente: butaun Excel + PDF
         admin = User.objects.create_user('adm-t2', password='x-Adm-12345')

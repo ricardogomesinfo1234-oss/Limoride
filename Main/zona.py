@@ -40,7 +40,7 @@ BELE_PAINEL = {
     'lista_konta', 'konta_foun', 'konta_toggle', 'konta_reset_password', 'lista_log',
     # Lokasaun administrativu & dashboard driver online (Superadmin, Admin, Staff)
     'lokasaun_lista', 'lokasaun_aumenta', 'lokasaun_hasai',
-    'online_dashboard', 'online_tipu', 'online_relatoriu', 'rankin',
+    'online_dashboard', 'online_tipu', 'online_relatoriu', 'rankin', 'owner_dashboard',
     'depozitu_lista', 'depozitu_tambah', 'tarifa_km', 'multa_kansela',
     'komisaun_tambah', 'komisaun_edit', 'komisaun_hamoos',
     'kartaun_lista', 'kartaun_imprime',

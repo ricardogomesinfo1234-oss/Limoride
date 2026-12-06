@@ -168,7 +168,7 @@
             var titulu = document.querySelector('.page-title');
             var pajina = document.body.getAttribute('data-pajina');
             if (!titulu) { return; }
-            if (['home', 'driver_dashboard'].indexOf(pajina) !== -1) { return; }
+            if (['home', 'driver_dashboard', 'owner_dashboard'].indexOf(pajina) !== -1) { return; }
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn btn-light btn-sm butaun-fila-pajina';

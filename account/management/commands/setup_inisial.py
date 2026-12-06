@@ -5,14 +5,14 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = 'Kria grupu (Superadmin, Admin, Staff, Driver, Kliente) no konta Superadmin dahuluk.'
+    help = 'Kria grupu (Superadmin, Admin, Staff, Driver, Kliente, Owner) no konta Superadmin dahuluk.'
 
     def add_arguments(self, parser):
         parser.add_argument('--username', default='admin')
         parser.add_argument('--password', default=None, help='Se mamuk, password kria aleatóriu no hatudu dala ida de\'it.')
 
     def handle(self, *args, **opsi):
-        for naran in ('Superadmin', 'Admin', 'Staff', 'Driver', 'Kliente'):
+        for naran in ('Superadmin', 'Admin', 'Staff', 'Driver', 'Kliente', 'Owner'):
             Group.objects.get_or_create(name=naran)
 
         username = opsi['username']

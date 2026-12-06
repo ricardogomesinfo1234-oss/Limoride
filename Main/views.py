@@ -11,7 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from django.views.decorators.http import require_POST
 
-from account.decorators import GRUPU_INTERNU, grupu_user
+from account.decorators import GRUPU_INTERNU, OWNER, grupu_user
 from datetime import timedelta
 
 from django.utils import timezone
@@ -50,6 +50,8 @@ def home(request):
             return redirect('mapa_admin')
         if grupu == 'Driver':
             return redirect('driver_dashboard')
+        if grupu == OWNER:
+            return redirect('owner_dashboard')
         # Kliente ka konta la iha grupu la bele tama painel
         logout(request)
         return redirect('login')

@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.utils import timezone
 
-from account.decorators import GRUPU_INTERNU, GRUPU_KELOLA, SUPERADMIN, grupu_user
+from account.decorators import GRUPU_INTERNU, GRUPU_KELOLA, OWNER, SUPERADMIN, grupu_user
 from .lian import LISTA_LIAN, LIAN_BASE
 from .middleware import tenke_troka_password
 
@@ -71,6 +71,7 @@ def lian(request):
         'internu': group in GRUPU_INTERNU,       # Superadmin / Admin / Staff
         'bele_kelola': group in GRUPU_KELOLA,    # Superadmin / Admin
         'superadmin': group == SUPERADMIN,
+        'owner': group == OWNER,
         **_nada(request.user, group),
         'menu_chat': _menu_chat(request.user, group),   # Kliente/Driver: menu chat mosu de'it se iha order
         # Driver seidauk troka password husi admin: menu no butaun la ativu (Layout body class)

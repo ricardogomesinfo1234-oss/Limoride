@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews
 
 urlpatterns = [
     # Mapa no bokin
@@ -51,6 +51,7 @@ urlpatterns = [
     path('lista-driver/<int:pk>/reset-password/', Fviews.driver_reset_password, name='driver_reset_password'),
     path('relatoriu/', Lviews.relatoriu, name='relatoriu'),
     path('rankin/', Lviews.rankin, name='rankin'),
+    path('owner/', Oviews.owner_dashboard, name='owner_dashboard'),
 
     # Lokasaun administrativu (munisipiu, postu, suku, aldeia)
     path('lokasaun/', lokasaun_views.lokasaun_lista, name='lokasaun_lista'),

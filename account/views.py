@@ -13,7 +13,7 @@ from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 
 from Main.lian import tradus
-from .decorators import allowed_users, anauthenticated_user, grupu_user, GRUPU_INTERNU, DRIVER
+from .decorators import allowed_users, anauthenticated_user, grupu_user, GRUPU_INTERNU, DRIVER, OWNER
 from .forms import EmailKonfirmaForm, KlienteForm, KodigguForm, NadaForm, TamaForm, TrokaPasswordForm
 from .models import NADA_LISTA, tb_kliente, tb_kodigu, tb_log, tb_nada, tb_notifikasaun_staff
 from .seguransa import KOOKIE_SAI, PERANGKAT_SEGUNDU, email_reservadu, ip_kliente, kliente_perangkat, konta_tentativa, liu_limite, tau_perangkat
@@ -241,7 +241,7 @@ class LoginPainelView(LoginView):
 
     def form_valid(self, form):
         user = form.get_user()
-        if grupu_user(user) not in GRUPU_INTERNU + [DRIVER]:
+        if grupu_user(user) not in GRUPU_INTERNU + [DRIVER, OWNER]:
             # Kliente ka konta la iha grupu la bele tama painel
             form.add_error(None, tradus('login_sala'))
             return self.form_invalid(form)

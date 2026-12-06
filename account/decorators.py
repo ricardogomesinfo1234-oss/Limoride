@@ -6,6 +6,7 @@ ADMIN = 'Admin'
 STAFF = 'Staff'
 DRIVER = 'Driver'
 KLIENTE = 'Kliente'
+OWNER = 'Owner'          # Na'in kompania: haree dashboard rezumu de'it
 
 # Ema interna ne'ebé haree mapa/lista hotu (Staff = haree no ajuda de'it, la bele troka dadus sensivel)
 GRUPU_INTERNU = [SUPERADMIN, ADMIN, STAFF]
