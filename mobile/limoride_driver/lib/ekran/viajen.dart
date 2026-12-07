@@ -188,7 +188,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
         MarkerLayer(markers: [
           markaDestinu(p.destinu, naran: p.destinuNaran),
           if (hau != null) markaOjek(hau, jenis: p.driverJenis, kor: Kor.laranja),
-          markaKliente(tula ? hau! : p.foti, tula: tula),
+          markaKliente(tula ? hau : p.foti, tula: tula),
         ]),
       ],
     );

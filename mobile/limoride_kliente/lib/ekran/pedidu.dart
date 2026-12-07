@@ -55,7 +55,8 @@ class _PediduEkranState extends State<PediduEkran> {
         _fitOna = false;
         _rota.hamoos();
         hatuduMensajem(context, 'Driver la simu. Sistema buka driver besik seluk...');
-        return _karrega();
+        await _karrega();
+        return;
       }
       if (_statusIkus != null && _statusIkus != p.status) {
         if (p.status == 'simu') Nada.tokaDalaIda();
@@ -161,7 +162,7 @@ class _PediduEkranState extends State<PediduEkran> {
         MarkerLayer(markers: [
           markaDestinu(p.destinu, naran: p.destinuNaran),
           if (ojek != null && p.ativu) markaOjek(ojek, jenis: p.driverJenis, kor: Kor.laranja, naran: p.driverNaran.split(' ').first),
-          markaKliente(tula ? ojek! : p.foti, tula: tula),
+          markaKliente(tula ? ojek : p.foti, tula: tula),
         ]),
       ],
     );
