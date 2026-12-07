@@ -40,6 +40,8 @@ def tabela_tarifa(jenis_kendaraan):
     None se seidauk iha (uza tarifa husi settings)."""
     from .models import tb_tarifa_aumenta, tb_tarifa_km
     lista = [[r.km, float(r.folin)] for r in tb_tarifa_km.objects.filter(jenis_kendaraan=jenis_kendaraan)]
+    if not lista and jenis_kendaraan == 'ojek_boot':
+        return tabela_tarifa('ojek')          # Motor Boot seidauk iha tabela: uza tarifa Motor Kiik
     if not lista:
         return None
     aumenta = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=jenis_kendaraan).first()

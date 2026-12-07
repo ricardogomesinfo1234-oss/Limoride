@@ -40,15 +40,18 @@ class TabelaTarifa {
 }
 
 class Tarifa {
-  static TabelaTarifa? ojek, taksi;
+  static TabelaTarifa? ojek, ojekBoot, taksi; // ojek = Motor Kiik
 
   static Future<void> karrega() async {
     try {
       final j = await Api.i.get('tarifa/');
       ojek = TabelaTarifa.fromJson((j['ojek'] as Map).cast());
+      if (j['ojek_boot'] != null) ojekBoot = TabelaTarifa.fromJson((j['ojek_boot'] as Map).cast());
       taksi = TabelaTarifa.fromJson((j['taksi'] as Map).cast());
     } catch (_) {}
   }
 
-  static TabelaTarifa? ba(String jenis) => jenis == 'taksi' ? taksi : ojek;
+  /// Tabela tuir kategoria: ojek_boot (Motor Boot) / ojek (Motor Kiik) / taksi
+  static TabelaTarifa? ba(String kategoria) =>
+      kategoria == 'taksi' ? taksi : (kategoria == 'ojek_boot' ? (ojekBoot ?? ojek) : ojek);
 }

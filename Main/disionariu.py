@@ -597,6 +597,13 @@ DATA = [
     ('voz_agora', 'agora', 'sekarang', 'now', 'agora'),
     ('voz_to_o_foti', "Ita to'o ona fatin kliente.", 'Anda sudah sampai di lokasi penjemputan.', 'You have arrived at the pick-up point.', 'Chegou ao local de recolha.'),
     ('voz_to_o_destinu', "Ita to'o ona destinu.", 'Anda sudah sampai di tujuan.', 'You have arrived at your destination.', 'Chegou ao destino.'),
+    # ---------- Tipu motor (Motor Boot / Motor Kiik) no kategoria tarifa ----------
+    ('motor_boot', 'Motor Boot', 'Motor Besar', 'Big Motorbike', 'Mota Grande'),
+    ('motor_kiik', 'Motor Kiik', 'Motor Kecil', 'Small Motorbike', 'Mota Pequena'),
+    ('lbl_tipu_motor', 'Tipu Motor', 'Jenis Motor', 'Motorbike Type', 'Tipo de Mota'),
+    ('kategoria_ojek_boot', 'Motor Boot', 'Motor Besar', 'Big Motorbike', 'Mota Grande'),
+    ('kategoria_ojek', 'Motor Kiik', 'Motor Kecil', 'Small Motorbike', 'Mota Pequena'),
+    ('kategoria_taksi', 'Kareta', 'Mobil', 'Car', 'Carro'),
 ]
 
 

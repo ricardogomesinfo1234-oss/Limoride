@@ -74,6 +74,8 @@ def _driver_json(d, diag=False):
         'bele': d.bele_bokin,
         'foto': d.foto_driver.url if d.foto_driver else '',
         'jenis': d.jenis_kendaraan,
+        'tipu_motor': d.tipu_motor if d.jenis_kendaraan == 'ojek' else '',
+        'kategoria': d.kategoria,          # ojek_boot / ojek (motor kiik) / taksi
         # Taksi: foto no plat kada kareta, kliente hili iha mapa (naran dono la haruka)
         'kareta': [{'numero': k['numero'], 'merek': k['merek'], 'plat': k['plat'], 'foto': k['foto']}
                    for k in _karetas_driver(d)],
@@ -135,7 +137,7 @@ def driver_detail(request, pk):
         'driver': driver,
         'form': form,
         # Tarifa tuir KM (Admin hatama) ba jenis kendaraan driver ne'e
-        'tarifa_json': tarifa_json(driver.jenis_kendaraan),
+        'tarifa_json': tarifa_json(driver.kategoria),
         # Multa kansela uluk ne'ebé kliente seidauk selu (selu ba driver iha viajen tuir mai)
         'multa_deve': total_deve(request.user) if _grupu(request.user) == 'Kliente' else 0,
         'karetas': karetas,
@@ -204,7 +206,7 @@ def bokin(request, pk):
         km = kalkula_distansia_dalan_km(pedidu.foti_lat, pedidu.foti_lng, pedidu.destinu_lat, pedidu.destinu_lng)
         pedidu.distansia_km = round(km, 2)
         pedidu.distansia_total_km, pedidu.tarifa = kalkula_tarifa(
-            pedidu.distansia_km, pedidu.tipu_viajen, driver.jenis_kendaraan)
+            pedidu.distansia_km, pedidu.tipu_viajen, driver.kategoria)
         # Driver simu ka rejeita husi notifikasaun (bunyi to'o driver responde)
         pedidu.status = 'pendente'
         pedidu.save()

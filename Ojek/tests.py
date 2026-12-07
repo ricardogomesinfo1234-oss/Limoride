@@ -994,6 +994,48 @@ class AlurOjekTest(TestCase):
         self.client.force_login(self.kliente)
         self.assertFalse(self.client.get(reverse('pedidu_json', args=[pedidu.pk])).json()['to_o'])
 
+    def test_motor_boot_kiik_tarifa_la_hanesan(self):
+        # Superadmin/Admin hili Motor Boot / Motor Kiik iha formuláriu driver; tarifa KM kada kategoria (Boot, Kiik, Kareta)
+        from decimal import Decimal as D
+        from .distansia import kalkula_tarifa
+        from .models import tb_tarifa_km
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse('tarifa_km'))
+        for jenis in ('ojek_boot', 'ojek', 'taksi'):
+            self.assertContains(r, f'data-jenis="{jenis}"')
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek_boot-modu': 'manual', 'ojek_boot-folin': ['1.00', '1.50', '2.00'], 'ojek_boot-aumenta': '0.50',
+            'ojek-modu': 'manual', 'ojek-folin': ['0.50', '0.75'], 'ojek-aumenta': '0.25',
+        })
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        self.assertEqual(list(tb_tarifa_km.objects.filter(jenis_kendaraan='ojek_boot').values_list('folin', flat=True)),
+                         [D('1.00'), D('1.50'), D('2.00')])
+        self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek_boot')[1], D('1.50'))
+        self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], D('0.75'))
+        self.assertEqual(kalkula_tarifa(4, 'ba_deit', 'ojek_boot')[1], D('2.50'))     # 3 km $2.00 + $0.50
+        # Bokin driver Motor Boot: tarifa tuir tabela Motor Boot
+        driver = self._driver()
+        driver.tipu_motor = 'boot'
+        driver.save()
+        self.assertEqual(driver.kategoria, 'ojek_boot')
+        with mock.patch('Ojek.views.kalkula_distansia_dalan_km', return_value=2.0):
+            self._bokin(driver)
+        self.assertEqual(tb_pedidu.objects.get().tarifa, D('1.50'))
+        # Formuláriu driver: tipu motor mosu; Staff la bele troka (disabled)
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse('driver_edit', args=[driver.pk]))
+        self.assertContains(r, 'name="tipu_motor"')
+        self.assertNotContains(r, 'name="tipu_motor" value="boot" disabled')
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse('driver_foun'))
+        self.assertContains(r, 'disabled')
+        # Mapa kliente: hili kategoria Motor Boot / Motor Kiik / Kareta
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('home'))
+        for xave in ('data-kategoria="ojek_boot"', 'data-kategoria="ojek"', 'data-kategoria="taksi"', 'var TARIFA_BOOT'):
+            self.assertContains(r, xave)
+        self.assertEqual(self.client.get(reverse('mapa_json') + '?semua=1').json()['driver'][0]['kategoria'], 'ojek_boot')
+
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)
         from django.utils import timezone
@@ -1133,7 +1175,7 @@ class AlurOjekTest(TestCase):
         # Ojek iha koordenada hanesan: pontu fahe iha sirkulu (separaMarka), fahe fali bainhira zoom
         self.client.force_login(self.kliente)
         r = self.client.get(reverse('home'))
-        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos', "if (online && d.bele && estadu !== 'order')"):
+        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos', "if (online && d.bele && estadu !== 'order' && (d.kategoria || 'ojek') === KATEGORIA)"):
             self.assertContains(r, xave)
 
     def test_mapa_kliente_lista_status_driver(self):

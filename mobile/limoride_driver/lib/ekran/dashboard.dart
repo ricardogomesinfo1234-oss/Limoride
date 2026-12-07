@@ -400,6 +400,12 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             child: Text(ime.plat,
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 15)),
           ),
+        if (ime != null && ime.jenis == 'ojek')
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(ime.tipuMotor == 'boot' ? t('motor_boot') : t('motor_kiik'),
+                style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700)),
+          ),
         if (_status == 'moras' || _status == 'halangan')
           Container(
             width: double.infinity,

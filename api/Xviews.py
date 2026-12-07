@@ -143,4 +143,5 @@ def tarifa(request):
     hanesan web (teksTarifa) no kalkula lalais molok estimasaun server."""
     import json
     from Ojek.distansia import tarifa_json
-    return Response({'ojek': json.loads(tarifa_json('ojek')), 'taksi': json.loads(tarifa_json('taksi'))})
+    return Response({'ojek': json.loads(tarifa_json('ojek')), 'ojek_boot': json.loads(tarifa_json('ojek_boot')),
+                     'taksi': json.loads(tarifa_json('taksi'))})

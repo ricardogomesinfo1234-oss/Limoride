@@ -206,6 +206,7 @@ def _ime_dict(request, user):
         dep = tb_depozitu.objects.filter(driver=d).first()
         dadus.update({
             'telefone': d.numeru_telefone, 'jenis': d.jenis_kendaraan, 'plat': d.plat_motor, 'kor': d.kor,
+            'tipu_motor': d.tipu_motor if d.jenis_kendaraan == 'ojek' else '',
             'foto': url_abs(request, 'api_foto_driver', d.pk) if d.foto_driver else '',
             'status': d.status, 'deskrisaun_halangan': d.deskrisaun_halangan,
             'saldo': float(dep.saldo) if dep else None, 'bloku': driver_bloku(d),

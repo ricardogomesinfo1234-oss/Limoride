@@ -50,6 +50,27 @@ JENIS_KENDARAAN = [
     ('taksi', 'Kareta Privado (Online)'),
 ]
 
+# Motor: boot (motor boot) ka kiik (motor kiik) - tarifa la hanesan (Superadmin / Admin hili iha formuláriu driver)
+TIPU_MOTOR = [
+    ('kiik', 'Motor Kiik'),
+    ('boot', 'Motor Boot'),
+]
+
+# Kategoria tarifa KM (Admin hatama tabela ida kada kategoria). 'ojek' = Motor Kiik (tabela tuan)
+KATEGORIA_TARIFA = [
+    ('ojek_boot', 'Motor Boot'),
+    ('ojek', 'Motor Kiik'),
+    ('taksi', 'Kareta'),
+]
+
+
+def kategoria_tarifa(jenis_kendaraan, tipu_motor=''):
+    """Kategoria tarifa husi jenis kendaraan + tipu motor: taksi / ojek_boot / ojek (motor kiik)."""
+    if jenis_kendaraan == 'taksi':
+        return 'taksi'
+    return 'ojek_boot' if tipu_motor == 'boot' else 'ojek'
+
+
 TIPU_VIAJEN = [
     ('ba_deit', "Ba de'it (antar ba destinu)"),
     ('ba_fila', 'Ba no Fila (pulang-pergi)'),
@@ -106,6 +127,8 @@ class tb_driver(models.Model):
 
     jenis_kendaraan = models.CharField(
         max_length=6, choices=JENIS_KENDARAAN, default='ojek', verbose_name='Jenis Kendaraan')
+    # Motor de'it: Motor Boot ka Motor Kiik (tarifa tuir tipu); Superadmin / Admin mak hili
+    tipu_motor = models.CharField(max_length=4, choices=TIPU_MOTOR, default='kiik', verbose_name='Tipu Motor')
     merek_motor = models.CharField(max_length=30, verbose_name='Merek Motor')
     naran_motor = models.CharField(max_length=30, verbose_name='Naran Motor')
     plat_motor = models.CharField(max_length=15, unique=True, verbose_name='Plat Motor')
@@ -172,6 +195,11 @@ class tb_driver(models.Model):
         if ada is None:
             ada = self.pedidu.filter(status__in=PEDIDU_LA_O).exists()
         return ada
+
+    @property
+    def kategoria(self):
+        """Kategoria tarifa: ojek_boot / ojek (motor kiik) / taksi."""
+        return kategoria_tarifa(self.jenis_kendaraan, self.tipu_motor)
 
     @property
     def bele_bokin(self):
@@ -411,7 +439,7 @@ class tb_multa_kansela(models.Model):
 
 class tb_tarifa_km(models.Model):
     """Tarifa tuir km (Admin hatama): folin ba viajen 1 km, 2 km, 3 km... kada jenis kendaraan."""
-    jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, verbose_name='Jenis Kendaraan')
+    jenis_kendaraan = models.CharField(max_length=10, choices=KATEGORIA_TARIFA, verbose_name='Kategoria Tarifa')
     km = models.PositiveSmallIntegerField(verbose_name='KM')
     folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Folin (USD)')
 
@@ -432,7 +460,7 @@ MODU_TARIFA = [
 class tb_tarifa_aumenta(models.Model):
     """Depois km ikus iha tabela tb_tarifa_km: folin aumenta kada km tan (ex. +$0.50 kada km).
     Modu otomátiku: tabela iha km 1 de'it, km seluk = folin 1 km + aumenta x (km - 1)."""
-    jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, unique=True, verbose_name='Jenis Kendaraan')
+    jenis_kendaraan = models.CharField(max_length=10, choices=KATEGORIA_TARIFA, unique=True, verbose_name='Kategoria Tarifa')
     modu = models.CharField(max_length=9, choices=MODU_TARIFA, default='manual', verbose_name='Modu Tarifa')
     folin_kada_km = models.DecimalField(
         max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')

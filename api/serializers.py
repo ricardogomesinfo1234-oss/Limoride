@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from Main.lian import tradus
 from Ojek.chat import parte_chat
-from Ojek.models import JENIS_KENDARAAN, TIPU_VIAJEN, tb_mensajem, tb_pedidu
+from Ojek.models import KATEGORIA_TARIFA, TIPU_VIAJEN, tb_mensajem, tb_pedidu
 from Ojek.multa import multa_ba, multa_hein
 from Ojek.rankin import bintang, tinan_ne
 
@@ -47,12 +47,14 @@ class EstimasaunSerializer(serializers.Serializer):
     destinu_lat = serializers.FloatField(min_value=-90, max_value=90)
     destinu_lng = serializers.FloatField(min_value=-180, max_value=180)
     tipu_viajen = serializers.ChoiceField(choices=[k for k, _ in TIPU_VIAJEN], default='ba_deit')
-    jenis = serializers.ChoiceField(choices=[k for k, _ in JENIS_KENDARAAN], default='ojek')
+    # Kategoria: ojek_boot (Motor Boot) / ojek (Motor Kiik) / taksi (Kareta)
+    jenis = serializers.ChoiceField(choices=[k for k, _ in KATEGORIA_TARIFA], default='ojek')
+    # Driver hili ona: tarifa tuir kategoria driver ne'e
+    driver = serializers.IntegerField(required=False, allow_null=True)
 
 
 class BokinSerializer(EstimasaunSerializer):
-    # driver mamuk = sistema hili driver besik liu automatiku (tuir 'jenis')
-    driver = serializers.IntegerField(required=False, allow_null=True)
+    # driver mamuk = sistema hili driver besik liu automatiku (tuir kategoria 'jenis')
     kareta_numero = serializers.IntegerField(required=False, allow_null=True, min_value=1)
     destinu_deskrisaun = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
 
@@ -99,6 +101,8 @@ def driver_dict(request, d, km=None, viajen=None, live=True):
         'id': d.pk,
         'naran': d.naran_kompletu,
         'jenis': d.jenis_kendaraan,
+        'tipu_motor': d.tipu_motor if d.jenis_kendaraan == 'ojek' else '',
+        'kategoria': d.kategoria,          # ojek_boot / ojek (Motor Kiik) / taksi
         'plat': d.plat_motor,
         'veikulu': (f'{d.merek_kareta}' if d.jenis_kendaraan == 'taksi' else f'{d.merek_motor} {d.naran_motor}').strip(),
         'kor': d.kor,

@@ -11,7 +11,7 @@ class Ime {
   final String naran, email, rola, telefone;
   final int bintang, viajenTinan;
   // Driver de'it
-  final String jenis, plat, foto, status, deskrisaunHalangan;
+  final String jenis, plat, foto, status, deskrisaunHalangan, tipuMotor;
   final double? saldo;
   final bool bloku, trokaPassword;
   final double multaDeve; // kliente: multa kansela seidauk selu
@@ -29,6 +29,7 @@ class Ime {
         foto = _s(j['foto']),
         status = _s(j['status']),
         deskrisaunHalangan = _s(j['deskrisaun_halangan']),
+        tipuMotor = _s(j['tipu_motor']),
         saldo = _dn(j['saldo']),
         bloku = j['bloku'] == true,
         trokaPassword = j['troka_password'] == true,
@@ -50,7 +51,7 @@ class Kareta {
 /// Driver iha mapa kliente
 class DriverMapa {
   final int id, bintang, viajenTinan;
-  final String naran, jenis, plat, veikulu, kor, foto, status;
+  final String naran, jenis, plat, veikulu, kor, foto, status, tipuMotor, kategoria;
   final bool online;
   final double? lat, lng, km;
   final List<Kareta> kareta;
@@ -66,6 +67,8 @@ class DriverMapa {
         kor = _s(j['kor']),
         foto = _s(j['foto']),
         status = _s(j['status']),
+        tipuMotor = _s(j['tipu_motor']),
+        kategoria = j['kategoria'] == null ? (j['jenis'] == 'taksi' ? 'taksi' : 'ojek') : _s(j['kategoria']),
         online = j['online'] == true,
         lat = _dn(j['lat']),
         lng = _dn(j['lng']),
@@ -73,6 +76,7 @@ class DriverMapa {
         kareta = ((j['kareta'] as List?) ?? []).map((k) => Kareta.fromJson((k as Map).cast())).toList();
 
   bool get taksi => jenis == 'taksi';
+  bool get boot => tipuMotor == 'boot';
   LatLng? get pozisaun => lat == null || lng == null ? null : LatLng(lat!, lng!);
 }
 

@@ -26,12 +26,13 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
         fields = [
             'naran_kompletu', 'data_moris', 'sexu', 'municipiu', 'postu', 'suku', 'aldeia',
             'hela_fatin', 'email', 'numeru_telefone',
-            'jenis_kendaraan', 'merek_motor', 'naran_motor', 'plat_motor', 'tipu_sim',
+            'jenis_kendaraan', 'tipu_motor', 'merek_motor', 'naran_motor', 'plat_motor', 'tipu_sim',
             'foto_driver', 'foto_motor', 'foto_sim', 'dokumentu_motor',
             'merek_kareta', 'naran_dono_kareta', 'foto_kareta', 'dokumentu_kareta', 'kadeira_kareta',
         ]
         widgets = {
             'jenis_kendaraan': forms.Select(attrs={'class': 'form-control'}),
+            'tipu_motor': forms.RadioSelect(),
             'naran_kompletu': forms.TextInput(attrs={'class': 'form-control'}),
             'data_moris': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'sexu': forms.Select(attrs={'class': 'form-control'}),
@@ -57,8 +58,12 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
             'dokumentu_kareta': forms.ClearableFileInput(attrs={'class': 'form-control-file'}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, bele_tipu_motor=True, **kwargs):
         super().__init__(*args, **kwargs)
+        # Tipu motor (Motor Boot / Motor Kiik): Superadmin no Admin mak hili; Staff haree de'it (default Motor Kiik)
+        self.fields['tipu_motor'].required = False
+        self.fields['tipu_motor'].disabled = not bele_tipu_motor
+        self.fields['tipu_motor'].choices = [('boot', tradus('motor_boot')), ('kiik', tradus('motor_kiik'))]
         # SIM tenke hili A1 ka A2 (la iha opsaun mamuk "---------")
         self.fields['tipu_sim'].choices = [('A1', 'A1'), ('A2', 'A2')]
         # Jenis kendaraan: la obrigatóriu; se la hili, default = ojek (motor)

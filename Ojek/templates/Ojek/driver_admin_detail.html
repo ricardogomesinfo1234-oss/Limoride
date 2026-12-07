@@ -22,7 +22,7 @@
                     {% if driver.jenis_kendaraan == 'taksi' %}
                         <span class="badge badge-info ml-1"><i class="fa fa-car"></i> Kareta</span>
                     {% else %}
-                        <span class="badge badge-secondary ml-1"><i class="fa fa-motorcycle"></i> Motor</span>
+                        <span class="badge badge-secondary ml-1"><i class="fa fa-motorcycle"></i> {% if driver.tipu_motor == 'boot' %}{% t 'motor_boot' %}{% else %}{% t 'motor_kiik' %}{% endif %}</span>
                     {% endif %}
                     <span class="ml-2"><span class="pontu-kor" style="background: {{ driver.kor }}"></span> {{ driver.kor }}</span>
                 </div>

@@ -62,7 +62,8 @@ def home(request):
         return redirect('rejistu_kliente')
     return render(request, 'Home/home.html', {
         # Tarifa tuir KM (Admin hatama): motor ba bokin direta iha mapa, kareta ba folin hahú iha kartaun
-        'tarifa_ojek_json': tarifa_json('ojek'),
+        'tarifa_ojek_json': tarifa_json('ojek'),            # Motor Kiik
+        'tarifa_boot_json': tarifa_json('ojek_boot'),       # Motor Boot
         'tarifa_taksi_json': tarifa_json('taksi'),
         # Multa kansela ne'ebé kliente seidauk selu (selu ba driver iha viajen tuir mai)
         'multa_deve': total_deve(request.user),

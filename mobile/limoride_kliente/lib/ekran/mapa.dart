@@ -71,7 +71,7 @@ class _MapaEkranState extends State<MapaEkran> {
 
   /// Driver bele bokin agora (online, aktivu, la iha order) tuir jenis hili; besik liu uluk
   List<DriverMapa> get _disponivel =>
-      _hotu.where((h) => h.bele && h.d.jenis == _jenis && h.d.pozisaun != null).map((h) => h.d).toList();
+      _hotu.where((h) => h.bele && h.d.kategoria == _jenis && h.d.pozisaun != null).map((h) => h.d).toList();
 
   @override
   void initState() {
@@ -185,6 +185,7 @@ class _MapaEkranState extends State<MapaEkran> {
             const SizedBox(height: 10),
             Text(d.naran, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             Text('${d.veikulu} · ${d.plat}', style: const TextStyle(color: Colors.black54)),
+            if (!d.taksi) Padding(padding: const EdgeInsets.only(top: 4), child: _labelMotor(d)),
             const SizedBox(height: 6),
             Bintang(d.bintang, size: 18),
             const SizedBox(height: 12),
@@ -432,7 +433,7 @@ class _MapaEkranState extends State<MapaEkran> {
         final j = await Api.i.post('kliente/estimasaun/', {
           'foti_lat': hau.latitude, 'foti_lng': hau.longitude,
           'destinu_lat': dest.latitude, 'destinu_lng': dest.longitude,
-          'tipu_viajen': tipu, 'jenis': d.jenis,
+          'tipu_viajen': tipu, 'jenis': d.kategoria, 'driver': d.id,
         });
         aman(() => est = j);
       } catch (e) {
@@ -533,7 +534,7 @@ class _MapaEkranState extends State<MapaEkran> {
                         try {
                           final j = await Api.i.post('kliente/bokin/', {
                             'driver': d.id,
-                            'jenis': d.jenis,
+                            'jenis': d.kategoria,
                             if (kareta != null) 'kareta_numero': kareta,
                             'foti_lat': hau.latitude,
                             'foti_lng': hau.longitude,
@@ -571,7 +572,7 @@ class _MapaEkranState extends State<MapaEkran> {
   /// Pontu driver iha mapa: online no bele bokin de'it (hanesan web). Fatin hanesan: fahe pontu.
   List<Marker> _markaDriver() {
     final grupu = <String, int>{};
-    return _hotu.where((h) => h.bele && h.d.pozisaun != null).map((h) {
+    return _hotu.where((h) => h.bele && h.d.pozisaun != null && h.d.kategoria == _jenis).map((h) {
       final d = h.d;
       final xave = '${d.lat!.toStringAsFixed(4)},${d.lng!.toStringAsFixed(4)}';
       final n = grupu[xave] = (grupu[xave] ?? -1) + 1;
@@ -757,16 +758,20 @@ class _MapaEkranState extends State<MapaEkran> {
 
   List<Widget> _panel() {
     final multaDeve = _ime?.multaDeve ?? 0;
-    final motor = _hotu.where((h) => h.d.jenis == _jenis).toList();
+    final motor = _hotu.where((h) => h.d.kategoria == _jenis).toList();
+    final tabela = Tarifa.ba(_jenis);
     final besik = motor.where((h) => h.bele).map((h) => h.d.id).firstOrNull;
     return [
       Center(
         child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2))),
       ),
+      // Kliente hili kategoria (hanesan web): Motor Boot / Motor Kiik / Kareta (tarifa la hanesan)
       SegmentedButton<String>(
+        showSelectedIcon: false,
         segments: [
-          ButtonSegment(value: 'ojek', label: Text(t('jenis_ojek', 'Motor')), icon: const Icon(Icons.two_wheeler)),
+          ButtonSegment(value: 'ojek_boot', label: Text(t('motor_boot')), icon: const Icon(Icons.two_wheeler)),
+          ButtonSegment(value: 'ojek', label: Text(t('motor_kiik')), icon: const Icon(Icons.moped)),
           ButtonSegment(value: 'taksi', label: Text(t('jenis_taksi', 'Kareta')), icon: const Icon(Icons.local_taxi)),
         ],
         selected: {_jenis},
@@ -778,6 +783,12 @@ class _MapaEkranState extends State<MapaEkran> {
           _rotaOjek.hamoos();
         },
       ),
+      if (tabela != null && tabela.teks().isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('${t('tarifa')}: ${tabela.teks()}',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+        ),
       const SizedBox(height: 10),
       Row(children: [
         Expanded(
@@ -909,7 +920,13 @@ class _MapaEkranState extends State<MapaEkran> {
               ),
           ]),
           if (h.helaFatin.isNotEmpty) Text(h.helaFatin, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
-          Text('${d.veikulu} · ${d.plat}', style: const TextStyle(fontSize: 13)),
+          Row(children: [
+            Flexible(child: Text('${d.veikulu} · ${d.plat}', style: const TextStyle(fontSize: 13))),
+            if (!d.taksi) ...[
+              const SizedBox(width: 6),
+              _labelMotor(d),
+            ],
+          ]),
           const SizedBox(height: 4),
           Row(children: [
             _status(h),
@@ -933,6 +950,12 @@ class _MapaEkranState extends State<MapaEkran> {
       ),
     );
   }
+
+  Widget _labelMotor(DriverMapa d) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(color: d.boot ? Kor.navy : Kor.kinur, borderRadius: BorderRadius.circular(6)),
+        child: Text(d.boot ? t('motor_boot') : t('motor_kiik'), style: const TextStyle(color: Colors.white, fontSize: 11)),
+      );
 
   /// Lista status driver (hanesan web): bele bokin uluk, offline ikus
   List<Widget> _listaStatus() {

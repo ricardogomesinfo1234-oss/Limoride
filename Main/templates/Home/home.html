@@ -42,6 +42,12 @@
                         {# Buka ka tandai destinu direta iha mapa (ex: Aimutin): pontu + rota + distansia hatudu kedas #}
                         <div class="buka-mapa">
                             {# Hili driver besik liu (lista) ka sistema buka otomátiku driver besik liu #}
+                            {# Kliente hili kategoria: Motor Boot / Motor Kiik / Kareta (tarifa la hanesan) #}
+                            <div class="btn-group btn-group-sm d-flex mb-2" role="group" id="kategoria-hili">
+                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'motor_boot' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
+                            </div>
                             <div class="d-flex mb-2 butaun-besik">
                                 <button type="button" class="btn btn-sm btn-outline-primary flex-fill mr-1" id="btn-driver-besik"><i class="fa fa-location-arrow"></i> {% t 'driver_besik' %}</button>
                                 <button type="button" class="btn btn-sm btn-success flex-fill ml-1" id="btn-buka-otomatiku"><i class="fa fa-bolt"></i> {% t 'buka_otomatiku' %}</button>
@@ -185,7 +191,8 @@
      data-st-offline="{% t 'status_offline' %}"
      data-la-iha-besik="{% t 'la_iha_driver_besik' %}" data-hili-kareta="{% t 'hili_kareta_besik' %}"
      data-teks-hamoos="{% t 'hamoos_destinu' %}"
-     data-oto-minutu="{% t 'otomatiku_minutu' %}" data-oto-info="{% t 'otomatiku_info' %}"></div>
+     data-oto-minutu="{% t 'otomatiku_minutu' %}" data-oto-info="{% t 'otomatiku_info' %}"
+     data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -193,7 +200,11 @@
 <script>
     var txt = document.getElementById('txt').dataset;
     // Tarifa tuir KM (Admin hatama): motor (bokin direta iha mapa) no kareta (folin hahú iha kartaun)
-    var TARIFA_OJEK = {{ tarifa_ojek_json|safe }};
+    var TARIFA_OJEK = {{ tarifa_ojek_json|safe }};        // Motor Kiik
+    var TARIFA_BOOT = {{ tarifa_boot_json|safe }};        // Motor Boot
+    function tarifaKategoria(kat) { return kat === 'ojek_boot' ? TARIFA_BOOT : (kat === 'taksi' ? TARIFA_TAKSI : TARIFA_OJEK); }
+    // Kategoria ne'ebé kliente hili (Motor Boot / Motor Kiik / Kareta): lista besik, buka otomátiku no pontu mapa
+    var KATEGORIA = localStorage.getItem('kategoria') || 'ojek';
     var TARIFA_TAKSI = {{ tarifa_taksi_json|safe }};
     document.getElementById('tarifa-teks').textContent = teksTarifa(TARIFA_OJEK, 3);
     var URL_BOKIN = "{% url 'bokin' 0 %}";      // '/ojek/0/bokin/' -> troka 0 ho id ojek
@@ -297,7 +308,8 @@
                 return a.km - b.km;
             });
             ojekBesik = j.driver.filter(function (d) {
-                return d.bele && d.iha_gps && !(d.umur > 180) && d.estadu !== 'order' && d.km !== null;
+                return d.bele && d.iha_gps && !(d.umur > 180) && d.estadu !== 'order' && d.km !== null &&
+                    (d.kategoria || (d.jenis === 'taksi' ? 'taksi' : 'ojek')) === KATEGORIA;
             });
             var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps && !(d.umur > 180); })[0] : null;
 
@@ -343,7 +355,7 @@
                 // Pontu iha mapa: driver online de'it (GPS haruka iha minutu 3 ikus). Offline / seidauk GPS: pontu la mosu
                 var online = d.iha_gps && !offline;
                 // Pontu mosu de'it ba driver online no bele bokin (status Aktivu, seidauk tula ema / la iha order)
-                if (online && d.bele && estadu !== 'order') {
+                if (online && d.bele && estadu !== 'order' && (d.kategoria || 'ojek') === KATEGORIA) {
                     iha[d.id] = true;      // driver hetan order: pontu hamoos husi mapa iha polling tuir mai
                     // Icon troka de'it se estadu muda (la troka tuir polling: nune'e pontu la'o mulus no kedip la reinisia)
                     var kead = estadu + (offline ? 'x' : '') + (d.perkiraan ? 'p' : '');
@@ -365,7 +377,9 @@
                 kartaun.className = 'kartaun-ojek';
                 if (!taksi) {
                     // Motor: naran no plat de'it (+ butaun Order)
-                    kartaun.innerHTML = '<div><b>' + esk(d.naran) + '</b><br><small><i class="fa fa-motorcycle"></i> ' + esk(d.plat) + '</small><br>' + statusTeks +
+                    kartaun.innerHTML = '<div><b>' + esk(d.naran) + '</b><br><small><i class="fa fa-motorcycle"></i> ' + esk(d.plat) +
+                        ' &middot; <span class="badge badge-' + (d.tipu_motor === 'boot' ? 'primary' : 'secondary') + '">' +
+                        esk(d.tipu_motor === 'boot' ? txt.motorBoot : txt.motorKiik) + '</span></small><br>' + statusTeks +
                         (d.bele && !offline ? '<br><button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button>' : '') +
                         '</div>';
                 } else {
@@ -403,7 +417,7 @@
             }
             // Driver besik liu deteta ona: modal mosu kedas iha ekran (dala ida), kliente klik Tandai fatin & Bokin
             if (!otoAutoOna && pozisaun && !bokinDriver && !IHA_PEDIDU && !harukaOna &&
-                ojekBesik.some(function (o) { return o.jenis !== 'taksi'; }) &&
+                ojekBesik.length &&
                 !document.querySelector('.modal.show')) {
                 otoAutoOna = true;
                 bukaOtomatiku();
@@ -497,7 +511,7 @@
     function bukaOtomatiku() {
         if (!presizaGps()) { return; }
         listaBesik.hidden = true;
-        otoLista = ojekBesik.filter(function (o) { return o.jenis !== 'taksi'; });
+        otoLista = ojekBesik.slice();      // driver besik tuir kategoria ne'ebé hili
         if (!otoLista.length) { alert(txt.laIhaBesik); return; }
         otoIdx = 0;
         if (document.getElementById('mapa-kaixa').classList.contains('penuh')) { history.back(); }
@@ -513,6 +527,8 @@
     });
     document.getElementById('oto-hili').addEventListener('click', function () {
         var d = otoLista[otoIdx];
+        // Kareta: hili kareta iha pájina detalle driver (hanesan lista ojek)
+        if (d.jenis === 'taksi') { location.href = d.url; return; }
         // Modal taka uluk, depois hahú bokin (modal konfirma bele loke se destinu iha ona)
         $('#modal-otomatiku').one('hidden.bs.modal', function () {
             mulaiBokin(d, true);
@@ -521,6 +537,25 @@
         }).modal('hide');
     });
     document.getElementById('btn-driver-besik').addEventListener('click', hatuduBesik);
+    // Hili kategoria (Motor Boot / Motor Kiik / Kareta): rai iha telemovel, atualiza lista no pontu kedas
+    function hatuduKategoria() {
+        Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (b) {
+            var hili = b.getAttribute('data-kategoria') === KATEGORIA;
+            b.className = 'btn flex-fill ' + (hili ? 'btn-primary' : 'btn-outline-primary');
+        });
+        document.getElementById('tarifa-teks').textContent = teksTarifa(tarifaKategoria(KATEGORIA), 3);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (b) {
+        b.addEventListener('click', function () {
+            KATEGORIA = b.getAttribute('data-kategoria');
+            try { localStorage.setItem('kategoria', KATEGORIA); } catch (e) {}
+            listaBesik.hidden = true;
+            if (bokinDriver && (bokinDriver.kategoria || 'ojek') !== KATEGORIA) { tutupBokin(); }
+            hatuduKategoria();
+            atualiza();
+        });
+    });
+    hatuduKategoria();
     document.getElementById('btn-buka-otomatiku').addEventListener('click', bukaOtomatiku);
 
     function tutupBokin() {
@@ -558,6 +593,7 @@
         if (!pozisaun) { alert(window.isSecureContext ? txt.erroGps : txt.gpsSeguru); return; }
         bokinDriver = d;
         harukaOna = false;
+        document.getElementById('tarifa-teks').textContent = teksTarifa(tarifaKategoria(d.kategoria), 3);
         formBokin.action = URL_BOKIN.replace('/0/', '/' + d.id + '/');
         document.getElementById('bokin-naran').textContent = d.naran;
         infoBokin.className = 'alert alert-success';
@@ -591,7 +627,7 @@
         var km = Math.round(distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng)) * 100) / 100;
         var baFila = formBokin.elements['tipu_viajen'].value === 'ba_fila';
         var total = baFila ? km * 2 : km;
-        var tarifa = folinTarifa(TARIFA_OJEK, total);   // tuir tabela KM motor (2.3 km = 3 km)
+        var tarifa = folinTarifa(tarifaKategoria(bokinDriver && bokinDriver.kategoria), total);   // tabela KM tuir tipu motor
         infoBokin.innerHTML = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
             (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') + ' &middot; ' +
             esk(txt.tarifa) + ': <b>$' + tarifa.toFixed(2) + '</b>';

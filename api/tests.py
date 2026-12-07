@@ -277,3 +277,30 @@ class ApiTest(TestCase):
         # Depozitu: total viajen / km / tarifa
         dep = self._client(self._token_driver(livre)).get(API + 'driver/depozitu/').json()
         self.assertEqual((dep['viajen_n'], dep['viajen_km'], dep['viajen_tarifa']), (0, 0.0, 0.0))
+
+    def test_kategoria_motor_boot_kiik(self):
+        # Kliente hili kategoria: lista / bokin otomatiku tuir Motor Boot ka Motor Kiik; tarifa tuir tabela kategoria
+        from decimal import Decimal as D
+        from Ojek.models import tb_tarifa_km
+        tb_tarifa_km.objects.filter(jenis_kendaraan__in=['ojek', 'ojek_boot']).delete()
+        for km, folin in ((1, '1.00'), (2, '1.50'), (3, '2.00')):
+            tb_tarifa_km.objects.create(jenis_kendaraan='ojek_boot', km=km, folin=folin)
+        for km, folin in ((1, '0.50'), (2, '0.75'), (3, '1.00')):
+            tb_tarifa_km.objects.create(jenis_kendaraan='ojek', km=km, folin=folin)
+        boot = self._driver('boot', lat=-8.5505, lng=125.5705)
+        boot.tipu_motor = 'boot'
+        boot.save()
+        self._driver('kiik', lat=-8.5504, lng=125.5704)
+        token_k, _ = self._token_kliente()
+        kc = self._client(token_k)
+        nomes = lambda jenis: [d['naran'] for d in kc.get(API + f'kliente/driver/?lat=-8.55&lng=125.57&jenis={jenis}').json()['driver']]
+        self.assertEqual((nomes('ojek_boot'), nomes('ojek')), (['Boot'], ['Kiik']))
+        self.assertEqual(kc.get(API + 'tarifa/').json()['ojek_boot']['lista'][1], [2, 1.5])
+        dest = {'foti_lat': -8.55, 'foti_lng': 125.57, 'destinu_lat': -8.56, 'destinu_lng': 125.58}
+        with mock.patch('api.Kviews.kalkula_distansia_dalan_km', return_value=2.0):
+            e_boot = kc.post(API + 'kliente/estimasaun/', {**dest, 'driver': boot.pk}, format='json').json()
+            e_kiik = kc.post(API + 'kliente/estimasaun/', {**dest, 'jenis': 'ojek'}, format='json').json()
+            p = self._bokin(kc, jenis='ojek_boot').json()
+        self.assertEqual((e_boot['tarifa'], e_kiik['tarifa']), (1.5, 0.75))
+        self.assertEqual((p['driver']['naran'], p['tarifa']), ('Boot', 1.5))
+

@@ -77,7 +77,7 @@ def _gurda_kareta_taksi(driver, lista):
 def driver_foun(request):
     """Superadmin/Admin rejistu driver (ativu). Staff mós bele rejistu, maibé konta hein aprovasaun Admin."""
     if request.method == 'POST':
-        form = DriverForm(request.POST, request.FILES)
+        form = DriverForm(request.POST, request.FILES, bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
         if form.is_valid():
             ativu = grupu_user(request.user) in GRUPU_KELOLA
             driver = _rai_driver(form, ativu=ativu)
@@ -92,7 +92,7 @@ def driver_foun(request):
             # Registu tenki hatama deposito uluk, depois ba lista Driver
             return redirect(reverse('depozitu_tambah', args=[driver.pk]) + '?ba=registu')
     else:
-        form = DriverForm()
+        form = DriverForm(bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
     return render(request, 'Ojek/driver_form.html', {
         'form': form, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
     })
@@ -103,7 +103,8 @@ def driver_foun(request):
 def driver_edit(request, pk):
     instance = get_object_or_404(tb_driver, pk=pk)
     if request.method == 'POST':
-        form = DriverForm(request.POST, request.FILES, instance=instance)
+        form = DriverForm(request.POST, request.FILES, instance=instance,
+                          bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
         if form.is_valid():
             with transaction.atomic():
                 driver = form.save()
@@ -115,7 +116,7 @@ def driver_edit(request, pk):
                 user.save(update_fields=['username', 'email', 'first_name'])
             return redirect('driver_admin_detail', pk=pk)
     else:
-        form = DriverForm(instance=instance)
+        form = DriverForm(instance=instance, bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
     return render(request, 'Ojek/driver_form.html', {
         'form': form, 'instance': instance, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
     })
@@ -208,7 +209,8 @@ def tarifa_km(request):
     """Admin hatama tarifa tuir KM kada jenis kendaraan (Motor no Kareta). Modu otomátiku (folin 1 km + aumenta)
     ka manuál (folin 1 km, 2 km... + aumenta kada km tan depois km ikus)."""
     if request.method == 'POST':
-        formularius = [TarifaKmForm(request.POST, jenis=jenis) for jenis, _ in JENIS_KENDARAAN]
+        formularius = [TarifaKmForm(request.POST, jenis=jenis) for jenis, _ in KATEGORIA_TARIFA
+                       if f'{jenis}-modu' in request.POST]
         if all(form.is_valid() for form in formularius):
             for form in formularius:
                 form.save()
@@ -216,7 +218,7 @@ def tarifa_km(request):
             return redirect('tarifa_km')
     else:
         formularius = []
-        for jenis, _ in JENIS_KENDARAAN:
+        for jenis, _ in KATEGORIA_TARIFA:
             aumenta = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=jenis).first()
             km1 = tb_tarifa_km.objects.filter(jenis_kendaraan=jenis, km=1).first()
             formularius.append(TarifaKmForm(jenis=jenis, initial={

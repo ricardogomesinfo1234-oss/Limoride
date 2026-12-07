@@ -29,15 +29,18 @@ from .serializers import (BokinSerializer, EstimasaunSerializer, KanselaSerializ
 
 
 def _driver_disponivel(jenis=None):
-    """Driver ne'ebé bele bokin agora: Aktivu, GPS online (minutu 3), la iha pedidu la'o, depozitu la bloku."""
+    """Driver ne'ebé bele bokin agora: Aktivu, GPS online (minutu 3), la iha pedidu la'o, depozitu la bloku.
+    jenis = kategoria: ojek_boot (Motor Boot) / ojek (Motor Kiik) / taksi."""
     la_o = tb_pedidu.objects.filter(driver=OuterRef('pk'), status__in=PEDIDU_LA_O)
     qs = (tb_driver.objects.filter(status='aktivu', user__is_active=True,
                                    lokasaun_data__gte=timezone.now() - timedelta(seconds=ONLINE_SEGUNDU))
           .exclude(latitude=None).exclude(longitude=None)
           .annotate(ada_order=Exists(la_o)).filter(ada_order=False)
           .prefetch_related('kareta_tambahan'))
-    if jenis:
-        qs = qs.filter(jenis_kendaraan=jenis)
+    if jenis == 'taksi':
+        qs = qs.filter(jenis_kendaraan='taksi')
+    elif jenis in ('ojek', 'ojek_boot'):
+        qs = qs.filter(jenis_kendaraan='ojek', tipu_motor='boot' if jenis == 'ojek_boot' else 'kiik')
     return [d for d in qs if not driver_bloku(d)]
 
 
@@ -60,7 +63,7 @@ def driver_lista(request):
         lat, lng = float(request.GET['lat']), float(request.GET['lng'])
     except (KeyError, ValueError):
         lat = lng = None
-    jenis = request.GET.get('jenis') if request.GET.get('jenis') in ('ojek', 'taksi') else None
+    jenis = request.GET.get('jenis') if request.GET.get('jenis') in ('ojek', 'ojek_boot', 'taksi') else None
     viajen = viajen_tinan_driver()
     lista = []
     for d in _driver_disponivel(jenis):
@@ -78,7 +81,9 @@ def estimasaun(request):
     s.is_valid(raise_exception=True)
     v = s.validated_data
     km = round(kalkula_distansia_dalan_km(v['foti_lat'], v['foti_lng'], v['destinu_lat'], v['destinu_lng']), 2)
-    total, tarifa = kalkula_tarifa(km, v['tipu_viajen'], v['jenis'])
+    # Tarifa tuir kategoria driver hili (Motor Boot / Motor Kiik / Kareta), ka kategoria ne'ebé kliente hili
+    driver = tb_driver.objects.filter(pk=v.get('driver')).first() if v.get('driver') else None
+    total, tarifa = kalkula_tarifa(km, v['tipu_viajen'], driver.kategoria if driver else v['jenis'])
     return Response({'distansia_km': km, 'distansia_total_km': float(total), 'tarifa': float(tarifa),
                      'tipu_viajen': v['tipu_viajen'], 'jenis': v['jenis']})
 
@@ -120,7 +125,7 @@ def bokin(request):
         km = kalkula_distansia_dalan_km(pedidu.foti_lat, pedidu.foti_lng, pedidu.destinu_lat, pedidu.destinu_lng)
         pedidu.distansia_km = round(km, 2)
         pedidu.distansia_total_km, pedidu.tarifa = kalkula_tarifa(
-            pedidu.distansia_km, pedidu.tipu_viajen, driver.jenis_kendaraan)
+            pedidu.distansia_km, pedidu.tipu_viajen, driver.kategoria)
         pedidu.status = 'pendente'
         pedidu.save()
         liga_multa(pedidu)

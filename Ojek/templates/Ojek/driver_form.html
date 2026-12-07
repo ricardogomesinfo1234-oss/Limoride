@@ -44,6 +44,8 @@
             <div class="ibox-body">
                 <div class="row">
                     <div class="col-md-6">{% with field=form.jenis_kendaraan %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    {# Motor: hili Motor Boot ka Motor Kiik (tarifa la hanesan). Superadmin / Admin de'it mak bele troka #}
+                    <div class="col-md-6 sec-motor tipu-motor">{% with field=form.tipu_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
                     <div class="col-md-6 sec-motor">{% with field=form.merek_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
                     <div class="col-md-6 sec-taksi" style="display:none">{% with field=form.merek_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
                     <div class="col-md-6 sec-motor">{% with field=form.naran_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
