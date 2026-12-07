@@ -29,6 +29,10 @@
     <div class="ibox">
         <div class="ibox-head">
             <div class="ibox-title"><i class="fa fa-crosshairs"></i> <span id="gps-testu">{% t 'gps_hein' %}</span></div>
+            {# Voz navigasaun: instrusaun dalan ho lian ne'ebé hili (La'o los / 5 metru tan lisuk karuk / To'o ona) #}
+            <button type="button" class="btn btn-sm btn-outline-primary mr-1" id="btn-voz">
+                <i class="fa fa-volume-up"></i> {% t 'voz_navigasaun' %}
+            </button>
             <button type="button" class="btn btn-sm btn-primary" id="btn-ba-ita">
                 <i class="fa fa-location-arrow"></i> {% t 'menu_lokasaun_ita' %}
             </button>
@@ -43,6 +47,10 @@
                         <a href="#" id="aktivu-chat" class="btn btn-sm btn-success" hidden><i class="fa fa-comments"></i> {% t 'chat' %} <span class="badge badge-light" hidden></span></a>
                         <a href="#" id="aktivu-detalle" class="btn btn-sm btn-light">{% t 'detail' %}</a>
                     </span>
+                </div>
+                {# Driver to'o ona fatin foti (GPS): prontu antar kliente ba destinu ne'ebé tandai #}
+                <div class="alert alert-success py-2 mt-2 mb-0" id="aktivu-to-o" hidden>
+                    <i class="fa fa-check-circle"></i> <b>{% t 'driver_to_o_titulu' %}</b> &middot; {% t 'driver_to_o_foti' %}
                 </div>
                 {# Aksi status iha mapa ne'e hotu (la presiza ba detalle): Multa lunas, Kaer, Remata, Halangan #}
                 <div class="mt-2" id="aksi-pedidu">
@@ -80,7 +88,14 @@
      data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
      data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"
      data-ba-kliente="{% t 'driver_ba_kliente' %}" data-hein-simu="{% t 'driver_hein_simu' %}"
-     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}"></div>
+     data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}"
+     data-to-o="{% t 'driver_to_o_titulu' %}"></div>
+{# Fraze voz navigasaun (4 lian, husi disionáriu) #}
+<div id="voz-teks" hidden
+     data-los="{% t 'voz_los' %}" data-karuk="{% t 'voz_karuk' %}" data-loos="{% t 'voz_loos' %}"
+     data-karuk_uitoan="{% t 'voz_karuk_uitoan' %}" data-loos_uitoan="{% t 'voz_loos_uitoan' %}"
+     data-fila="{% t 'voz_fila' %}" data-rotunda="{% t 'voz_rotunda' %}" data-metru_tan="{% t 'voz_metru_tan' %}"
+     data-agora="{% t 'voz_agora' %}" data-to_o_foti="{% t 'voz_to_o_foti' %}" data-to_o_destinu="{% t 'voz_to_o_destinu' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -126,6 +141,7 @@
     function simuPozisaun(p) {
         posIkus = [p.coords.latitude, p.coords.longitude];
         tauMarka(posIkus);
+        navVoz.pozisaun(posIkus);       // voz navigasaun tuir GPS
         if (!fokusOna && !rotaDriver) { mapa.setView(posIkus, 16); fokusOna = true; }   // ba ita-nia lokasaun
         var sekarang = Date.now();
         if (sekarang - harukaIkus >= 3000) { harukaIkus = sekarang; harukaLokasaun(posIkus[0], posIkus[1]); }
@@ -145,6 +161,20 @@
         testu.textContent = txt.erro;
         laporErro(0, 'browser la iha GPS');
     }
+
+    // ---------- Voz navigasaun ----------
+    var navVoz = new NavVoz(document.getElementById('voz-teks').dataset, document.documentElement.lang);
+    var btnVoz = document.getElementById('btn-voz');
+    function hatuduVoz() {
+        btnVoz.className = 'btn btn-sm mr-1 ' + (navVoz.ativu ? 'btn-primary' : 'btn-outline-secondary');
+        btnVoz.querySelector('i').className = 'fa ' + (navVoz.ativu ? 'fa-volume-up' : 'fa-volume-off');
+    }
+    btnVoz.addEventListener('click', function () {
+        navVoz.troka(!navVoz.ativu);
+        hatuduVoz();
+        if (navVoz.ativu) { navVoz.koalia(navVoz.teks.los); }   // koko voz (browser presiza klik dahuluk)
+    });
+    hatuduVoz();
 
     // ---------- Rota ba pedidu ativu (OSRM) ----------
     var aktivuAtual = null, rotaViajen = null, teksBa = '', teksViajen = '';
@@ -172,7 +202,8 @@
         var baKliente = a.status !== 'kaer';
         document.getElementById('aktivu-kliente').textContent = a.kliente;
         document.getElementById('aktivu-estadu').textContent =
-            a.status === 'pendente' ? txt.heinSimu : (baKliente ? txt.baKliente : txt.baDestinu);
+            a.status === 'pendente' ? txt.heinSimu : (a.to_o ? txt.toO : (baKliente ? txt.baKliente : txt.baDestinu));
+        document.getElementById('aktivu-to-o').hidden = !a.to_o;
         document.getElementById('aktivu-nav').href = linkNavigasaun(baKliente ? a.foti : a.destinu);
         document.getElementById('aktivu-detalle').href = a.url;
         // Chat ho kliente: mosu automátiku bainhira driver simu (la presiza refresh) + badge mensajem foun
@@ -233,7 +264,11 @@
         tuirKendaraan(mapa, posIkus);
         if (!rotaDriver) {
             // instrusaun: panel hatudu dalan (lisuk karuk/loos) loke kedas
-            rotaDriver = new RotaOSRM(mapa, '#2563eb', { instrusaun: true, onFound: function (r) { teksBa = rotaTeks(r); tulisRota(); } });
+            rotaDriver = new RotaOSRM(mapa, '#2563eb', { instrusaun: true, onFound: function (r) { teksBa = rotaTeks(r); tulisRota(); },
+                // Rota foun: voz navigasaun tuir instrusaun dalan ba fatin kliente (simu) ka destinu (kaer)
+                onRota: function (route) {
+                    if (aktivuAtual) { navVoz.rota(route, rotaAlvu, aktivuAtual.status === 'kaer' ? 'destinu' : 'foti'); }
+                } });
         }
         rotaDriver.label = baKliente ? txt.baKliente : txt.baDestinu;
         rotaDriver.tau(posIkus, rotaAlvu);   // OSRM husu fali de'it se ojek muda liu 50 m

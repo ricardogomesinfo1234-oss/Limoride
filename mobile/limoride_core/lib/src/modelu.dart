@@ -96,6 +96,7 @@ class Pedidu {
   // Hanesan tabela detalle web
   final String tipuViajenTeks, multaEstadu, kanselaHusiTeks, dataKansela;
   final double multa, multaKanselaAgora;
+  final bool toO; // driver to'o ona fatin foti (prontu antar kliente)
 
   Pedidu.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
@@ -136,7 +137,8 @@ class Pedidu {
         kanselaHusiTeks = _s(j['kansela_husi_teks']),
         dataKansela = _s(j['data_kansela']),
         multa = _d(j['multa']),
-        multaKanselaAgora = _d(j['multa_kansela_agora']);
+        multaKanselaAgora = _d(j['multa_kansela_agora']),
+        toO = j['to_o'] == true;
 
   bool get ativu => status == 'pendente' || status == 'simu' || status == 'kaer';
   bool get taksi => driverJenis == 'taksi';

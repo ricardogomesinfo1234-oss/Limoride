@@ -283,6 +283,9 @@ PUSH_THREAD = config('PUSH_THREAD', default=False, cast=bool)
 # Driver tenke simu pedidu iha segundu hira; liu: kansela automatiku no pasa ba driver besik seluk
 PEDIDU_LIMITE_SEGUNDU = 120
 
+# Driver ne'ebé GPS besik fatin foti liu metru ida ne'e: status "to'o ona" (kliente simu notifikasaun)
+TO_O_METRU = 50
+
 # Django REST Framework: API /api/v1/ ba aplikasaun Flutter. Token (header 'Authorization: Token xxx'),
 # JSON de'it (lalais), limite pedidu atu proteje server.
 REST_FRAMEWORK = {

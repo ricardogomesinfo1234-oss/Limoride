@@ -30,14 +30,19 @@ class _ViajenEkranState extends State<ViajenEkran> {
   StreamSubscription<LatLng>? _gps;
   final _rota = RotaCache();
   String? _statusIkus;
+  final _voz = NavVoz(); // voz navigasaun (La'o los / 5 metru tan lisuk karuk / To'o ona)
 
   @override
   void initState() {
     super.initState();
     _hau = Gps.ikus;
+    _voz.hahu().then((_) {
+      if (mounted) setState(() {});
+    });
     _gps = Gps.pozisaun.listen((p) {
       if (!mounted) return;
       setState(() => _hau = p);
+      _voz.pozisaun(p);
       if (_p != null) _atualizaRota(_p!);
     });
     Gps.hahu(); // GPS tenke la'o durante viajen
@@ -49,6 +54,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
   void dispose() {
     _timer?.cancel();
     _gps?.cancel();
+    _voz.para();
     super.dispose();
   }
 
@@ -73,6 +79,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
     if (hau == null || !p.ativu) return;
     final ba = p.status == 'kaer' ? p.destinu : p.foti;
     final r = await _rota.atualiza(hau, ba);
+    if (r != null) _voz.rota(r, ba, p.status == 'kaer' ? 'destinu' : 'foti'); // instrusaun foun ba voz
     if (r != null && mounted) setState(() {});
     if (!_mapaPronto) return;
     if (!_fitOna) {
@@ -170,7 +177,19 @@ class _ViajenEkranState extends State<ViajenEkran> {
     return Scaffold(
       appBar: AppBar(
         title: Text(p == null ? t('menu_lokasaun_ita') : (p.status == 'kaer' ? t('ba_destinu') : t('driver_ba_kliente'))),
-        actions: const [ChatIkonButaun(lalais: lalaisDriver)],
+        actions: [
+          // Voz navigasaun ativa / la ativa
+          IconButton(
+            tooltip: t('voz_navigasaun'),
+            icon: Icon(_voz.ativu ? Icons.volume_up : Icons.volume_off),
+            onPressed: () async {
+              await _voz.troka(!_voz.ativu);
+              if (_voz.ativu) _voz.koalia(t('voz_los'));
+              if (mounted) setState(() {});
+            },
+          ),
+          const ChatIkonButaun(lalais: lalaisDriver),
+        ],
       ),
       body: p == null
           ? const Center(child: CircularProgressIndicator())
@@ -272,6 +291,21 @@ class _ViajenEkranState extends State<ViajenEkran> {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20), children: [
         PassuViajen(p.status),
+        // Driver to'o ona fatin foti: prontu antar kliente ba destinu ne'ebé tandai
+        if (p.toO)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFD4EDDA), borderRadius: BorderRadius.circular(10)),
+            child: Row(children: [
+              const Icon(Icons.check_circle, color: Kor.matak),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('${t('driver_to_o_titulu')} · ${t('driver_to_o_foti')}',
+                    style: const TextStyle(color: Color(0xFF155724), fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ),
         const SizedBox(height: 10),
         Row(children: [
           const CircleAvatar(backgroundColor: Kor.azul, child: Icon(Icons.person, color: Colors.white)),
@@ -282,7 +316,9 @@ class _ViajenEkranState extends State<ViajenEkran> {
               Text(
                 baDestinu
                     ? '${t('ba_destinu')}: ${p.destinuNaran}'
-                    : '${t('driver_ba_kliente')}${_rota.rota != null ? ' · ${_rota.rota!.teks}' : ''}',
+                    : p.toO
+                        ? t('driver_to_o_titulu')
+                        : '${t('driver_ba_kliente')}${_rota.rota != null ? ' · ${_rota.rota!.teks}' : ''}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.black54),

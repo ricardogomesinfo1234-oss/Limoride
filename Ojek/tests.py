@@ -958,6 +958,42 @@ class AlurOjekTest(TestCase):
             r = self.client.get(reverse('driver_mapa'))
         self.assertEqual(r['Location'], reverse('login') + '?next=%2Fdriver%2Fmapa%2F')
 
+    def test_driver_to_o_fatin_foti_no_voz_navigasaun(self):
+        # GPS driver besik fatin foti (<= 50 m) bainhira simu: status "to'o ona" + notifikasaun kliente (dala ida)
+        import json as _json
+        driver = self._driver(lat=-8.56, lng=125.58)
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self._simu(driver, pedidu)
+        haruka = []
+        with mock.patch('Ojek.views.haruka_push', side_effect=lambda *a, **k: haruka.append(a)):
+            self.client.force_login(driver.user)
+            self.client.post(reverse('driver_lokasaun'), _json.dumps({'lat': -8.56, 'lng': 125.58}), content_type='application/json')
+            pedidu.refresh_from_db()
+            self.assertIsNone(pedidu.data_to_o)                       # dook hela
+            self.client.post(reverse('driver_lokasaun'), _json.dumps({'lat': -8.5502, 'lng': 125.5701}),
+                             content_type='application/json')            # ~25 m husi fatin foti
+            pedidu.refresh_from_db()
+            self.assertIsNotNone(pedidu.data_to_o)
+            self.client.post(reverse('driver_lokasaun'), _json.dumps({'lat': -8.5501, 'lng': 125.5701}),
+                             content_type='application/json')
+        self.assertEqual(len(haruka), 1)                                  # notifikasaun dala ida de'it
+        self.assertEqual(haruka[0][0], self.kliente)
+        self.assertTrue(self.client.get(reverse('driver_pedidu_json')).json()['aktivu']['to_o'])
+        r = self.client.get(reverse('driver_mapa'))
+        for xave in ('id="btn-voz"', 'id="voz-teks"', 'id="aktivu-to-o"', 'navVoz.rota(route', 'navVoz.pozisaun(posIkus)'):
+            self.assertContains(r, xave)
+        self.client.force_login(self.kliente)
+        self.assertTrue(self.client.get(reverse('pedidu_json', args=[pedidu.pk])).json()['to_o'])
+        r = self.client.get(reverse('pedidu_detail', args=[pedidu.pk]))
+        self.assertContains(r, 'id="to-o"')
+        self.assertNotContains(r, 'id="to-o" style="font-size:1.1rem;" hidden')
+        # Depois kaer: status "to'o" la hatudu tan (ba destinu)
+        self.client.force_login(driver.user)
+        self.client.post(reverse('pedidu_kaer', args=[pedidu.pk]))
+        self.client.force_login(self.kliente)
+        self.assertFalse(self.client.get(reverse('pedidu_json', args=[pedidu.pk])).json()['to_o'])
+
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)
         from django.utils import timezone

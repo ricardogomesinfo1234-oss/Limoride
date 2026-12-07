@@ -24,7 +24,9 @@ class Passu {
   final String teks;
   final IconData ikon;
   final double metru;
-  const Passu(this.teks, this.ikon, this.metru);
+  final String tipu; // los / karuk / loos / karuk_uitoan / loos_uitoan / fila / rotunda / to_o / hahu (voz)
+  final LatLng? pontu; // fatin lisuk
+  const Passu(this.teks, this.ikon, this.metru, [this.tipu = 'los', this.pontu]);
 }
 
 /// Rezultadu rota OSRM: pontu sira + km + minutu + instrusaun dalan
@@ -72,31 +74,42 @@ Passu _passu(Map<String, dynamic> s) {
   final mod = '${m['modifier'] ?? ''}';
   final dalan = '${s['name'] ?? ''}';
   final metru = ((s['distance'] as num?) ?? 0).toDouble();
+  final loc = m['location'] as List?;
+  final pontu = loc == null ? null : LatLng((loc[1] as num).toDouble(), (loc[0] as num).toDouble());
   IconData ikon = Icons.straight;
   String teks;
+  String tv = 'los';
   if (tipu == 'depart') {
     teks = t('app_dalan_hahu', 'Hahu');
     ikon = Icons.navigation;
+    tv = 'hahu';
   } else if (tipu == 'arrive') {
     teks = t('app_dalan_to_o', "To'o ona");
     ikon = Icons.flag;
+    tv = 'to_o';
   } else if (tipu == 'roundabout' || tipu == 'rotary') {
     teks = t('app_dalan_rotunda', 'Tama rotunda');
     ikon = Icons.roundabout_right;
-  } else if (mod.contains('left')) {
-    teks = mod.contains('slight') ? t('app_dalan_karuk_uitoan', 'Lisuk karuk uitoan') : t('app_dalan_karuk', 'Lisuk karuk');
-    ikon = mod.contains('slight') ? Icons.turn_slight_left : (mod.contains('uturn') ? Icons.u_turn_left : Icons.turn_left);
-  } else if (mod.contains('right')) {
-    teks = mod.contains('slight') ? t('app_dalan_loos_uitoan', 'Lisuk loos uitoan') : t('app_dalan_loos', 'Lisuk loos');
-    ikon = mod.contains('slight') ? Icons.turn_slight_right : (mod.contains('uturn') ? Icons.u_turn_right : Icons.turn_right);
-  } else if (mod == 'uturn') {
+    tv = 'rotunda';
+  } else if (mod.contains('uturn')) {
     teks = t('app_dalan_fila', 'Fila (U-turn)');
     ikon = Icons.u_turn_left;
+    tv = 'fila';
+  } else if (mod.contains('left')) {
+    final uitoan = mod.contains('slight');
+    teks = uitoan ? t('app_dalan_karuk_uitoan', 'Lisuk karuk uitoan') : t('app_dalan_karuk', 'Lisuk karuk');
+    ikon = uitoan ? Icons.turn_slight_left : Icons.turn_left;
+    tv = uitoan ? 'karuk_uitoan' : 'karuk';
+  } else if (mod.contains('right')) {
+    final uitoan = mod.contains('slight');
+    teks = uitoan ? t('app_dalan_loos_uitoan', 'Lisuk loos uitoan') : t('app_dalan_loos', 'Lisuk loos');
+    ikon = uitoan ? Icons.turn_slight_right : Icons.turn_right;
+    tv = uitoan ? 'loos_uitoan' : 'loos';
   } else {
     teks = t('app_dalan_tuir', "La'o tuir");
   }
   if (dalan.isNotEmpty && tipu != 'arrive') teks = '$teks · $dalan';
-  return Passu(teks, ikon, metru);
+  return Passu(teks, ikon, metru, tv, pontu);
 }
 
 /// Rota ne'ebé husu fali de'it se pontu muda liu 50 m (OSRM públiku la hakarak pedidu barak)

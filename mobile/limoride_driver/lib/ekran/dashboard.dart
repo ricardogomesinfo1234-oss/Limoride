@@ -592,6 +592,12 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         const SizedBox(height: 4),
         Text('${p.destinuNaran.isEmpty ? '-' : p.destinuNaran} · ${km(p.distansiaTotalKm)} · ${folin(p.tarifa)}',
             style: const TextStyle(color: Colors.black54)),
+        if (p.toO)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('✓ ${t('driver_to_o_titulu')} · ${t('driver_to_o_foti')}',
+                style: const TextStyle(color: Kor.matak, fontWeight: FontWeight.w600)),
+          ),
         if (p.multaHein > 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),

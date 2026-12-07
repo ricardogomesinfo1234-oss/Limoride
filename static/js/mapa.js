@@ -308,6 +308,7 @@ function RotaOSRM(mapa, kor, opsaun) {
     this.kor = kor || '#2563eb';
     this.fit = opsaun.fit !== false;
     this.onFound = opsaun.onFound || function () {};
+    this.onRota = opsaun.onRota || null;
     this.instrusaun = !!opsaun.instrusaun;
     this.kontrola = null;
     this.garis = null;
@@ -343,6 +344,7 @@ RotaOSRM.prototype._waypoints = function (wp) {
             var s = e.routes[0].summary;
             if (self.kontrola) { self.kontrola.options.fitSelectedRoutes = false; }   // ajusta mapa dala dahuluk de'it
             self.onFound({ km: s.totalDistance / 1000, menit: Math.max(1, Math.round(s.totalTime / 60)), loos: true });
+            if (self.onRota) { self.onRota(e.routes[0]); }      // instrusaun dalan (voz navigasaun)
         });
         this.kontrola.on('routingerror', function () { self._garisLurus(); });
     } else {
@@ -397,3 +399,90 @@ function mapaLayarTomak(mapa, kaixa) {
     window.addEventListener('popstate', function () { penuh(false); });
     return penuh;
 }
+
+// ---------- Voz navigasaun (driver): instrusaun dalan ho lian ne'ebé uza-na'in hili ----------
+// teks = { los, karuk, loos, karuk_uitoan, loos_uitoan, fila, rotunda, metru_tan ('{n} metru tan,'), agora,
+//          to_o_foti, to_o_destinu }. lian = 'tet' | 'id' | 'en' | 'pt' (Tetun uza voz Portugés).
+// La'o los: dala 3 de'it kada dalan. Lisuk: "100 metru tan, lisuk karuk" -> "5 metru tan, lisuk karuk".
+// To'o: "Ita to'o ona fatin kliente / destinu".
+var VOZ_LIAN = { tet: 'pt-PT', id: 'id-ID', en: 'en-US', pt: 'pt-PT' };
+var VOZ_TIPU = {
+    Straight: 'los', Head: 'los', Continue: 'los', Merge: 'los', Fork: 'los', OnRamp: 'los', OffRamp: 'los',
+    EndOfRoad: 'los', Left: 'karuk', SharpLeft: 'karuk', SlightLeft: 'karuk_uitoan', Right: 'loos', SharpRight: 'loos',
+    SlightRight: 'loos_uitoan', TurnAround: 'fila', Roundabout: 'rotunda',
+    DestinationReached: 'to_o', WaypointReached: 'to_o'
+};
+function NavVoz(teks, lian) {
+    this.teks = teks;
+    this.lian = VOZ_LIAN[lian] || 'pt-PT';
+    this.ativu = localStorage.getItem('voz_navigasaun') !== '0';
+    this.passu = [];
+    this.alvu = null;          // { pos: [lat, lng], tipu: 'foti' | 'destinu' }
+    this.to_oOna = {};
+}
+NavVoz.prototype.koalia = function (testu) {
+    if (!this.ativu || !window.speechSynthesis || !testu) { return; }
+    try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(testu);
+        u.lang = this.lian; u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+    } catch (e) {}
+};
+NavVoz.prototype.troka = function (ativu) {
+    this.ativu = ativu;
+    try { localStorage.setItem('voz_navigasaun', ativu ? '1' : '0'); } catch (e) {}
+    if (!ativu && window.speechSynthesis) { window.speechSynthesis.cancel(); }
+};
+// Rota foun (Leaflet Routing Machine): instrusaun + pontu lisuk. alvu = fatin foti ka destinu
+NavVoz.prototype.rota = function (route, alvu, tipuAlvu) {
+    var self = this;
+    var alvuFoun = !this.alvu || this.alvu.tipu !== tipuAlvu;
+    this.alvu = { pos: alvu, tipu: tipuAlvu };
+    this.passu = (route.instructions || []).map(function (ins) {
+        var c = route.coordinates[ins.index] || route.coordinates[0];
+        return { tipu: VOZ_TIPU[ins.type] || 'los', pos: [c.lat, c.lng], dist: ins.distance, ann100: false, ann30: false, los: 0, losIkus: 0 };
+    }).filter(function (p, i) { return i > 0 || p.tipu !== 'los'; });
+    if (alvuFoun) { this.losAlvu = 0; }
+};
+NavVoz.prototype._fraze = function (tipu) {
+    return this.teks[tipu] || '';
+};
+// Pozisaun GPS foun: koalia instrusaun tuir distansia
+NavVoz.prototype.pozisaun = function (pos) {
+    if (!this.alvu) { return; }
+    var t = this.teks;
+    // To'o fatin alvu
+    var dAlvu = distansiaKm(pos[0], pos[1], this.alvu.pos[0], this.alvu.pos[1]) * 1000;
+    if (dAlvu <= 25) {
+        if (!this.to_oOna[this.alvu.tipu]) {
+            this.to_oOna[this.alvu.tipu] = true;
+            this.koalia(this.alvu.tipu === 'foti' ? t.to_o_foti : t.to_o_destinu);
+        }
+        return;
+    }
+    // Instrusaun tuir mai (lisuk / rotunda); pontu ne'ebé liu ona (< 15 m) hasai
+    while (this.passu.length && distansiaKm(pos[0], pos[1], this.passu[0].pos[0], this.passu[0].pos[1]) * 1000 < 15) {
+        var liu = this.passu.shift();
+        if (liu.tipu !== 'los') { this.losAlvu = 0; }     // liu lisuk ona: dalan los foun (dala 3 fali)
+    }
+    var tuir = this.passu.filter(function (p) { return p.tipu !== 'los' && p.tipu !== 'to_o'; })[0];
+    var d = tuir ? distansiaKm(pos[0], pos[1], tuir.pos[0], tuir.pos[1]) * 1000 : Infinity;
+    if (tuir && d <= 30 && !tuir.ann30) {
+        tuir.ann30 = tuir.ann100 = true;
+        var n = Math.max(5, Math.round(d / 5) * 5);
+        this.koalia(t.metru_tan.replace('{n}', n) + ' ' + this._fraze(tuir.tipu));
+        return;
+    }
+    if (tuir && d <= 100 && !tuir.ann100) {
+        tuir.ann100 = true;
+        this.koalia(t.metru_tan.replace('{n}', Math.round(d / 10) * 10) + ' ' + this._fraze(tuir.tipu));
+        return;
+    }
+    // La'o los: dalan naruk (lisuk sei dook) -> "La'o los", dala 3 de'it (kada segundu 30)
+    if (d > 150 && this.losAlvu < 3 && Date.now() - (this.losIkus || 0) > 30000) {
+        this.losAlvu += 1;
+        this.losIkus = Date.now();
+        this.koalia(t.los);
+    }
+};

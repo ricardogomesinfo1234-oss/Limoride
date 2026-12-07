@@ -164,6 +164,8 @@ def pedidu_dict(request, p, parte):
         'data_kansela': timezone.localtime(p.data_kansela).strftime('%d/%m/%Y %H:%M') if p.data_kansela else '',
         # Kansela agora (depois driver simu): multa ne'ebé sei aplika (hanesan avizu formuláriu kansela web)
         'multa_kansela_agora': float(multa_ba(d.jenis_kendaraan, parte)) if p.status == 'simu' else 0.0,
+        # Driver to'o ona fatin foti (prontu antar kliente ba destinu)
+        'to_o': bool(p.data_to_o) and p.status == 'simu',
     }
     if parte == 'driver':
         dadus['kliente'] = {'naran': naran_user(p.kliente),

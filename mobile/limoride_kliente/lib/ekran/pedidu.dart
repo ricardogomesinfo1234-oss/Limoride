@@ -24,6 +24,7 @@ class _PediduEkranState extends State<PediduEkran> {
   late int _id = widget.pediduId;
   Pedidu? _p;
   String? _statusIkus;
+  bool _toOIkus = false;
   int _resta = 0;
   Timer? _timer, _relojiu;
   final _rota = RotaCache();
@@ -64,6 +65,9 @@ class _PediduEkranState extends State<PediduEkran> {
         if (p.status == 'remata') _remata(p);
       }
       _statusIkus = p.status;
+      // Driver to'o ona fatin foti: bunyi dala ida
+      if (p.toO && !_toOIkus) Nada.tokaDalaIda();
+      _toOIkus = p.toO;
       setState(() {
         _p = p;
         _erro = null;
@@ -188,7 +192,7 @@ class _PediduEkranState extends State<PediduEkran> {
         titulu = t('hein_ojek_simu');
         break;
       case 'simu':
-        titulu = t('ojek_ba_foti');
+        titulu = p.toO ? t('driver_to_o_titulu') : t('ojek_ba_foti');
         break;
       case 'kaer':
         titulu = t('ba_destinu');
@@ -214,6 +218,22 @@ class _PediduEkranState extends State<PediduEkran> {
               p.status == 'simu' ? '${t('eta_ojek')} ${_rota.rota!.teks}' : '${t('rota_destinu')}: ${_rota.rota!.teks}',
               style: const TextStyle(color: Colors.black54),
             ),
+          ),
+        // Driver to'o ona fatin foti (hanesan web): prontu antar ba destinu ne'ebé tandai
+        if (p.toO)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFD4EDDA), borderRadius: BorderRadius.circular(12)),
+            child: Column(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.check_circle, color: Kor.matak),
+                const SizedBox(width: 6),
+                Text(t('driver_to_o_titulu'),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF155724))),
+              ]),
+              Text(t('driver_to_o_foti'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF155724))),
+            ]),
           ),
         // Konta-tempu minutu 2 (hanesan web)
         if (p.status == 'pendente')

@@ -310,6 +310,8 @@ class tb_pedidu(models.Model):
         'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='multa_tuan',
         verbose_name='Multa Selu iha Pedidu')
     data_lunas = models.DateTimeField(null=True, blank=True, verbose_name='Data Lunas')
+    # Driver to'o ona fatin foti kliente (GPS, liu metru TO_O_METRU): status "to'o ona, prontu antar kliente"
+    data_to_o = models.DateTimeField(null=True, blank=True, verbose_name="Data Driver To'o Fatin Foti")
 
     class Meta:
         ordering = ['-id']

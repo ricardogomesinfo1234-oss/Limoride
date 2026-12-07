@@ -18,3 +18,4 @@ export 'src/tarifa.dart';
 export 'src/header.dart';
 export 'src/chat_lista.dart';
 export 'src/nada_ekran.dart';
+export 'src/nav_voz.dart';

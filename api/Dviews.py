@@ -14,7 +14,7 @@ from Ojek.distansia import kalkula_distansia_km
 from Ojek.forms import StatusDriverForm
 from Ojek.models import tb_depozitu, tb_mensajem, tb_pedidu
 from Ojek.multa import multa_hein, selu_multa, solta_multa
-from Ojek.views import _kaer, _pasa_ba_driver_seluk, _remata, liu_tempu
+from Ojek.views import _kaer, _pasa_ba_driver_seluk, _remata, liu_tempu, tanda_to_o
 from .erro import erro, erro_form
 from .permisaun import EhDriver
 from .serializers import KoordenadaSerializer, pedidu_dict
@@ -38,6 +38,7 @@ def lokasaun(request):
     driver.save(update_fields=['latitude', 'longitude', 'lokasaun_data'])
     tanda_dashboard(driver.pk)
     hamoos_erro(driver.pk)
+    tanda_to_o(driver)        # to'o fatin foti: kliente simu notifikasaun
     return Response({'ok': True})
 
 

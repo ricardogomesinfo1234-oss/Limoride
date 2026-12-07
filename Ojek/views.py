@@ -270,6 +270,7 @@ def pedidu_json(request, pk):
                'warna': d.warna_mapa, 'estadu': d.estadu_mapa, 'jenis': d.jenis_kendaraan},
         'foti': [pedidu.foti_lat, pedidu.foti_lng],
         'destinu': [pedidu.destinu_lat, pedidu.destinu_lng],
+        'to_o': bool(pedidu.data_to_o) and pedidu.status == 'simu',
     })
 
 
@@ -394,6 +395,7 @@ def driver_pedidu_json(request):
             # Chat ho kliente (butaun iha panel mapa driver): mosu depois driver simu
             'chat': reverse('chat_pajina', args=[aktivu.pk]) if aktivu.status in CHAT_ATIVU else None,
             'chat_foun': aktivu.mensajem.filter(husi='kliente', lee_ona=False).count(),
+            'to_o': bool(aktivu.data_to_o) and aktivu.status == 'simu',
         },
     })
 
@@ -417,7 +419,9 @@ def driver_lokasaun(request):
     driver.save(update_fields=['latitude', 'longitude', 'lokasaun_data'])
     tanda_dashboard(driver.pk)
     hamoos_erro(driver.pk)
-    # Status pedidu (Kaer / Remata) la muda automátiku husi GPS: driver klik butaun rasik
+    # Status pedidu (Kaer / Remata) la muda automátiku husi GPS: driver klik butaun rasik.
+    # To'o fatin foti: kliente simu notifikasaun "driver to'o ona"
+    tanda_to_o(driver)
     return JsonResponse({'ok': True})
 
 
@@ -443,6 +447,21 @@ def notifikasaun_loke(request, pk):
     notif.lee_ona = True
     notif.save(update_fields=['lee_ona'])
     return redirect('pedidu_detail', pk=notif.pedidu_id)
+
+
+def tanda_to_o(driver):
+    """GPS driver foun: se pedidu 'simu' no driver besik fatin foti (TO_O_METRU) -> rai data_to_o dala ida
+    no haruka notifikasaun ba kliente (driver to'o ona, prontu antar ba destinu). Status la muda (Kaer manual)."""
+    if driver.latitude is None or driver.longitude is None:
+        return None
+    for p in driver.pedidu.filter(status='simu', data_to_o=None).select_related('kliente'):
+        metru = kalkula_distansia_km(driver.latitude, driver.longitude, p.foti_lat, p.foti_lng) * 1000
+        if metru <= settings.TO_O_METRU:
+            if tb_pedidu.objects.filter(pk=p.pk, data_to_o=None).update(data_to_o=timezone.now()):
+                haruka_push(p.kliente, tradus('driver_to_o_titulu'), f'{driver.naran_kompletu}: {tradus("driver_to_o_foti")}',
+                            f'pedidu-{p.pk}', {'tipu': 'pedidu', 'pedidu_id': p.pk}, app='kliente')
+                return p
+    return None
 
 
 def _pedidu_driver(request, pk):

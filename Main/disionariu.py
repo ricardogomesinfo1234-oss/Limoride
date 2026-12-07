@@ -582,6 +582,21 @@ DATA = [
     ('app_erro_rede', 'La iha internet. Haree koneksaun no koko fali.', 'Tidak ada internet. Periksa koneksi lalu coba lagi.', 'No internet. Check your connection and try again.', 'Sem internet. Verifique a ligação e tente novamente.'),
     ('app_erro_tempu', 'Server la hatán. Koko fali.', 'Server tidak merespons. Coba lagi.', 'The server did not respond. Try again.', 'O servidor não respondeu. Tente novamente.'),
     ('app_erro_server', 'Erro server. Koko fali.', 'Kesalahan server. Coba lagi.', 'Server error. Try again.', 'Erro do servidor. Tente novamente.'),
+    # ---------- Driver to'o fatin foti + voz navigasaun ----------
+    ('driver_to_o_titulu', "Driver to'o ona", 'Driver sudah sampai', 'Driver has arrived', 'O motorista chegou'),
+    ('driver_to_o_foti', "To'o ona fatin foti. Prontu atu antar kliente ba destinu ne'ebé tandai.", 'Sudah sampai di titik jemput. Siap mengantar klien ke tujuan yang ditandai.', 'Arrived at the pick-up point. Ready to take the customer to the marked destination.', 'Chegou ao local de recolha. Pronto para levar o cliente ao destino marcado.'),
+    ('voz_navigasaun', 'Voz navigasaun', 'Suara navigasi', 'Voice navigation', 'Navegação por voz'),
+    ('voz_los', "La'o los", 'Jalan lurus', 'Go straight', 'Siga em frente'),
+    ('voz_karuk', 'lisuk karuk', 'belok kiri', 'turn left', 'vire à esquerda'),
+    ('voz_loos', 'lisuk loos', 'belok kanan', 'turn right', 'vire à direita'),
+    ('voz_karuk_uitoan', 'lisuk karuk uitoan', 'agak ke kiri', 'keep left', 'mantenha-se à esquerda'),
+    ('voz_loos_uitoan', 'lisuk loos uitoan', 'agak ke kanan', 'keep right', 'mantenha-se à direita'),
+    ('voz_fila', 'fila hikas (U-turn)', 'putar balik', 'make a U-turn', 'faça inversão de marcha'),
+    ('voz_rotunda', 'tama rotunda', 'masuk bundaran', 'enter the roundabout', 'entre na rotunda'),
+    ('voz_metru_tan', '{n} metru tan,', '{n} meter lagi,', 'In {n} meters,', 'Daqui a {n} metros,'),
+    ('voz_agora', 'agora', 'sekarang', 'now', 'agora'),
+    ('voz_to_o_foti', "Ita to'o ona fatin kliente.", 'Anda sudah sampai di lokasi penjemputan.', 'You have arrived at the pick-up point.', 'Chegou ao local de recolha.'),
+    ('voz_to_o_destinu', "Ita to'o ona destinu.", 'Anda sudah sampai di tujuan.', 'You have arrived at your destination.', 'Chegou ao destino.'),
 ]
 
 

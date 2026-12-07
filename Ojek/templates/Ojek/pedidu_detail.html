@@ -126,6 +126,10 @@
                     <div class="small font-weight-normal">{% t 'tempu_simu_info' %}</div>
                 </div>
                 {% endif %}
+                {# Driver to'o ona fatin foti (GPS): prontu antar kliente ba destinu ne'ebé tandai #}
+                <div class="alert alert-success m-2 mb-0 text-center" id="to-o" style="font-size:1.1rem;" {% if not pedidu.data_to_o or pedidu.status != 'simu' %}hidden{% endif %}>
+                    <i class="fa fa-check-circle"></i> <b>{% t 'driver_to_o_titulu' %}</b><br>{% t 'driver_to_o_foti' %}
+                </div>
                 <div class="alert alert-info m-2 mb-0 text-center" id="info-rota" style="font-size:1.15rem;font-weight:600;" hidden></div>
                 {# Mapa detallu: klik = layar tomak (telemóvel), butaun "Fila ba Mapa" atu taka #}
                 <div class="ibox-body p-2">
@@ -215,6 +219,10 @@
                 if (j.status === 'simu' || j.status === 'kaer') { tuirKendaraan(mapa, ojek); }
             }
             statusIkus = j.status;
+            // Driver to'o fatin foti: hatudu status (bunyi dala ida)
+            var toO = document.getElementById('to-o');
+            if (j.to_o && toO.hidden && typeof soruBip === 'function') { soruBip(1, 'pedidu'); }
+            toO.hidden = !j.to_o;
             // Rota: pendente (notifikasaun) / simu: ojek -> fatin kliente; kaer: ojek -> destinu
             var baKliente = j.status === 'pendente' || j.status === 'simu';
             var husi = null, ba = null;
