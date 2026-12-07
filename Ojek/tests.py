@@ -868,6 +868,20 @@ class AlurOjekTest(TestCase):
                      'data-hamoos-destinu', 'function hamoosDestinu()', 'function bukaOtomatiku()'):
             self.assertContains(r, xave)
 
+    def test_mapa_kliente_no_driver_la_o_hamutuk_bainhira_kaer(self):
+        # Pasajeiru kaer ona: pontu kliente sa'e ba kendaraan (la'o hamutuk) iha mapa kliente no driver; mapa tuir kendaraan
+        driver = self._driver()
+        self._bokin(driver)
+        pedidu = tb_pedidu.objects.get()
+        self._simu(driver, pedidu)
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('pedidu_detail', args=[pedidu.pk]))
+        for xave in ('markaKliente.setIcon(ikonaKlienteTula())', 'markaKliente.setLatLng(ojek)', 'tuirKendaraan(mapa, ojek)'):
+            self.assertContains(r, xave)
+        self.client.force_login(driver.user)
+        self.assertContains(self.client.get(reverse('driver_mapa')), 'markaFoti.setLatLng(posIkus)')
+        self.assertContains(self.client.get(reverse('driver_dashboard')), 'markaFoti.setLatLng(pos)')
+
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)
         from django.utils import timezone

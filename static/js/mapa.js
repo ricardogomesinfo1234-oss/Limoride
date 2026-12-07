@@ -146,6 +146,21 @@ function ikonaPontu(kelas, ikon) {
     });
 }
 
+// Kliente sa'e ona (pasajeiru kaer): pontu kliente ki'ik iha kanto ojek, la'o hamutuk (transisaun hanesan ojek)
+function ikonaKlienteTula() {
+    return L.divIcon({
+        className: 'ojek-gerak',
+        html: '<div class="pontu-tula"><i class="fa fa-user"></i></div>',
+        iconSize: [26, 26], iconAnchor: [-8, 36], popupAnchor: [21, -36]
+    });
+}
+
+// Mapa tuir kendaraan: se pontu besik sai husi ekran, mapa muda ba pontu (la troka zoom)
+function tuirKendaraan(mapa, pos) {
+    if (!pos || mapa._tuirLa) { return; }
+    if (!mapa.getBounds().pad(-0.15).contains(L.latLng(pos[0], pos[1]))) { mapa.panTo(pos, { animate: true }); }
+}
+
 // ---------- Fatin destinu: bandeira + naran fatin iha leten pontu (la uza numeru) ----------
 function markaFatin(mapa, pos, naran) {
     var m = L.marker(pos, { icon: ikonaPontu('pontu-destinu', 'fa-flag') }).addTo(mapa);

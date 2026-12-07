@@ -371,6 +371,11 @@
         }
         // Rota driver -> kliente (ka destinu): presiza GPS driver; mosu automátiku bainhira GPS tama
         if (!pos) { return; }
+        // Pasajeiru kaer ona: pontu kliente sa'e ba kendaraan no la'o hamutuk ho driver ba destinu
+        if (!baKliente && markaFoti) {
+            if (!markaFoti._tula) { markaFoti._tula = true; markaFoti.setIcon(ikonaKlienteTula()); markaFoti.setZIndexOffset(1100); }
+            markaFoti.setLatLng(pos);
+        }
         if (!rotaDriver) {
             rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) { teksBaDrv = rotaTeks(r); tulisRotaDriver(); } });
         }

@@ -225,6 +225,12 @@
         }
         // Rota driver -> kliente (ka destinu): presiza GPS driver; mosu automátiku bainhira GPS tama
         if (!posIkus) { return; }
+        // Pasajeiru kaer ona: pontu kliente sa'e ba kendaraan no la'o hamutuk ho driver ba destinu
+        if (!baKliente && markaFoti) {
+            if (!markaFoti._tula) { markaFoti._tula = true; markaFoti.setIcon(ikonaKlienteTula()); markaFoti.setZIndexOffset(1100); }
+            markaFoti.setLatLng(posIkus);
+        }
+        tuirKendaraan(mapa, posIkus);
         if (!rotaDriver) {
             // instrusaun: panel hatudu dalan (lisuk karuk/loos) loke kedas
             rotaDriver = new RotaOSRM(mapa, '#2563eb', { instrusaun: true, onFound: function (r) { teksBa = rotaTeks(r); tulisRota(); } });
@@ -278,6 +284,9 @@
             baruLama = j.baru;
         }).catch(function () {});
     }
+    // Driver muda mapa rasik (drag): mapa la tuir kendaraan segundu 15
+    mapa.on('dragstart', function () { mapa._tuirLa = true; clearTimeout(mapa._tuirTempu); });
+    mapa.on('dragend', function () { mapa._tuirTempu = setTimeout(function () { mapa._tuirLa = false; }, 15000); });
     periksaPedidu();
     setInterval(periksaPedidu, 3000);
 </script>

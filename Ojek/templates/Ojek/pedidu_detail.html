@@ -171,7 +171,8 @@
     var rotaViajen = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) { teksViajen = rotaTeks(r); tulisInfo(); } });
     var markaOjek = null, statusBase = '{{ pedidu.status }}';
 
-    L.marker(foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk('{{ group }}' === 'Driver' ? txt.lokasaunKliente : txt.hau));
+    var markaKliente = L.marker(foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk('{{ group }}' === 'Driver' ? txt.lokasaunKliente : txt.hau));
+    var klienteTula = false, fitViajen = false;
     // Destinu ho naran fatin iha leten pontu
     markaFatin(mapa, destinu, '{{ pedidu.destinu_deskrisaun|escapejs }}');
 
@@ -193,7 +194,18 @@
             var ojek = (j.driver.lat !== null) ? [j.driver.lat, j.driver.lng] : null;
             if (ojek) {
                 if (markaOjek) { markaOjek.setLatLng(ojek); }
-                else { markaOjek = L.marker(ojek, { icon: ikonaOjek(j.driver.warna, j.driver.estadu, false, false, j.driver.jenis), zIndexOffset: 800 }).addTo(mapa); }
+                else {
+                    markaOjek = L.marker(ojek, { icon: ikonaOjek(j.driver.warna, j.driver.estadu, false, false, j.driver.jenis), zIndexOffset: 800 }).addTo(mapa);
+                    tauNaran(markaOjek, j.driver.naran);
+                }
+                // Pasajeiru kaer ona: pontu kliente sa'e ba kendaraan, la'o hamutuk ho driver ba destinu
+                if (j.status === 'kaer') {
+                    if (!klienteTula) { klienteTula = true; markaKliente.setIcon(ikonaKlienteTula()); markaKliente.setZIndexOffset(900); }
+                    markaKliente.setLatLng(ojek);
+                    if (!fitViajen) { fitViajen = true; mapa.fitBounds([ojek, destinu], { padding: [50, 50], maxZoom: 16 }); }
+                }
+                // Driver mai foti (simu) ka iha dalan (kaer): mapa tuir kendaraan
+                if (j.status === 'simu' || j.status === 'kaer') { tuirKendaraan(mapa, ojek); }
             }
             statusIkus = j.status;
             // Rota: pendente (notifikasaun) / simu: ojek -> fatin kliente; kaer: ojek -> destinu
@@ -214,7 +226,10 @@
     mapa.on('click', function () { if (window.innerWidth < 992) { mapaPenuh(true); } });
 
     atualiza();
-    {% if pedidu.ativu %}setInterval(atualiza, 4000);{% endif %}
+    // Kliente/driver muda mapa rasik (drag): mapa la tuir kendaraan segundu 15
+    mapa.on('dragstart', function () { mapa._tuirLa = true; clearTimeout(mapa._tuirTempu); });
+    mapa.on('dragend', function () { mapa._tuirTempu = setTimeout(function () { mapa._tuirLa = false; }, 15000); });
+    {% if pedidu.ativu %}setInterval(atualiza, 3000);{% endif %}
 </script>
 {% endlocalize %}
 {% endblock %}

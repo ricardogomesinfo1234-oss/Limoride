@@ -189,6 +189,9 @@ a:hover { color: var(--matak-nakukun); }
 .leaflet-zoom-anim .leaflet-marker-icon.ojek-gerak { transition: transform .25s cubic-bezier(0, 0, .25, 1); }
 .leaflet-dragging .leaflet-marker-icon.ojek-gerak { transition: none; }
 .pontu-ema { background: #2563eb; animation: ema-kedip 1.8s ease-out infinite; }
+/* Kliente iha kendaraan (pasajeiru kaer): pontu ki'ik azul iha kanto ojek, la'o hamutuk */
+.pontu-tula { width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #fff; border: 2px solid #fff;
+              display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); }
 .pontu-destinu { background: #111827; }
 
 .kartaun-ojek {
