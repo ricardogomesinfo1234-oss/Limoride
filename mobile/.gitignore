@@ -30,3 +30,6 @@
 **/android/app/google-services.json
 **/ios/Runner/GoogleService-Info.plist
 **/firebase.json
+
+# File otomatis husi flutter pub get
+**/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
