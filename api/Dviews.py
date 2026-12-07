@@ -164,9 +164,11 @@ def multa_lunas(request, pk):
 @permission_classes([EhDriver])
 def notifikasaun(request):
     """Notifikasaun driver 15 ikus (pedidu foun / kansela), hanesan lista iha dashboard web."""
+    from django.core.paginator import Paginator
     from Ojek.views import _teks_notif
-    lista = request.user.driver.notifikasaun.select_related('pedidu__kliente').order_by('-id')[:15]
-    return Response({'notifikasaun': [{
+    pajina = Paginator(request.user.driver.notifikasaun.select_related('pedidu__kliente').order_by('-id'), 10)         .get_page(request.GET.get('pajina'))
+    lista = pajina.object_list
+    return Response({'pajina': pajina.number, 'total_pajina': pajina.paginator.num_pages, 'notifikasaun': [{
         'id': n.pk, 'teks': _teks_notif(n), 'kansela': n.kansela, 'foun': not n.lee_ona, 'pedidu': n.pedidu_id,
         'data': timezone.localtime(n.data).strftime('%d/%m/%Y %H:%M'),
     } for n in lista]})

@@ -134,3 +134,13 @@ def lian(request):
     })
     resposta['Cache-Control'] = 'public, max-age=3600'
     return resposta
+
+
+@api_view(['GET'])
+@permission_classes([EhKlienteKaDriver])
+def tarifa(request):
+    """Tabela tarifa KM (Admin hatama) ba motor no kareta: aplikasaun hatudu folin iha kartaun kareta
+    hanesan web (teksTarifa) no kalkula lalais molok estimasaun server."""
+    import json
+    from Ojek.distansia import tarifa_json
+    return Response({'ojek': json.loads(tarifa_json('ojek')), 'taksi': json.loads(tarifa_json('taksi'))})

@@ -5,7 +5,7 @@ import 'package:limoride_core/limoride_core.dart';
 
 import 'mapa.dart';
 
-/// Hakerek kodigu 6 dígitu husi email -> tama aplikasaun (la husu fali iha telemovel ne'e).
+/// Hakerek kodigu 6 dígitu husi email -> tama aplikasaun (hanesan pájina konfirma web).
 class KodiguEkran extends StatefulWidget {
   final String email;
   final int espera, validu;
@@ -18,6 +18,7 @@ class KodiguEkran extends StatefulWidget {
 class _KodiguEkranState extends State<KodiguEkran> {
   final _kodigu = TextEditingController();
   late int _espera = widget.espera;
+  late int _validu = widget.validu;
   Timer? _timer;
   bool _hein = false;
 
@@ -25,7 +26,11 @@ class _KodiguEkranState extends State<KodiguEkran> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_espera > 0 && mounted) setState(() => _espera--);
+      if (!mounted) return;
+      setState(() {
+        if (_espera > 0) _espera--;
+        if (_validu > 0) _validu--;
+      });
     });
   }
 
@@ -39,7 +44,7 @@ class _KodiguEkranState extends State<KodiguEkran> {
   Future<void> _konfirma() async {
     final k = _kodigu.text.trim();
     if (k.length != 6) {
-      hatuduMensajem(context, 'Kodigu iha numeru 6.', erro: true);
+      hatuduMensajem(context, t('erro_kodigu'), erro: true);
       return;
     }
     setState(() => _hein = true);
@@ -47,6 +52,8 @@ class _KodiguEkranState extends State<KodiguEkran> {
       final j = await Api.i.post('auth/kliente/konfirma/', {'email': widget.email, 'kodigu': k});
       await Api.i.raiToken(j['token'] as String);
       await Notif.rejistuToken();
+      Nada.karrega();
+      Tarifa.karrega();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MapaEkran()), (_) => false);
     } catch (e) {
@@ -59,8 +66,11 @@ class _KodiguEkranState extends State<KodiguEkran> {
   Future<void> _harukaFali() async {
     try {
       final j = await Api.i.post('auth/kliente/haruka-fali/', {'email': widget.email});
-      setState(() => _espera = (j['espera'] as num?)?.toInt() ?? 60);
-      if (mounted) hatuduMensajem(context, 'Kodigu foun haruka ona ba email.');
+      setState(() {
+        _espera = (j['espera'] as num?)?.toInt() ?? 60;
+        _validu = (j['validu'] as num?)?.toInt() ?? 180;
+      });
+      if (mounted) hatuduMensajem(context, t('kodigu_haruka_ona'));
     } catch (e) {
       if (mounted) hatuduMensajem(context, e, erro: true);
     }
@@ -69,17 +79,18 @@ class _KodiguEkranState extends State<KodiguEkran> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Konfirma email')),
+      appBar: AppBar(title: Text(t('haree_email')), actions: const [TrokaLianButaun()]),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Icon(Icons.mark_email_read, size: 72, color: Kor.navy),
           const SizedBox(height: 12),
-          Text('Kodigu haruka ona ba\n${widget.email}',
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          Text(t('kodigu_haruka_ba'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
+          Text(widget.email, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          const Text('Haree mós iha pasta Spam.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-          const SizedBox(height: 24),
+          Text('${t('kodigu_validu_ba')} ${minutuSegundu(_validu)}',
+              textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+          const SizedBox(height: 22),
           TextField(
             controller: _kodigu,
             keyboardType: TextInputType.number,
@@ -88,7 +99,7 @@ class _KodiguEkranState extends State<KodiguEkran> {
             autofocus: true,
             autofillHints: const [AutofillHints.oneTimeCode],
             style: const TextStyle(fontSize: 30, letterSpacing: 12, fontWeight: FontWeight.w800),
-            decoration: const InputDecoration(hintText: '000000', counterText: ''),
+            decoration: InputDecoration(labelText: t('lbl_kodigu'), hintText: '000000', counterText: ''),
             onChanged: (v) {
               if (v.length == 6) _konfirma();
             },
@@ -96,13 +107,14 @@ class _KodiguEkranState extends State<KodiguEkran> {
           const SizedBox(height: 20),
           ElevatedButton(
             onPressed: _hein ? null : _konfirma,
-            child: _hein ? const CircularProgressIndicator(color: Colors.white) : const Text('Konfirma'),
+            child: _hein ? const CircularProgressIndicator(color: Colors.white) : Text(t('konfirma')),
           ),
           const SizedBox(height: 12),
           TextButton(
             onPressed: _espera > 0 ? null : _harukaFali,
-            child: Text(_espera > 0 ? 'Haruka fali iha ${minutuSegundu(_espera)}' : 'Haruka kodigu fali'),
+            child: Text(_espera > 0 ? '${t('haruka_fali_iha')} ${minutuSegundu(_espera)}' : t('haruka_fali')),
           ),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('troka_email'))),
         ]),
       ),
     );

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:limoride_core/limoride_core.dart';
 
-/// Depozitu driver: saldo + transasaun (deposito +, kurangu aplikasi kada viajen -, multa -).
+/// Depozitu driver (hanesan pájina "Ita-nia Depozitu" web): saldo + status Ativu / Bloku,
+/// total viajen, total km, total tarifa, istóriku transasaun.
 class DepozituEkran extends StatefulWidget {
   const DepozituEkran({super.key});
 
@@ -12,10 +13,24 @@ class DepozituEkran extends StatefulWidget {
 class _DepozituEkranState extends State<DepozituEkran> {
   late Future<Map<String, dynamic>> _dadus = Api.i.get('driver/depozitu/');
 
+  Widget _kartaun(String label, String valor, {Color kor = Colors.black87}) => Expanded(
+        child: Card(
+          margin: const EdgeInsets.all(4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            child: Column(children: [
+              Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
+              const SizedBox(height: 4),
+              Text(valor, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: kor)),
+            ]),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Depozitu')),
+      appBar: AppBar(title: Text(t('app_depozitu_ita', 'Ita-nia Depozitu'))),
       body: RefreshIndicator(
         onRefresh: () async => setState(() => _dadus = Api.i.get('driver/depozitu/')),
         child: FutureBuilder<Map<String, dynamic>>(
@@ -28,29 +43,41 @@ class _DepozituEkranState extends State<DepozituEkran> {
             final saldo = (j['saldo'] as num?)?.toDouble();
             final bloku = j['bloku'] == true;
             final lista = (j['transasaun'] as List).cast<Map>();
-            return ListView(padding: const EdgeInsets.all(14), children: [
+            return ListView(padding: const EdgeInsets.all(12), children: [
               Container(
-                padding: const EdgeInsets.all(22),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(colors: bloku ? [Kor.mean, const Color(0xFFE2536B)] : [Kor.navy, Kor.navyKlaru]),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(children: [
-                  const Text('Saldo depozitu', style: TextStyle(color: Colors.white70)),
+                  Text(t('app_saldo', 'Saldo depozitu'), style: const TextStyle(color: Colors.white70)),
                   const SizedBox(height: 6),
-                  Text(saldo == null ? '-' : folin(saldo),
+                  Text(saldo == null ? r'$0.00' : folin(saldo),
                       style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w900)),
-                  if (bloku)
-                    const Text('Bloku: hatama depozitu iha admin atu simu pedidu.',
-                        textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: bloku ? Colors.white : Kor.matak, borderRadius: BorderRadius.circular(10)),
+                    child: Text(bloku ? t('app_bloku_hatama', 'Bloku - hatama deposito') : t('ativu'),
+                        style: TextStyle(color: bloku ? Kor.mean : Colors.white, fontWeight: FontWeight.w700)),
+                  ),
                 ]),
               ),
-              const SizedBox(height: 14),
-              const Text('Transasaun ikus', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              Row(children: [
+                _kartaun(t('app_viajen_remata', 'Viajen remata'), '${j['viajen_n'] ?? 0}'),
+                _kartaun(t('app_total_km', 'Total km'), ((j['viajen_km'] as num?) ?? 0).toStringAsFixed(1)),
+                _kartaun(t('app_total_tarifa', 'Total tarifa'), folin(((j['viajen_tarifa'] as num?) ?? 0).toDouble()),
+                    kor: Kor.matak),
+              ]),
+              const SizedBox(height: 12),
+              Text(t('app_istoriku_transasaun', 'Istóriku Transasaun'),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 6),
-              if (lista.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Seidauk iha transasaun.')),
-              ...lista.map((t) {
-                final montante = (t['montante'] as num).toDouble();
+              if (lista.isEmpty) Padding(padding: const EdgeInsets.all(20), child: Text(t('la_iha_dadus'))),
+              ...lista.map((tr) {
+                final montante = (tr['montante'] as num).toDouble();
                 final tama = montante >= 0;
                 return Card(
                   margin: const EdgeInsets.symmetric(vertical: 4),
@@ -59,9 +86,10 @@ class _DepozituEkranState extends State<DepozituEkran> {
                       backgroundColor: (tama ? Kor.matak : Kor.mean).withOpacity(0.12),
                       child: Icon(tama ? Icons.south_west : Icons.north_east, color: tama ? Kor.matak : Kor.mean),
                     ),
-                    title: Text('${t['tipu_teks']}${t['pedidu'] != null ? ' #${t['pedidu']}' : ''}'),
-                    subtitle: Text('${t['data']} · Saldo ${folin((t['saldo_depois'] as num).toDouble())}'),
-                    trailing: Text('${tama ? '+' : ''}${folin(montante).replaceFirst('\$-', '-\$')}',
+                    title: Text('${tr['tipu_teks']}${tr['pedidu'] != null ? ' · #${tr['pedidu']}' : ''}'),
+                    subtitle: Text('${tr['data']} · ${t('app_saldo_depois', 'Saldo depois')} '
+                        '${folin((tr['saldo_depois'] as num).toDouble())}'),
+                    trailing: Text('${tama ? '+' : '-'}${folin(montante.abs())}',
                         style: TextStyle(fontWeight: FontWeight.w800, color: tama ? Kor.matak : Kor.mean)),
                   ),
                 );

@@ -1,18 +1,28 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 
 import 'api.dart';
 import 'konfig.dart';
+import 'lian.dart';
 import 'modelu.dart';
+import 'nada.dart';
 import 'widgets.dart';
 
-/// Chat kliente <-> driver ba pedidu ida (teks no foto). Mensajem foun mosu kada segundu 3.
+const _audioMaksSegundu = 60;
+
+/// Chat kliente <-> driver ba pedidu ida (hanesan web): teks, foto (kamera / galeria), voz, mensajem lalais.
+/// Mensajem foun mosu kada segundu 3; ✓✓ = parte seluk lee ona.
 class ChatEkran extends StatefulWidget {
   final int pediduId;
   final String titulu;
-  final List<String> lalais; // mensajem lalais (driver bele haruka la hakerek)
+  final List<String> lalais; // xave disionáriu (lalais_driver_* / lalais_kliente_*) ka testu
   const ChatEkran({super.key, required this.pediduId, required this.titulu, this.lalais = const []});
 
   @override
@@ -24,19 +34,33 @@ class _ChatEkranState extends State<ChatEkran> {
   final _teks = TextEditingController();
   final _scroll = ScrollController();
   Timer? _timer;
-  bool _beleHaruka = true, _haruka = false;
+  bool _beleHaruka = true, _haruka = false, _dahuluk = true;
   int _leeToO = 0;
+  // Voz
+  final _gravador = AudioRecorder();
+  bool _grava = false;
+  int _gravaSegundu = 0;
+  Timer? _gravaTimer;
+  String? _gravaDalan;
+  final _toka = AudioPlayer();
+  int? _tokaId;
 
   @override
   void initState() {
     super.initState();
     _karrega();
     _timer = Timer.periodic(Konfig.polling, (_) => _karrega());
+    _toka.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _tokaId = null);
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _gravaTimer?.cancel();
+    _gravador.dispose();
+    _toka.dispose();
     _teks.dispose();
     _scroll.dispose();
     super.dispose();
@@ -48,11 +72,14 @@ class _ChatEkranState extends State<ChatEkran> {
       final j = await Api.i.get('pedidu/${widget.pediduId}/chat/', query: {'depois': '$depois'});
       final foun = (j['mensajem'] as List).map((m) => Mensajem.fromJson((m as Map).cast())).toList();
       if (!mounted) return;
+      final husiSeluk = foun.where((m) => !m.ita).isNotEmpty;
       setState(() {
         _mensajem.addAll(foun.where((m) => !_mensajem.any((x) => x.id == m.id)));
         _beleHaruka = j['bele_haruka'] == true;
         _leeToO = (j['lee_to_o'] as num?)?.toInt() ?? 0;
       });
+      if (husiSeluk && !_dahuluk) Nada.tokaDalaIda('chat');
+      _dahuluk = false;
       if (foun.isNotEmpty) _baOkos();
     } catch (_) {}
   }
@@ -66,13 +93,10 @@ class _ChatEkranState extends State<ChatEkran> {
     });
   }
 
-  Future<void> _harukaTeks([String? teks]) async {
-    final t = (teks ?? _teks.text).trim();
-    if (t.isEmpty || _haruka) return;
+  Future<void> _haruka_(Future<Map<String, dynamic>> Function() pedidu) async {
     setState(() => _haruka = true);
     try {
-      final j = await Api.i.post('pedidu/${widget.pediduId}/chat/', {'tipu': 'teks', 'teks': t});
-      _teks.clear();
+      final j = await pedidu();
       setState(() => _mensajem.add(Mensajem.fromJson(j)));
       _baOkos();
     } catch (e) {
@@ -80,45 +104,104 @@ class _ChatEkranState extends State<ChatEkran> {
     } finally {
       if (mounted) setState(() => _haruka = false);
     }
+  }
+
+  Future<void> _harukaTeks([String? teks]) async {
+    final tx = (teks ?? _teks.text).trim();
+    if (tx.isEmpty || _haruka) return;
+    await _haruka_(() => Api.i.post('pedidu/${widget.pediduId}/chat/', {'tipu': 'teks', 'teks': tx}));
+    if (teks == null) _teks.clear();
   }
 
   Future<void> _harukaFoto(ImageSource fonte) async {
     final foto = await ImagePicker().pickImage(source: fonte, maxWidth: 1600, imageQuality: 80);
     if (foto == null) return;
-    setState(() => _haruka = true);
+    await _haruka_(() => Api.i.postArkivu('pedidu/${widget.pediduId}/chat/', {'tipu': 'foto'}, 'arkivu', foto.path));
+  }
+
+  // ---------- Voz (grava max 1:00, hanesan web) ----------
+
+  Future<void> _hahuGrava() async {
+    if (!await _gravador.hasPermission()) {
+      if (mounted) hatuduMensajem(context, t('chat_mik_erro'), erro: true);
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    _gravaDalan = '${dir.path}/voz_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    await _gravador.start(
+      const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000, sampleRate: 22050, numChannels: 1),
+      path: _gravaDalan!,
+    );
+    setState(() {
+      _grava = true;
+      _gravaSegundu = 0;
+    });
+    _gravaTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _gravaSegundu++);
+      if (_gravaSegundu >= _audioMaksSegundu) _remataGrava(haruka: true);
+    });
+  }
+
+  Future<void> _remataGrava({required bool haruka}) async {
+    _gravaTimer?.cancel();
+    final dalan = await _gravador.stop();
+    final duru = _gravaSegundu < 1 ? 1 : _gravaSegundu;
+    setState(() => _grava = false);
+    if (!haruka || dalan == null) return;
+    await _haruka_(() => Api.i.postArkivu(
+          'pedidu/${widget.pediduId}/chat/', {'tipu': 'audio', 'duru': '$duru'}, 'arkivu', dalan));
+  }
+
+  Future<void> _tokaVoz(Mensajem m) async {
+    if (_tokaId == m.id) {
+      await _toka.stop();
+      setState(() => _tokaId = null);
+      return;
+    }
     try {
-      final j = await Api.i.postArkivu('pedidu/${widget.pediduId}/chat/', {'tipu': 'foto'}, 'arkivu', foto.path);
-      setState(() => _mensajem.add(Mensajem.fromJson(j)));
-      _baOkos();
-    } catch (e) {
-      if (mounted) hatuduMensajem(context, e, erro: true);
-    } finally {
-      if (mounted) setState(() => _haruka = false);
+      // Voz privadu: download ho token, depois toka husi file temporáriu
+      final r = await http.get(Uri.parse(m.arkivu), headers: Api.i.headers);
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/chat_${m.id}.m4a');
+      await f.writeAsBytes(r.bodyBytes);
+      await _toka.stop();
+      await _toka.play(DeviceFileSource(f.path));
+      setState(() => _tokaId = m.id);
+    } catch (_) {
+      if (mounted) hatuduMensajem(context, t('chat_erro_audio'), erro: true);
     }
   }
 
   Widget _gelembung(Mensajem m) {
     final ita = m.ita;
+    final korTeks = ita ? Colors.white : Colors.black87;
     Widget isi;
     if (m.tipu == 'foto' && m.arkivu.isNotEmpty) {
       isi = GestureDetector(
         onTap: () => showDialog(
           context: context,
-          builder: (_) => Dialog(
-            child: InteractiveViewer(child: Image.network(m.arkivu, headers: Api.i.headers)),
-          ),
+          builder: (_) => Dialog(child: InteractiveViewer(child: Image.network(m.arkivu, headers: Api.i.headers))),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: Image.network(m.arkivu, headers: Api.i.headers, width: 200, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const Text('📷 Foto')),
+              errorBuilder: (_, __, ___) => Text('📷 ${t('chat_foto')}', style: TextStyle(color: korTeks))),
         ),
       );
     } else if (m.tipu == 'audio') {
-      isi = Text('🎤 Mensajem voz (${m.duru ?? 0}s)',
-          style: TextStyle(color: ita ? Colors.white : Colors.black87, fontStyle: FontStyle.italic));
+      isi = InkWell(
+        onTap: m.arkivu.isEmpty ? null : () => _tokaVoz(m),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(_tokaId == m.id ? Icons.stop_circle : Icons.play_circle_fill, color: korTeks, size: 34),
+          const SizedBox(width: 6),
+          Icon(Icons.graphic_eq, color: korTeks),
+          const SizedBox(width: 6),
+          Text(minutuSegundu(m.duru ?? 0), style: TextStyle(color: korTeks, fontWeight: FontWeight.w600)),
+        ]),
+      );
     } else {
-      isi = Text(m.teks, style: TextStyle(color: ita ? Colors.white : Colors.black87, fontSize: 15));
+      isi = Text(m.teks, style: TextStyle(color: korTeks, fontSize: 15));
     }
     return Align(
       alignment: ita ? Alignment.centerRight : Alignment.centerLeft,
@@ -143,8 +226,8 @@ class _ChatEkranState extends State<ChatEkran> {
             Text(m.ora, style: TextStyle(fontSize: 10.5, color: ita ? Colors.white70 : Colors.black45)),
             if (ita) ...[
               const SizedBox(width: 4),
-              Icon(m.id <= _leeToO ? Icons.done_all : Icons.done, size: 14,
-                  color: m.id <= _leeToO ? Kor.laranjaKlaru : Colors.white70),
+              Icon(m.id <= _leeToO ? Icons.done_all : Icons.done,
+                  size: 14, color: m.id <= _leeToO ? Kor.laranjaKlaru : Colors.white70),
             ],
           ]),
         ]),
@@ -152,14 +235,37 @@ class _ChatEkranState extends State<ChatEkran> {
     );
   }
 
+  Widget _barGrava() => Container(
+        color: const Color(0xFFFFF1F2),
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        child: Row(children: [
+          const Icon(Icons.fiber_manual_record, color: Kor.mean),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text('${t('chat_grava')} ${minutuSegundu(_gravaSegundu)} / 1:00',
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+          FilledButton.icon(
+            onPressed: () => _remataGrava(haruka: true),
+            icon: const Icon(Icons.send, size: 18),
+            label: Text(t('chat_haruka')),
+          ),
+          IconButton(onPressed: () => _remataGrava(haruka: false), icon: const Icon(Icons.close)),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.titulu)),
+      appBar: AppBar(title: Row(children: [
+        const Icon(Icons.forum),
+        const SizedBox(width: 8),
+        Expanded(child: Text(widget.titulu, overflow: TextOverflow.ellipsis)),
+      ])),
       body: Column(children: [
         Expanded(
           child: _mensajem.isEmpty
-              ? const Center(child: Text('Seidauk iha mensajem.', style: TextStyle(color: Colors.black45)))
+              ? Center(child: Text(t('chat_mamuk'), style: const TextStyle(color: Colors.black45)))
               : ListView.builder(
                   controller: _scroll,
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -167,58 +273,69 @@ class _ChatEkranState extends State<ChatEkran> {
                   itemBuilder: (_, i) => _gelembung(_mensajem[i]),
                 ),
         ),
-        if (_beleHaruka && widget.lalais.isNotEmpty)
+        if (_beleHaruka && widget.lalais.isNotEmpty && !_grava)
           SizedBox(
             height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              children: widget.lalais
-                  .map((t) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                        child: ActionChip(label: Text(t), onPressed: () => _harukaTeks(t)),
-                      ))
-                  .toList(),
+              children: widget.lalais.map((xave) {
+                final teks = t(xave);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  child: ActionChip(label: Text(teks), onPressed: () => _harukaTeks(teks)),
+                );
+              }).toList(),
             ),
           ),
         SafeArea(
           top: false,
-          child: _beleHaruka
+          child: !_beleHaruka
               ? Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
-                  child: Row(children: [
-                    IconButton(
-                        icon: const Icon(Icons.photo_camera, color: Kor.navy),
-                        onPressed: _haruka ? null : () => _harukaFoto(ImageSource.camera)),
-                    IconButton(
-                        icon: const Icon(Icons.photo, color: Kor.navy),
-                        onPressed: _haruka ? null : () => _harukaFoto(ImageSource.gallery)),
-                    Expanded(
-                      child: TextField(
-                        controller: _teks,
-                        minLines: 1,
-                        maxLines: 4,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(hintText: 'Hakerek mensajem...'),
-                        onSubmitted: (_) => _harukaTeks(),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    CircleAvatar(
-                      backgroundColor: Kor.navy,
-                      child: IconButton(
-                        icon: _haruka
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Icon(Icons.send, color: Colors.white, size: 20),
-                        onPressed: _haruka ? null : _harukaTeks,
-                      ),
-                    ),
-                  ]),
+                  padding: const EdgeInsets.all(14),
+                  child: Text(t('chat_taka'), style: const TextStyle(color: Colors.black45)),
                 )
-              : const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: Text('Chat taka ona (viajen remata).', style: TextStyle(color: Colors.black45)),
-                ),
+              : _grava
+                  ? _barGrava()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 6, 6),
+                      child: Row(children: [
+                        IconButton(
+                            tooltip: t('chat_foto'),
+                            icon: const Icon(Icons.photo_camera, color: Kor.navy),
+                            onPressed: _haruka ? null : () => _harukaFoto(ImageSource.camera)),
+                        IconButton(
+                            tooltip: t('chat_galeria'),
+                            icon: const Icon(Icons.photo, color: Kor.navy),
+                            onPressed: _haruka ? null : () => _harukaFoto(ImageSource.gallery)),
+                        Expanded(
+                          child: TextField(
+                            controller: _teks,
+                            minLines: 1,
+                            maxLines: 4,
+                            maxLength: 500,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(hintText: t('chat_hakerek'), counterText: ''),
+                            onSubmitted: (_) => _harukaTeks(),
+                          ),
+                        ),
+                        IconButton(
+                            tooltip: t('chat_voz'),
+                            icon: const Icon(Icons.mic, color: Kor.navy),
+                            onPressed: _haruka ? null : _hahuGrava),
+                        CircleAvatar(
+                          backgroundColor: Kor.navy,
+                          child: IconButton(
+                            tooltip: t('chat_haruka'),
+                            icon: _haruka
+                                ? const SizedBox(
+                                    width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Icon(Icons.send, color: Colors.white, size: 20),
+                            onPressed: _haruka ? null : _harukaTeks,
+                          ),
+                        ),
+                      ]),
+                    ),
         ),
       ]),
     );

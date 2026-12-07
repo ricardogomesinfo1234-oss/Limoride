@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import 'konfig.dart';
+import 'lian.dart';
 
 /// Layer mapa OpenStreetMap
 TileLayer tileOsm() => TileLayer(
@@ -18,13 +19,22 @@ TileLayer tileOsm() => TileLayer(
 /// Distansia liña-lurus (km)
 double distansiaKm(LatLng a, LatLng b) => const Distance().as(LengthUnit.Meter, a, b) / 1000;
 
-/// Rezultadu rota OSRM: pontu sira + km + minutu
+/// Instrusaun dalan ida (hanesan panel instrusaun iha mapa driver web): lisuk karuk / loos, la'o tuir...
+class Passu {
+  final String teks;
+  final IconData ikon;
+  final double metru;
+  const Passu(this.teks, this.ikon, this.metru);
+}
+
+/// Rezultadu rota OSRM: pontu sira + km + minutu + instrusaun dalan
 class Rota {
   final List<LatLng> pontu;
   final double km;
   final int minutu;
   final bool loos; // false = liña-lurus (OSRM la hatán)
-  const Rota(this.pontu, this.km, this.minutu, this.loos);
+  final List<Passu> passu;
+  const Rota(this.pontu, this.km, this.minutu, this.loos, [this.passu = const []]);
 
   String get teks => '${km.toStringAsFixed(1)} km · $minutu min';
 }
@@ -32,7 +42,7 @@ class Rota {
 /// Rota tuir dalan (OSRM). Falla: liña-lurus (~25 km/oras).
 Future<Rota> buskaRota(LatLng husi, LatLng ba) async {
   final url = '${Konfig.osrmUrl}${husi.longitude},${husi.latitude};${ba.longitude},${ba.latitude}'
-      '?overview=full&geometries=geojson';
+      '?overview=full&geometries=geojson&steps=true';
   try {
     final r = await http.get(Uri.parse(url), headers: {'User-Agent': Konfig.userAgent}).timeout(const Duration(seconds: 12));
     final j = jsonDecode(r.body) as Map<String, dynamic>;
@@ -41,11 +51,52 @@ Future<Rota> buskaRota(LatLng husi, LatLng ba) async {
       final koord = ((rota['geometry'] as Map)['coordinates'] as List)
           .map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
           .toList();
-      return Rota(koord, (rota['distance'] as num) / 1000, math.max(1, ((rota['duration'] as num) / 60).round()), true);
+      final passu = <Passu>[];
+      for (final leg in (rota['legs'] as List? ?? [])) {
+        for (final s in ((leg as Map)['steps'] as List? ?? [])) {
+          passu.add(_passu((s as Map).cast<String, dynamic>()));
+        }
+      }
+      return Rota(koord, (rota['distance'] as num) / 1000, math.max(1, ((rota['duration'] as num) / 60).round()), true,
+          passu);
     }
   } catch (_) {}
   final k = distansiaKm(husi, ba);
   return Rota([husi, ba], k, math.max(1, (k / 25 * 60).round()), false);
+}
+
+/// Instrusaun OSRM -> testu (disionáriu) + ikon
+Passu _passu(Map<String, dynamic> s) {
+  final m = (s['maneuver'] as Map?)?.cast<String, dynamic>() ?? {};
+  final tipu = '${m['type'] ?? ''}';
+  final mod = '${m['modifier'] ?? ''}';
+  final dalan = '${s['name'] ?? ''}';
+  final metru = ((s['distance'] as num?) ?? 0).toDouble();
+  IconData ikon = Icons.straight;
+  String teks;
+  if (tipu == 'depart') {
+    teks = t('app_dalan_hahu', 'Hahu');
+    ikon = Icons.navigation;
+  } else if (tipu == 'arrive') {
+    teks = t('app_dalan_to_o', "To'o ona");
+    ikon = Icons.flag;
+  } else if (tipu == 'roundabout' || tipu == 'rotary') {
+    teks = t('app_dalan_rotunda', 'Tama rotunda');
+    ikon = Icons.roundabout_right;
+  } else if (mod.contains('left')) {
+    teks = mod.contains('slight') ? t('app_dalan_karuk_uitoan', 'Lisuk karuk uitoan') : t('app_dalan_karuk', 'Lisuk karuk');
+    ikon = mod.contains('slight') ? Icons.turn_slight_left : (mod.contains('uturn') ? Icons.u_turn_left : Icons.turn_left);
+  } else if (mod.contains('right')) {
+    teks = mod.contains('slight') ? t('app_dalan_loos_uitoan', 'Lisuk loos uitoan') : t('app_dalan_loos', 'Lisuk loos');
+    ikon = mod.contains('slight') ? Icons.turn_slight_right : (mod.contains('uturn') ? Icons.u_turn_right : Icons.turn_right);
+  } else if (mod == 'uturn') {
+    teks = t('app_dalan_fila', 'Fila (U-turn)');
+    ikon = Icons.u_turn_left;
+  } else {
+    teks = t('app_dalan_tuir', "La'o tuir");
+  }
+  if (dalan.isNotEmpty && tipu != 'arrive') teks = '$teks · $dalan';
+  return Passu(teks, ikon, metru);
 }
 
 /// Rota ne'ebé husu fali de'it se pontu muda liu 50 m (OSRM públiku la hakarak pedidu barak)

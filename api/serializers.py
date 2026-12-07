@@ -7,7 +7,7 @@ from rest_framework import serializers
 from Main.lian import tradus
 from Ojek.chat import parte_chat
 from Ojek.models import JENIS_KENDARAAN, TIPU_VIAJEN, tb_mensajem, tb_pedidu
-from Ojek.multa import multa_hein
+from Ojek.multa import multa_ba, multa_hein
 from Ojek.rankin import bintang, tinan_ne
 
 ONLINE_SEGUNDU = 180     # GPS ikus liu minutu 3 = offline (hanesan mapa web)
@@ -162,6 +162,8 @@ def pedidu_dict(request, p, parte):
                          else 'depozitu' if p.kansela_husi == 'driver' else 'seidauk'),
         'kansela_husi_teks': tradus(f'kansela_husi_{p.kansela_husi}') if p.kansela_husi else '',
         'data_kansela': timezone.localtime(p.data_kansela).strftime('%d/%m/%Y %H:%M') if p.data_kansela else '',
+        # Kansela agora (depois driver simu): multa ne'ebé sei aplika (hanesan avizu formuláriu kansela web)
+        'multa_kansela_agora': float(multa_ba(d.jenis_kendaraan, parte)) if p.status == 'simu' else 0.0,
     }
     if parte == 'driver':
         dadus['kliente'] = {'naran': naran_user(p.kliente),

@@ -13,3 +13,8 @@ export 'src/nada.dart';
 export 'src/chat.dart';
 export 'src/kansela.dart';
 export 'src/istoria.dart';
+export 'src/lian.dart';
+export 'src/tarifa.dart';
+export 'src/header.dart';
+export 'src/chat_lista.dart';
+export 'src/nada_ekran.dart';

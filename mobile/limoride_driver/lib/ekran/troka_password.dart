@@ -3,7 +3,7 @@ import 'package:limoride_core/limoride_core.dart';
 
 import 'dashboard.dart';
 
-/// Troka password. obrigatoriu = password foin husi admin: tenke troka molok uza aplikasaun.
+/// Troka password (hanesan web). obrigatoriu = password foin husi admin: tenke troka molok uza aplikasaun.
 class TrokaPasswordEkran extends StatefulWidget {
   final bool obrigatoriu;
   const TrokaPasswordEkran({super.key, this.obrigatoriu = false});
@@ -20,7 +20,7 @@ class _TrokaPasswordEkranState extends State<TrokaPasswordEkran> {
 
   Future<void> _rai() async {
     if (_foun.text != _foun2.text) {
-      hatuduMensajem(context, 'Password foun la hanesan.', erro: true);
+      hatuduMensajem(context, t('erro_password_la_hanesan', 'Password foun la hanesan.'), erro: true);
       return;
     }
     setState(() => _hein = true);
@@ -31,7 +31,7 @@ class _TrokaPasswordEkranState extends State<TrokaPasswordEkran> {
         'password_foun2': _foun2.text,
       });
       if (!mounted) return;
-      hatuduMensajem(context, j['mensajem'] ?? 'Password troka ona.');
+      hatuduMensajem(context, j['mensajem'] ?? t('password_troka_ok'));
       if (widget.obrigatoriu) {
         Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const DashboardEkran()), (_) => false);
       } else {
@@ -47,25 +47,26 @@ class _TrokaPasswordEkranState extends State<TrokaPasswordEkran> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Troka password'), automaticallyImplyLeading: !widget.obrigatoriu),
+      appBar: AppBar(title: Text(t('troka_password')), automaticallyImplyLeading: !widget.obrigatoriu),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         if (widget.obrigatoriu)
           Container(
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(color: Kor.laranja.withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
-            child: const Text('Password ne\'e husi admin. Troka ba password rasik molok uza aplikasaun.'),
+            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(12)),
+            child: Text(t('tenke_troka_password')),
           ),
-        TextField(controller: _tuan, obscureText: true, decoration: const InputDecoration(labelText: 'Password agora')),
+        TextField(controller: _tuan, obscureText: true, decoration: InputDecoration(labelText: t('lbl_old_password'))),
         const SizedBox(height: 12),
-        TextField(controller: _foun, obscureText: true, decoration: const InputDecoration(labelText: 'Password foun (min 8)')),
+        TextField(controller: _foun, obscureText: true, decoration: InputDecoration(labelText: t('lbl_new_password1'))),
         const SizedBox(height: 12),
-        TextField(controller: _foun2, obscureText: true, decoration: const InputDecoration(labelText: 'Hakerek fali password foun')),
+        TextField(controller: _foun2, obscureText: true, decoration: InputDecoration(labelText: t('lbl_new_password2'))),
         const SizedBox(height: 22),
         ElevatedButton(
           onPressed: _hein ? null : _rai,
-          child: _hein ? const CircularProgressIndicator(color: Colors.white) : const Text('Rai'),
+          child: _hein ? const CircularProgressIndicator(color: Colors.white) : Text(t('rai')),
         ),
+        if (!widget.obrigatoriu) TextButton(onPressed: () => Navigator.pop(context), child: Text(t('fila'))),
       ]),
     );
   }

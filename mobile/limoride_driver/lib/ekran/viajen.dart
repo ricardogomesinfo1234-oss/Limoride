@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:limoride_core/limoride_core.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../gps.dart';
 import '../konstante.dart';
 
-/// Viajen la'o: simu = ba foti kliente (rota ba fatin kliente), kaer = kliente sa'e ona,
-/// la'o hamutuk ba destinu. Butaun: Pasajeiru sa'e / Remata, telefone, chat, navigasaun, kansela, multa.
+/// Viajen la'o (hanesan mapa "Ita-nia Lokasaun" + detalle pedidu web):
+/// simu = ba foti kliente, kaer = kliente sa'e ona, la'o hamutuk ba destinu.
+/// Rota + instrusaun dalan, Pasajeiru kaer / Remata, telefone, chat, navigasaun, Google Maps, halangan, multa,
+/// tabela detalle.
 class ViajenEkran extends StatefulWidget {
   final int pediduId;
   const ViajenEkran({super.key, required this.pediduId});
@@ -20,7 +23,7 @@ class ViajenEkran extends StatefulWidget {
 
 class _ViajenEkranState extends State<ViajenEkran> {
   final _mapa = MapController();
-  bool _mapaPronto = false, _fitOna = false, _hein = false;
+  bool _mapaPronto = false, _fitOna = false, _hein = false, _instrusaun = true;
   Pedidu? _p;
   LatLng? _hau;
   Timer? _timer;
@@ -55,6 +58,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
       if (!mounted) return;
       if (_statusIkus != null && _statusIkus != p.status && p.status == 'kansela') {
         _timer?.cancel();
+        Nada.tokaDalaIda();
         _dialogKansela(p);
       }
       _statusIkus = p.status;
@@ -86,6 +90,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
       if (!mounted) return;
       final p = Pedidu.fromJson(j.containsKey('pedidu') ? (j['pedidu'] as Map).cast() : j);
       setState(() => _p = p);
+      if (naran == 'multa-lunas') hatuduMensajem(context, t('multa_lunas_ok'));
       _fitOna = false;
       _rota.hamoos();
       _atualizaRota(p);
@@ -101,11 +106,11 @@ class _ViajenEkranState extends State<ViajenEkran> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("To'o destinu ona?"),
-        content: const Text('Viajen remata no aplikasaun kurangu husi depozitu.'),
+        title: Text(t('remata')),
+        content: Text(t('konfirma_aksaun')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Seidauk')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remata')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('fila'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('remata'))),
         ],
       ),
     );
@@ -119,9 +124,9 @@ class _ViajenEkranState extends State<ViajenEkran> {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.check_circle, color: Kor.matak, size: 56),
-        title: const Text('Viajen remata!'),
-        content: Text('Simu osan husi kliente:\n${folin(p.tarifa)}',
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        title: Text(t('pedidu_remata')),
+        content: Text('${t('tarifa')}: ${folin(p.tarifa)}',
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         actions: [
           FilledButton(
             onPressed: () {
@@ -141,8 +146,11 @@ class _ViajenEkranState extends State<ViajenEkran> {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.cancel, color: Kor.mean, size: 52),
-        title: const Text('Pedidu kansela'),
-        content: Text(p.kanselaRazaun.isEmpty ? 'Kliente kansela pedidu.' : p.kanselaRazaun),
+        title: Text(t('pedidu_kansela')),
+        content: Text([
+          if (p.kanselaHusiTeks.isNotEmpty) p.kanselaHusiTeks,
+          if (p.kanselaRazaun.isNotEmpty) '${t('razaun')}: ${p.kanselaRazaun}',
+        ].join('\n')),
         actions: [
           FilledButton(
             onPressed: () {
@@ -160,39 +168,100 @@ class _ViajenEkranState extends State<ViajenEkran> {
   Widget build(BuildContext context) {
     final p = _p;
     return Scaffold(
-      appBar: AppBar(title: Text(p == null ? 'Viajen' : (p.status == 'kaer' ? 'Ba destinu' : 'Ba foti kliente'))),
+      appBar: AppBar(
+        title: Text(p == null ? t('menu_lokasaun_ita') : (p.status == 'kaer' ? t('ba_destinu') : t('driver_ba_kliente'))),
+        actions: const [ChatIkonButaun(lalais: lalaisDriver)],
+      ),
       body: p == null
           ? const Center(child: CircularProgressIndicator())
-          : Column(children: [Expanded(child: _mapaWidget(p)), _panel(p)]),
+          : Column(children: [Expanded(flex: 5, child: _mapaWidget(p)), Expanded(flex: 6, child: _panel(p))]),
     );
   }
 
   Widget _mapaWidget(Pedidu p) {
     final hau = _hau ?? p.driverPozisaun;
     final tula = p.status == 'kaer' && hau != null; // kliente sa'e ona: la'o hamutuk
-    return FlutterMap(
-      mapController: _mapa,
-      options: MapOptions(
-        initialCenter: hau ?? p.foti,
-        initialZoom: 15,
-        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-        onMapReady: () {
-          _mapaPronto = true;
-          _atualizaRota(p);
-        },
+    final rota = _rota.rota;
+    return Stack(children: [
+      FlutterMap(
+        mapController: _mapa,
+        options: MapOptions(
+          initialCenter: hau ?? p.foti,
+          initialZoom: 15,
+          interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          onMapReady: () {
+            _mapaPronto = true;
+            _atualizaRota(p);
+          },
+        ),
+        children: [
+          tileOsm(),
+          if (rota != null && p.ativu)
+            PolylineLayer(polylines: [Polyline(points: rota.pontu, strokeWidth: 6, color: Kor.azul)]),
+          MarkerLayer(markers: [
+            markaDestinu(p.destinu, naran: p.destinuNaran),
+            if (hau != null) markaOjek(hau, jenis: p.driverJenis, kor: Kor.laranja),
+            markaKliente(tula ? hau : p.foti, tula: tula),
+          ]),
+        ],
       ),
-      children: [
-        tileOsm(),
-        if (_rota.rota != null && p.ativu)
-          PolylineLayer(polylines: [Polyline(points: _rota.rota!.pontu, strokeWidth: 6, color: Kor.azul)]),
-        MarkerLayer(markers: [
-          markaDestinu(p.destinu, naran: p.destinuNaran),
-          if (hau != null) markaOjek(hau, jenis: p.driverJenis, kor: Kor.laranja),
-          markaKliente(tula ? hau : p.foti, tula: tula),
-        ]),
-      ],
-    );
+      // Instrusaun dalan (hanesan panel instrusaun iha mapa driver web)
+      if (rota != null && rota.passu.isNotEmpty && p.ativu)
+        Positioned(
+          top: 8,
+          right: 8,
+          left: _instrusaun ? 8 : null,
+          child: Material(
+            elevation: 4,
+            borderRadius: BorderRadius.circular(12),
+            color: Colors.white,
+            child: _instrusaun
+                ? ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 170),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.alt_route, color: Kor.azul),
+                        title: Text(rota.teks, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.close, size: 20),
+                          onPressed: () => setState(() => _instrusaun = false),
+                        ),
+                      ),
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          children: rota.passu
+                              .map((s) => ListTile(
+                                    dense: true,
+                                    visualDensity: VisualDensity.compact,
+                                    leading: Icon(s.ikon, color: Kor.navy),
+                                    title: Text(s.teks, style: const TextStyle(fontSize: 13)),
+                                    trailing: Text(km(s.metru / 1000), style: const TextStyle(fontSize: 12)),
+                                  ))
+                              .toList(),
+                        ),
+                      ),
+                    ]),
+                  )
+                : IconButton(
+                    tooltip: t('arah_dalan'),
+                    icon: const Icon(Icons.alt_route, color: Kor.azul),
+                    onPressed: () => setState(() => _instrusaun = true),
+                  ),
+          ),
+        ),
+    ]);
   }
+
+  Widget _lina(String label, String valor, {bool forte = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: 120, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
+          Expanded(child: Text(valor, style: TextStyle(fontWeight: forte ? FontWeight.w800 : FontWeight.normal))),
+        ]),
+      );
 
   Widget _panel(Pedidu p) {
     final baDestinu = p.status == 'kaer';
@@ -201,85 +270,123 @@ class _ViajenEkranState extends State<ViajenEkran> {
       elevation: 10,
       color: Colors.white,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            PassuViajen(p.status),
-            const SizedBox(height: 10),
-            Row(children: [
-              const CircleAvatar(backgroundColor: Kor.azul, child: Icon(Icons.person, color: Colors.white)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p.klienteNaran, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                  Text(
-                    baDestinu ? 'Ba: ${p.destinuNaran}' : 'Foti kliente${_rota.rota != null ? ' · ${_rota.rota!.teks}' : ''}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.black54),
-                  ),
-                ]),
+      child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20), children: [
+        PassuViajen(p.status),
+        const SizedBox(height: 10),
+        Row(children: [
+          const CircleAvatar(backgroundColor: Kor.azul, child: Icon(Icons.person, color: Colors.white)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.klienteNaran, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              Text(
+                baDestinu
+                    ? '${t('ba_destinu')}: ${p.destinuNaran}'
+                    : '${t('driver_ba_kliente')}${_rota.rota != null ? ' · ${_rota.rota!.teks}' : ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.black54),
               ),
-              Text(folin(p.tarifa), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Kor.navy)),
             ]),
-            if (baDestinu && _rota.rota != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text('Destinu: ${_rota.rota!.teks}', style: const TextStyle(color: Colors.black54)),
-              ),
-            const SizedBox(height: 10),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              BotaunIkon(Icons.call, 'Telefone',
-                  kor: Kor.matak,
-                  onTap: p.klienteTelefone.isEmpty ? null : () => telefone(context, p.klienteTelefone)),
-              BotaunIkon(Icons.chat, 'Chat',
-                  badge: p.chatFoun,
-                  onTap: !p.chat
-                      ? null
-                      : () => Navigator.push(context, MaterialPageRoute(
-                            builder: (_) => ChatEkran(pediduId: p.id, titulu: p.klienteNaran, lalais: lalaisDriver),
-                          ))),
-              BotaunIkon(Icons.navigation, 'Navigasaun',
-                  kor: Kor.azul, onTap: () => navigasaun(alvu.latitude, alvu.longitude)),
-              BotaunIkon(Icons.cancel, 'Halangan',
-                  kor: Kor.mean,
-                  onTap: p.status != 'simu'
-                      ? null
-                      : () async {
-                          if (await kanselaPedidu(context, p.id) && mounted) Navigator.pop(context);
-                        }),
-            ]),
-            if (p.multaHein > 0) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(foregroundColor: Kor.mean, side: const BorderSide(color: Kor.mean)),
+          ),
+          Text(folin(p.tarifa), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Kor.navy)),
+        ]),
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+          BotaunIkon(Icons.call, t('app_telefone', 'Telefone'),
+              kor: Kor.matak,
+              onTap: p.klienteTelefone.isEmpty ? null : () => telefone(context, p.klienteTelefone)),
+          BotaunIkon(Icons.forum, t('chat'),
+              badge: p.chatFoun,
+              onTap: !p.chat
+                  ? null
+                  : () => Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => ChatEkran(pediduId: p.id, titulu: p.klienteNaran, lalais: lalaisDriver),
+                      ))),
+          BotaunIkon(Icons.navigation, t('navigasaun'),
+              kor: Kor.azul, onTap: () => navigasaun(alvu.latitude, alvu.longitude)),
+          BotaunIkon(Icons.warning_amber, t('butaun_halangan'),
+              kor: Kor.mean,
+              onTap: p.status != 'simu'
+                  ? null
+                  : () async {
+                      if (await kanselaPedidu(context, p.id, titulu: t('butaun_halangan'), multa: p.multaKanselaAgora) &&
+                          mounted) {
+                        Navigator.pop(context);
+                      }
+                    }),
+        ]),
+        // Multa kansela uluk husi kliente: driver simu osan, klik Lunas molok Kaer (hanesan web)
+        if (p.multaHein > 0) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFF8D7DA), borderRadius: BorderRadius.circular(10)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('${t('multa_driver_simu')} ${folin(p.multaHein)}', style: const TextStyle(color: Color(0xFF721C24))),
+              const SizedBox(height: 6),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: Kor.matak),
                 onPressed: _hein ? null : () => _aksaun('multa-lunas'),
-                icon: const Icon(Icons.payments),
-                label: Text('Simu ona multa ${folin(p.multaHein)} husi kliente'),
+                icon: const Icon(Icons.check),
+                label: Text(t('multa_butaun_lunas')),
               ),
-            ],
-            const SizedBox(height: 10),
-            if (p.status == 'simu')
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Kor.navy),
-                onPressed: _hein || p.multaHein > 0 ? null : () => _aksaun('kaer'),
-                icon: const Icon(Icons.person_add_alt_1),
-                label: const Text("Pasajeiru sa'e ona"),
-              )
-            else if (p.status == 'kaer')
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Kor.matak),
-                onPressed: _hein ? null : _konfirmaRemata,
-                icon: const Icon(Icons.flag),
-                label: const Text('Remata viajen'),
-              )
-            else
-              OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Fila')),
-          ]),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 10),
+        if (p.status == 'simu')
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: Kor.navy),
+            onPressed: _hein || p.multaHein > 0 ? null : () => _aksaun('kaer'),
+            icon: const Icon(Icons.person_add_alt_1),
+            label: Text(t('pasajeiru_kaer')),
+          )
+        else if (p.status == 'kaer')
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: Kor.matak),
+            onPressed: _hein ? null : _konfirmaRemata,
+            icon: const Icon(Icons.flag),
+            label: Text(t('remata')),
+          )
+        else
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(t('fila'))),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => launchUrl(
+            Uri.parse('https://www.google.com/maps/search/?api=1&query=${p.foti.latitude},${p.foti.longitude}'),
+            mode: LaunchMode.externalApplication,
+          ),
+          icon: const Icon(Icons.map_outlined),
+          label: Text(t('loke_google_maps')),
         ),
-      ),
+        const Divider(height: 24),
+        // Tabela detalle (hanesan pájina detalle pedidu web)
+        Row(children: [
+          Text('${t('pedidu')} #${p.id}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          const Spacer(),
+          StatusChip(p.status, p.statusTeks),
+        ]),
+        const SizedBox(height: 6),
+        _lina(t('kliente'), p.klienteNaran),
+        _lina(t('ojek'), p.driverNaran),
+        _lina(t('lbl_plat_motor'), p.plat),
+        if (p.destinuNaran.isNotEmpty) _lina(t('destinu'), p.destinuNaran),
+        _lina(t('tipu_viajen'), p.tipuViajenTeks),
+        _lina(t('distansia'), p.baFila
+            ? '${p.distansiaKm.toStringAsFixed(2)} km × 2 = ${p.distansiaTotalKm.toStringAsFixed(2)} km'
+            : '${p.distansiaKm.toStringAsFixed(2)} km'),
+        _lina(t('tarifa'), folin(p.tarifa), forte: true),
+        if (p.multa > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              SizedBox(width: 120, child: Text(t('multa_kansela'), style: const TextStyle(fontWeight: FontWeight.w700))),
+              MultaInfo(p),
+            ]),
+          ),
+        _lina(t('data'), p.data),
+      ]),
     );
   }
 }

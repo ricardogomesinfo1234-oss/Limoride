@@ -76,6 +76,14 @@ class Gps {
     }
   }
 
+  /// Butaun "Haruka lokasaun agora" (hanesan web): foti GPS agora no haruka kedas
+  static Future<bool> harukaAgora() async {
+    final p = await pozisaunAgora();
+    if (p == null) return false;
+    await _haruka(p, forsa: true);
+    return erro == null;
+  }
+
   static Future<void> para() async {
     await _sub?.cancel();
     _sub = null;

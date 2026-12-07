@@ -85,7 +85,15 @@ flutter run --dart-define=API_URL=http://192.168.1.10:8000/api/v1/
 
 iOS (Mac): `flutter build ipa --release`, lalu upload lewat Xcode atau Transporter ke App Store Connect / TestFlight.
 
-## 5. Cara kerja (ringkas)
+## 5. Bahasa (4 bahasa, sama dengan web)
+
+Teks aplikasi diambil dari kamus web `Main/disionariu.py` (Tetun, Indonesia, English, Português). Kamusnya juga disalin ke dalam aplikasi, jadi tetap tampil tanpa internet.
+Kalau kamus di web berubah, jalankan lalu build ulang APK:
+```
+python manage.py eksporta_lian
+```
+
+## 6. Cara kerja (ringkas)
 
 - **Klien**: buka app → modal *"Driver besik liu hetan ona!"* muncul otomatis → **Tandai fatin & Bokin** → sentuh tujuan di peta (atau cari nama tempat) → tarif → **Haruka Bokin**.
   - Driver punya **2 menit** untuk menerima. Kalau tidak, sistem membatalkan dan mengalihkan ke driver terdekat berikutnya secara otomatis.
@@ -94,7 +102,7 @@ iOS (Mac): `flutter build ipa --release`, lalu upload lewat Xcode atau Transport
   - Order masuk → layar penuh **berdering** + notifikasi kanal "Pedidu foun" (nada `pedidu.wav`, getar panjang) walaupun app ditutup.
   - Alurnya: **SIMU** → *Pasajeiru sa'e ona* → *Remata viajen*. Potongan aplikasi otomatis diambil dari depozitu.
 
-## 6. Endpoint API (`/api/v1/`, header `Authorization: Token <token>`, `X-Lian: tet|id|en|pt`)
+## 7. Endpoint API (`/api/v1/`, header `Authorization: Token <token>`, `X-Lian: tet|id|en|pt`)
 
 | Metode | Endpoint | Untuk |
 |---|---|---|

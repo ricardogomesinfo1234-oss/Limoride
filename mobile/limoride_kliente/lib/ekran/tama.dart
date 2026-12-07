@@ -3,7 +3,8 @@ import 'package:limoride_core/limoride_core.dart';
 
 import 'kodigu.dart';
 
-/// Ekran dahuluk: Rejistu (naran, email, telefone) ka Tama (email de'it). Kodigu 6 dígitu haruka ba email.
+/// Ekran dahuluk (hanesan web): Rejistu Kliente (naran, email, telefone) ka Tama (email de'it).
+/// Kodigu 6 dígitu haruka ba email.
 class TamaEkran extends StatefulWidget {
   const TamaEkran({super.key});
 
@@ -51,7 +52,7 @@ class _TamaEkranState extends State<TamaEkran> {
   Future<void> _tama() async {
     final email = _emailTama.text.trim().toLowerCase();
     if (!email.contains('@')) {
-      hatuduMensajem(context, 'Hakerek email loos.', erro: true);
+      hatuduMensajem(context, t('erro_invalidu', 'Email la loos.'), erro: true);
       return;
     }
     setState(() => _hein = true);
@@ -76,15 +77,6 @@ class _TamaEkranState extends State<TamaEkran> {
     ));
   }
 
-  Widget _kabesa() => Column(children: const [
-        SizedBox(height: 28),
-        Logo(size: 92),
-        SizedBox(height: 12),
-        Text('LIMORIDE', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Kor.navy, letterSpacing: 1)),
-        Text('Ojek no kareta online', style: TextStyle(color: Colors.black54)),
-        SizedBox(height: 14),
-      ]);
-
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -92,43 +84,50 @@ class _TamaEkranState extends State<TamaEkran> {
       child: Scaffold(
         body: SafeArea(
           child: Column(children: [
-            _kabesa(),
-            const TabBar(
+            const Align(alignment: Alignment.topRight, child: TrokaLianButaun()),
+            const Logo(size: 88),
+            const SizedBox(height: 10),
+            const Text('LIMORIDE',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Kor.navy, letterSpacing: 1)),
+            const SizedBox(height: 10),
+            TabBar(
               labelColor: Kor.navy,
               indicatorColor: Kor.laranja,
-              labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-              tabs: [Tab(text: 'Rejistu'), Tab(text: 'Iha konta ona')],
+              labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              tabs: [Tab(text: t('menu_daftar_kliente')), Tab(text: t('iha_konta_ona'))],
             ),
             Expanded(
               child: TabBarView(children: [
-                // ---------- Rejistu ----------
+                // ---------- Rejistu Kliente ----------
                 SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Form(
                     key: _formRejistu,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text(t('rejistu_instrusaun'), style: const TextStyle(color: Colors.black54)),
+                      const SizedBox(height: 14),
                       TextFormField(
                         controller: _naran,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: 'Naran kompletu', prefixIcon: Icon(Icons.person)),
-                        validator: (v) => (v ?? '').trim().length < 3 ? 'Hakerek naran kompletu' : null,
+                        decoration: InputDecoration(labelText: t('lbl_naran_kompletu'), prefixIcon: const Icon(Icons.person)),
+                        validator: (v) => (v ?? '').trim().length < 3 ? t('erro_obrigatoriu') : null,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
                         autocorrect: false,
-                        decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email)),
-                        validator: (v) => (v ?? '').contains('@') ? null : 'Hakerek email loos',
+                        decoration: InputDecoration(labelText: t('lbl_email'), prefixIcon: const Icon(Icons.email)),
+                        validator: (v) => (v ?? '').contains('@') ? null : t('erro_invalidu'),
                       ),
                       const SizedBox(height: 12),
                       Row(children: [
                         SizedBox(
                           width: 130,
                           child: DropdownButtonFormField<String>(
-                            value: _nasaun.any((n) => n['naran'] == _nasaunHili) ? _nasaunHili : null,
+                            initialValue: _nasaun.any((n) => n['naran'] == _nasaunHili) ? _nasaunHili : null,
                             isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'Kodigu'),
+                            decoration: InputDecoration(labelText: t('app_kodigu_telefone', 'Kodigu')),
                             items: _nasaun
                                 .map((n) => DropdownMenuItem(
                                       value: n['naran'] as String,
@@ -143,10 +142,10 @@ class _TamaEkranState extends State<TamaEkran> {
                           child: TextFormField(
                             controller: _telefone,
                             keyboardType: TextInputType.phone,
-                            decoration: const InputDecoration(labelText: 'Numeru telefone', hintText: '77000000'),
+                            decoration: InputDecoration(labelText: t('lbl_numeru_telefone'), hintText: '77000000'),
                             validator: (v) {
                               final n = (v ?? '').replaceAll(' ', '');
-                              return RegExp(r'^\d{6,15}$').hasMatch(n) ? null : '6-15 numeru';
+                              return RegExp(r'^\d{6,15}$').hasMatch(n) ? null : t('erro_invalidu');
                             },
                           ),
                         ),
@@ -154,11 +153,8 @@ class _TamaEkranState extends State<TamaEkran> {
                       const SizedBox(height: 22),
                       ElevatedButton(
                         onPressed: _hein ? null : _rejistu,
-                        child: _hein ? const CircularProgressIndicator(color: Colors.white) : const Text('Kontinua'),
+                        child: _hein ? const CircularProgressIndicator(color: Colors.white) : Text(t('haruka_kodigu')),
                       ),
-                      const SizedBox(height: 10),
-                      const Text('Kodigu konfirmasaun 6 dígitu sei haruka ba ita-nia email.',
-                          textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
                     ]),
                   ),
                 ),
@@ -166,16 +162,18 @@ class _TamaEkranState extends State<TamaEkran> {
                 SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(t('tama_instrusaun'), style: const TextStyle(color: Colors.black54)),
+                    const SizedBox(height: 14),
                     TextField(
                       controller: _emailTama,
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
-                      decoration: const InputDecoration(labelText: 'Email rejistu', prefixIcon: Icon(Icons.email)),
+                      decoration: InputDecoration(labelText: t('lbl_email'), prefixIcon: const Icon(Icons.email)),
                     ),
                     const SizedBox(height: 22),
                     ElevatedButton(
                       onPressed: _hein ? null : _tama,
-                      child: _hein ? const CircularProgressIndicator(color: Colors.white) : const Text('Haruka kodigu'),
+                      child: _hein ? const CircularProgressIndicator(color: Colors.white) : Text(t('haruka_kodigu')),
                     ),
                   ]),
                 ),

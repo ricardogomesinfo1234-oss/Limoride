@@ -149,7 +149,9 @@ class ApiTest(TestCase):
         self.assertEqual(self._bokin(kc).status_code, 409)                   # pedidu la'o hela: la bele dala rua
         # Driver: pedidu foun tama, simu, kaer, remata
         dc = self._client(self._token_driver(besik))
-        notif = dc.get(API + 'driver/notifikasaun/').json()['notifikasaun']
+        j_notif = dc.get(API + 'driver/notifikasaun/?pajina=1').json()
+        self.assertEqual((j_notif['pajina'], j_notif['total_pajina']), (1, 1))
+        notif = j_notif['notifikasaun']
         self.assertTrue(notif[0]['foun'] and notif[0]['teks'].startswith('Pedidu foun husi'))
         j = dc.get(API + 'driver/pedidu/').json()
         self.assertEqual((len(j['pendente']), j['pendente'][0]['kliente']['naran']), (1, 'Ana Maria'))
@@ -259,6 +261,9 @@ class ApiTest(TestCase):
         j = self.api.get(API + 'lian/?kodigu=id').json()
         self.assertEqual((j['kodigu'], j['teks']['bokin']), ('id', 'Pesan'))
         self.assertEqual(len(j['lista']), 4)
+        tar = kc.get(API + 'tarifa/').json()
+        self.assertIn('lista', tar['ojek'])
+        self.assertIn('lista', tar['taksi'])
         # Kansela depois simu: multa + kansela_husi (hanesan tabela detalle web)
         razaun = kc.get(API + 'razaun-kansela/').json()['razaun'][0]['xave']
         d = kc.post(API + f'pedidu/{pk}/kansela/', {'razaun': razaun}, format='json').json()

@@ -31,6 +31,7 @@ for app in limoride_kliente limoride_driver; do
       set_teks NSLocationAlwaysAndWhenInUseUsageDescription "LIMORIDE Driver haruka lokasaun bainhira Online atu kliente haree ita mai."
       set_teks NSCameraUsageDescription "Foti foto atu haruka iha chat."
       set_teks NSPhotoLibraryUsageDescription "Hili foto atu haruka iha chat."
+      set_teks NSMicrophoneUsageDescription "Grava mensajem voz iha chat."
       $PB -c "Delete :UIBackgroundModes" "$P" 2>/dev/null || true
       $PB -c "Add :UIBackgroundModes array" "$P"
       $PB -c "Add :UIBackgroundModes:0 string remote-notification" "$P"

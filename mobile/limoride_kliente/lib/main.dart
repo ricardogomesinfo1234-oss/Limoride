@@ -15,6 +15,7 @@ final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.i.karrega();
+  await Lian.karrega();
   FirebaseOptions? opsaun;
   try {
     opsaun = DefaultFirebaseOptions.currentPlatform;
@@ -22,6 +23,10 @@ Future<void> main() async {
     opsaun = null; // Android ho google-services.json bele la'o nafatin
   }
   await Notif.hahu(opsaun);
+  if (Api.i.tamaOna) {
+    Nada.karrega();
+    Tarifa.karrega();
+  }
   runApp(const KlienteApp());
 }
 
@@ -43,7 +48,7 @@ class _KlienteAppState extends State<KlienteApp> {
       await Api.i.raiToken(null);
       navKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TamaEkran()), (_) => false);
     };
-    // Klik notifikasaun -> loke pedidu
+    // Klik notifikasaun -> loke pedidu / chat
     _klik = Notif.klik.listen(_lokeNotif);
     if (Notif.inisial != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _lokeNotif(Notif.inisial!));
@@ -56,7 +61,7 @@ class _KlienteAppState extends State<KlienteApp> {
     if (id == null || !Api.i.tamaOna) return;
     if (dadus['tipu'] == 'chat') {
       navKey.currentState?.push(MaterialPageRoute(
-          builder: (_) => ChatEkran(pediduId: id, titulu: 'Chat ho driver', lalais: lalaisKliente)));
+          builder: (_) => ChatEkran(pediduId: id, titulu: t('chat'), lalais: lalaisKliente)));
     } else {
       navKey.currentState?.push(MaterialPageRoute(builder: (_) => PediduEkran(pediduId: id)));
     }
@@ -70,13 +75,16 @@ class _KlienteAppState extends State<KlienteApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navKey,
-      title: 'LIMORIDE',
-      debugShowCheckedModeBanner: false,
-      theme: temaLimoride(),
-      home: Api.i.tamaOna ? const MapaEkran() : const TamaEkran(),
+    // Troka lian: aplikasaun tomak hakerek fali ho testu foun (hanesan web)
+    return ValueListenableBuilder<String>(
+      valueListenable: Lian.notifier,
+      builder: (context, lian, _) => MaterialApp(
+        navigatorKey: navKey,
+        title: 'LIMORIDE',
+        debugShowCheckedModeBanner: false,
+        theme: temaLimoride(),
+        home: Api.i.tamaOna ? const MapaEkran() : const TamaEkran(),
+      ),
     );
   }
 }
-

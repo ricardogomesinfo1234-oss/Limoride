@@ -14,6 +14,7 @@ class Ime {
   final String jenis, plat, foto, status, deskrisaunHalangan;
   final double? saldo;
   final bool bloku, trokaPassword;
+  final double multaDeve; // kliente: multa kansela seidauk selu
 
   Ime.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
@@ -30,7 +31,8 @@ class Ime {
         deskrisaunHalangan = _s(j['deskrisaun_halangan']),
         saldo = _dn(j['saldo']),
         bloku = j['bloku'] == true,
-        trokaPassword = j['troka_password'] == true;
+        trokaPassword = j['troka_password'] == true,
+        multaDeve = _d(j['multa_deve']);
 }
 
 class Kareta {
@@ -91,6 +93,9 @@ class Pedidu {
   // Kliente (ba driver)
   final String klienteNaran, klienteTelefone;
   final double? baKlienteKm;
+  // Hanesan tabela detalle web
+  final String tipuViajenTeks, multaEstadu, kanselaHusiTeks, dataKansela;
+  final double multa, multaKanselaAgora;
 
   Pedidu.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
@@ -125,7 +130,13 @@ class Pedidu {
             : LatLng(_d((j['driver'] as Map)['lat']), _d((j['driver'] as Map)['lng'])),
         klienteNaran = _s((j['kliente'] as Map?)?['naran']),
         klienteTelefone = _s((j['kliente'] as Map?)?['telefone']),
-        baKlienteKm = _dn(j['ba_kliente_km']);
+        baKlienteKm = _dn(j['ba_kliente_km']),
+        tipuViajenTeks = _s(j['tipu_viajen_teks']),
+        multaEstadu = _s(j['multa_estadu']),
+        kanselaHusiTeks = _s(j['kansela_husi_teks']),
+        dataKansela = _s(j['data_kansela']),
+        multa = _d(j['multa']),
+        multaKanselaAgora = _d(j['multa_kansela_agora']);
 
   bool get ativu => status == 'pendente' || status == 'simu' || status == 'kaer';
   bool get taksi => driverJenis == 'taksi';

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'konfig.dart';
+import 'lian.dart';
 
 /// Erro husi server (testu iha 'mensajem' bele hatudu direta ba uza-na'in).
 class ApiErro implements Exception {
@@ -90,11 +91,11 @@ class Api {
     try {
       r = await pedidu().timeout(tempu);
     } on SocketException {
-      throw ApiErro('La iha internet. Haree koneksaun no koko fali.', kodigu: 'rede');
+      throw ApiErro(t('app_erro_rede', 'La iha internet. Haree koneksaun no koko fali.'), kodigu: 'rede');
     } on TimeoutException {
-      throw ApiErro('Server la hatán. Koko fali.', kodigu: 'tempu');
+      throw ApiErro(t('app_erro_tempu', 'Server la hatán. Koko fali.'), kodigu: 'tempu');
     } on http.ClientException {
-      throw ApiErro('La bele liga ba server. Koko fali.', kodigu: 'rede');
+      throw ApiErro(t('app_erro_rede', 'La iha internet. Haree koneksaun no koko fali.'), kodigu: 'rede');
     }
     dynamic j;
     try {
@@ -110,7 +111,7 @@ class Api {
     }
     final mapa = j is Map ? j : null;
     throw ApiErro(
-      (mapa?['erro'] ?? 'Erro server (${r.statusCode}). Koko fali.').toString(),
+      (mapa?['erro'] ?? '${t('app_erro_server', 'Erro server. Koko fali.')} (${r.statusCode})').toString(),
       kodigu: (mapa?['kodigu'] ?? '').toString(),
       status: r.statusCode,
       kampu: (mapa?['kampu'] as Map?)?.cast<String, dynamic>(),

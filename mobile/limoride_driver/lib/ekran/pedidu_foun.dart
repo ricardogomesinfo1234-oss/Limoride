@@ -28,14 +28,14 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
     _relojiu = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _resta--);
-      if (_resta <= 0) _taka('Liu tempu: pedidu pasa ba driver seluk.');
+      if (_resta <= 0) _taka(t('app_liu_tempu', 'Liu tempu: pedidu pasa ba driver seluk.'));
     });
     // Kliente kansela ka pedidu muda: para toka
     _koko = Timer.periodic(Konfig.polling, (_) async {
       try {
         final atual = Pedidu.fromJson(await Api.i.get('pedidu/${p.id}/'));
         if (atual.status != 'pendente') {
-          _taka(atual.status == 'kansela' ? 'Kliente kansela pedidu.' : 'Pedidu la iha ona.');
+          _taka(atual.status == 'kansela' ? t('notif_pedidu_kansela_kliente') : t('pedidu_${atual.status}'));
         }
       } catch (_) {}
     });
@@ -84,7 +84,18 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
     try {
       await Api.i.post('driver/pedidu/${p.id}/rejeita/');
     } catch (_) {}
-    _taka('Pedidu rejeita ona.');
+    _taka(t('pedidu_rejeita'));
+  }
+
+  Future<void> _halangan() async {
+    await Nada.para();
+    if (!mounted) return;
+    final ok = await kanselaPedidu(context, p.id, titulu: t('butaun_halangan'));
+    if (ok) {
+      _taka(t('kansela_ok'));
+    } else if (mounted && !_takaOna) {
+      Nada.tokaLoop(); // fila toka bainhira la kansela
+    }
   }
 
   @override
@@ -99,8 +110,8 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
             Row(children: [
               const Icon(Icons.notifications_active, color: Kor.laranja, size: 34),
               const SizedBox(width: 10),
-              const Expanded(
-                child: Text('PEDIDU FOUN!', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+              Expanded(
+                child: Text(t('pedidu_foun_alerta'), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
               ),
               SizedBox(
                 width: 64,
@@ -127,9 +138,15 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
                   Expanded(child: Text(p.klienteNaran, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
                 ]),
                 const Divider(height: 26),
-                _lina(Icons.my_location, 'Ba kliente', km(p.baKlienteKm)),
-                _lina(Icons.flag, 'Destinu', p.destinuNaran.isEmpty ? '-' : p.destinuNaran),
-                _lina(Icons.route, 'Viajen', '${km(p.distansiaTotalKm)}${p.baFila ? ' (ba no fila)' : ''}'),
+                _lina(Icons.my_location, t('ba_kliente_km'), km(p.baKlienteKm)),
+                _lina(Icons.flag, t('destinu'), p.destinuNaran.isEmpty ? '-' : p.destinuNaran),
+                _lina(Icons.route, t('viajen_km'), '${km(p.distansiaTotalKm)} (${p.tipuViajenTeks})'),
+                if (p.multaHein > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('${t('multa_driver_kartaun')} ${folin(p.multaHein)}',
+                        style: const TextStyle(color: Kor.mean, fontWeight: FontWeight.w600)),
+                  ),
                 const SizedBox(height: 10),
                 Center(
                   child: Text(folin(p.tarifa),
@@ -147,16 +164,30 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
                 ),
                 onPressed: _hein ? null : _simu,
                 icon: const Icon(Icons.check_circle, size: 30),
-                label: const Text('SIMU'),
+                label: Text(t('simu').toUpperCase()),
               ),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
-              onPressed: _hein ? null : _rejeita,
-              icon: const Icon(Icons.close),
-              label: const Text('Rejeita'),
-            ),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+                  onPressed: _hein ? null : _rejeita,
+                  icon: const Icon(Icons.close),
+                  label: Text(t('rejeita')),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Halangan (hanesan web): kansela ho razaun -> kliente simu notifikasaun kedas
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: Kor.laranjaKlaru, side: const BorderSide(color: Kor.laranja)),
+                  onPressed: _hein ? null : _halangan,
+                  icon: const Icon(Icons.warning_amber),
+                  label: Text(t('butaun_halangan')),
+                ),
+              ),
+            ]),
           ]),
         ),
       ),

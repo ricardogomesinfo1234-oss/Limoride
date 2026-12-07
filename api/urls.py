@@ -48,4 +48,5 @@ urlpatterns = [
     path('chat/foun/', Xviews.chat_foun, name='api_chat_foun'),
     path('nada/', Xviews.nada, name='api_nada'),
     path('lian/', Xviews.lian, name='api_lian'),
+    path('tarifa/', Xviews.tarifa, name='api_tarifa'),
 ]

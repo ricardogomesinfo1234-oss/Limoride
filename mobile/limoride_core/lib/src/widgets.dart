@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'konfig.dart';
+import 'lian.dart';
 
 /// Mensajem badak iha okos ekran (erro: mean)
 void hatuduMensajem(BuildContext context, Object mensajem, {bool erro = false}) {
@@ -100,7 +101,8 @@ class PassuViajen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const naran = ['Haruka', 'Driver mai', 'Iha dalan', "To'o"];
+    final naran = [t('app_passu_haruka', 'Pedidu haruka'), t('app_passu_mai', 'Driver mai foti'),
+      t('app_passu_dalan', 'Iha dalan'), t('app_passu_to_o', "To'o ona")];
     final agora = {'pendente': 0, 'simu': 1, 'kaer': 2, 'remata': 3}[status] ?? -1;
     return Row(
       children: List.generate(naran.length, (i) {
@@ -163,7 +165,7 @@ class BotaunIkon extends StatelessWidget {
 Future<void> telefone(BuildContext context, String numeru) async {
   if (numeru.isEmpty) return;
   final ok = await launchUrl(Uri.parse('tel:${numeru.replaceAll(' ', '')}'));
-  if (!ok && context.mounted) hatuduMensajem(context, 'La bele loke telefone.', erro: true);
+  if (!ok && context.mounted) hatuduMensajem(context, t('app_telefone_erro', 'La bele loke telefone.'), erro: true);
 }
 
 /// Navigasaun Google Maps (lian + lisuk) ba fatin ida

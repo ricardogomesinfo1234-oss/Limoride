@@ -12,6 +12,7 @@ final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.i.karrega();
+  await Lian.karrega();
   FirebaseOptions? opsaun;
   try {
     opsaun = DefaultFirebaseOptions.currentPlatform;
@@ -19,6 +20,7 @@ Future<void> main() async {
     opsaun = null;
   }
   await Notif.hahu(opsaun);
+  if (Api.i.tamaOna) Nada.karrega();
   runApp(const DriverApp());
 }
 
@@ -43,13 +45,17 @@ class _DriverAppState extends State<DriverApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navKey,
-      title: 'LIMORIDE Driver',
-      debugShowCheckedModeBanner: false,
-      theme: temaLimoride(),
-      // Klik notifikasaun: dashboard mak loke pedidu foun / viajen (polling kada segundu 3)
-      home: Api.i.tamaOna ? const DashboardEkran() : const LoginEkran(),
+    // Troka lian: aplikasaun tomak hakerek fali ho testu foun (hanesan web)
+    return ValueListenableBuilder<String>(
+      valueListenable: Lian.notifier,
+      builder: (context, lian, _) => MaterialApp(
+        navigatorKey: navKey,
+        title: 'LIMORIDE Driver',
+        debugShowCheckedModeBanner: false,
+        theme: temaLimoride(),
+        // Klik notifikasaun: dashboard mak loke pedidu foun / viajen (polling kada segundu 3)
+        home: Api.i.tamaOna ? const DashboardEkran() : const LoginEkran(),
+      ),
     );
   }
 }
