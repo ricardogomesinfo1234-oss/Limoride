@@ -1,0 +1,82 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+import 'package:limoride_core/limoride_core.dart';
+
+import 'ekran/mapa.dart';
+import 'ekran/pedidu.dart';
+import 'ekran/tama.dart';
+import 'firebase_options.dart';
+import 'konstante.dart';
+
+final navKey = GlobalKey<NavigatorState>();
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Api.i.karrega();
+  FirebaseOptions? opsaun;
+  try {
+    opsaun = DefaultFirebaseOptions.currentPlatform;
+  } catch (_) {
+    opsaun = null; // Android ho google-services.json bele la'o nafatin
+  }
+  await Notif.hahu(opsaun);
+  runApp(const KlienteApp());
+}
+
+class KlienteApp extends StatefulWidget {
+  const KlienteApp({super.key});
+
+  @override
+  State<KlienteApp> createState() => _KlienteAppState();
+}
+
+class _KlienteAppState extends State<KlienteApp> {
+  StreamSubscription? _klik;
+
+  @override
+  void initState() {
+    super.initState();
+    // Token la validu ona: ba ekran tama
+    Api.i.onLaAutoriza = () async {
+      await Api.i.raiToken(null);
+      navKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TamaEkran()), (_) => false);
+    };
+    // Klik notifikasaun -> loke pedidu
+    _klik = Notif.klik.listen(_lokeNotif);
+    if (Notif.inisial != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _lokeNotif(Notif.inisial!));
+    }
+    if (Api.i.tamaOna) Notif.rejistuToken();
+  }
+
+  void _lokeNotif(Map<String, dynamic> dadus) {
+    final id = int.tryParse('${dadus['pedidu_id'] ?? ''}');
+    if (id == null || !Api.i.tamaOna) return;
+    if (dadus['tipu'] == 'chat') {
+      navKey.currentState?.push(MaterialPageRoute(
+          builder: (_) => ChatEkran(pediduId: id, titulu: 'Chat ho driver', lalais: lalaisKliente)));
+    } else {
+      navKey.currentState?.push(MaterialPageRoute(builder: (_) => PediduEkran(pediduId: id)));
+    }
+  }
+
+  @override
+  void dispose() {
+    _klik?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      navigatorKey: navKey,
+      title: 'LIMORIDE',
+      debugShowCheckedModeBanner: false,
+      theme: temaLimoride(),
+      home: Api.i.tamaOna ? const MapaEkran() : const TamaEkran(),
+    );
+  }
+}
+

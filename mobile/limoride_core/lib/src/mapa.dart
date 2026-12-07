@@ -1,0 +1,167 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+
+import 'konfig.dart';
+
+/// Layer mapa OpenStreetMap
+TileLayer tileOsm() => TileLayer(
+      urlTemplate: Konfig.tileUrl,
+      userAgentPackageName: Konfig.userAgent,
+      maxZoom: 19,
+    );
+
+/// Distansia liña-lurus (km)
+double distansiaKm(LatLng a, LatLng b) => const Distance().as(LengthUnit.Meter, a, b) / 1000;
+
+/// Rezultadu rota OSRM: pontu sira + km + minutu
+class Rota {
+  final List<LatLng> pontu;
+  final double km;
+  final int minutu;
+  final bool loos; // false = liña-lurus (OSRM la hatán)
+  const Rota(this.pontu, this.km, this.minutu, this.loos);
+
+  String get teks => '${km.toStringAsFixed(1)} km · $minutu min';
+}
+
+/// Rota tuir dalan (OSRM). Falla: liña-lurus (~25 km/oras).
+Future<Rota> buskaRota(LatLng husi, LatLng ba) async {
+  final url = '${Konfig.osrmUrl}${husi.longitude},${husi.latitude};${ba.longitude},${ba.latitude}'
+      '?overview=full&geometries=geojson';
+  try {
+    final r = await http.get(Uri.parse(url), headers: {'User-Agent': Konfig.userAgent}).timeout(const Duration(seconds: 12));
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    if (j['code'] == 'Ok' && (j['routes'] as List).isNotEmpty) {
+      final rota = (j['routes'] as List).first as Map<String, dynamic>;
+      final koord = ((rota['geometry'] as Map)['coordinates'] as List)
+          .map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
+          .toList();
+      return Rota(koord, (rota['distance'] as num) / 1000, math.max(1, ((rota['duration'] as num) / 60).round()), true);
+    }
+  } catch (_) {}
+  final k = distansiaKm(husi, ba);
+  return Rota([husi, ba], k, math.max(1, (k / 25 * 60).round()), false);
+}
+
+/// Rota ne'ebé husu fali de'it se pontu muda liu 50 m (OSRM públiku la hakarak pedidu barak)
+class RotaCache {
+  LatLng? _husi, _ba;
+  Rota? rota;
+
+  Future<Rota?> atualiza(LatLng husi, LatLng ba) async {
+    if (rota != null && _husi != null && _ba != null &&
+        distansiaKm(_husi!, husi) < 0.05 && distansiaKm(_ba!, ba) < 0.05) {
+      return null; // la muda
+    }
+    _husi = husi;
+    _ba = ba;
+    rota = await buskaRota(husi, ba);
+    return rota;
+  }
+
+  void hamoos() {
+    _husi = _ba = null;
+    rota = null;
+  }
+}
+
+/// Pontu bulat ho ikon (kliente, destinu, ojek)
+class PontuMapa extends StatelessWidget {
+  final Color kor;
+  final IconData ikon;
+  final double size;
+  final String? label;
+  const PontuMapa({super.key, required this.kor, required this.ikon, this.size = 40, this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final pontu = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: kor,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
+      ),
+      child: Icon(ikon, color: Colors.white, size: size * 0.52),
+    );
+    if (label == null || label!.isEmpty) return pontu;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8),
+            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3)]),
+        child: Text(label!, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+      ),
+      const SizedBox(height: 2),
+      pontu,
+    ]);
+  }
+}
+
+/// Marker kliente (azul) / destinu (metan, bandeira) / ojek tuir jenis
+Marker markaKliente(LatLng p, {bool tula = false}) => Marker(
+      point: p,
+      width: tula ? 28 : 44,
+      height: tula ? 28 : 44,
+      // Kliente sa'e ona: pontu kiik iha kanto kendaraan
+      alignment: tula ? const Alignment(-1.6, 1.6) : Alignment.center,
+      child: PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 40),
+    );
+
+Marker markaDestinu(LatLng p, {String naran = ''}) => Marker(
+      point: p,
+      width: 150,
+      height: naran.isEmpty ? 44 : 70,
+      alignment: Alignment.topCenter,
+      child: PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: naran),
+    );
+
+Marker markaOjek(LatLng p, {required String jenis, Color kor = Kor.matak, String naran = '', VoidCallback? onTap}) =>
+    Marker(
+      point: p,
+      width: 120,
+      height: naran.isEmpty ? 46 : 72,
+      alignment: Alignment.topCenter,
+      child: GestureDetector(
+        onTap: onTap,
+        child: PontuMapa(
+            kor: kor, ikon: jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler, size: 44, label: naran),
+      ),
+    );
+
+Color korHex(String hex, [Color padraun = Kor.matak]) {
+  final h = hex.replaceAll('#', '');
+  if (h.length != 6) return padraun;
+  return Color(int.parse('FF$h', radix: 16));
+}
+
+/// Kamera mapa hatudu pontu hotu (min 1)
+void fitPontu(MapController c, List<LatLng> pontu, {double padding = 70, double maxZoom = 16}) {
+  if (pontu.isEmpty) return;
+  if (pontu.length == 1) {
+    c.move(pontu.first, 15);
+    return;
+  }
+  c.fitCamera(CameraFit.bounds(
+    bounds: LatLngBounds.fromPoints(pontu),
+    padding: EdgeInsets.all(padding),
+    maxZoom: maxZoom,
+  ));
+}
+
+/// Mapa tuir kendaraan: se pontu besik sai husi ekran, mapa muda (la troka zoom)
+void tuirKendaraan(MapController c, LatLng p) {
+  final b = c.camera.visibleBounds;
+  final latPad = (b.north - b.south) * 0.15, lngPad = (b.east - b.west) * 0.15;
+  final laran = p.latitude < b.north - latPad && p.latitude > b.south + latPad &&
+      p.longitude < b.east - lngPad && p.longitude > b.west + lngPad;
+  if (!laran) c.move(p, c.camera.zoom);
+}

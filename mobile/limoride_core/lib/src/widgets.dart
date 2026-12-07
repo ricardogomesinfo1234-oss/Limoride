@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'api.dart';
+import 'konfig.dart';
+
+/// Mensajem badak iha okos ekran (erro: mean)
+void hatuduMensajem(BuildContext context, Object mensajem, {bool erro = false}) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(mensajem.toString()),
+      backgroundColor: erro ? Kor.mean : Kor.navy,
+    ));
+}
+
+/// Bintang rankin (0-5, viajen iha tinan ida)
+class Bintang extends StatelessWidget {
+  final int n;
+  final double size;
+  const Bintang(this.n, {super.key, this.size = 16});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(
+        5,
+        (i) => Icon(i < n ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: size, color: i < n ? Kor.laranja : Colors.grey.shade400),
+      ),
+    );
+  }
+}
+
+/// Foto husi server (presiza token): bulat ho ikon se la iha foto
+class FotoRede extends StatelessWidget {
+  final String url;
+  final double size;
+  final IconData ikon;
+  final Color kor;
+  const FotoRede(this.url, {super.key, this.size = 56, this.ikon = Icons.person, this.kor = Kor.navy});
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = CircleAvatar(
+      radius: size / 2,
+      backgroundColor: kor,
+      child: Icon(ikon, color: Colors.white, size: size * 0.55),
+    );
+    if (url.isEmpty) return fallback;
+    return ClipOval(
+      child: Image.network(
+        url,
+        headers: Api.i.headers,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      ),
+    );
+  }
+}
+
+/// Status pedidu ho kór
+class StatusChip extends StatelessWidget {
+  final String status, teks;
+  const StatusChip(this.status, this.teks, {super.key});
+
+  static Color kor(String status) {
+    switch (status) {
+      case 'pendente':
+        return Kor.laranja;
+      case 'simu':
+        return Kor.azul;
+      case 'kaer':
+        return Kor.navyKlaru;
+      case 'remata':
+        return Kor.matak;
+      default:
+        return Kor.mean;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: kor(status).withOpacity(0.14), borderRadius: BorderRadius.circular(20)),
+      child: Text(teks, style: TextStyle(color: kor(status), fontWeight: FontWeight.w700, fontSize: 12.5)),
+    );
+  }
+}
+
+/// Passu viajen: Haruka -> Driver mai -> Iha dalan -> To'o
+class PassuViajen extends StatelessWidget {
+  final String status;
+  const PassuViajen(this.status, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const naran = ['Haruka', 'Driver mai', 'Iha dalan', "To'o"];
+    final agora = {'pendente': 0, 'simu': 1, 'kaer': 2, 'remata': 3}[status] ?? -1;
+    return Row(
+      children: List.generate(naran.length, (i) {
+        final halo = i < agora || status == 'remata';
+        final ativu = i == agora && status != 'remata';
+        final kor = halo ? Kor.matak : (ativu ? Kor.laranja : Colors.grey.shade400);
+        return Expanded(
+          child: Column(children: [
+            CircleAvatar(
+              radius: 13,
+              backgroundColor: kor,
+              child: halo
+                  ? const Icon(Icons.check, size: 16, color: Colors.white)
+                  : Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+            ),
+            const SizedBox(height: 4),
+            Text(naran[i],
+                style: TextStyle(fontSize: 11.5, fontWeight: ativu ? FontWeight.w700 : FontWeight.w500, color: kor)),
+          ]),
+        );
+      }),
+    );
+  }
+}
+
+/// Butaun ikon kiik ho testu (telefone, chat, navigasaun)
+class BotaunIkon extends StatelessWidget {
+  final IconData ikon;
+  final String teks;
+  final Color kor;
+  final VoidCallback? onTap;
+  final int badge;
+  const BotaunIkon(this.ikon, this.teks, {super.key, this.kor = Kor.navy, this.onTap, this.badge = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Badge(
+            isLabelVisible: badge > 0,
+            label: Text('$badge'),
+            child: CircleAvatar(
+              radius: 22,
+              backgroundColor: onTap == null ? Colors.grey.shade300 : kor.withOpacity(0.12),
+              child: Icon(ikon, color: onTap == null ? Colors.grey : kor),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(teks, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    );
+  }
+}
+
+Future<void> telefone(BuildContext context, String numeru) async {
+  if (numeru.isEmpty) return;
+  final ok = await launchUrl(Uri.parse('tel:${numeru.replaceAll(' ', '')}'));
+  if (!ok && context.mounted) hatuduMensajem(context, 'La bele loke telefone.', erro: true);
+}
+
+/// Navigasaun Google Maps (lian + lisuk) ba fatin ida
+Future<void> navigasaun(double lat, double lng) async {
+  await launchUrl(
+    Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving'),
+    mode: LaunchMode.externalApplication,
+  );
+}
+
+String folin(double valor) => '\$${valor.toStringAsFixed(2)}';
+
+String km(double? valor) {
+  if (valor == null) return '-';
+  return valor < 1 ? '${(valor * 1000).round()} m' : '${valor.toStringAsFixed(1)} km';
+}
+
+String minutuSegundu(int segundu) {
+  final s = segundu < 0 ? 0 : segundu;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
+/// Logo LIMORIDE (asset iha limoride_core)
+class Logo extends StatelessWidget {
+  final double size;
+  const Logo({super.key, this.size = 96});
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        child: Image.asset('assets/logo.png', package: 'limoride_core', width: size, height: size),
+      );
+}
