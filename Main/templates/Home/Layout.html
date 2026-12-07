@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% if zona == 'painel' %}LIMORIDE Painel{% else %}LIMORIDE{% endif %}</title>
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <link rel="manifest" href="{% url 'manifest' %}">
     {% if zona == 'painel' %}<meta name="robots" content="noindex, nofollow">{% endif %}
     <meta name="theme-color" content="#1c1c5e">
     <link rel="icon" href="{% static 'ikon/ikon-192.png' %}?v={{ aset_versi }}">
@@ -56,7 +55,6 @@
                     <i class="fa fa-comments"></i> <span class="badge badge-danger" id="chat-header-n" hidden>0</span>
                 </a>
                 {% endif %}
-                <button class="btn-header" id="butaun-instala" hidden><i class="fa fa-download"></i> {% t 'instala_app' %}</button>
                 <!-- Pilihan lian: klik, sistema tuir lian ne'ebé hili -->
                 <div class="dropdown">
                     <button class="btn-header dropdown-toggle" data-toggle="dropdown">
@@ -99,29 +97,6 @@
         <!-- END SIDEBAR-->
 
         <div class="content-wrapper">
-            {% block banner_instala %}{% if zona != 'painel' %}
-            <div class="page-content pb-0" style="flex: 0 0 auto;" id="banner-instala" hidden>
-                <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap mb-2" role="alert">
-                    <span><i class="fa fa-mobile"></i> <b>{% t 'instala_app' %}</b> &middot; <span id="instala-info">{% t 'instala_desc' %}</span></span>
-                    <span class="text-nowrap">
-                        <button type="button" class="btn btn-sm btn-success" id="banner-instala-btn"><i class="fa fa-download"></i> {% t 'instala_app' %}</button>
-                        <button type="button" class="close ml-2" id="banner-instala-tutup" aria-label="Close">&times;</button>
-                    </span>
-                </div>
-            </div>
-            {% endif %}{% endblock %}
-            {# Web Push: husu izin notifikasaun (pedidu/mensajem mosu iha ekran maske aplikasaun taka, hanesan WhatsApp) #}
-            {% if vapid_public %}
-            <div class="page-content pb-0" style="flex: 0 0 auto;" id="banner-push" hidden>
-                <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap mb-2" role="alert">
-                    <span><i class="fa fa-bell"></i> <b>{% t 'push_titulu' %}</b> &middot; {% t 'push_desc' %}</span>
-                    <span class="text-nowrap">
-                        <button type="button" class="btn btn-sm btn-warning" id="banner-push-btn"><i class="fa fa-bell"></i> {% t 'push_aktiva' %}</button>
-                        <button type="button" class="close ml-2" id="banner-push-tutup" aria-label="Close">&times;</button>
-                    </span>
-                </div>
-            </div>
-            {% endif %}
             {% if messages %}
             <div class="page-content pb-0" style="flex: 0 0 auto;">
                 {% for message in messages %}
@@ -503,126 +478,12 @@
             setInterval(function () { if (document.hidden) { koko(); } }, 12000);
             document.addEventListener('visibilitychange', function () { if (!document.hidden) { koko(); } });
         })();
-        // Instala aplikasaun (PWA): butaun hatudu bainhira browser permite
-        var pediduInstala = null;
-        var butaunInstala = document.getElementById('butaun-instala');
-        var banner = document.getElementById('banner-instala');   // iha zona kliente de'it
-        var bannerBtn = document.getElementById('banner-instala-btn');
-        var instalaOna = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
-        var tutupKey = 'instala_tutup';
-        function bannerTutup() {
-            try { return Date.now() - Number(localStorage.getItem(tutupKey) || 0) < 24 * 3600 * 1000; }
-            catch (e) { return false; }
+        // PWA la uza ona (aplikasaun telemóvel = Flutter): hamoos service worker tuan husi browser/telemóvel
+        if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (lista) {
+                lista.forEach(function (r) { r.unregister(); });
+            }).catch(function () {});
         }
-        function hatudaBanner() {
-            if (banner && !instalaOna && !bannerTutup()) { banner.hidden = false; }
-        }
-        function subaInstala() {
-            if (banner) { banner.hidden = true; }
-            butaunInstala.hidden = true;
-        }
-        window.addEventListener('beforeinstallprompt', function (e) {
-            e.preventDefault();
-            pediduInstala = e;
-            if (instalaOna) { return; }
-            butaunInstala.hidden = false;
-            hatudaBanner();
-        });
-        window.addEventListener('appinstalled', function () {
-            subaInstala();
-            {% if zona != 'painel' %}
-            // Aplikasaun foun instala (ka instala fali): kodigu konfirmasaun presiza fali, kodigu haruka ba email
-            fetch("{% url 'instala_ok' %}", { method: 'POST', headers: { 'X-CSRFToken': csrfToken() } })
-                .then(function (r) { return r.json(); })
-                .then(function (j) { location.href = j.ba; })
-                .catch(function () {});
-            {% endif %}
-        });
-        function husuInstala() {
-            if (!pediduInstala) { return; }
-            pediduInstala.prompt();
-            pediduInstala = null;
-            subaInstala();
-        }
-        butaunInstala.addEventListener('click', husuInstala);
-        if (bannerBtn) { bannerBtn.addEventListener('click', husuInstala); }
-        if (banner) {
-            document.getElementById('banner-instala-tutup').addEventListener('click', function () {
-                banner.hidden = true;
-                try { localStorage.setItem(tutupKey, Date.now()); } catch (e) {}
-            });
-            // iPhone/iPad (Safari) la iha prompt automátiku: hatudu instrusaun manuál
-            if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !instalaOna) {
-                {% t 'instala_ios' as ios_teks %}
-                document.getElementById('instala-info').textContent = '{{ ios_teks|escapejs }}';
-                bannerBtn.hidden = true;
-                hatudaBanner();
-            } else if (!instalaOna) {
-                // Browser la fó prompt (ex: enderesu HTTP): hatudu dalan manuál husi menu browser
-                setTimeout(function () {
-                    if (pediduInstala) { return; }
-                    {% t 'instala_manual' as manual_teks %}
-                    document.getElementById('instala-info').textContent = '{{ manual_teks|escapejs }}';
-                    bannerBtn.hidden = true;
-                    hatudaBanner();
-                }, 3000);
-            }
-        }
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register("{% url 'service_worker' %}").catch(function () {});
-        }
-        {% if vapid_public %}
-        // ---------- Web Push: notifikasaun hanesan WhatsApp (aplikasaun taka / haree Facebook) ----------
-        (function () {
-            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
-            var XAVE = '{{ vapid_public|escapejs }}';
-            var BAZE = location.origin + "{% url 'home' %}".replace(/\/$/, '');   // '/painel' iha painel
-            var banner = document.getElementById('banner-push');
-            function xaveBytes(b64) {
-                var p = '='.repeat((4 - b64.length % 4) % 4), raw = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/'));
-                var arr = new Uint8Array(raw.length);
-                for (var i = 0; i < raw.length; i++) { arr[i] = raw.charCodeAt(i); }
-                return arr;
-            }
-            function rejistu() {
-                navigator.serviceWorker.ready.then(function (reg) {
-                    return reg.pushManager.getSubscription().then(function (sub) {
-                        return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: xaveBytes(XAVE) });
-                    });
-                }).then(function (sub) {
-                    var d = sub.toJSON();
-                    d.baze = BAZE;
-                    return fetch("{% url 'push_rejistu' %}", {
-                        method: 'POST', headers: { 'Content-Type': 'application/json',
-                            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content },
-                        body: JSON.stringify(d)
-                    });
-                }).catch(function () {});
-            }
-            function aktiva() {
-                Notification.requestPermission().then(function (p) {
-                    if (banner) { banner.hidden = true; }
-                    if (p === 'granted') { rejistu(); }
-                });
-            }
-            if (Notification.permission === 'granted') { rejistu(); }
-            else if (Notification.permission === 'default') {
-                if (banner && !sessionStorage.getItem('push_tutup')) { banner.hidden = false; }
-                document.getElementById('banner-push-btn').addEventListener('click', aktiva);
-                document.getElementById('banner-push-tutup').addEventListener('click', function () {
-                    banner.hidden = true; sessionStorage.setItem('push_tutup', '1');
-                });
-                // Izin fó liuhusi toka seluk (mapa.js husu izin iha toka dahuluk): rejistu automátiku
-                var koko = setInterval(function () {
-                    if (Notification.permission !== 'default') {
-                        clearInterval(koko);
-                        if (banner) { banner.hidden = true; }
-                        if (Notification.permission === 'granted') { rejistu(); }
-                    }
-                }, 2000);
-            }
-        })();
-        {% endif %}
     </script>
     {% block scripts %}{% endblock %}
 </body>

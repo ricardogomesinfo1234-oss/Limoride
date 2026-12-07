@@ -167,10 +167,10 @@ class ZonaTest(TestCase):
         self.assertFalse(self.kliente.is_active)
         self.assertTrue(tb_log.objects.filter(aksaun='kliente_bloku').exists())
 
-    # ---- Manifest, media ----
-    def test_manifest_beda_per_zona(self):
-        self.assertEqual(self.client.get(reverse('manifest'), **KLIEN).json()['name'], 'LIMORIDE')
-        self.assertEqual(self.client.get(reverse('manifest'), **PAINEL).json()['name'], 'LIMORIDE Painel')
+    # ---- PWA hamoos ona, media ----
+    def test_la_iha_manifest_pwa(self):
+        self.assertEqual(self.client.get('/manifest.webmanifest', **KLIEN).status_code, 404)
+        self.assertEqual(self.client.get('/manifest.webmanifest', **PAINEL).status_code, 404)
 
     def test_media_sensitif_tidak_terbuka(self):
         self.assertEqual(self.client.get('/media/driver/sim/x.png', **KLIEN).status_code, 404)

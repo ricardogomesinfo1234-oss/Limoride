@@ -1,0 +1,177 @@
+"""API Driver: GPS, status, pedidu (simu / rejeita / kaer / remata / multa lunas), depozitu."""
+from django.conf import settings
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
+
+from account.seguransa import konta_tentativa
+from Main.lian import tradus
+from Ojek.depozitu import driver_bloku
+from Ojek.diagnostiku import hamoos_erro, tanda_dashboard
+from Ojek.distansia import kalkula_distansia_km
+from Ojek.forms import StatusDriverForm
+from Ojek.models import tb_depozitu, tb_mensajem, tb_pedidu
+from Ojek.multa import multa_hein, selu_multa, solta_multa
+from Ojek.views import _kaer, _pasa_ba_driver_seluk, _remata, liu_tempu
+from .erro import erro, erro_form
+from .permisaun import EhDriver
+from .serializers import KoordenadaSerializer, pedidu_dict
+
+
+def _pedidu_driver(request, pk):
+    return get_object_or_404(tb_pedidu.objects.select_related('kliente', 'driver'), pk=pk, driver=request.user.driver)
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def lokasaun(request):
+    """GPS driver (aplikasaun haruka kada segundu 5). Limite 40/minutu."""
+    if konta_tentativa(f'lokasaun:{request.user.pk}', 60) > 40:
+        return erro('erro_limite', 429)
+    s = KoordenadaSerializer(data=request.data)
+    s.is_valid(raise_exception=True)
+    driver = request.user.driver
+    driver.latitude, driver.longitude = s.validated_data['lat'], s.validated_data['lng']
+    driver.lokasaun_data = timezone.now()
+    driver.save(update_fields=['latitude', 'longitude', 'lokasaun_data'])
+    tanda_dashboard(driver.pk)
+    hamoos_erro(driver.pk)
+    return Response({'ok': True})
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def status(request):
+    """Troka status rasik: aktivu / la_aktivu / moras / halangan (moras no halangan presiza deskrisaun)."""
+    driver = request.user.driver
+    form = StatusDriverForm({'status': request.data.get('status', ''),
+                             'deskrisaun_halangan': request.data.get('deskrisaun_halangan', '')}, instance=driver)
+    if not form.is_valid():
+        return erro_form(form)
+    form.save()
+    return Response({'ok': True, 'status': driver.status, 'mensajem': tradus('status_ok')})
+
+
+@api_view(['GET'])
+@permission_classes([EhDriver])
+def pedidu(request):
+    """Aplikasaun driver husu kada segundu 3: pedidu foun (pendente, toka to'o simu/rejeita, minutu 2)
+    no pedidu la'o hela (simu = ba foti kliente, kaer = ba destinu)."""
+    driver = request.user.driver
+    tanda_dashboard(driver.pk)
+    liu_tempu(request, driver.pedidu.filter(status='pendente'))
+    pendente = list(driver.pedidu.filter(status='pendente').select_related('kliente', 'kliente__kliente_perfil')
+                    .order_by('-id')[:5])
+    aktivu = (driver.pedidu.filter(status__in=['simu', 'kaer']).select_related('kliente', 'kliente__kliente_perfil')
+              .order_by('-id').first())
+    lista = []
+    for p in pendente:
+        dadus = pedidu_dict(request, p, 'driver')
+        # Distansia driver -> fatin foti kliente
+        dadus['ba_kliente_km'] = (round(kalkula_distansia_km(driver.latitude, driver.longitude, p.foti_lat, p.foti_lng), 2)
+                                  if driver.iha_lokasaun else None)
+        lista.append(dadus)
+    dep = tb_depozitu.objects.filter(driver=driver).first()
+    return Response({
+        'pendente': lista,
+        'aktivu': pedidu_dict(request, aktivu, 'driver') if aktivu else None,
+        'chat_foun': tb_mensajem.objects.filter(pedidu__driver=driver, pedidu__status__in=['simu', 'kaer'],
+                                                husi='kliente', lee_ona=False).count(),
+        'status': driver.status,
+        'saldo': float(dep.saldo) if dep else None,
+        'bloku': driver_bloku(driver),
+        'limite_segundu': settings.PEDIDU_LIMITE_SEGUNDU,
+    })
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def simu(request, pk):
+    """Simu pedidu (pendente, molok minutu 2). Driver ho depozitu bloku la bele simu."""
+    if driver_bloku(request.user.driver):
+        return erro('api_depozitu_bloku', 403, 'bloku')
+    with transaction.atomic():
+        p = _pedidu_driver(request, pk)
+        liu_tempu(request, [p])
+        driver = p.driver
+        la_o = driver.pedidu.filter(status__in=['simu', 'kaer']).exclude(pk=p.pk).exists()
+        if p.status != 'pendente' or la_o:
+            p.notifikasaun.update(lee_ona=True)
+            return erro('la_bele_simu', 409)
+        p.status = 'simu'
+        p.save(update_fields=['status'])
+        p.notifikasaun.update(lee_ona=True)
+        driver.status = 'antar'
+        driver.save(update_fields=['status'])
+    return Response(pedidu_dict(request, p, 'driver'))
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def rejeita(request, pk):
+    """Rejeita pedidu foun: sistema pasa ba driver besik seluk."""
+    p = _pedidu_driver(request, pk)
+    if p.status != 'pendente':
+        return erro('la_bele_simu', 409)
+    with transaction.atomic():
+        p.status = 'rejeita'
+        p.save(update_fields=['status'])
+        p.notifikasaun.update(lee_ona=True)
+        foun = _pasa_ba_driver_seluk(request, p)
+        if not foun:
+            solta_multa(p)
+    return Response({'ok': True, 'pasa_ba': foun.driver.naran_kompletu if foun else None})
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def kaer(request, pk):
+    """Pasajeiru sa'e ona (manual). Multa kansela uluk husi kliente tenke lunas uluk."""
+    p = _pedidu_driver(request, pk)
+    if p.status != 'simu':
+        return erro('api_status_la_loos', 409)
+    if multa_hein(p) > 0:
+        return erro('multa_tenke_lunas', 409)
+    _kaer(p)
+    return Response(pedidu_dict(request, p, 'driver'))
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def remata(request, pk):
+    """To'o destinu: viajen remata, kurangu aplikasi husi depozitu, driver libre fali."""
+    p = _pedidu_driver(request, pk)
+    if p.status != 'kaer':
+        return erro('api_status_la_loos', 409)
+    _remata(p)
+    return Response(pedidu_dict(request, p, 'driver'))
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def multa_lunas(request, pk):
+    """Driver simu ona osan multa kansela husi kliente."""
+    p = _pedidu_driver(request, pk)
+    if p.status not in ('simu', 'kaer'):
+        return erro('api_status_la_loos', 409)
+    total = selu_multa(p)
+    return Response({'ok': True, 'total': float(total or 0), 'pedidu': pedidu_dict(request, p, 'driver')})
+
+
+@api_view(['GET'])
+@permission_classes([EhDriver])
+def depozitu(request):
+    """Saldo depozitu + transasaun 30 ikus (deposito +, kurangu aplikasi -, multa -)."""
+    dep = tb_depozitu.objects.filter(driver=request.user.driver).first()
+    transasaun = dep.transasaun.order_by('-pk')[:30] if dep else []
+    return Response({
+        'saldo': float(dep.saldo) if dep else None,
+        'bloku': driver_bloku(request.user.driver),
+        'transasaun': [{
+            'id': t.pk, 'tipu': t.tipu, 'tipu_teks': t.get_tipu_display(), 'montante': float(t.montante),
+            'saldo_depois': float(t.saldo_depois), 'pedidu': t.pedidu_id,
+            'data': timezone.localtime(t.data).strftime('%d/%m/%Y %H:%M'),
+        } for t in transasaun],
+    })

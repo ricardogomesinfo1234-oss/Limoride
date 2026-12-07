@@ -10,3 +10,6 @@ db.sqlite3
 media/
 privadu/
 staticfiles/
+
+# Kredensial Firebase (FCM) - SEGREDU, la tama git
+firebase-service-account*.json

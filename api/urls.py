@@ -1,0 +1,43 @@
+from django.urls import path
+
+from . import views, Kviews, Dviews
+
+# API v1 ba aplikasaun Flutter (LIMORIDE Kliente no LIMORIDE Driver). Header: 'Authorization: Token <token>'
+urlpatterns = [
+    # Autentikasaun
+    path('auth/nasaun/', views.nasaun_lista, name='api_nasaun'),
+    path('auth/kliente/rejistu/', views.kliente_rejistu, name='api_kliente_rejistu'),
+    path('auth/kliente/tama/', views.kliente_tama, name='api_kliente_tama'),
+    path('auth/kliente/haruka-fali/', views.kliente_haruka_fali, name='api_kliente_haruka_fali'),
+    path('auth/kliente/konfirma/', views.kliente_konfirma, name='api_kliente_konfirma'),
+    path('auth/driver/login/', views.driver_login, name='api_driver_login'),
+    path('auth/troka-password/', views.troka_password, name='api_troka_password'),
+    path('auth/logout/', views.logout, name='api_logout'),
+    path('ime/', views.ime, name='api_ime'),
+    path('device/', views.device, name='api_device'),
+
+    # Kliente
+    path('kliente/driver/', Kviews.driver_lista, name='api_driver_lista'),
+    path('kliente/estimasaun/', Kviews.estimasaun, name='api_estimasaun'),
+    path('kliente/bokin/', Kviews.bokin, name='api_bokin'),
+
+    # Komun (kliente no driver)
+    path('pedidu/', Kviews.pedidu_lista, name='api_pedidu_lista'),
+    path('pedidu/<int:pk>/', Kviews.pedidu_detail, name='api_pedidu_detail'),
+    path('pedidu/<int:pk>/kansela/', Kviews.pedidu_kansela, name='api_pedidu_kansela'),
+    path('pedidu/<int:pk>/chat/', Kviews.chat, name='api_chat'),
+    path('razaun-kansela/', Kviews.razaun_kansela, name='api_razaun_kansela'),
+    path('chat/arkivu/<int:pk>/', Kviews.chat_arkivu, name='api_chat_arkivu'),
+    path('foto/driver/<int:pk>/', Kviews.foto_driver, name='api_foto_driver'),
+
+    # Driver
+    path('driver/lokasaun/', Dviews.lokasaun, name='api_driver_lokasaun'),
+    path('driver/status/', Dviews.status, name='api_driver_status'),
+    path('driver/pedidu/', Dviews.pedidu, name='api_driver_pedidu'),
+    path('driver/pedidu/<int:pk>/simu/', Dviews.simu, name='api_driver_simu'),
+    path('driver/pedidu/<int:pk>/rejeita/', Dviews.rejeita, name='api_driver_rejeita'),
+    path('driver/pedidu/<int:pk>/kaer/', Dviews.kaer, name='api_driver_kaer'),
+    path('driver/pedidu/<int:pk>/remata/', Dviews.remata, name='api_driver_remata'),
+    path('driver/pedidu/<int:pk>/multa-lunas/', Dviews.multa_lunas, name='api_driver_multa_lunas'),
+    path('driver/depozitu/', Dviews.depozitu, name='api_driver_depozitu'),
+]

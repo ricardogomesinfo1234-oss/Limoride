@@ -97,6 +97,10 @@ INSTALLED_APPS = [
     'Main.apps.MainConfig',
     'Ojek.apps.OjekConfig',
     'kartaun.apps.KartaunConfig',
+    # API ba aplikasaun telemovel Flutter (LIMORIDE Kliente no LIMORIDE Driver)
+    'rest_framework',
+    'rest_framework.authtoken',
+    'api.apps.ApiConfig',
 ]
 
 MIDDLEWARE = [
@@ -269,13 +273,26 @@ LOGGING = {
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Web Push (notifikasaun hanesan WhatsApp bainhira aplikasaun taka). Xave kria ho: python manage.py kria_vapid
-# Se mamuk: push la ativu (notifikasaun iha pájina loke de'it, hanesan uluk)
-VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
-VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
-VAPID_EMAIL = config('VAPID_EMAIL', default=EMAIL_SISTEMA)
-# PythonAnywhere la hala'o thread iha web app: haruka push direta (False). Server ho thread: True
+# Notifikasaun aplikasaun telemovel (Flutter) liuhusi Firebase Cloud Messaging.
+# FCM_KREDENSIAL = dalan ba file service account JSON (Firebase -> Project settings -> Service accounts).
+# Mamuk: notifikasaun la haruka (aplikasaun la'o nafatin ho polling).
+FCM_PROJECT_ID = config('FCM_PROJECT_ID', default='')
+FCM_KREDENSIAL = config('FCM_KREDENSIAL', default=str(BASE_DIR / 'firebase-service-account.json'))
 PUSH_THREAD = config('PUSH_THREAD', default=False, cast=bool)
 
 # Driver tenke simu pedidu iha segundu hira; liu: kansela automatiku no pasa ba driver besik seluk
 PEDIDU_LIMITE_SEGUNDU = 120
+
+# Django REST Framework: API /api/v1/ ba aplikasaun Flutter. Token (header 'Authorization: Token xxx'),
+# JSON de'it (lalais), limite pedidu atu proteje server.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.TokenAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser', 'rest_framework.parsers.MultiPartParser',
+                               'rest_framework.parsers.FormParser'],
+    'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.AnonRateThrottle',
+                                 'rest_framework.throttling.UserRateThrottle'],
+    'DEFAULT_THROTTLE_RATES': {'anon': '30/min', 'user': '300/min'},
+    'EXCEPTION_HANDLER': 'api.erro.erro_handler',
+}

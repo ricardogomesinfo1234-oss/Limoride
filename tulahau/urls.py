@@ -6,6 +6,8 @@ from Main.views import media_aman
 urlpatterns = [
     # Enderesu Django admin bele troka iha .env (DJANGO_ADMIN_URL=naran-segredu/), default 'admin/'
     path(settings.ADMIN_URL, admin.site.urls),
+    # API REST ba aplikasaun telemovel Flutter (LIMORIDE Kliente / LIMORIDE Driver)
+    path('api/v1/', include('api.urls')),
     path('', include('Main.urls')),
     path('', include('account.urls')),
     path('', include('Ojek.urls')),

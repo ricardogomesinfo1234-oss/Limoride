@@ -15,19 +15,19 @@ PAINEL = 'painel'
 
 # Naran url ne'ebé bele asesu iha zona ida-idak. Ne'ebé la lista = 404 (fail-closed).
 BELE_KLIEN = {
-    'home', 'troka_lian', 'manifest', 'service_worker', 'logout',
+    'home', 'troka_lian', 'logout',
     'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali',
-    'instala_app', 'instala_ok', 'mapa_json', 'driver_detail', 'bokin',
+    'mapa_json', 'driver_detail', 'bokin',
     'lista_pedidu', 'pedidu_detail', 'pedidu_json', 'pedidu_kansela', 'pedidu_kliente_json',
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
-    'nada_konfigurasaun', 'push_rejistu',
+    'nada_konfigurasaun',
 }
 BELE_PAINEL = {
-    'home', 'troka_lian', 'manifest', 'service_worker', 'logout',
+    'home', 'troka_lian', 'logout',
     'login', 'troka_password',
     'mapa_json', 'lista_pedidu', 'pedidu_detail', 'pedidu_json',
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
-    'nada_konfigurasaun', 'push_rejistu',
+    'nada_konfigurasaun',
     # Driver
     'driver_dashboard', 'driver_mapa', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'driver_status', 'notifikasaun_loke',
     'driver_bloku', 'driver_depozitu',
@@ -46,12 +46,12 @@ BELE_PAINEL = {
     'kartaun_lista', 'kartaun_imprime',
 }
 # Ema la login bele asesu (halo la presiza login)
-PUBLIKU_KLIEN = {'home', 'troka_lian', 'manifest', 'service_worker',
-                 'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali', 'instala_app', 'instala_ok'}
-PUBLIKU_PAINEL = {'home', 'troka_lian', 'manifest', 'service_worker', 'login'}
+PUBLIKU_KLIEN = {'home', 'troka_lian',
+                 'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali'}
+PUBLIKU_PAINEL = {'home', 'troka_lian', 'login'}
 # Endpoint JSON: ema la login simu 403 JSON, la redirect
 NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee',
-             'chat_json', 'chat_haruka', 'push_rejistu'}
+             'chat_json', 'chat_haruka'}
 
 # Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
 MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/')
@@ -155,6 +155,9 @@ class ZonaMiddleware:
 
     def __call__(self, request):
         if not getattr(settings, 'ZONA_PISAH', True):
+            return self.get_response(request)
+        # API aplikasaun Flutter (/api/): autentikasaun rasik ho token DRF (la uza zona/sesaun)
+        if request.path_info.startswith('/api/'):
             return self.get_response(request)
         zona = request.zona
         path = request.path_info

@@ -1,0 +1,226 @@
+"""Tes API (DRF) ba aplikasaun Flutter: autentikasaun, mapa, bokin, alur driver, chat, kansela, permisaun."""
+from decimal import Decimal
+from datetime import timedelta
+from unittest import mock
+
+from django.contrib.auth.models import Group, User
+from django.core import mail
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from account.models import tb_device, tb_kodigu
+from Ojek.depozitu import aumenta_depozitu
+from Ojek.models import tb_driver, tb_mensajem, tb_pedidu
+
+API = '/api/v1/'
+
+
+@override_settings(KODIGU_HATUDU_PAINEL=True)
+class ApiTest(TestCase):
+    def setUp(self):
+        for naran in ('Superadmin', 'Admin', 'Staff', 'Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        self.api = APIClient()
+
+    # ---------- helper ----------
+    def _driver(self, username='budi', lat=-8.551, lng=125.571, jenis='ojek', troka_password=False, online=True):
+        user = User.objects.create_user(username, email=f'{username}@example.com', password='Rahasia-Kuat-123')
+        user.groups.add(Group.objects.get(name='Driver'))
+        return tb_driver.objects.create(
+            troka_password=troka_password, user=user, naran_kompletu=username.title(), data_moris='1990-01-01',
+            hela_fatin='Dili', email=f'{username}@example.com', numeru_telefone='77123456', merek_motor='Honda',
+            naran_motor='Beat', plat_motor=f'DILI {username[:3].upper()}', tipu_sim='A1', numeru_sim=f'S-{username}',
+            foto_driver='driver/foto/x.png', status='aktivu', latitude=lat, longitude=lng, kor='#e6194b',
+            jenis_kendaraan=jenis, lokasaun_data=timezone.now() if online else None)
+
+    def _token_kliente(self, email='ana@example.com'):
+        r = self.api.post(API + 'auth/kliente/rejistu/', {
+            'naran_kompletu': 'Ana Maria', 'email': email, 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000001'},
+            format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        user = User.objects.get(email=email)
+        kodigu = tb_kodigu.objects.filter(user=user, uza_ona=False).first().kodigu_klaru
+        r = self.api.post(API + 'auth/kliente/konfirma/', {'email': email, 'kodigu': kodigu}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()['token'], user
+
+    def _client(self, token):
+        c = APIClient()
+        c.credentials(HTTP_AUTHORIZATION=f'Token {token}', HTTP_X_LIAN='tet')
+        return c
+
+    def _token_driver(self, driver):
+        r = self.api.post(API + 'auth/driver/login/', {'email': driver.email, 'password': 'Rahasia-Kuat-123'},
+                          format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()['token']
+
+    def _bokin(self, kc, **extra):
+        dadus = {'foti_lat': -8.55, 'foti_lng': 125.57, 'destinu_lat': -8.56, 'destinu_lng': 125.58,
+                 'destinu_deskrisaun': 'Pasar Comoro', 'tipu_viajen': 'ba_deit', 'jenis': 'ojek'}
+        dadus.update(extra)
+        return kc.post(API + 'kliente/bokin/', dadus, format='json')
+
+    # ---------- autentikasaun ----------
+    def test_kliente_rejistu_kodigu_email_no_token(self):
+        token, user = self._token_kliente()
+        self.assertEqual(len(mail.outbox), 1)                         # kodigu haruka ba email
+        self.assertTrue(user.groups.filter(name='Kliente').exists())
+        self.assertEqual(user.kliente_perfil.numeru_telefone, '77000001')
+        r = self._client(token).get(API + 'ime/')
+        self.assertEqual((r.json()['rola'], r.json()['naran'], r.json()['telefone']), ('kliente', 'Ana Maria', '+67077000001'))
+        # Kodigu sala la fó token
+        r = self.api.post(API + 'auth/kliente/tama/', {'email': 'ana@example.com'}, format='json')
+        self.assertEqual(r.status_code, 200)
+        r = self.api.post(API + 'auth/kliente/konfirma/', {'email': 'ana@example.com', 'kodigu': '000000'}, format='json')
+        self.assertEqual((r.status_code, r.json()['kodigu']), (400, 'kodigu_sala'))
+        self.assertIn('erro', r.json())
+        # Email konta driver: resposta hanesan maibé kodigu la haruka (ema la hatene email ne'e iha)
+        driver = self._driver()
+        n = len(mail.outbox)
+        r = self.api.post(API + 'auth/kliente/tama/', {'email': driver.email}, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(mail.outbox), n)
+        self.assertFalse(tb_kodigu.objects.filter(user=driver.user).exists())
+
+    def test_driver_login_password_no_troka_password(self):
+        driver = self._driver(troka_password=True)
+        r = self.api.post(API + 'auth/driver/login/', {'email': driver.email, 'password': 'sala'}, format='json')
+        self.assertEqual((r.status_code, r.json()['kodigu']), (400, 'login_sala'))
+        token = self._token_driver(driver)
+        dc = self._client(token)
+        self.assertTrue(dc.get(API + 'ime/').json()['troka_password'])
+        # Seidauk troka password: aksaun driver bloku
+        r = dc.get(API + 'driver/pedidu/')
+        self.assertEqual((r.status_code, r.json()['kodigu']), (403, 'troka_password'))
+        r = dc.post(API + 'auth/troka-password/', {'password_tuan': 'Rahasia-Kuat-123',
+                                                    'password_foun': 'Foun-Seguru-2026x'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(dc.get(API + 'driver/pedidu/').status_code, 200)
+        # Kliente la bele login ho endpoint driver
+        token_k, kliente = self._token_kliente()
+        kliente.set_password('Kliente-Pw-12345')
+        kliente.save()
+        r = self.api.post(API + 'auth/driver/login/', {'email': kliente.email, 'password': 'Kliente-Pw-12345'},
+                          format='json')
+        self.assertEqual(r.status_code, 400)
+
+    def test_la_iha_token_401_no_permisaun_rola(self):
+        self.assertEqual(self.api.get(API + 'ime/').status_code, 401)
+        token_k, _ = self._token_kliente()
+        kc = self._client(token_k)
+        r = kc.get(API + 'driver/pedidu/')
+        self.assertEqual((r.status_code, r.json()['kodigu']), (403, 'la_driver'))
+        driver = self._driver()
+        dc = self._client(self._token_driver(driver))
+        self.assertEqual(dc.post(API + 'kliente/bokin/', {}, format='json').status_code, 403)
+
+    @override_settings(ZONA_PISAH=True, ZONA_FIXU='jalur')
+    def test_api_la_depende_ba_zona_web(self):
+        token, _ = self._token_kliente()
+        self.assertEqual(self._client(token).get(API + 'ime/').status_code, 200)
+
+    # ---------- alur tomak ----------
+    def test_alur_bokin_otomatiku_simu_kaer_remata(self):
+        besik = self._driver('besik', lat=-8.5505, lng=125.5705)
+        self._driver('dook', lat=-8.70, lng=125.90)
+        self._driver('offline', online=False)
+        aumenta_depozitu(besik, Decimal('5.00'))
+        token_k, kliente = self._token_kliente()
+        kc = self._client(token_k)
+        # Mapa: driver online de'it, besik liu uluk, ho bintang
+        lista = kc.get(API + 'kliente/driver/?lat=-8.55&lng=125.57').json()['driver']
+        self.assertEqual([d['naran'] for d in lista], ['Besik', 'Dook'])
+        self.assertIn('bintang', lista[0])
+        self.assertTrue(lista[0]['foto'].endswith(f'/api/v1/foto/driver/{besik.pk}/'))
+        # Estimasaun (tarifa hanesan bokin)
+        est = kc.post(API + 'kliente/estimasaun/', {'foti_lat': -8.55, 'foti_lng': 125.57, 'destinu_lat': -8.56,
+                                                    'destinu_lng': 125.58}, format='json').json()
+        self.assertGreater(est['tarifa'], 0)
+        # Bokin otomatiku (la hili driver): sistema hili driver besik liu
+        r = self._bokin(kc)
+        self.assertEqual(r.status_code, 201, r.content)
+        p = r.json()
+        self.assertEqual((p['driver']['naran'], p['status'], p['tarifa']), ('Besik', 'pendente', est['tarifa']))
+        self.assertLessEqual(p['resta'], 120)
+        self.assertEqual(self._bokin(kc).status_code, 409)                   # pedidu la'o hela: la bele dala rua
+        # Driver: pedidu foun tama, simu, kaer, remata
+        dc = self._client(self._token_driver(besik))
+        j = dc.get(API + 'driver/pedidu/').json()
+        self.assertEqual((len(j['pendente']), j['pendente'][0]['kliente']['naran']), (1, 'Ana Maria'))
+        self.assertIsNotNone(j['pendente'][0]['ba_kliente_km'])
+        pk = p['id']
+        self.assertEqual(dc.post(API + f'driver/pedidu/{pk}/kaer/').status_code, 409)   # seidauk simu
+        r = dc.post(API + f'driver/pedidu/{pk}/simu/')
+        self.assertEqual(r.json()['status'], 'simu')
+        # Kliente haree driver mai (pozisaun live + telefone) no bele chat
+        d = kc.get(API + f'pedidu/{pk}/').json()
+        self.assertEqual((d['status'], d['driver']['telefone'], d['chat']), ('simu', '77123456', True))
+        self.assertIsNotNone(d['driver']['lat'])
+        self.assertEqual(dc.post(API + f'driver/pedidu/{pk}/kaer/').json()['status'], 'kaer')
+        self.assertEqual(dc.post(API + f'driver/pedidu/{pk}/remata/').json()['status'], 'remata')
+        dep = dc.get(API + 'driver/depozitu/').json()
+        self.assertLess(dep['saldo'], 5.0)                                     # aplikasi kurangu ona
+        self.assertEqual(dep['transasaun'][0]['tipu'], 'tarifa')
+        self.assertEqual(kc.get(API + 'pedidu/').json()['pedidu'][0]['status'], 'remata')
+
+    def test_driver_rejeita_no_liu_minutu_2_pasa_ba_driver_seluk(self):
+        d1 = self._driver('d1', lat=-8.5505, lng=125.5705)
+        d2 = self._driver('d2', lat=-8.552, lng=125.572)
+        token_k, _ = self._token_kliente()
+        kc = self._client(token_k)
+        pk = self._bokin(kc, driver=d1.pk).json()['id']
+        r = self._client(self._token_driver(d1)).post(API + f'driver/pedidu/{pk}/rejeita/')
+        self.assertEqual(r.json()['pasa_ba'], 'D2')
+        foun = kc.get(API + f'pedidu/{pk}/').json()['pedidu_foun']
+        self.assertEqual(tb_pedidu.objects.get(pk=foun).driver, d2)
+        # Driver 2 la simu iha minutu 2: kansela automatiku (la iha driver seluk -> rejeita)
+        tb_pedidu.objects.filter(pk=foun).update(data_pedidu=timezone.now() - timedelta(seconds=125))
+        self.assertEqual(kc.get(API + f'pedidu/{foun}/').json()['status'], 'rejeita')
+
+    def test_kansela_chat_status_lokasaun_device(self):
+        driver = self._driver()
+        token_k, kliente = self._token_kliente()
+        kc = self._client(token_k)
+        dc = self._client(self._token_driver(driver))
+        pk = self._bokin(kc, driver=driver.pk).json()['id']
+        # Chat seidauk loke (driver seidauk simu)
+        self.assertEqual(kc.post(API + f'pedidu/{pk}/chat/', {'teks': 'Halo'}, format='json').status_code, 403)
+        dc.post(API + f'driver/pedidu/{pk}/simu/')
+        r = kc.post(API + f'pedidu/{pk}/chat/', {'tipu': 'teks', 'teks': 'Hau hein iha oin loja'}, format='json')
+        self.assertEqual(r.status_code, 201, r.content)
+        msg = dc.get(API + f'pedidu/{pk}/chat/').json()['mensajem']
+        self.assertEqual((msg[0]['teks'], msg[0]['ita']), ('Hau hein iha oin loja', False))
+        self.assertTrue(tb_mensajem.objects.get().lee_ona)                     # driver lee ona
+        # Kansela: razaun tenke husi lista
+        razaun = kc.get(API + 'razaun-kansela/').json()['razaun']
+        self.assertTrue(razaun)
+        self.assertEqual(kc.post(API + f'pedidu/{pk}/kansela/', {'razaun': 'xxx'}, format='json').status_code, 400)
+        r = kc.post(API + f'pedidu/{pk}/kansela/', {'razaun': razaun[0]['xave'], 'deskrisaun': 'Muda planu'}, format='json')
+        self.assertEqual(r.json()['status'], 'kansela')
+        # Driver: GPS no status
+        self.assertEqual(dc.post(API + 'driver/lokasaun/', {'lat': -8.5, 'lng': 125.6}, format='json').json(), {'ok': True})
+        self.assertEqual(dc.post(API + 'driver/lokasaun/', {'lat': 99, 'lng': 1}, format='json').status_code, 400)
+        r = dc.post(API + 'driver/status/', {'status': 'moras'}, format='json')
+        self.assertEqual(r.status_code, 400)                                    # moras presiza deskrisaun
+        r = dc.post(API + 'driver/status/', {'status': 'moras', 'deskrisaun_halangan': 'Isin manas'}, format='json')
+        self.assertEqual(r.json()['status'], 'moras')
+        # Token FCM: rejistu ba app tuir rola
+        kc.post(API + 'device/', {'token': 'fcm-k', 'platforma': 'ios'}, format='json')
+        dc.post(API + 'device/', {'token': 'fcm-d'}, format='json')
+        self.assertEqual(tb_device.objects.get(token='fcm-k').app, 'kliente')
+        self.assertEqual(tb_device.objects.get(token='fcm-d').app, 'driver')
+        kc.post(API + 'auth/logout/', {'device': 'fcm-k'}, format='json')
+        self.assertFalse(tb_device.objects.filter(token='fcm-k').exists())
+
+    def test_depozitu_bloku_la_bele_simu_no_pedidu_ema_seluk_la_bele_haree(self):
+        driver = self._driver()
+        token_k, _ = self._token_kliente()
+        kc = self._client(token_k)
+        pk = self._bokin(kc, driver=driver.pk).json()['id']
+        aumenta_depozitu(driver, Decimal('0'))                                  # saldo 0 = bloku
+        r = self._client(self._token_driver(driver)).post(API + f'driver/pedidu/{pk}/simu/')
+        self.assertEqual((r.status_code, r.json()['kodigu']), (403, 'bloku'))
+        token_k2, _ = self._token_kliente('seluk@example.com')
+        self.assertEqual(self._client(token_k2).get(API + f'pedidu/{pk}/').status_code, 403)

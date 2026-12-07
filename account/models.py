@@ -173,14 +173,20 @@ class tb_nada(models.Model):
         return f'{self.user.username} | {self.nada_pedidu} | {self.nada_chat}'
 
 
-class tb_push(models.Model):
-    """Subskrisaun Web Push (telemóvel/browser): notifikasaun mosu iha ekran maske aplikasaun taka (hanesan WhatsApp)."""
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='push', verbose_name="Uza-na'in")
-    endpoint = models.URLField(max_length=500, unique=True, verbose_name='Endpoint')
-    p256dh = models.CharField(max_length=200, verbose_name='Xave p256dh')
-    auth = models.CharField(max_length=100, verbose_name='Xave auth')
-    baze = models.CharField(max_length=200, verbose_name='URL Baze Aplikasaun')   # ex: https://x.com ka https://x.com/painel
-    data = models.DateTimeField(auto_now=True, verbose_name='Data')
+class tb_device(models.Model):
+    """Telemovel ho aplikasaun LIMORIDE (Flutter): token Firebase (FCM) atu haruka notifikasaun
+    (pedidu foun, chat, status) maske aplikasaun taka."""
+    PLATFORMA = [('android', 'Android'), ('ios', 'iOS')]
+    APP = [('kliente', 'LIMORIDE Kliente'), ('driver', 'LIMORIDE Driver')]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='device', verbose_name="Uza-na'in")
+    token = models.CharField(max_length=255, unique=True, verbose_name='Token FCM')
+    platforma = models.CharField(max_length=7, choices=PLATFORMA, default='android', verbose_name='Platforma')
+    app = models.CharField(max_length=7, choices=APP, default='kliente', verbose_name='Aplikasaun')
+    data = models.DateTimeField(auto_now=True, verbose_name='Data Atualiza')
+
+    class Meta:
+        verbose_name = 'Telemovel'
+        verbose_name_plural = 'Telemovel'
 
     def __str__(self):
-        return f'{self.user.username} | {self.endpoint[:40]}'
+        return f'{self.user.username} | {self.app} | {self.platforma}'

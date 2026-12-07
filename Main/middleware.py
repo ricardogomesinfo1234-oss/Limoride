@@ -14,7 +14,11 @@ class LianMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        kodigu = request.session.get('lian', LIAN_BASE)
+        # API aplikasaun Flutter: lian husi header 'X-Lian' (tet / id / en / pt), la uza session
+        if request.path_info.startswith('/api/'):
+            kodigu = request.headers.get('X-Lian', LIAN_BASE)
+        else:
+            kodigu = request.session.get('lian', LIAN_BASE)
         if kodigu not in KODIGU_DJANGO:
             kodigu = LIAN_BASE
         token = lian_request.set(kodigu)
@@ -28,7 +32,7 @@ class LianMiddleware:
 
 
 # Pájina ne'ebé driver bele loke molok troka password (seluk hotu: redirect ba troka password)
-BELE_MOLOK_TROKA = {'troka_password', 'logout', 'login', 'troka_lian', 'manifest', 'service_worker'}
+BELE_MOLOK_TROKA = {'troka_password', 'logout', 'login', 'troka_lian'}
 
 
 def tenke_troka_password(user):

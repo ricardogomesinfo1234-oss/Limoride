@@ -538,6 +538,12 @@ DATA = [
     ('otomatiku_info', "Klik 'Tandai fatin & Bokin', depois toka fatin ne'ebé ita atu ba iha mapa.", "Klik 'Tandai lokasi & Pesan', lalu sentuh lokasi tujuan Anda di peta.", "Tap 'Mark place & Book', then tap your destination on the map.", "Toque em 'Marcar local e Reservar' e depois toque no destino no mapa."),
     ('tempu_simu', 'Driver tenke simu iha', 'Driver harus menerima dalam', 'Driver must accept within', 'O motorista deve aceitar em'),
     ('tempu_simu_info', "Se driver la simu, sistema kansela no buka driver besik seluk automatiku.", 'Jika driver tidak menerima, sistem membatalkan dan mencari driver terdekat lain otomatis.', 'If the driver does not accept, the system cancels and finds another nearby driver automatically.', 'Se o motorista não aceitar, o sistema cancela e procura outro motorista próximo automaticamente.'),
+    ('api_la_kliente', "Konta ne'e la'ós konta kliente.", 'Akun ini bukan akun klien.', 'This account is not a customer account.', 'Esta conta não é de cliente.'),
+    ('api_la_driver', "Konta ne'e la'ós konta driver.", 'Akun ini bukan akun driver.', 'This account is not a driver account.', 'Esta conta não é de motorista.'),
+    ('api_troka_password', 'Troka password uluk molok uza aplikasaun.', 'Ganti password dulu sebelum memakai aplikasi.', 'Please change your password before using the app.', 'Altere a senha antes de usar a aplicação.'),
+    ('api_la_bele', "Ita la bele asesu ida ne'e.", 'Anda tidak bisa mengakses ini.', 'You cannot access this.', 'Não pode aceder a isto.'),
+    ('api_depozitu_bloku', 'Depozitu hotu ona. Hatama depozitu iha admin atu simu pedidu.', 'Deposit habis. Isi deposit di admin untuk menerima order.', 'Your deposit is empty. Top up with the admin to accept orders.', 'O depósito acabou. Carregue junto do administrador para aceitar pedidos.'),
+    ('api_status_la_loos', 'Status pedidu la loos ba aksaun ida ne\'e.', 'Status order tidak sesuai untuk aksi ini.', 'The order status does not allow this action.', 'O estado do pedido não permite esta ação.'),
 ]
 
 

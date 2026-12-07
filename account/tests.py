@@ -152,10 +152,11 @@ class KodigguKlienteTest(TestCase):
         self.assertContains(r, 'img/logo-limoride.jpg')                   # logo pájina entrada = imajen LIMORIDE (header no logo)
         self.assertNotContains(r, 'logo-emblem.png')
         self.assertContains(r, 'content="#1c1c5e"')                       # theme-color = navy logo (header)
-        # Manifest PWA: kór no ikon husi logo, ikon maskable separadu
-        j = self.client.get(reverse('manifest'), **KLIEN).json()
-        self.assertEqual((j['background_color'], j['theme_color']), ('#ffffff', '#1c1c5e'))
-        self.assertIn('ikon-maskable-512.png', [i['src'] for i in j['icons'] if i.get('purpose') == 'maskable'][0])
+        # PWA hamoos ona (aplikasaun telemovel = Flutter): la iha manifest / service worker
+        self.assertNotContains(r, 'rel="manifest"')
+        self.assertEqual(self.client.get('/manifest.webmanifest', **KLIEN).status_code, 404)
+        self.assertEqual(self.client.get('/sw.js', **KLIEN).status_code, 404)
+        self.assertContains(r, 'getRegistrations')      # service worker tuan iha telemovel hamoos
         # File asetu ekziste no CSS uza kór logo
         for arkivu in ('img/logo-limoride.jpg', 'ikon/ikon-192.png', 'ikon/ikon-512.png',
                        'ikon/ikon-maskable-512.png'):
@@ -164,9 +165,8 @@ class KodigguKlienteTest(TestCase):
         for kor in ('#1c1c5e', '#121240', '#2b2b8a'):
             self.assertIn(kor, css)
 
-    def test_instala_publiku_la_bele_sein_rejistu(self):
-        r = self.client.get(reverse('instala_app'), **KLIEN)
-        self.assertRedirects(r, reverse('rejistu_kliente'), fetch_redirect_response=False)
+    def test_pajina_instala_pwa_la_iha_ona(self):
+        self.assertEqual(self.client.get('/instala/', **KLIEN).status_code, 404)
 
     def test_depois_konfirma_la_husu_kodigu_fali_no_sesaun_naruk(self):
         kliente = self._rejistu()
@@ -197,18 +197,13 @@ class KodigguKlienteTest(TestCase):
         self.assertEqual(tb_kodigu.objects.count(), 0)
         self.assertNotIn('email_konfirmadu', self.client.session)
 
-    def test_instala_fali_husu_kodigu_deit_la_husu_naran_email_fali(self):
+    def test_depois_konfirma_loke_fali_la_husu_kodigu(self):
         kliente = self._rejistu()
         self._konfirma(kliente)
         n = len(mail.outbox)
-        # Foin de'it konfirma (kodigu ho'o iha browser, depois instala): la husu kodigu fali
-        r = self.client.post(reverse('instala_ok'), **KLIEN)
-        self.assertEqual(r.json()['ba'], reverse('home'))
-        self.assertIn('_auth_user_id', self.client.session)
-        # Instala fali liu tiha oras balu: sei tama, la haruka kodigu fali
+        # Liu tiha oras balu: sei tama, la haruka kodigu fali
         User.objects.filter(pk=kliente.pk).update(last_login=timezone.now() - timedelta(hours=1))
-        r = self.client.post(reverse('instala_ok'), **KLIEN)
-        self.assertEqual(r.json()['ba'], reverse('home'))
+        self.assertEqual(self.client.get(reverse('home'), **KLIEN).status_code, 200)
         self.assertIn('_auth_user_id', self.client.session)
         self.assertEqual(len(mail.outbox), n)
 
@@ -407,11 +402,9 @@ class JalurDomainIdaTest(TestCase):
         self.assertIn('painel_sessionid', self.client.cookies)
         self.assertNotIn('sessionid', self.client.cookies)
 
-    def test_manifest_painel_iha_prefix(self):
-        j = self.client.get('/painel/manifest.webmanifest').json()
-        self.assertEqual((j['start_url'], j['scope']), ('/painel/', '/painel/'))
-        j = self.client.get('/manifest.webmanifest').json()
-        self.assertEqual(j['start_url'], '/')
+    def test_pwa_la_iha_ona_iha_painel_no_kliente(self):
+        for url in ('/painel/manifest.webmanifest', '/manifest.webmanifest', '/painel/sw.js', '/sw.js'):
+            self.assertEqual(self.client.get(url).status_code, 404, url)
 
 
 

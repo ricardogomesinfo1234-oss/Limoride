@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 from account.decorators import allowed_users, GRUPU_INTERNU
 from account.seguransa import konta_tentativa
 from Main.lian import tradus
-from Main.push import dalan, haruka_push
+from Main.push import haruka_push
 from .signals import toka_fali
 from .models import *
 from .forms import *
@@ -553,16 +553,17 @@ def liu_tempu(request, pedidu_sira):
             if not foun:
                 solta_multa(pedidu)
         # Driver tuan: notifikasaun pedidu (toka hela) troka ho 'liu tempu'; kliente hatene pedidu ba ne'ebé
+        minutu = settings.PEDIDU_LIMITE_SEGUNDU // 60
         haruka_push(pedidu.driver.user, 'Pedidu liu tempu',
-                    f'Ita la simu iha minutu {settings.PEDIDU_LIMITE_SEGUNDU // 60}. Pedidu pasa ba driver seluk.',
-                    dalan('driver_dashboard'), 'pedidu')
+                    f'Ita la simu iha minutu {minutu}. Pedidu pasa ba driver seluk.', 'pedidu',
+                    {'tipu': 'liu_tempu', 'pedidu_id': pedidu.pk}, app='driver')
         if foun:
             haruka_push(pedidu.kliente, 'Buka driver seluk',
-                        f'Driver la simu iha minutu {settings.PEDIDU_LIMITE_SEGUNDU // 60}. '
-                        f'Pedidu ba {foun.driver.naran_kompletu}.', dalan('pedidu_detail', foun.pk), f'pedidu-{foun.pk}')
+                        f'Driver la simu iha minutu {minutu}. Pedidu ba {foun.driver.naran_kompletu}.',
+                        f'pedidu-{foun.pk}', {'tipu': 'pedidu', 'pedidu_id': foun.pk}, app='kliente')
         else:
             haruka_push(pedidu.kliente, 'La iha driver', 'Driver la simu no agora la iha driver seluk. Koko bokin fali.',
-                        dalan('home'), f'pedidu-{pedidu.pk}')
+                        f'pedidu-{pedidu.pk}', {'tipu': 'pedidu', 'pedidu_id': pedidu.pk}, app='kliente')
 
 
 @login_required

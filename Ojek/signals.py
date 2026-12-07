@@ -1,8 +1,9 @@
-"""Web Push automátiku: pedidu foun / kansela (driver), mensajem chat (kliente no driver), status pedidu (kliente)."""
+"""Notifikasaun automátiku (FCM, aplikasaun Flutter): pedidu foun / kansela (driver), mensajem chat
+(kliente no driver), status pedidu (kliente)."""
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
-from Main.push import dalan, haruka_push
+from Main.push import haruka_push
 from .models import tb_mensajem, tb_notifikasaun, tb_pedidu
 
 TEKS_STATUS = {
@@ -19,19 +20,20 @@ def push_driver(sender, instance, created, **kwargs):
     if not created:
         return
     if instance.kansela:
-        haruka_push(instance.driver.user, 'Pedidu kansela', instance.mensajem,
-                    dalan('pedidu_detail', instance.pedidu_id), 'pedidu')
+        haruka_push(instance.driver.user, 'Pedidu kansela', instance.mensajem, 'pedidu',
+                    {'tipu': 'pedidu', 'pedidu_id': instance.pedidu_id}, app='driver')
         return
     push_pedidu_foun(instance.pedidu)
 
 
 def push_pedidu_foun(p):
-    """Driver: naran kliente + ba ne'ebé; hela iha ekran, toka nada, logo LIMORIDE."""
+    """Driver: naran kliente + ba ne'ebé; toka nada pedidu, hela iha ekran to'o driver klik."""
     naran = p.kliente.get_full_name() or p.kliente.first_name or p.kliente.username
     ba = p.destinu_deskrisaun or f'{p.destinu_lat:.5f}, {p.destinu_lng:.5f}'
     tipu = ' (ba no fila)' if p.tipu_viajen == 'ba_fila' else ''
     teks = f'Ba: {ba}{tipu}\n{p.distansia_total_km} km · ${p.tarifa}'
-    haruka_push(p.driver.user, f'🚖 Pedidu foun · {naran}', teks, dalan('driver_mapa'), 'pedidu', penting=True)
+    haruka_push(p.driver.user, f'🚖 Pedidu foun · {naran}', teks, 'pedidu',
+                {'tipu': 'pedidu_foun', 'pedidu_id': p.pk}, penting=True, app='driver')
 
 
 # Pedidu seidauk simu: notifikasaun driver toka fali kada segundu 20 (maks dala 5, minutu 3 nia laran)
@@ -66,11 +68,11 @@ def push_chat(sender, instance, created, **kwargs):
         return
     pedidu = instance.pedidu
     if instance.husi == 'kliente':
-        alvu, naran = pedidu.driver.user, pedidu.kliente.first_name or pedidu.kliente.username
+        alvu, naran, app = pedidu.driver.user, pedidu.kliente.first_name or pedidu.kliente.username, 'driver'
     else:
-        alvu, naran = pedidu.kliente, pedidu.driver.naran_kompletu
+        alvu, naran, app = pedidu.kliente, pedidu.driver.naran_kompletu, 'kliente'
     teks = instance.teks or {'foto': '📷 Foto', 'audio': '🎤 Mensajem voz'}.get(instance.tipu, '...')
-    haruka_push(alvu, f'Mensajem foun · {naran}', teks, dalan('chat_pajina', pedidu.pk), 'chat')
+    haruka_push(alvu, f'Mensajem foun · {naran}', teks, 'chat', {'tipu': 'chat', 'pedidu_id': pedidu.pk}, app=app)
 
 
 @receiver(pre_save, sender=tb_pedidu)
@@ -89,4 +91,5 @@ def push_kliente(sender, instance, created, **kwargs):
     titulu, teks = TEKS_STATUS[instance.status]
     if instance.status in ('simu', 'kaer'):
         teks = f'{instance.driver.naran_kompletu}: {teks}'
-    haruka_push(instance.kliente, titulu, teks, dalan('pedidu_detail', instance.pk), f'pedidu-{instance.pk}')
+    haruka_push(instance.kliente, titulu, teks, f'pedidu-{instance.pk}',
+                {'tipu': 'pedidu', 'pedidu_id': instance.pk}, app='kliente')

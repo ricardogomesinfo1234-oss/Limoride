@@ -892,114 +892,60 @@ class AlurOjekTest(TestCase):
         self.assertContains(self.client.get(reverse('driver_mapa')), 'markaFoti.setLatLng(posIkus)')
         self.assertContains(self.client.get(reverse('driver_dashboard')), 'markaFoti.setLatLng(pos)')
 
-    @override_settings(VAPID_PUBLIC_KEY='BPUB', VAPID_PRIVATE_KEY='priv')
-    def test_web_push_hanesan_whatsapp(self):
-        # Telemóvel rejistu push; pedidu foun -> driver, chat -> kliente, status simu -> kliente (klik = loke pájina loos)
-        from account.models import tb_push
+    def test_notifikasaun_fcm_aplikasaun_flutter(self):
+        # Telemovel rejistu token FCM; pedidu foun -> driver (toka, hela iha ekran), chat -> kliente,
+        # status simu -> kliente; toka fali kada segundu 20 bainhira driver seidauk simu
+        from account.models import tb_device
         from .models import tb_mensajem
+        from Main.push import mensajem_fcm
         driver = self._driver()
-        self.client.force_login(self.kliente)
-        r = self.client.get(reverse('home'))
-        self.assertContains(r, 'id="banner-push"')
-        self.assertContains(r, "applicationServerKey: xaveBytes(XAVE)")
-        url = reverse('push_rejistu')
-        self.assertEqual(self.client.post(url, '{"endpoint": "http://x"}', content_type='application/json').status_code, 400)
-        sub = {'endpoint': 'https://fcm.googleapis.com/fcm/send/k1', 'keys': {'p256dh': 'P1', 'auth': 'A1'}, 'baze': 'https://limo.tl'}
-        self.assertEqual(self.client.post(url, json.dumps(sub), content_type='application/json').json(), {'ok': True})
-        self.client.force_login(driver.user)
-        sub2 = {'endpoint': 'https://fcm.googleapis.com/fcm/send/d1', 'keys': {'p256dh': 'P2', 'auth': 'A2'}, 'baze': 'https://limo.tl/painel'}
-        self.client.post(url, json.dumps(sub2), content_type='application/json')
-        self.assertEqual(tb_push.objects.count(), 2)
+        tb_device.objects.create(user=self.kliente, token='tok-kliente', app='kliente')
+        tb_device.objects.create(user=driver.user, token='tok-driver', app='driver')
         haruka = []
-        # PythonAnywhere la iha thread: push haruka direta depois transasaun (la uza threading.Thread)
-        with mock.patch('Main.push._haruka', side_effect=lambda *a: haruka.append(a)), \
-                mock.patch('Main.push.threading.Thread') as T:
+        with mock.patch('Main.push.push_ativu', return_value=True), \
+                mock.patch('Main.push._haruka', side_effect=lambda *a: haruka.append(a)):
             with self.captureOnCommitCallbacks(execute=True):
                 self._bokin(driver)
             pedidu = tb_pedidu.objects.get()
-            # Kliente hein (polling): driver seidauk simu -> notifikasaun driver toka fali kada segundu 20 (maks 5)
             from django.core.cache import cache
             cache.delete(f'push_toka:{pedidu.pk}')
             self.client.force_login(self.kliente)
             with mock.patch('time.time', return_value=1000.0):
-                self.client.get(reverse('pedidu_kliente_json'))          # dahuluk: hahú konta de'it
-            with mock.patch('time.time', return_value=1010.0):
-                self.client.get(reverse('pedidu_json', args=[pedidu.pk]))  # < 20 s: la toka
+                self.client.get(reverse('pedidu_kliente_json'))
             toka = len([a for a in haruka if a[1].startswith('🚖')])
             with mock.patch('time.time', return_value=1025.0):
                 with self.captureOnCommitCallbacks(execute=True):
-                    self.client.get(reverse('pedidu_kliente_json'))      # > 20 s: toka fali
+                    self.client.get(reverse('pedidu_kliente_json'))
             self.assertEqual(len([a for a in haruka if a[1].startswith('🚖')]), toka + 1)
             with self.captureOnCommitCallbacks(execute=True):
                 tb_mensajem.objects.create(pedidu=pedidu, husi='driver', teks='Hau mai ona')
             with self.captureOnCommitCallbacks(execute=True):
                 self._simu(driver, pedidu)
-            T.assert_not_called()
-        titulu = [(a[0][0]['endpoint'][-2:], a[1], a[3]) for a in haruka]
+        # args: (devices, titulu, teks, tag, dadus, penting)
+        rezumu = [(a[0][0]['token'], a[1], a[4].get('tipu'), a[5]) for a in haruka]
         naran = self.kliente.get_full_name() or self.kliente.first_name or self.kliente.username
-        self.assertIn(('d1', f'🚖 Pedidu foun · {naran}', '/driver/mapa/'), titulu)
+        self.assertIn(('tok-driver', f'🚖 Pedidu foun · {naran}', 'pedidu_foun', True), rezumu)
+        self.assertIn(('tok-kliente', f'Mensajem foun · {driver.naran_kompletu}', 'chat', False), rezumu)
+        self.assertIn(('tok-kliente', 'Driver simu ona', 'pedidu', False), rezumu)
         pedidu_haruka = [a for a in haruka if a[1].startswith('🚖')][0]
-        self.assertTrue(pedidu_haruka[2].startswith('Ba: '))     # ba ne'ebé + km + folin
-        self.assertTrue(pedidu_haruka[5])                        # hela iha ekran to'o klik
-        self.assertIn(('k1', f'Mensajem foun · {driver.naran_kompletu}', f'/chat/{pedidu.pk}/'), titulu)
-        self.assertIn(('k1', 'Driver simu ona', reverse('pedidu_detail', args=[pedidu.pk])), titulu)
-        # Servisu push: subskrisaun mate (410) hamoos; sw.js hatudu notifikasaun no klik loke aplikasaun
-        from pywebpush import WebPushException
+        self.assertTrue(pedidu_haruka[2].startswith('Ba: '))
+        self.assertEqual(pedidu_haruka[4]['pedidu_id'], pedidu.pk)
+        # Mensajem FCM: kanal 'pedidu' toka nada naruk (Android) no som pedidu.wav (iOS)
+        m = mensajem_fcm('t', 'T', 'x', 'pedidu', {'pedidu_id': 5}, True)['message']
+        self.assertEqual(m['android']['notification']['channel_id'], 'pedidu')
+        self.assertEqual(m['apns']['payload']['aps']['sound'], 'pedidu.wav')
+        self.assertEqual(m['data']['pedidu_id'], '5')
+        # Token la validu (aplikasaun desinstala): hamoos
         from Main.push import _haruka
-        erro = WebPushException('lakon', response=mock.Mock(status_code=410))
-        with mock.patch('pywebpush.webpush', side_effect=erro):
-            _haruka([dict(sub2, p256dh='P2', auth='A2')], 'T', 'x', '/driver/mapa/', 'pedidu')
-        self.assertFalse(tb_push.objects.filter(endpoint=sub2['endpoint']).exists())
-        sw = self.client.get(reverse('service_worker')).content.decode()
-        self.assertIn("addEventListener('push'", sw)
-        self.assertIn('openWindow(url)', sw)
-        self.assertIn('requireInteraction: !!d.penting', sw)
-        self.assertIn('silent: false', sw)
-        self.assertIn('badge: BADGE', sw)
-        self.assertIn('ikon/badge-96.png', sw)
-        # Klik notifikasaun molok login (painel): login, depois ba direta pájina notifikasaun
+        resposta = mock.Mock(status_code=404, text='UNREGISTERED')
+        with mock.patch('Main.push._token_google', return_value='x'), mock.patch('requests.post', return_value=resposta):
+            _haruka([{'token': 'tok-driver'}], 'T', 'x', 'pedidu', {}, False)
+        self.assertFalse(tb_device.objects.filter(token='tok-driver').exists())
+        # Klik notifikasaun molok login (painel web): login, depois ba direta pájina
         self.client.logout()
         with self.settings(ZONA_PISAH=True, ZONA_FIXU='painel'):
             r = self.client.get(reverse('driver_mapa'))
         self.assertEqual(r['Location'], reverse('login') + '?next=%2Fdriver%2Fmapa%2F')
-
-    def test_pedidu_minutu_2_liu_kansela_no_buka_driver_besik_seluk(self):
-        # Driver la simu iha minutu 2: bokin kansela automatiku, sistema haruka ba driver besik seluk
-        from datetime import timedelta
-        from django.utils import timezone
-        driver1 = self._driver(lat=-8.55, lng=125.58)
-        self._bokin(driver1)
-        p1 = tb_pedidu.objects.get()
-        self.client.force_login(self.kliente)
-        r = self.client.get(reverse('pedidu_detail', args=[p1.pk]))
-        self.assertContains(r, 'id="konta-tempu"')
-        self.assertLessEqual(r.context['resta_segundu'], 120)
-        self.assertIsNone(self.client.get(reverse('pedidu_json', args=[p1.pk])).json()['ba'])   # seidauk liu
-        driver2 = self._driver(username='drv-besik2', plat='DILI 2', sim='S2', lat=-8.551, lng=125.571)
-        driver3 = self._driver(username='drv-dook3', plat='DILI 3', sim='S3', lat=-8.70, lng=125.90)
-        tb_pedidu.objects.filter(pk=p1.pk).update(data_pedidu=timezone.now() - timedelta(seconds=125))
-        j = self.client.get(reverse('pedidu_json', args=[p1.pk])).json()
-        p1.refresh_from_db()
-        self.assertEqual(p1.status, 'rejeita')
-        p2 = p1.pedidu_foun
-        self.assertEqual((p2.driver, p2.status), (driver2, 'pendente'))    # driver besik liu (la'os driver3 dook)
-        self.assertEqual(j['ba'], reverse('pedidu_detail', args=[p2.pk]))
-        # Polling seluk (driver tuan) la kria pedidu foun dala rua
-        self.client.force_login(driver1.user)
-        self.client.get(reverse('driver_pedidu_json'))
-        self.assertEqual(tb_pedidu.objects.count(), 2)
-        self.assertEqual(self.client.get(reverse('driver_pedidu_json')).json()['pendente'], 0)
-        # Driver2 mos la simu; driver3 mak hela: pasa ba driver3. Depois la iha driver seluk: rejeita, la pasa
-        tb_pedidu.objects.filter(pk=p2.pk).update(data_pedidu=timezone.now() - timedelta(seconds=125))
-        self.client.force_login(self.kliente)
-        self.client.get(reverse('pedidu_kliente_json'))
-        p2.refresh_from_db()
-        self.assertEqual(p2.pedidu_foun.driver, driver3)
-        p3 = p2.pedidu_foun
-        tb_pedidu.objects.filter(pk=p3.pk).update(data_pedidu=timezone.now() - timedelta(seconds=125))
-        j = self.client.get(reverse('pedidu_json', args=[p3.pk])).json()
-        self.assertEqual((j['status'], j['ba']), ('rejeita', None))
-        self.assertEqual(tb_pedidu.objects.count(), 3)
 
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)

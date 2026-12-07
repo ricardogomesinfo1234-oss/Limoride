@@ -72,8 +72,6 @@ def lian(request):
         'bele_kelola': group in GRUPU_KELOLA,    # Superadmin / Admin
         'superadmin': group == SUPERADMIN,
         'owner': group == OWNER,
-        # Web Push: xave publiku (mamuk = push la ativu)
-        'vapid_public': settings.VAPID_PUBLIC_KEY if request.user.is_authenticated else '',
         **_nada(request.user, group),
         'menu_chat': _menu_chat(request.user, group),   # Kliente/Driver: menu chat mosu de'it se iha order
         # Driver seidauk troka password husi admin: menu no butaun la ativu (Layout body class)
