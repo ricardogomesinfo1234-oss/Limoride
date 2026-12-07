@@ -904,15 +904,30 @@ class AlurOjekTest(TestCase):
         self.client.post(url, json.dumps(sub2), content_type='application/json')
         self.assertEqual(tb_push.objects.count(), 2)
         haruka = []
-        with mock.patch('Main.push.threading.Thread') as T:
-            T.side_effect = lambda target, args, daemon: haruka.append(args) or mock.Mock()
+        # PythonAnywhere la iha thread: push haruka direta depois transasaun (la uza threading.Thread)
+        with mock.patch('Main.push._haruka', side_effect=lambda *a: haruka.append(a)), \
+                mock.patch('Main.push.threading.Thread') as T:
             with self.captureOnCommitCallbacks(execute=True):
                 self._bokin(driver)
             pedidu = tb_pedidu.objects.get()
+            # Kliente hein (polling): driver seidauk simu -> notifikasaun driver toka fali kada segundu 20 (maks 5)
+            from django.core.cache import cache
+            cache.delete(f'push_toka:{pedidu.pk}')
+            self.client.force_login(self.kliente)
+            with mock.patch('time.time', return_value=1000.0):
+                self.client.get(reverse('pedidu_kliente_json'))          # dahuluk: hahú konta de'it
+            with mock.patch('time.time', return_value=1010.0):
+                self.client.get(reverse('pedidu_json', args=[pedidu.pk]))  # < 20 s: la toka
+            toka = len([a for a in haruka if a[1].startswith('🚖')])
+            with mock.patch('time.time', return_value=1025.0):
+                with self.captureOnCommitCallbacks(execute=True):
+                    self.client.get(reverse('pedidu_kliente_json'))      # > 20 s: toka fali
+            self.assertEqual(len([a for a in haruka if a[1].startswith('🚖')]), toka + 1)
             with self.captureOnCommitCallbacks(execute=True):
                 tb_mensajem.objects.create(pedidu=pedidu, husi='driver', teks='Hau mai ona')
             with self.captureOnCommitCallbacks(execute=True):
                 self._simu(driver, pedidu)
+            T.assert_not_called()
         titulu = [(a[0][0]['endpoint'][-2:], a[1], a[3]) for a in haruka]
         naran = self.kliente.get_full_name() or self.kliente.first_name or self.kliente.username
         self.assertIn(('d1', f'🚖 Pedidu foun · {naran}', '/driver/mapa/'), titulu)
@@ -933,6 +948,8 @@ class AlurOjekTest(TestCase):
         self.assertIn('openWindow(url)', sw)
         self.assertIn('requireInteraction: !!d.penting', sw)
         self.assertIn('silent: false', sw)
+        self.assertIn('badge: BADGE', sw)
+        self.assertIn('ikon/badge-96.png', sw)
         # Klik notifikasaun molok login (painel): login, depois ba direta pájina notifikasaun
         self.client.logout()
         with self.settings(ZONA_PISAH=True, ZONA_FIXU='painel'):

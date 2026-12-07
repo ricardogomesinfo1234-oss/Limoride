@@ -274,3 +274,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
 VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
 VAPID_EMAIL = config('VAPID_EMAIL', default=EMAIL_SISTEMA)
+# PythonAnywhere la hala'o thread iha web app: haruka push direta (False). Server ho thread: True
+PUSH_THREAD = config('PUSH_THREAD', default=False, cast=bool)

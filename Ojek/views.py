@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 from account.decorators import allowed_users, GRUPU_INTERNU
 from account.seguransa import konta_tentativa
 from Main.lian import tradus
+from .signals import toka_fali
 from .models import *
 from .forms import *
 from .depozitu import driver_bele_servisu, driver_bloku, kurangu_tarifa
@@ -250,6 +251,8 @@ def pedidu_json(request, pk):
     pedidu = get_object_or_404(tb_pedidu, pk=pk)
     if not _bele_haree_pedidu(request.user, pedidu):
         return JsonResponse({'erro': 'ditolak'}, status=403)
+    if pedidu.kliente_id == request.user.pk:
+        toka_fali(pedidu)       # driver seidauk simu: notifikasaun driver toka fali
     d = pedidu.driver
     return JsonResponse({
         'status': pedidu.status,
@@ -309,6 +312,8 @@ def pedidu_kliente_json(request):
     pedidu = (request.user.pedidu.filter(data_pedidu__gte=sejak, pedidu_foun=None).select_related('driver')
               .annotate(chat_foun=Count('mensajem', filter=Q(mensajem__husi='driver', mensajem__lee_ona=False)))
               .order_by('-id')[:5])
+    for p in pedidu:
+        toka_fali(p)            # driver seidauk simu: notifikasaun driver toka fali
     return JsonResponse({'pedidu': [{
         'id': p.pk, 'status': p.status, 'driver': p.driver.naran_kompletu,
         'url': reverse('pedidu_detail', args=[p.pk]),

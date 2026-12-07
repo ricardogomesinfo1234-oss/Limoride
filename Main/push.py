@@ -1,5 +1,6 @@
 """Web Push: haruka notifikasaun ba telemóvel uza-na'in (mosu iha ekran maske aplikasaun taka / haree Facebook).
-Klik notifikasaun -> loke aplikasaun iha pájina loos. Haruka iha thread (request la hein) depois transasaun remata."""
+Klik notifikasaun -> loke aplikasaun iha pájina loos. Haruka depois transasaun remata.
+PythonAnywhere la hala'o thread iha web app: haruka direta (timeout badak). PUSH_THREAD=True ba server seluk."""
 import json
 import logging
 import threading
@@ -35,7 +36,7 @@ def _haruka(subs, titulu, teks, path, tag, penting=False):
                 subscription_info={'endpoint': s['endpoint'], 'keys': {'p256dh': s['p256dh'], 'auth': s['auth']}},
                 data=dadus, vapid_private_key=settings.VAPID_PRIVATE_KEY,
                 vapid_claims={'sub': f'mailto:{settings.VAPID_EMAIL}'},
-                ttl=3600, headers={'Urgency': 'high'}, timeout=10)
+                ttl=3600, headers={'Urgency': 'high'}, timeout=5)
         except WebPushException as e:
             status = getattr(e.response, 'status_code', None)
             if status in (404, 410):       # subskrisaun la ativu ona (desinstala / hamoos izin)
@@ -56,5 +57,8 @@ def haruka_push(user, titulu, teks, path, tag, penting=False):
     if not subs:
         return
     teks = (teks or '')[:180]
-    transaction.on_commit(lambda: threading.Thread(
-        target=_haruka, args=(subs, titulu, teks, path, tag, penting), daemon=True).start())
+    args = (subs, titulu, teks, path, tag, penting)
+    if getattr(settings, 'PUSH_THREAD', False):
+        transaction.on_commit(lambda: threading.Thread(target=_haruka, args=args, daemon=True).start())
+    else:
+        transaction.on_commit(lambda: _haruka(*args))

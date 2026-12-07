@@ -138,17 +138,21 @@ def service_worker(request):
         "self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });\n"
         "self.addEventListener('fetch', function () { /* hotu liuhusi rede */ });\n"
         # Web Push: notifikasaun mosu iha ekran maske aplikasaun taka (hanesan WhatsApp)
-        "var IKON = '" + static('ikon/ikon-192.png') + "';\n"
+        # IKON = logo LIMORIDE (kór); BADGE = logo mutin ki'ik iha status bar telemóvel; LOGO = imajen boot (pedidu foun)
+        "var IKON = '" + static('ikon/ikon-192.png') + "', BADGE = '" + static('ikon/badge-96.png') + "';\n"
+        "var LOGO = '" + static('ikon/ikon-512.png') + "';\n"
         "self.addEventListener('push', function (e) {\n"
         "  var d = {};\n"
         "  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { teks: e.data ? e.data.text() : '' }; }\n"
-        "  e.waitUntil(self.registration.showNotification(d.titulu || 'LIMORIDE', {\n"
-        "    body: d.teks || '', icon: IKON, badge: IKON, tag: d.tag || 'limoride', renotify: true,\n"
+        "  var op = {\n"
+        "    body: d.teks || '', icon: IKON, badge: BADGE, tag: d.tag || 'limoride', renotify: true,\n"
         # silent: false = telemóvel toka nada notifikasaun (hanesan WhatsApp); pedidu foun: vibra naruk liu
         "    silent: false, requireInteraction: !!d.penting,\n"
         "    vibrate: d.penting ? [700, 200, 700, 200, 700, 200, 700] : [400, 150, 400],\n"
         "    data: { url: d.url || self.registration.scope }\n"
-        "  }));\n"
+        "  };\n"
+        "  if (d.penting) { op.image = LOGO; op.actions = [{ action: 'haree', title: 'Haree pedidu' }]; }\n"
+        "  e.waitUntil(self.registration.showNotification(d.titulu || 'LIMORIDE', op));\n"
         "});\n"
         # Klik notifikasaun: loke aplikasaun (se loke ona: foku no ba pájina loos)
         "self.addEventListener('notificationclick', function (e) {\n"

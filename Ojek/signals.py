@@ -22,13 +22,42 @@ def push_driver(sender, instance, created, **kwargs):
         haruka_push(instance.driver.user, 'Pedidu kansela', instance.mensajem,
                     dalan('pedidu_detail', instance.pedidu_id), 'pedidu')
         return
-    p = instance.pedidu
+    push_pedidu_foun(instance.pedidu)
+
+
+def push_pedidu_foun(p):
+    """Driver: naran kliente + ba ne'ebé; hela iha ekran, toka nada, logo LIMORIDE."""
     naran = p.kliente.get_full_name() or p.kliente.first_name or p.kliente.username
     ba = p.destinu_deskrisaun or f'{p.destinu_lat:.5f}, {p.destinu_lng:.5f}'
     tipu = ' (ba no fila)' if p.tipu_viajen == 'ba_fila' else ''
     teks = f'Ba: {ba}{tipu}\n{p.distansia_total_km} km · ${p.tarifa}'
-    haruka_push(instance.driver.user, f'🚖 Pedidu foun · {naran}', teks, dalan('driver_mapa'), 'pedidu',
-                penting=True)
+    haruka_push(p.driver.user, f'🚖 Pedidu foun · {naran}', teks, dalan('driver_mapa'), 'pedidu', penting=True)
+
+
+# Pedidu seidauk simu: notifikasaun driver toka fali kada segundu 20 (maks dala 5, minutu 3 nia laran)
+TOKA_FALI_SEGUNDU = 20
+TOKA_FALI_MAKS = 5
+
+
+def toka_fali(p):
+    """Valia husi polling kliente (aplikasaun kliente loke, hein driver): driver seidauk simu -> push fali
+    (telemóvel driver toka nada fali), nune'e driver hatene iha pedidu tama."""
+    import time
+    from django.core.cache import cache
+    from django.utils import timezone
+    if p.status != 'pendente' or (timezone.now() - p.data_pedidu).total_seconds() > 180:
+        return False
+    xave = f'push_toka:{p.pk}'
+    agora = time.time()
+    n, ikus = cache.get(xave) or (0, agora)
+    if n == 0 and ikus == agora:
+        cache.set(xave, (0, agora), 600)      # push dahuluk haruka ona bainhira pedidu kria
+        return False
+    if n >= TOKA_FALI_MAKS or agora - ikus < TOKA_FALI_SEGUNDU:
+        return False
+    cache.set(xave, (n + 1, agora), 600)
+    push_pedidu_foun(p)
+    return True
 
 
 @receiver(post_save, sender=tb_mensajem)
