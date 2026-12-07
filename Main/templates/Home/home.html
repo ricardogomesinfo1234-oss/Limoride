@@ -214,8 +214,6 @@
     var pozisaun = null;          // lokasaun kliente (GPS)
     var markaKliente = null;
     var hatudu1 = false;          // mapa hatudu ona ba kliente ho ojek
-    var otoAutoOna = false;       // modal driver besik liu loke ona automatiku (dala ida kada loke pajina)
-    var IHA_PEDIDU = {% if iha_pedidu_ativu %}true{% else %}false{% endif %};
 
     // Lokasaun kliente rasik (pontu azul)
     if (navigator.geolocation) {
@@ -415,13 +413,7 @@
                 hatudu1 = true;
                 mapa.fitBounds([pozisaun, [dekat.lat, dekat.lng]], { padding: [40, 40], maxZoom: 15 });
             }
-            // Driver besik liu deteta ona: modal mosu kedas iha ekran (dala ida), kliente klik Tandai fatin & Bokin
-            if (!otoAutoOna && pozisaun && !bokinDriver && !IHA_PEDIDU && !harukaOna &&
-                ojekBesik.length &&
-                !document.querySelector('.modal.show')) {
-                otoAutoOna = true;
-                bukaOtomatiku();
-            }
+            // Buka otomátiku la loke rasik: kliente tenke klik butaun "Buka Otomátiku" mak foin deteta
         });
     }
     // ---------- Bokin direta iha mapa ----------

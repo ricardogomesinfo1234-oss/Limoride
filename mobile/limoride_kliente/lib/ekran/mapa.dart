@@ -63,7 +63,6 @@ class _MapaEkranState extends State<MapaEkran> {
   LatLng? _destinu;
   String _destinuNaran = '';
   final _rotaDestinu = RotaCache(), _rotaOjek = RotaCache();
-  bool _otoAutoOna = false;
   Ime? _ime;
   final _buka = TextEditingController();
   List<Fatin> _rezultadu = [];
@@ -93,7 +92,6 @@ class _MapaEkranState extends State<MapaEkran> {
       final j = await Api.i.get('pedidu/');
       final ativu = (j['pedidu'] as List).map((p) => Pedidu.fromJson((p as Map).cast())).where((p) => p.ativu);
       if (ativu.isNotEmpty && mounted) {
-        _otoAutoOna = true;
         await Navigator.push(context, MaterialPageRoute(builder: (_) => PediduEkran(pediduId: ativu.first.id)));
       }
     } catch (_) {}
@@ -141,11 +139,7 @@ class _MapaEkranState extends State<MapaEkran> {
           }
         }
       }
-      // Driver besik liu deteta ona: modal mosu kedas (dala ida)
-      if (!_otoAutoOna && _hau != null && _disponivel.isNotEmpty && _hili == null) {
-        _otoAutoOna = true;
-        _bukaOtomatiku();
-      }
+      // Buka otomátiku la loke rasik: kliente tenke klik butaun "Buka Otomátiku" mak foin deteta
     } catch (_) {}
   }
 

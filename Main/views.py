@@ -67,8 +67,6 @@ def home(request):
         'tarifa_taksi_json': tarifa_json('taksi'),
         # Multa kansela ne'ebé kliente seidauk selu (selu ba driver iha viajen tuir mai)
         'multa_deve': total_deve(request.user),
-        # Kliente iha pedidu la'o hela: modal "driver besik liu" la loke automatiku
-        'iha_pedidu_ativu': request.user.pedidu.filter(status__in=['pendente', 'simu', 'kaer']).exists(),
     })
 
 

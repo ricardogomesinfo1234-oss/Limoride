@@ -870,13 +870,10 @@ class AlurOjekTest(TestCase):
         # Buka otomatiku: driver besik liu hatudu iha modal (iha oin) + bunyi
         for xave in ('id="modal-otomatiku"', 'id="oto-hili"', 'id="oto-seluk"', "$('#modal-otomatiku').modal('show')", "soruBip(2, 'pedidu')"):
             self.assertContains(r, xave)
-        # Driver deteta: modal loke automatiku (dala ida); kliente iha pedidu la'o hela: la loke
-        self.assertContains(r, 'var IHA_PEDIDU = false;')
-        self.assertContains(r, 'otoAutoOna = true;')
+        # Modal la loke rasik bainhira loke dashboard: kliente tenke klik butaun Buka Otomátiku
+        self.assertNotContains(r, 'otoAutoOna')
+        self.assertContains(r, "getElementById('btn-buka-otomatiku').addEventListener('click', bukaOtomatiku)")
         self.assertContains(r, 'mapaPenuh(true)')
-        driver = self._driver(username='oto-drv', plat='OTO 1')
-        self._bokin(driver)
-        self.assertContains(self.client.get(reverse('home')), 'var IHA_PEDIDU = true;')
 
     def test_mapa_kliente_no_driver_la_o_hamutuk_bainhira_kaer(self):
         # Pasajeiru kaer ona: pontu kliente sa'e ba kendaraan (la'o hamutuk) iha mapa kliente no driver; mapa tuir kendaraan
