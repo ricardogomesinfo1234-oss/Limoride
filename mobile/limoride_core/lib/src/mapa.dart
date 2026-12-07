@@ -134,34 +134,86 @@ class RotaCache {
   }
 }
 
-/// Pontu bulat ho ikon (kliente, destinu, ojek)
-class PontuMapa extends StatelessWidget {
+/// Pontu bulat ho ikon (kliente, destinu, ojek).
+/// kedip = true: anel kór hanesan pontu habelar no lakon (hanesan CSS ojek-kedip iha web) -> kliente hatene driver ativu.
+class PontuMapa extends StatefulWidget {
   final Color kor;
   final IconData ikon;
   final double size;
   final String? label;
-  const PontuMapa({super.key, required this.kor, required this.ikon, this.size = 40, this.label});
+  final bool kedip;
+  const PontuMapa(
+      {super.key, required this.kor, required this.ikon, this.size = 40, this.label, this.kedip = false});
+
+  @override
+  State<PontuMapa> createState() => _PontuMapaState();
+}
+
+class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMixin {
+  AnimationController? _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _sincroniza();
+  }
+
+  @override
+  void didUpdateWidget(PontuMapa uluk) {
+    super.didUpdateWidget(uluk);
+    if (uluk.kedip != widget.kedip) _sincroniza();
+  }
+
+  void _sincroniza() {
+    if (widget.kedip && _anim == null) {
+      _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat();
+    } else if (!widget.kedip && _anim != null) {
+      _anim!.dispose();
+      _anim = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim?.dispose();
+    super.dispose();
+  }
+
+  Widget _bulat(double v) {
+    // Hanesan web: 0-70% anel habelar to'o 18px no lakon; 70-100% hein
+    final t = (v / 0.7).clamp(0.0, 1.0);
+    return Container(
+      width: widget.size,
+      height: widget.size,
+      decoration: BoxDecoration(
+        color: widget.kor,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: [
+          if (_anim != null && v < 0.7)
+            BoxShadow(color: widget.kor.withValues(alpha: 0.75 * (1 - t)), spreadRadius: 18 * t),
+          const BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Icon(widget.ikon, color: Colors.white, size: widget.size * 0.52),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final pontu = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: kor,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
-      ),
-      child: Icon(ikon, color: Colors.white, size: size * 0.52),
-    );
-    if (label == null || label!.isEmpty) return pontu;
+    final label = widget.label;
+    final anim = _anim;
+    // Telemovel ho "hamenus animasaun" ativu: la kedip
+    final pontu = anim == null || MediaQuery.of(context).disableAnimations
+        ? _bulat(1)
+        : AnimatedBuilder(animation: anim, builder: (_, _x) => _bulat(anim.value));
+    if (label == null || label.isEmpty) return pontu;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8),
             boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3)]),
-        child: Text(label!, maxLines: 1, overflow: TextOverflow.ellipsis,
+        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
       ),
       const SizedBox(height: 2),
@@ -188,7 +240,9 @@ Marker markaDestinu(LatLng p, {String naran = ''}) => Marker(
       child: PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: naran),
     );
 
-Marker markaOjek(LatLng p, {required String jenis, Color kor = Kor.matak, String naran = '', VoidCallback? onTap}) =>
+/// kedip = true (padraun): pontu driver ativu kedip hanesan web
+Marker markaOjek(LatLng p,
+        {required String jenis, Color kor = Kor.matak, String naran = '', VoidCallback? onTap, bool kedip = true}) =>
     Marker(
       point: p,
       width: 120,
@@ -197,7 +251,11 @@ Marker markaOjek(LatLng p, {required String jenis, Color kor = Kor.matak, String
       child: GestureDetector(
         onTap: onTap,
         child: PontuMapa(
-            kor: kor, ikon: jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler, size: 44, label: naran),
+            kor: kor,
+            ikon: jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler,
+            size: 44,
+            label: naran,
+            kedip: kedip),
       ),
     );
 
