@@ -867,6 +867,9 @@ class AlurOjekTest(TestCase):
         for xave in ('id="btn-driver-besik"', 'id="btn-buka-otomatiku"', 'id="lista-besik"',
                      'data-hamoos-destinu', 'function hamoosDestinu()', 'function bukaOtomatiku()'):
             self.assertContains(r, xave)
+        # Buka otomatiku: driver besik liu hatudu iha modal (iha oin) + bunyi
+        for xave in ('id="modal-otomatiku"', 'id="oto-hili"', 'id="oto-seluk"', "$('#modal-otomatiku').modal('show')", "soruBip(2, 'pedidu')"):
+            self.assertContains(r, xave)
 
     def test_mapa_kliente_no_driver_la_o_hamutuk_bainhira_kaer(self):
         # Pasajeiru kaer ona: pontu kliente sa'e ba kendaraan (la'o hamutuk) iha mapa kliente no driver; mapa tuir kendaraan
@@ -929,6 +932,7 @@ class AlurOjekTest(TestCase):
         self.assertIn("addEventListener('push'", sw)
         self.assertIn('openWindow(url)', sw)
         self.assertIn('requireInteraction: !!d.penting', sw)
+        self.assertIn('silent: false', sw)
         # Klik notifikasaun molok login (painel): login, depois ba direta pájina notifikasaun
         self.client.logout()
         with self.settings(ZONA_PISAH=True, ZONA_FIXU='painel'):

@@ -129,6 +129,30 @@
     </div>
 </div>
 
+{# Buka otomatiku: driver besik liu hatudu kedas iha modal (iha oin) + bunyi #}
+<div class="modal fade" id="modal-otomatiku" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fa fa-bolt"></i> {% t 'otomatiku_hetan' %}</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="oto-foto" class="mb-2"></div>
+                <h4 class="mb-1" id="oto-naran"></h4>
+                <div class="text-muted mb-2" id="oto-kendaraan"></div>
+                <span class="badge badge-success p-2" style="font-size: 15px;"><i class="fa fa-road"></i> <span id="oto-km"></span></span>
+                <span class="badge badge-primary p-2" style="font-size: 15px;"><i class="fa fa-clock-o"></i> <span id="oto-minutu"></span></span>
+                <p class="small text-muted mt-3 mb-0" id="oto-info"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" id="oto-seluk"><i class="fa fa-refresh"></i> {% t 'otomatiku_seluk' %}</button>
+                <button type="button" class="btn btn-success" id="oto-hili"><i class="fa fa-check"></i> {% t 'otomatiku_hili' %}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="status-labels" hidden>
     <span data-st="aktivu">{% t 'status_aktivu' %}</span>
     <span data-st="la_aktivu">{% t 'status_la_aktivu' %}</span>
@@ -160,7 +184,8 @@
      data-st-pendente="{% t 'pedidu_pendente' %}" data-st-simu="{% t 'pedidu_simu' %}" data-st-kaer="{% t 'pedidu_kaer' %}"
      data-st-offline="{% t 'status_offline' %}"
      data-la-iha-besik="{% t 'la_iha_driver_besik' %}" data-hili-kareta="{% t 'hili_kareta_besik' %}"
-     data-teks-hamoos="{% t 'hamoos_destinu' %}"></div>
+     data-teks-hamoos="{% t 'hamoos_destinu' %}"
+     data-oto-minutu="{% t 'otomatiku_minutu' %}" data-oto-info="{% t 'otomatiku_info' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -443,15 +468,45 @@
         listaBesik.hidden = false;
     }
 
-    // Buka otomátiku: sistema hili ojek motor besik liu, depois kliente tandai fatin ba de'it
+    // Buka otomátiku: sistema hili ojek motor besik liu -> modal iha oin (foto, naran, distansia, minutu) + bunyi.
+    // Kliente klik "Bokin driver ne'e" -> tandai fatin ba de'it iha mapa; "Buka seluk" = driver besik tuir mai
+    var otoLista = [], otoIdx = 0;
+    function hatuduOtomatiku() {
+        var d = otoLista[otoIdx];
+        var foto = document.getElementById('oto-foto');
+        foto.innerHTML = d.foto
+            ? '<img src="' + esk(d.foto) + '" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:50%;border:3px solid #16a34a;">'
+            : '<span class="d-inline-flex align-items-center justify-content-center text-white" style="width:96px;height:96px;border-radius:50%;background:' + esk(d.warna || '#16a34a') + ';font-size:42px;"><i class="fa fa-motorcycle"></i></span>';
+        document.getElementById('oto-naran').textContent = d.naran;
+        document.getElementById('oto-kendaraan').textContent = d.motor + ' · ' + d.plat;
+        document.getElementById('oto-km').textContent = distansiaTeks(d.km);
+        document.getElementById('oto-minutu').textContent = txt.otoMinutu + ' ' + Math.max(1, Math.round(d.km / 25 * 60)) + ' min';
+        document.getElementById('oto-info').textContent = txt.otoInfo;
+        document.getElementById('oto-seluk').hidden = otoLista.length < 2;
+        mapa.fitBounds([pozisaun, [d.lat, d.lng]], { padding: [40, 40], maxZoom: 16 });
+    }
     function bukaOtomatiku() {
         if (!presizaGps()) { return; }
         listaBesik.hidden = true;
-        var d = ojekBesik.filter(function (o) { return o.jenis !== 'taksi'; })[0];
-        if (!d) { alert(txt.laIhaBesik); return; }
-        mapa.fitBounds([pozisaun, [d.lat, d.lng]], { padding: [40, 40], maxZoom: 16 });
-        mulaiBokin(d);
+        otoLista = ojekBesik.filter(function (o) { return o.jenis !== 'taksi'; });
+        if (!otoLista.length) { alert(txt.laIhaBesik); return; }
+        otoIdx = 0;
+        if (document.getElementById('mapa-kaixa').classList.contains('penuh')) { history.back(); }
+        hatuduOtomatiku();
+        $('#modal-otomatiku').modal('show');
+        soruBip(2, 'pedidu');                       // bunyi: driver hetan ona
+        if (navigator.vibrate) { navigator.vibrate([300, 120, 300]); }
     }
+    document.getElementById('oto-seluk').addEventListener('click', function () {
+        otoIdx = (otoIdx + 1) % otoLista.length;
+        hatuduOtomatiku();
+        soruBip(1, 'pedidu');
+    });
+    document.getElementById('oto-hili').addEventListener('click', function () {
+        var d = otoLista[otoIdx];
+        // Modal taka uluk, depois hahú bokin (modal konfirma bele loke se destinu iha ona)
+        $('#modal-otomatiku').one('hidden.bs.modal', function () { mulaiBokin(d, true); }).modal('hide');
+    });
     document.getElementById('btn-driver-besik').addEventListener('click', hatuduBesik);
     document.getElementById('btn-buka-otomatiku').addEventListener('click', bukaOtomatiku);
 
@@ -485,7 +540,7 @@
         formBokin.requestSubmit();
     });
 
-    function mulaiBokin(d) {
+    function mulaiBokin(d, fokusMapa) {
         // fatin foti = GPS kliente. Enderesu HTTP (la'ós localhost/HTTPS): browser bloku GPS, rota la bele hatudu
         if (!pozisaun) { alert(window.isSecureContext ? txt.erroGps : txt.gpsSeguru); return; }
         bokinDriver = d;
@@ -510,7 +565,8 @@
             lokeModal();
         } else {
             // Seidauk iha destinu: husu kliente tandai iha mapa ka buka
-            panelBokin.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            if (fokusMapa) { document.getElementById('mapa-kaixa').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            else { panelBokin.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
             var bukaInput = document.querySelector('#buka-destinu .buka-input');
             if (bukaInput) { bukaInput.focus(); }
         }
