@@ -13,3 +13,6 @@ staticfiles/
 
 # Kredensial Firebase (FCM) - SEGREDU, la tama git
 firebase-service-account*.json
+
+# Log Firebase CLI
+firebase-debug.log
