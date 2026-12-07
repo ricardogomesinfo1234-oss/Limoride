@@ -18,9 +18,17 @@ TEKS_STATUS = {
 def push_driver(sender, instance, created, **kwargs):
     if not created:
         return
-    titulu = 'Pedidu kansela' if instance.kansela else 'Pedidu foun!'
-    path = dalan('pedidu_detail', instance.pedidu_id) if instance.kansela else dalan('driver_mapa')
-    haruka_push(instance.driver.user, titulu, instance.mensajem, path, 'pedidu')
+    if instance.kansela:
+        haruka_push(instance.driver.user, 'Pedidu kansela', instance.mensajem,
+                    dalan('pedidu_detail', instance.pedidu_id), 'pedidu')
+        return
+    p = instance.pedidu
+    naran = p.kliente.get_full_name() or p.kliente.first_name or p.kliente.username
+    ba = p.destinu_deskrisaun or f'{p.destinu_lat:.5f}, {p.destinu_lng:.5f}'
+    tipu = ' (ba no fila)' if p.tipu_viajen == 'ba_fila' else ''
+    teks = f'Ba: {ba}{tipu}\n{p.distansia_total_km} km · ${p.tarifa}'
+    haruka_push(instance.driver.user, f'🚖 Pedidu foun · {naran}', teks, dalan('driver_mapa'), 'pedidu',
+                penting=True)
 
 
 @receiver(post_save, sender=tb_mensajem)

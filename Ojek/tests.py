@@ -911,7 +911,11 @@ class AlurOjekTest(TestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 self._simu(driver, pedidu)
         titulu = [(a[0][0]['endpoint'][-2:], a[1], a[3]) for a in haruka]
-        self.assertIn(('d1', 'Pedidu foun!', '/driver/mapa/'), titulu)
+        naran = self.kliente.get_full_name() or self.kliente.first_name or self.kliente.username
+        self.assertIn(('d1', f'🚖 Pedidu foun · {naran}', '/driver/mapa/'), titulu)
+        pedidu_haruka = [a for a in haruka if a[1].startswith('🚖')][0]
+        self.assertTrue(pedidu_haruka[2].startswith('Ba: '))     # ba ne'ebé + km + folin
+        self.assertTrue(pedidu_haruka[5])                        # hela iha ekran to'o klik
         self.assertIn(('k1', f'Mensajem foun · {driver.naran_kompletu}', f'/chat/{pedidu.pk}/'), titulu)
         self.assertIn(('k1', 'Driver simu ona', reverse('pedidu_detail', args=[pedidu.pk])), titulu)
         # Servisu push: subskrisaun mate (410) hamoos; sw.js hatudu notifikasaun no klik loke aplikasaun
@@ -924,6 +928,12 @@ class AlurOjekTest(TestCase):
         sw = self.client.get(reverse('service_worker')).content.decode()
         self.assertIn("addEventListener('push'", sw)
         self.assertIn('openWindow(url)', sw)
+        self.assertIn('requireInteraction: !!d.penting', sw)
+        # Klik notifikasaun molok login (painel): login, depois ba direta pájina notifikasaun
+        self.client.logout()
+        with self.settings(ZONA_PISAH=True, ZONA_FIXU='painel'):
+            r = self.client.get(reverse('driver_mapa'))
+        self.assertEqual(r['Location'], reverse('login') + '?next=%2Fdriver%2Fmapa%2F')
 
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)

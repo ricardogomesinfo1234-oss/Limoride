@@ -24,11 +24,12 @@ def dalan(naran, *args):
     return url
 
 
-def _haruka(subs, titulu, teks, path, tag):
+def _haruka(subs, titulu, teks, path, tag, penting=False):
     from pywebpush import WebPushException, webpush
     from account.models import tb_push
     for s in subs:
-        dadus = json.dumps({'titulu': titulu, 'teks': teks, 'url': s['baze'].rstrip('/') + path, 'tag': tag})
+        dadus = json.dumps({'titulu': titulu, 'teks': teks, 'url': s['baze'].rstrip('/') + path, 'tag': tag,
+                            'penting': penting})
         try:
             webpush(
                 subscription_info={'endpoint': s['endpoint'], 'keys': {'p256dh': s['p256dh'], 'auth': s['auth']}},
@@ -45,8 +46,9 @@ def _haruka(subs, titulu, teks, path, tag):
             log.warning('Web push falla: %s', e)
 
 
-def haruka_push(user, titulu, teks, path, tag):
-    """Haruka notifikasaun ba telemóvel hotu husi user. path = dalan relativu (husi dalan())."""
+def haruka_push(user, titulu, teks, path, tag, penting=False):
+    """Haruka notifikasaun ba telemóvel hotu husi user. path = dalan relativu (husi dalan()).
+    penting = notifikasaun hela iha ekran to'o uza-na'in klik (pedidu foun)."""
     if not push_ativu() or user is None:
         return
     from account.models import tb_push
@@ -55,4 +57,4 @@ def haruka_push(user, titulu, teks, path, tag):
         return
     teks = (teks or '')[:180]
     transaction.on_commit(lambda: threading.Thread(
-        target=_haruka, args=(subs, titulu, teks, path, tag), daemon=True).start())
+        target=_haruka, args=(subs, titulu, teks, path, tag, penting), daemon=True).start())

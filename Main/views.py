@@ -144,7 +144,8 @@ def service_worker(request):
         "  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { teks: e.data ? e.data.text() : '' }; }\n"
         "  e.waitUntil(self.registration.showNotification(d.titulu || 'LIMORIDE', {\n"
         "    body: d.teks || '', icon: IKON, badge: IKON, tag: d.tag || 'limoride', renotify: true,\n"
-        "    vibrate: [400, 150, 400], data: { url: d.url || self.registration.scope }\n"
+        "    vibrate: [400, 150, 400, 150, 400], requireInteraction: !!d.penting,\n"
+        "    data: { url: d.url || self.registration.scope }\n"
         "  }));\n"
         "});\n"
         # Klik notifikasaun: loke aplikasaun (se loke ona: foku no ba pájina loos)

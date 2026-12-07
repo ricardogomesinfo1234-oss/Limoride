@@ -68,7 +68,8 @@ class ZonaTest(TestCase):
 
     def test_painel_anonim_dialihkan_ke_login(self):
         r = self.client.get(reverse('mapa_admin'), **PAINEL)
-        self.assertRedirects(r, reverse('login'), fetch_redirect_response=False)
+        # Depois login fila ba pájina ne'ebé loke (ex: klik notifikasaun push)
+        self.assertRedirects(r, reverse('login') + '?next=%2Fmapa-admin%2F', fetch_redirect_response=False)
         r = self.client.get(reverse('mapa_json'), **PAINEL)
         self.assertEqual(r.status_code, 403)
 

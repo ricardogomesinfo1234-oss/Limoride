@@ -8,7 +8,7 @@ URL ne'ebé la tuir zona simu 404 (la 403), nune'e ema la hatene iha pájina sel
 from django.conf import settings
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
-from django.urls import Resolver404, get_script_prefix, resolve, set_script_prefix
+from django.urls import Resolver404, get_script_prefix, resolve, reverse, set_script_prefix
 
 KLIEN = 'klien'
 PAINEL = 'painel'
@@ -184,7 +184,11 @@ class ZonaMiddleware:
         if naran not in publiku and not request.user.is_authenticated:
             if naran in NAME_JSON:
                 return JsonResponse({'erro': 'tenke login'}, status=403)
-            return redirect('login' if zona == PAINEL else 'rejistu_kliente')
+            if zona == PAINEL:
+                # Ex: klik notifikasaun push molok login: depois login ba direta pájina ne'ebé loke (pedidu/mapa)
+                from django.utils.http import urlencode
+                return redirect(reverse('login') + '?' + urlencode({'next': request.get_full_path()}))
+            return redirect('rejistu_kliente')
         return self.get_response(request)
 
     def _media(self, request, zona, path):
