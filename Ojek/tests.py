@@ -860,6 +860,14 @@ class AlurOjekTest(TestCase):
         self.client.force_login(self.kliente)
         self.assertNotEqual(self.client.get(reverse('rankin')).status_code, 200)
 
+    def test_mapa_kliente_driver_besik_otomatiku_no_hamoos_fatin(self):
+        # Mapa kliente: butaun Driver Besik (lista) + Buka Otomatiku + Hamoos fatin destinu
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('home'))
+        for xave in ('id="btn-driver-besik"', 'id="btn-buka-otomatiku"', 'id="lista-besik"',
+                     'data-hamoos-destinu', 'function hamoosDestinu()', 'function bukaOtomatiku()'):
+            self.assertContains(r, xave)
+
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)
         from django.utils import timezone

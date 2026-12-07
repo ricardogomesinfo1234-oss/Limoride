@@ -41,8 +41,15 @@
                         {% if group == 'Kliente' %}
                         {# Buka ka tandai destinu direta iha mapa (ex: Aimutin): pontu + rota + distansia hatudu kedas #}
                         <div class="buka-mapa">
+                            {# Hili driver besik liu (lista) ka sistema buka otomátiku driver besik liu #}
+                            <div class="d-flex mb-2 butaun-besik">
+                                <button type="button" class="btn btn-sm btn-outline-primary flex-fill mr-1" id="btn-driver-besik"><i class="fa fa-location-arrow"></i> {% t 'driver_besik' %}</button>
+                                <button type="button" class="btn btn-sm btn-success flex-fill ml-1" id="btn-buka-otomatiku"><i class="fa fa-bolt"></i> {% t 'buka_otomatiku' %}</button>
+                            </div>
+                            <div class="list-group shadow-sm mb-2" id="lista-besik" hidden></div>
                             {% include 'Ojek/_buka_fatin.html' with id='buka-destinu' %}
-                            <p class="small mb-2" id="buka-rota"><i class="fa fa-map-marker text-danger"></i> <span>{% t 'bokin_tandai_dahuluk' %}</span></p>
+                            <p class="small mb-2" id="buka-rota"><i class="fa fa-map-marker text-danger"></i> <span>{% t 'bokin_tandai_dahuluk' %}</span>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 ml-1" data-hamoos-destinu hidden><i class="fa fa-trash"></i> {% t 'hamoos_destinu' %}</button></p>
                         </div>
                         {% endif %}
                         {# Butaun "Mapa boot" iha kanto mapa (la taka kaixa buka) #}
@@ -68,6 +75,7 @@
                     <div class="alert alert-info py-2 mb-2"><i class="fa fa-map-marker"></i> {% t 'bokin_tandai_dahuluk' %}</div>
                     <p class="small mb-1" id="bokin-eta" hidden><i class="fa fa-motorcycle text-success"></i> <span></span></p>
                     <p class="small mb-2" id="bokin-rota" hidden><i class="fa fa-road"></i> <span></span></p>
+                    <button type="button" class="btn btn-sm btn-outline-danger mb-2" data-hamoos-destinu hidden><i class="fa fa-trash"></i> {% t 'hamoos_destinu' %}</button>
                     <form method="post" action="" id="form-bokin-mapa">
                         {% csrf_token %}
                         <input type="hidden" name="foti_lat"><input type="hidden" name="foti_lng">
@@ -150,7 +158,9 @@
      data-tarifa="{% t 'tarifa' %}"
      data-la-disponivel="{% t 'driver_la_disponivel' %}"
      data-st-pendente="{% t 'pedidu_pendente' %}" data-st-simu="{% t 'pedidu_simu' %}" data-st-kaer="{% t 'pedidu_kaer' %}"
-     data-st-offline="{% t 'status_offline' %}"></div>
+     data-st-offline="{% t 'status_offline' %}"
+     data-la-iha-besik="{% t 'la_iha_driver_besik' %}" data-hili-kareta="{% t 'hili_kareta_besik' %}"
+     data-teks-hamoos="{% t 'hamoos_destinu' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -259,6 +269,9 @@
                 if (a.km === null || b.km === null) { return a.naran.localeCompare(b.naran); }
                 return a.km - b.km;
             });
+            ojekBesik = j.driver.filter(function (d) {
+                return d.bele && d.iha_gps && !(d.umur > 180) && d.estadu !== 'order' && d.km !== null;
+            });
             var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps && !(d.umur > 180); })[0] : null;
 
             var lista = document.getElementById('lista-ojek');
@@ -365,6 +378,7 @@
     }
     // ---------- Bokin direta iha mapa ----------
     var ojekSira = {};            // id -> ojek (husi polling ikus)
+    var ojekBesik = [];           // ojek online bele bokin, sorta tuir distansia (besik liu uluk)
     var bokinDriver = null, markaDestinu = null;
     var harukaOna = false;       // la haruka pedidu dala rua
     var panelBokin = document.getElementById('panel-bokin');
@@ -380,6 +394,67 @@
 
     function iha_destinu() { return !!formBokin.elements['destinu_lat'].value; }
 
+    // Butaun "Hamoos fatin" mosu de'it bainhira destinu tandai ona
+    function hatuduHamoos(hatudu) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-hamoos-destinu]'), function (b) {
+            if (b.tagName === 'BUTTON') { b.hidden = !hatudu; }
+        });
+    }
+
+    // Hamoos fatin destinu: pontu, rota no distansia lakon; driver ne'ebé hili ona la kansela (kliente tandai fali)
+    function hamoosDestinu() {
+        if (harukaOna) { return; }
+        formBokin.elements['destinu_lat'].value = formBokin.elements['destinu_lng'].value = '';
+        desk.value = '';
+        var bukaInput = document.querySelector('#buka-destinu .buka-input');
+        if (bukaInput) { bukaInput.value = ''; }
+        if (bukaRota) { bukaRota.querySelector('span').textContent = txt.tandai; }
+        if (markaDestinu) { mapa.removeLayer(markaDestinu); markaDestinu = null; }
+        if (rotaTujuan) { rotaTujuan.hamoos(); rotaTujuan = null; }
+        rotaTeksEl.hidden = true;
+        infoBokin.className = 'alert alert-success';
+        infoBokin.textContent = txt.hili;
+        butaunBokin.disabled = true;
+        hatuduHamoos(false);
+    }
+
+    function presizaGps() {
+        if (pozisaun) { return true; }
+        alert(window.isSecureContext ? txt.erroGps : txt.gpsSeguru);
+        return false;
+    }
+
+    // Lista driver besik liu (5): kliente hili rasik. Motor: Bokin direta; kareta: loke pájina hili kareta
+    var listaBesik = document.getElementById('lista-besik');
+    function hatuduBesik() {
+        if (!presizaGps()) { return; }
+        if (!listaBesik.hidden) { listaBesik.hidden = true; return; }
+        var lima = ojekBesik.slice(0, 5);
+        listaBesik.innerHTML = lima.length ? lima.map(function (d, i) {
+            var taksi = d.jenis === 'taksi';
+            var aksaun = taksi
+                ? '<a href="' + esk(d.url) + '" class="btn btn-sm btn-outline-success">' + esk(txt.hiliKareta) + '</a>'
+                : '<button type="button" class="btn btn-sm btn-success" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button>';
+            return '<div class="list-group-item d-flex align-items-center py-2">' +
+                '<span class="badge badge-' + (i === 0 ? 'success' : 'secondary') + ' mr-2">' + (i + 1) + '</span>' +
+                '<span class="flex-fill"><b>' + esk(d.naran) + '</b><br><small class="text-muted"><i class="fa ' + (taksi ? 'fa-car' : 'fa-motorcycle') + '"></i> ' +
+                esk(d.plat) + ' &middot; ' + esk(distansiaTeks(d.km)) + '</small></span>' + aksaun + '</div>';
+        }).join('') : '<div class="list-group-item text-muted small">' + esk(txt.laIhaBesik) + '</div>';
+        listaBesik.hidden = false;
+    }
+
+    // Buka otomátiku: sistema hili ojek motor besik liu, depois kliente tandai fatin ba de'it
+    function bukaOtomatiku() {
+        if (!presizaGps()) { return; }
+        listaBesik.hidden = true;
+        var d = ojekBesik.filter(function (o) { return o.jenis !== 'taksi'; })[0];
+        if (!d) { alert(txt.laIhaBesik); return; }
+        mapa.fitBounds([pozisaun, [d.lat, d.lng]], { padding: [40, 40], maxZoom: 16 });
+        mulaiBokin(d);
+    }
+    document.getElementById('btn-driver-besik').addEventListener('click', hatuduBesik);
+    document.getElementById('btn-buka-otomatiku').addEventListener('click', bukaOtomatiku);
+
     function tutupBokin() {
         bokinDriver = null;
         panelBokin.hidden = true;
@@ -390,6 +465,7 @@
         if (bukaInput) { bukaInput.value = ''; }
         if (bukaRota) { bukaRota.querySelector('span').textContent = txt.tandai; }
         if (markaDestinu) { mapa.removeLayer(markaDestinu); markaDestinu = null; }
+        hatuduHamoos(false);
         [rotaOjek, rotaTujuan].forEach(function (r) { if (r) { r.hamoos(); } });
         rotaOjek = rotaTujuan = null;
         etaTeks.hidden = rotaTeksEl.hidden = true;
@@ -461,7 +537,13 @@
         formBokin.elements['destinu_lng'].value = latlng.lng;
         desk.value = naranBuka || '';
         if (markaDestinu) { markaDestinu.setLatLng(latlng); tauLabelFatin(markaDestinu, desk.value || '...'); }
-        else { markaDestinu = markaFatin(mapa, latlng, desk.value || '...'); }
+        else {
+            markaDestinu = markaFatin(mapa, latlng, desk.value || '...');
+            // Klik pontu destinu: butaun hamoos fatin
+            markaDestinu.bindPopup('<button type="button" class="btn btn-sm btn-danger" data-hamoos-destinu="1"><i class="fa fa-trash"></i> ' + esk(txt.teksHamoos) + '</button>');
+        }
+        hatuduHamoos(true);
+        listaBesik.hidden = true;
         kalkulaBokin();
         if (bukaRota) { bukaRota.querySelector('span').textContent = pozisaun ? '...' : (window.isSecureContext ? txt.erroGps : txt.gpsSeguru); }
         // Rota ita -> destinu (metan): distansia no oras iha dalan loos
@@ -512,10 +594,19 @@
     document.getElementById('bokin-kansela').addEventListener('click', tutupBokin);
     // Butaun "Bokin" iha popup pontu no iha lista (capture: Leaflet hapara bubbling iha popup)
     document.addEventListener('click', function (e) {
+        var h = e.target.closest ? e.target.closest('[data-hamoos-destinu]') : null;
+        if (h) {
+            e.preventDefault();
+            e.stopPropagation();
+            mapa.closePopup();
+            hamoosDestinu();
+            return;
+        }
         var b = e.target.closest ? e.target.closest('[data-bokin]') : null;
         if (!b) { return; }
         e.preventDefault();
         e.stopPropagation();
+        listaBesik.hidden = true;
         var d = ojekSira[b.getAttribute('data-bokin')];
         if (d) { mulaiBokin(d); }
     }, true);
