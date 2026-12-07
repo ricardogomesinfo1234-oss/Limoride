@@ -147,6 +147,8 @@ class ApiTest(TestCase):
         self.assertEqual(self._bokin(kc).status_code, 409)                   # pedidu la'o hela: la bele dala rua
         # Driver: pedidu foun tama, simu, kaer, remata
         dc = self._client(self._token_driver(besik))
+        notif = dc.get(API + 'driver/notifikasaun/').json()['notifikasaun']
+        self.assertTrue(notif[0]['foun'] and notif[0]['teks'].startswith('Pedidu foun husi'))
         j = dc.get(API + 'driver/pedidu/').json()
         self.assertEqual((len(j['pendente']), j['pendente'][0]['kliente']['naran']), (1, 'Ana Maria'))
         self.assertIsNotNone(j['pendente'][0]['ba_kliente_km'])

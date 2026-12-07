@@ -40,4 +40,5 @@ urlpatterns = [
     path('driver/pedidu/<int:pk>/remata/', Dviews.remata, name='api_driver_remata'),
     path('driver/pedidu/<int:pk>/multa-lunas/', Dviews.multa_lunas, name='api_driver_multa_lunas'),
     path('driver/depozitu/', Dviews.depozitu, name='api_driver_depozitu'),
+    path('driver/notifikasaun/', Dviews.notifikasaun, name='api_driver_notifikasaun'),
 ]

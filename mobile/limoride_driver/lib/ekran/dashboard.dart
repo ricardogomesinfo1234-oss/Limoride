@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:limoride_core/limoride_core.dart';
 
 import '../gps.dart';
@@ -10,7 +12,8 @@ import 'pedidu_foun.dart';
 import 'troka_password.dart';
 import 'viajen.dart';
 
-/// Dashboard driver: Online/Offline (GPS), pedidu foun (ekran tomak + toka), viajen la'o, saldo depozitu.
+/// Dashboard driver (hanesan dashboard web): foto, bintang, naran, plat, butaun ONLINE, Status Ojek,
+/// GPS + mapa ho pontu ojek, Pedidu Ativu no Notifikasaun. Pedidu foun: ekran tomak + toka.
 class DashboardEkran extends StatefulWidget {
   const DashboardEkran({super.key});
 
@@ -25,10 +28,16 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
   double? _saldo;
   bool _bloku = false, _muda = false, _pedidufounLoke = false;
   Pedidu? _aktivu;
+  List<Pedidu> _pendente = [];
+  List<Map<String, dynamic>> _notif = [];
   int? _viajenLoke;
   int _chatFoun = 0;
   String? _erro;
   StreamSubscription? _notifKlik, _notifFg;
+  StreamSubscription<LatLng>? _gps;
+  LatLng? _hau;
+  final _mapa = MapController();
+  bool _mapaPronto = false, _mapaFokus = false;
 
   bool get _online => _status == 'aktivu' || _status == 'antar';
 
@@ -36,6 +45,15 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _hau = Gps.ikus;
+    _gps = Gps.pozisaun.listen((p) {
+      if (!mounted) return;
+      setState(() => _hau = p);
+      if (_mapaPronto && !_mapaFokus) {
+        _mapaFokus = true;
+        _mapa.move(p, 16);
+      }
+    });
     _karregaIme();
     _koko();
     _timer = Timer.periodic(Konfig.polling, (_) => _koko());
@@ -51,6 +69,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     _timer?.cancel();
     _notifKlik?.cancel();
     _notifFg?.cancel();
+    _gps?.cancel();
     super.dispose();
   }
 
@@ -77,6 +96,11 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       if (_online) {
         final ok = await Gps.hahu();
         if (!ok && mounted) hatuduMensajem(context, 'Loke GPS no fó izin lokasaun atu kliente haree ita.', erro: true);
+      } else {
+        // Offline: pozisaun dala ida atu mapa hatudu ita-nia fatin
+        final p = await pozisaunAgora();
+        if (p != null && mounted) setState(() => _hau = p);
+        if (p != null && _mapaPronto) _mapa.move(p, 16);
       }
     } catch (e) {
       if (mounted) setState(() => _erro = e.toString());
@@ -94,9 +118,11 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         _saldo = (j['saldo'] as num?)?.toDouble();
         _bloku = j['bloku'] == true;
         _aktivu = aktivu;
+        _pendente = pendente;
         _chatFoun = (j['chat_foun'] as num?)?.toInt() ?? 0;
         _erro = null;
       });
+      _karregaNotif();
       // Pedidu foun: ekran tomak toka nada to'o Simu / Rejeita (minutu 2)
       if (pendente.isNotEmpty && !_pedidufounLoke && aktivu == null) {
         _pedidufounLoke = true;
@@ -105,7 +131,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         _koko();
         return;
       }
-      // Viajen la'o (ex: aplikasaun loke fali): loke mapa viajen dala ida
+      // Viajen la'o (ex: depois Simu ka aplikasaun loke fali): loke mapa viajen dala ida
       if (aktivu != null && _viajenLoke != aktivu.id && !_pedidufounLoke) {
         _viajenLoke = aktivu.id;
         await Navigator.push(context, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: aktivu.id)));
@@ -120,6 +146,20 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         setState(() => _erro = e.mensajem);
       }
     }
+  }
+
+  DateTime _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> _karregaNotif() async {
+    // Notifikasaun la presiza kada segundu 3: kada segundu 15
+    if (DateTime.now().difference(_notifIkus).inSeconds < 15) return;
+    _notifIkus = DateTime.now();
+    try {
+      final j = await Api.i.get('driver/notifikasaun/');
+      if (mounted) {
+        setState(() => _notif = (j['notifikasaun'] as List).map((n) => (n as Map).cast<String, dynamic>()).toList());
+      }
+    } catch (_) {}
   }
 
   Future<void> _trokaStatus(String status, {String deskrisaun = ''}) async {
@@ -146,28 +186,88 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     }
   }
 
-  Future<void> _statusSeluk(String status, String naran) async {
-    final teks = TextEditingController();
-    final ok = await showDialog<bool>(
+  /// Status Ojek (hanesan pájina Status iha web): Aktivu / La Aktivu / Moras / Halangan
+  Future<void> _statusOjek() async {
+    final opsaun = {
+      'aktivu': ('Aktivu (Online)', Icons.check_circle, Kor.matak),
+      'la_aktivu': ('La Aktivu (Offline)', Icons.pause_circle, Kor.kinur),
+      'moras': ('Moras', Icons.sick, Kor.mean),
+      'halangan': ('Halangan Seluk', Icons.warning_amber, Kor.laranja),
+    };
+    final hili = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(naran),
-        content: TextField(controller: teks, maxLines: 3, decoration: const InputDecoration(hintText: 'Deskrisaun')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Fila')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Rai')),
-        ],
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Status Ojek', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          ),
+          ...opsaun.entries.map((e) => ListTile(
+                leading: Icon(e.value.$2, color: e.value.$3),
+                title: Text(e.value.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
+                trailing: _status == e.key ? const Icon(Icons.radio_button_checked, color: Kor.navy) : null,
+                onTap: () => Navigator.pop(ctx, e.key),
+              )),
+          const SizedBox(height: 8),
+        ]),
       ),
     );
-    if (ok == true) _trokaStatus(status, deskrisaun: teks.text.trim());
+    if (hili == null || hili == _status) return;
+    if (hili == 'moras' || hili == 'halangan') {
+      final teks = TextEditingController();
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(opsaun[hili]!.$1),
+          content: TextField(
+              controller: teks, maxLines: 3, decoration: const InputDecoration(hintText: 'Deskrisaun halangan')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Fila')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Rai')),
+          ],
+        ),
+      );
+      if (ok == true) _trokaStatus(hili, deskrisaun: teks.text.trim());
+    } else {
+      _trokaStatus(hili);
+    }
   }
+
+  Future<void> _aksaun(Pedidu p, String aksaun) async {
+    try {
+      await Api.i.post('driver/pedidu/${p.id}/$aksaun/');
+    } catch (e) {
+      if (mounted) hatuduMensajem(context, e, erro: true);
+    }
+    _koko();
+  }
+
+  // ---------- UI ----------
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Kor.fundu,
       appBar: AppBar(
-        title: const Text('LIMORIDE Driver'),
+        titleSpacing: 0,
+        title: const Row(children: [
+          Logo(size: 40),
+          SizedBox(width: 10),
+          Text('DRIVER', style: TextStyle(color: Kor.laranja, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        ]),
         actions: [
+          if (_chatFoun > 0)
+            Badge(
+              label: Text('$_chatFoun'),
+              child: IconButton(
+                icon: const Icon(Icons.chat),
+                onPressed: _aktivu == null
+                    ? null
+                    : () => Navigator.push(context, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: _aktivu!.id))),
+              ),
+            ),
           if (_saldo != null)
             Padding(
               padding: const EdgeInsets.only(right: 10),
@@ -183,144 +283,349 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       drawer: _menu(),
       body: RefreshIndicator(
         onRefresh: () async {
+          _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
           await _karregaIme();
           await _koko();
         },
-        child: ListView(padding: const EdgeInsets.all(14), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 24), children: [
           if (_erro != null)
-            Card(color: Colors.red.shade50, child: Padding(padding: const EdgeInsets.all(12), child: Text(_erro!))),
+            _kaixa(Padding(padding: const EdgeInsets.all(12), child: Text(_erro!, style: const TextStyle(color: Kor.mean)))),
           if (_bloku)
-            Card(
-              color: Kor.mean,
-              child: const Padding(
-                padding: EdgeInsets.all(14),
-                child: Text('Depozitu hotu ona. Hatama depozitu iha admin LIMORIDE atu bele simu pedidu.',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-              ),
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Kor.mean, borderRadius: BorderRadius.circular(12)),
+              child: const Text('Depozitu hotu ona. Hatama depozitu iha admin LIMORIDE atu bele simu pedidu.',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             ),
-          _kartaunOnline(),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _muda ? null : () => _statusSeluk('moras', 'Moras'),
-                icon: const Icon(Icons.sick),
-                label: const Text('Moras'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _muda ? null : () => _statusSeluk('halangan', 'Iha halangan'),
-                icon: const Icon(Icons.warning_amber),
-                label: const Text('Halangan'),
-              ),
-            ),
-          ]),
+          _kartaunDriver(),
           const SizedBox(height: 12),
-          if (_aktivu != null) _kartaunViajen(_aktivu!),
-          if (_ime != null) _kartaunRankin(_ime!),
-          const SizedBox(height: 10),
-          const Text(
-            'Online: kliente haree ita iha mapa no bele bokin. Pedidu foun toka nada maske aplikasaun taka. '
-            'Simu iha minutu 2; la simu = pedidu pasa ba driver seluk.',
-            style: TextStyle(color: Colors.black54, fontSize: 13),
-          ),
+          _kartaunPedidu(),
+          const SizedBox(height: 12),
+          _kartaunNotif(),
         ]),
       ),
     );
   }
 
-  Widget _kartaunOnline() {
-    final online = _online;
+  Widget _kaixa(Widget child, {String? titulu, IconData? ikon}) {
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: online ? [Kor.matak, const Color(0xFF34C47C)] : [Kor.kinur, const Color(0xFF9CA3AF)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 1))],
       ),
-      child: Row(children: [
-        Icon(online ? Icons.wifi_tethering : Icons.wifi_tethering_off, color: Colors.white, size: 42),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(online ? 'ONLINE' : _statusTeks(),
-                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-            Text(online ? 'Simu pedidu · GPS haruka hela' : 'La simu pedidu',
-                style: const TextStyle(color: Colors.white)),
-          ]),
-        ),
-        Transform.scale(
-          scale: 1.3,
-          child: Switch(
-            value: online,
-            activeColor: Colors.white,
-            activeTrackColor: Colors.white38,
-            onChanged: _muda ? null : (v) => _trokaStatus(v ? 'aktivu' : 'la_aktivu'),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (titulu != null)
+          Container(
+            color: const Color(0xFFE8E9F5),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Icon(ikon, color: Kor.navy, size: 20),
+              const SizedBox(width: 8),
+              Text(titulu, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Kor.navyNakukun)),
+            ]),
           ),
-        ),
+        child,
       ]),
     );
   }
 
-  String _statusTeks() {
-    switch (_status) {
-      case 'moras':
-        return 'MORAS';
-      case 'halangan':
-        return 'HALANGAN';
-      default:
-        return 'OFFLINE';
+  /// Kartaun dahuluk (hanesan web): foto, bintang, naran, plat, ONLINE, Status Ojek, GPS, mapa
+  Widget _kartaunDriver() {
+    final ime = _ime;
+    final online = _online;
+    final ok = Gps.harukaOk;
+    String gpsTeks;
+    if (!online) {
+      gpsTeks = 'GPS para (Offline)';
+    } else if (ok != null) {
+      gpsTeks = '✅ GPS aktif, lokasi dikirim ke peta '
+          '(${ok.hour.toString().padLeft(2, '0')}.${ok.minute.toString().padLeft(2, '0')}.${ok.second.toString().padLeft(2, '0')})';
+    } else {
+      gpsTeks = Gps.erro ?? 'Hein GPS...';
     }
+    return _kaixa(Padding(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+      child: Column(children: [
+        // Foto kuadradu ho bordu navy (hanesan web)
+        Container(
+          width: 96,
+          height: 96,
+          decoration: BoxDecoration(
+            border: Border.all(color: Kor.navy, width: 2.5),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ime == null || ime.foto.isEmpty
+              ? const Icon(Icons.two_wheeler, size: 54, color: Kor.navy)
+              : Image.network(ime.foto, headers: Api.i.headers, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 54, color: Kor.navy)),
+        ),
+        const SizedBox(height: 10),
+        if (ime != null)
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Bintang(ime.bintang, size: 20),
+            const SizedBox(width: 6),
+            Text('${ime.viajenTinan} perjalanan di ${DateTime.now().year}',
+                style: const TextStyle(color: Colors.black54, fontSize: 15)),
+          ]),
+        const SizedBox(height: 8),
+        Text(ime?.naran ?? '...', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        if (ime != null && ime.plat.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(color: const Color(0xFF1F2937), borderRadius: BorderRadius.circular(8)),
+            child: Text(ime.plat,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 15)),
+          ),
+        if (_status == 'moras' || _status == 'halangan')
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(8)),
+            child: Text('${_status == 'moras' ? 'Moras' : 'Halangan'}: ${ime?.deskrisaunHalangan ?? ''}'),
+          ),
+        const SizedBox(height: 14),
+        // Butaun ONLINE / OFFLINE boot (klik = troka)
+        GestureDetector(
+          onTap: _muda ? null : () => _trokaStatus(online ? 'la_aktivu' : 'aktivu'),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            width: 290,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              color: online ? const Color(0xFF16A34A) : const Color(0xFF6B7280),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: (online ? const Color(0xFF16A34A) : Colors.black).withOpacity(0.3),
+                  blurRadius: 0,
+                  spreadRadius: 6,
+                ),
+              ],
+            ),
+            child: Column(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(online ? Icons.toggle_on : Icons.toggle_off, color: Colors.white, size: 30),
+                const SizedBox(width: 6),
+                _muda
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : Text(online ? 'ONLINE' : 'OFFLINE',
+                        style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+              ]),
+              Text(online ? 'Ita bele simu pedidu. Klik atu para.' : 'Klik atu hahú servisu.',
+                  style: const TextStyle(color: Colors.white, fontSize: 14)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextButton.icon(
+          onPressed: _muda ? null : _statusOjek,
+          icon: const Icon(Icons.monitor_heart, color: Kor.navy),
+          label: const Text('Status Ojek', style: TextStyle(color: Kor.navy, fontSize: 15)),
+        ),
+        const Divider(height: 18),
+        Row(children: [
+          const Icon(Icons.gps_fixed, size: 18, color: Colors.black54),
+          const SizedBox(width: 6),
+          Expanded(child: Text(gpsTeks, style: const TextStyle(color: Colors.black54, fontSize: 14))),
+        ]),
+        const SizedBox(height: 8),
+        _mapaDriver(online),
+      ]),
+    ));
   }
 
-  Widget _kartaunViajen(Pedidu p) {
-    return Card(
-      color: Kor.navy,
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(14),
-        leading: const Icon(Icons.navigation, color: Kor.laranja, size: 36),
-        title: Text(p.status == 'simu' ? 'Ba foti ${p.klienteNaran}' : 'Ba ${p.destinuNaran}',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-        subtitle: Text('${km(p.distansiaTotalKm)} · ${folin(p.tarifa)}', style: const TextStyle(color: Colors.white70)),
-        trailing: Badge(
-          isLabelVisible: _chatFoun > 0,
-          label: Text('$_chatFoun'),
-          child: const Icon(Icons.chevron_right, color: Colors.white),
-        ),
-        onTap: () async {
-          _viajenLoke = p.id;
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: p.id)));
-          _koko();
-        },
+  /// Mapa kiik: pontu ojek (matak kedip bainhira online) + pedidu la'o (fatin kliente / destinu)
+  Widget _mapaDriver(bool online) {
+    final hau = _hau;
+    final p = _aktivu;
+    final sentru = hau ?? const LatLng(Konfig.dililat, Konfig.dililng);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        height: 300,
+        child: Stack(children: [
+          FlutterMap(
+            mapController: _mapa,
+            options: MapOptions(
+              initialCenter: sentru,
+              initialZoom: hau == null ? 13 : 16,
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+              onMapReady: () {
+                _mapaPronto = true;
+                if (_hau != null) {
+                  _mapaFokus = true;
+                  _mapa.move(_hau!, 16);
+                }
+              },
+            ),
+            children: [
+              tileOsm(),
+              MarkerLayer(markers: [
+                if (p != null) markaDestinu(p.destinu, naran: p.destinuNaran),
+                if (p != null && p.status == 'simu') markaKliente(p.foti),
+                if (hau != null)
+                  Marker(
+                    point: hau,
+                    width: 90,
+                    height: 90,
+                    child: Stack(alignment: Alignment.center, children: [
+                      if (online)
+                        Container(
+                          width: 86,
+                          height: 86,
+                          decoration: BoxDecoration(
+                              color: const Color(0xFF16A34A).withOpacity(0.18), shape: BoxShape.circle),
+                        ),
+                      PontuMapa(
+                        kor: online ? const Color(0xFF16A34A) : Kor.kinur,
+                        ikon: _ime?.jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler,
+                        size: 46,
+                      ),
+                    ]),
+                  ),
+              ]),
+            ],
+          ),
+          // Butaun zoom (hanesan mapa web)
+          Positioned(
+            left: 10,
+            top: 10,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.black26),
+              ),
+              child: Column(children: [
+                InkWell(
+                  onTap: () => _mapa.move(_mapa.camera.center, _mapa.camera.zoom + 1),
+                  child: const SizedBox(width: 38, height: 38, child: Icon(Icons.add)),
+                ),
+                const SizedBox(width: 38, child: Divider(height: 1)),
+                InkWell(
+                  onTap: () => _mapa.move(_mapa.camera.center, _mapa.camera.zoom - 1),
+                  child: const SizedBox(width: 38, height: 38, child: Icon(Icons.remove)),
+                ),
+              ]),
+            ),
+          ),
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: FloatingActionButton.small(
+              heroTag: 'hau-driver',
+              backgroundColor: Colors.white,
+              onPressed: () => hau == null ? null : _mapa.move(hau, 16),
+              child: const Icon(Icons.my_location, color: Kor.navy),
+            ),
+          ),
+        ]),
       ),
     );
   }
 
-  Widget _kartaunRankin(Ime ime) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          FotoRede(ime.foto, size: 58, ikon: ime.jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ime.naran, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              Text(ime.plat, style: const TextStyle(color: Colors.black54)),
-              const SizedBox(height: 4),
-              Row(children: [
-                Bintang(ime.bintang),
-                const SizedBox(width: 6),
-                Text('${ime.viajenTinan} viajen', style: const TextStyle(fontSize: 12.5)),
-              ]),
-            ]),
-          ),
+  /// Pedidu ativu (hanesan web): pendente = Simu / Rejeita; simu / kaer = loke mapa viajen
+  Widget _kartaunPedidu() {
+    final lista = [..._pendente, if (_aktivu != null) _aktivu!];
+    return _kaixa(
+      lista.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('La iha pedidu ativu.', style: TextStyle(color: Colors.black54)),
+            )
+          : Column(children: lista.map(_lianPedidu).toList()),
+      titulu: 'Pesanan Aktif',
+      ikon: Icons.directions_car,
+    );
+  }
+
+  Widget _lianPedidu(Pedidu p) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(p.klienteNaran, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+          StatusChip(p.status, p.statusTeks),
         ]),
-      ),
+        const SizedBox(height: 4),
+        Text('${p.destinuNaran.isEmpty ? '-' : p.destinuNaran} · ${km(p.distansiaTotalKm)} · ${folin(p.tarifa)}',
+            style: const TextStyle(color: Colors.black54)),
+        if (p.multaHein > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('Kliente tenke selu multa ${folin(p.multaHein)}',
+                style: const TextStyle(color: Kor.mean, fontWeight: FontWeight.w600)),
+          ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          if (p.status == 'pendente') ...[
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Kor.matak),
+              onPressed: () => _aksaun(p, 'simu'),
+              icon: const Icon(Icons.thumb_up, size: 18),
+              label: const Text('OK - Simu'),
+            ),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: Kor.mean, side: const BorderSide(color: Kor.mean), minimumSize: const Size(0, 40)),
+              onPressed: () => _aksaun(p, 'rejeita'),
+              child: const Text('Rejeita'),
+            ),
+          ] else
+            FilledButton.icon(
+              onPressed: () async {
+                _viajenLoke = p.id;
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: p.id)));
+                _koko();
+              },
+              icon: const Icon(Icons.map, size: 18),
+              label: const Text('Haree rota iha mapa'),
+            ),
+          if (p.klienteTelefone.isNotEmpty)
+            IconButton.filled(
+              style: IconButton.styleFrom(backgroundColor: Kor.matak),
+              onPressed: () => telefone(context, p.klienteTelefone),
+              icon: const Icon(Icons.call, color: Colors.white),
+            ),
+        ]),
+      ]),
+    );
+  }
+
+  /// Notifikasaun (hanesan web): pedidu foun / kansela, foun = badge mean
+  Widget _kartaunNotif() {
+    return _kaixa(
+      _notif.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('La iha notifikasaun.', style: TextStyle(color: Colors.black54)),
+            )
+          : Column(
+              children: _notif
+                  .map((n) => ListTile(
+                        dense: true,
+                        leading: Icon(n['kansela'] == true ? Icons.cancel : Icons.notifications,
+                            color: n['kansela'] == true ? Kor.mean : Kor.navy),
+                        title: Text('${n['teks']}', style: const TextStyle(fontSize: 14)),
+                        subtitle: Text('${n['data']}'),
+                        trailing: n['foun'] == true
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(color: Kor.mean, borderRadius: BorderRadius.circular(10)),
+                                child: const Text('Foun', style: TextStyle(color: Colors.white, fontSize: 11)),
+                              )
+                            : null,
+                      ))
+                  .toList(),
+            ),
+      titulu: 'Notifikasaun',
+      ikon: Icons.notifications,
     );
   }
 
@@ -336,6 +641,11 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                 style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
             if (_ime != null) Bintang(_ime!.bintang, size: 15),
           ]),
+        ),
+        ListTile(
+          leading: const Icon(Icons.dashboard),
+          title: const Text('Dashboard'),
+          onTap: () => Navigator.pop(context),
         ),
         ListTile(
           leading: const Icon(Icons.history),
@@ -358,6 +668,14 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
           onTap: () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const DepozituEkran()));
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.monitor_heart),
+          title: const Text('Status Ojek'),
+          onTap: () {
+            Navigator.pop(context);
+            _statusOjek();
           },
         ),
         ListTile(

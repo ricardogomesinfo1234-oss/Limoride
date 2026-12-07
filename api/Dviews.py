@@ -162,6 +162,18 @@ def multa_lunas(request, pk):
 
 @api_view(['GET'])
 @permission_classes([EhDriver])
+def notifikasaun(request):
+    """Notifikasaun driver 15 ikus (pedidu foun / kansela), hanesan lista iha dashboard web."""
+    from Ojek.views import _teks_notif
+    lista = request.user.driver.notifikasaun.select_related('pedidu__kliente').order_by('-id')[:15]
+    return Response({'notifikasaun': [{
+        'id': n.pk, 'teks': _teks_notif(n), 'kansela': n.kansela, 'foun': not n.lee_ona, 'pedidu': n.pedidu_id,
+        'data': timezone.localtime(n.data).strftime('%d/%m/%Y %H:%M'),
+    } for n in lista]})
+
+
+@api_view(['GET'])
+@permission_classes([EhDriver])
 def depozitu(request):
     """Saldo depozitu + transasaun 30 ikus (deposito +, kurangu aplikasi -, multa -)."""
     dep = tb_depozitu.objects.filter(driver=request.user.driver).first()

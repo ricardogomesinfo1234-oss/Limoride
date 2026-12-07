@@ -14,6 +14,10 @@ class Gps {
   static final _pozisaun = StreamController<LatLng>.broadcast();
   static LatLng? ikus;
 
+  /// Oras ikus server simu GPS (dashboard: "GPS aktif, lokasi haruka ba mapa (oras)")
+  static DateTime? harukaOk;
+  static String? erro;
+
   static Stream<LatLng> get pozisaun => _pozisaun.stream;
   static bool get ativu => _sub != null;
 
@@ -65,7 +69,11 @@ class Gps {
     _harukaIkus = agora;
     try {
       await Api.i.post('driver/lokasaun/', {'lat': p.latitude, 'lng': p.longitude});
-    } catch (_) {}
+      harukaOk = DateTime.now();
+      erro = null;
+    } catch (e) {
+      erro = e.toString();
+    }
   }
 
   static Future<void> para() async {
