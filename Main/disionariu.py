@@ -532,10 +532,10 @@ DATA = [
     ('push_desc', "Simu pedidu no mensajem iha ekran maske aplikasaun taka (hanesan WhatsApp).", 'Terima order dan pesan di layar walau aplikasi ditutup (seperti WhatsApp).', 'Get orders and messages on your screen even when the app is closed (like WhatsApp).', 'Receba pedidos e mensagens no ecrã mesmo com a aplicação fechada (como o WhatsApp).'),
     ('push_aktiva', 'Aktiva', 'Aktifkan', 'Turn on', 'Ativar'),
     ('otomatiku_hetan', "Driver besik liu hetan ona!", 'Driver terdekat ditemukan!', 'Nearest driver found!', 'Motorista mais perto encontrado!'),
-    ('otomatiku_hili', "Bokin driver ne'e", 'Pesan driver ini', 'Book this driver', 'Reservar este motorista'),
+    ('otomatiku_hili', 'Tandai fatin & Bokin', 'Tandai lokasi & Pesan', 'Mark place & Book', 'Marcar local e Reservar'),
     ('otomatiku_seluk', 'Buka seluk', 'Cari yang lain', 'Find another', 'Procurar outro'),
     ('otomatiku_minutu', "To'o", 'Tiba', 'Arrives in', 'Chega em'),
-    ('otomatiku_info', "Depois klik Bokin, tandai fatin ne'ebé ita atu ba iha mapa.", 'Setelah klik Pesan, tandai lokasi tujuan Anda di peta.', 'After tapping Book, mark your destination on the map.', 'Depois de tocar em Reservar, marque o destino no mapa.'),
+    ('otomatiku_info', "Klik 'Tandai fatin & Bokin', depois toka fatin ne'ebé ita atu ba iha mapa.", "Klik 'Tandai lokasi & Pesan', lalu sentuh lokasi tujuan Anda di peta.", "Tap 'Mark place & Book', then tap your destination on the map.", "Toque em 'Marcar local e Reservar' e depois toque no destino no mapa."),
 ]
 
 

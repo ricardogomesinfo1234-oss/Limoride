@@ -147,7 +147,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" id="oto-seluk"><i class="fa fa-refresh"></i> {% t 'otomatiku_seluk' %}</button>
-                <button type="button" class="btn btn-success" id="oto-hili"><i class="fa fa-check"></i> {% t 'otomatiku_hili' %}</button>
+                <button type="button" class="btn btn-success" id="oto-hili"><i class="fa fa-map-marker"></i> {% t 'otomatiku_hili' %}</button>
             </div>
         </div>
     </div>
@@ -198,11 +198,13 @@
     document.getElementById('tarifa-teks').textContent = teksTarifa(TARIFA_OJEK, 3);
     var URL_BOKIN = "{% url 'bokin' 0 %}";      // '/ojek/0/bokin/' -> troka 0 ho id ojek
     var mapa = kriaMapa('mapa');
-    mapaLayarTomak(mapa, 'mapa-kaixa');
+    var mapaPenuh = mapaLayarTomak(mapa, 'mapa-kaixa');
     var marka = {};
     var pozisaun = null;          // lokasaun kliente (GPS)
     var markaKliente = null;
     var hatudu1 = false;          // mapa hatudu ona ba kliente ho ojek
+    var otoAutoOna = false;       // modal driver besik liu loke ona automatiku (dala ida kada loke pajina)
+    var IHA_PEDIDU = {% if iha_pedidu_ativu %}true{% else %}false{% endif %};
 
     // Lokasaun kliente rasik (pontu azul)
     if (navigator.geolocation) {
@@ -399,6 +401,13 @@
                 hatudu1 = true;
                 mapa.fitBounds([pozisaun, [dekat.lat, dekat.lng]], { padding: [40, 40], maxZoom: 15 });
             }
+            // Driver besik liu deteta ona: modal mosu kedas iha ekran (dala ida), kliente klik Tandai fatin & Bokin
+            if (!otoAutoOna && pozisaun && !bokinDriver && !IHA_PEDIDU && !harukaOna &&
+                ojekBesik.some(function (o) { return o.jenis !== 'taksi'; }) &&
+                !document.querySelector('.modal.show')) {
+                otoAutoOna = true;
+                bukaOtomatiku();
+            }
         });
     }
     // ---------- Bokin direta iha mapa ----------
@@ -505,7 +514,11 @@
     document.getElementById('oto-hili').addEventListener('click', function () {
         var d = otoLista[otoIdx];
         // Modal taka uluk, depois hahú bokin (modal konfirma bele loke se destinu iha ona)
-        $('#modal-otomatiku').one('hidden.bs.modal', function () { mulaiBokin(d, true); }).modal('hide');
+        $('#modal-otomatiku').one('hidden.bs.modal', function () {
+            mulaiBokin(d, true);
+            // Seidauk iha destinu: telemovel loke mapa layar tomak atu kliente toka fatin ba (depois modal konfirma Bokin)
+            if (!iha_destinu() && window.innerWidth < 992) { mapaPenuh(true); }
+        }).modal('hide');
     });
     document.getElementById('btn-driver-besik').addEventListener('click', hatuduBesik);
     document.getElementById('btn-buka-otomatiku').addEventListener('click', bukaOtomatiku);
