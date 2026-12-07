@@ -882,6 +882,49 @@ class AlurOjekTest(TestCase):
         self.assertContains(self.client.get(reverse('driver_mapa')), 'markaFoti.setLatLng(posIkus)')
         self.assertContains(self.client.get(reverse('driver_dashboard')), 'markaFoti.setLatLng(pos)')
 
+    @override_settings(VAPID_PUBLIC_KEY='BPUB', VAPID_PRIVATE_KEY='priv')
+    def test_web_push_hanesan_whatsapp(self):
+        # Telemóvel rejistu push; pedidu foun -> driver, chat -> kliente, status simu -> kliente (klik = loke pájina loos)
+        from account.models import tb_push
+        from .models import tb_mensajem
+        driver = self._driver()
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('home'))
+        self.assertContains(r, 'id="banner-push"')
+        self.assertContains(r, "applicationServerKey: xaveBytes(XAVE)")
+        url = reverse('push_rejistu')
+        self.assertEqual(self.client.post(url, '{"endpoint": "http://x"}', content_type='application/json').status_code, 400)
+        sub = {'endpoint': 'https://fcm.googleapis.com/fcm/send/k1', 'keys': {'p256dh': 'P1', 'auth': 'A1'}, 'baze': 'https://limo.tl'}
+        self.assertEqual(self.client.post(url, json.dumps(sub), content_type='application/json').json(), {'ok': True})
+        self.client.force_login(driver.user)
+        sub2 = {'endpoint': 'https://fcm.googleapis.com/fcm/send/d1', 'keys': {'p256dh': 'P2', 'auth': 'A2'}, 'baze': 'https://limo.tl/painel'}
+        self.client.post(url, json.dumps(sub2), content_type='application/json')
+        self.assertEqual(tb_push.objects.count(), 2)
+        haruka = []
+        with mock.patch('Main.push.threading.Thread') as T:
+            T.side_effect = lambda target, args, daemon: haruka.append(args) or mock.Mock()
+            with self.captureOnCommitCallbacks(execute=True):
+                self._bokin(driver)
+            pedidu = tb_pedidu.objects.get()
+            with self.captureOnCommitCallbacks(execute=True):
+                tb_mensajem.objects.create(pedidu=pedidu, husi='driver', teks='Hau mai ona')
+            with self.captureOnCommitCallbacks(execute=True):
+                self._simu(driver, pedidu)
+        titulu = [(a[0][0]['endpoint'][-2:], a[1], a[3]) for a in haruka]
+        self.assertIn(('d1', 'Pedidu foun!', '/driver/mapa/'), titulu)
+        self.assertIn(('k1', f'Mensajem foun · {driver.naran_kompletu}', f'/chat/{pedidu.pk}/'), titulu)
+        self.assertIn(('k1', 'Driver simu ona', reverse('pedidu_detail', args=[pedidu.pk])), titulu)
+        # Servisu push: subskrisaun mate (410) hamoos; sw.js hatudu notifikasaun no klik loke aplikasaun
+        from pywebpush import WebPushException
+        from Main.push import _haruka
+        erro = WebPushException('lakon', response=mock.Mock(status_code=410))
+        with mock.patch('pywebpush.webpush', side_effect=erro):
+            _haruka([dict(sub2, p256dh='P2', auth='A2')], 'T', 'x', '/driver/mapa/', 'pedidu')
+        self.assertFalse(tb_push.objects.filter(endpoint=sub2['endpoint']).exists())
+        sw = self.client.get(reverse('service_worker')).content.decode()
+        self.assertIn("addEventListener('push'", sw)
+        self.assertIn('openWindow(url)', sw)
+
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)
         from django.utils import timezone

@@ -268,3 +268,9 @@ LOGGING = {
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Web Push (notifikasaun hanesan WhatsApp bainhira aplikasaun taka). Xave kria ho: python manage.py kria_vapid
+# Se mamuk: push la ativu (notifikasaun iha pájina loke de'it, hanesan uluk)
+VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
+VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
+VAPID_EMAIL = config('VAPID_EMAIL', default=EMAIL_SISTEMA)

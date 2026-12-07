@@ -171,3 +171,16 @@ class tb_nada(models.Model):
 
     def __str__(self):
         return f'{self.user.username} | {self.nada_pedidu} | {self.nada_chat}'
+
+
+class tb_push(models.Model):
+    """Subskrisaun Web Push (telemóvel/browser): notifikasaun mosu iha ekran maske aplikasaun taka (hanesan WhatsApp)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='push', verbose_name="Uza-na'in")
+    endpoint = models.URLField(max_length=500, unique=True, verbose_name='Endpoint')
+    p256dh = models.CharField(max_length=200, verbose_name='Xave p256dh')
+    auth = models.CharField(max_length=100, verbose_name='Xave auth')
+    baze = models.CharField(max_length=200, verbose_name='URL Baze Aplikasaun')   # ex: https://x.com ka https://x.com/painel
+    data = models.DateTimeField(auto_now=True, verbose_name='Data')
+
+    def __str__(self):
+        return f'{self.user.username} | {self.endpoint[:40]}'

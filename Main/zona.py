@@ -20,14 +20,14 @@ BELE_KLIEN = {
     'instala_app', 'instala_ok', 'mapa_json', 'driver_detail', 'bokin',
     'lista_pedidu', 'pedidu_detail', 'pedidu_json', 'pedidu_kansela', 'pedidu_kliente_json',
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
-    'nada_konfigurasaun',
+    'nada_konfigurasaun', 'push_rejistu',
 }
 BELE_PAINEL = {
     'home', 'troka_lian', 'manifest', 'service_worker', 'logout',
     'login', 'troka_password',
     'mapa_json', 'lista_pedidu', 'pedidu_detail', 'pedidu_json',
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
-    'nada_konfigurasaun',
+    'nada_konfigurasaun', 'push_rejistu',
     # Driver
     'driver_dashboard', 'driver_mapa', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'driver_status', 'notifikasaun_loke',
     'driver_bloku', 'driver_depozitu',
@@ -51,7 +51,7 @@ PUBLIKU_KLIEN = {'home', 'troka_lian', 'manifest', 'service_worker',
 PUBLIKU_PAINEL = {'home', 'troka_lian', 'manifest', 'service_worker', 'login'}
 # Endpoint JSON: ema la login simu 403 JSON, la redirect
 NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee',
-             'chat_json', 'chat_haruka'}
+             'chat_json', 'chat_haruka', 'push_rejistu'}
 
 # Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
 MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/')

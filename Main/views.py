@@ -1,4 +1,5 @@
 ﻿import json
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from django.conf import settings
@@ -136,10 +137,54 @@ def service_worker(request):
         "self.addEventListener('install', function () { self.skipWaiting(); });\n"
         "self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });\n"
         "self.addEventListener('fetch', function () { /* hotu liuhusi rede */ });\n"
+        # Web Push: notifikasaun mosu iha ekran maske aplikasaun taka (hanesan WhatsApp)
+        "var IKON = '" + static('ikon/ikon-192.png') + "';\n"
+        "self.addEventListener('push', function (e) {\n"
+        "  var d = {};\n"
+        "  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { teks: e.data ? e.data.text() : '' }; }\n"
+        "  e.waitUntil(self.registration.showNotification(d.titulu || 'LIMORIDE', {\n"
+        "    body: d.teks || '', icon: IKON, badge: IKON, tag: d.tag || 'limoride', renotify: true,\n"
+        "    vibrate: [400, 150, 400], data: { url: d.url || self.registration.scope }\n"
+        "  }));\n"
+        "});\n"
+        # Klik notifikasaun: loke aplikasaun (se loke ona: foku no ba pájina loos)
+        "self.addEventListener('notificationclick', function (e) {\n"
+        "  e.notification.close();\n"
+        "  var url = (e.notification.data && e.notification.data.url) || self.registration.scope;\n"
+        "  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (lista) {\n"
+        "    for (var i = 0; i < lista.length; i++) {\n"
+        "      var c = lista[i];\n"
+        "      if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {\n"
+        "        return c.focus().then(function (w) { return (w || c).navigate ? (w || c).navigate(url) : null; })\n"
+        "          .catch(function () { return self.clients.openWindow(url); });\n"
+        "      }\n"
+        "    }\n"
+        "    return self.clients.openWindow(url);\n"
+        "  }));\n"
+        "});\n"
     )
     resposta = HttpResponse(js, content_type='application/javascript')
     resposta['Service-Worker-Allowed'] = '/'
     return resposta
+
+
+@login_required
+@require_POST
+def push_rejistu(request):
+    """Rai subskrisaun Web Push telemóvel ida (endpoint unique: telemóvel troka konta = troka na'in)."""
+    from account.models import tb_push
+    try:
+        d = json.loads(request.body)
+        endpoint, xave, baze = d['endpoint'], d['keys'], d.get('baze', '')
+        p256dh, auth = xave['p256dh'], xave['auth']
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({'erro': 'dadus la loos'}, status=400)
+    if (not isinstance(endpoint, str) or not endpoint.startswith('https://') or len(endpoint) > 500
+            or not isinstance(baze, str) or not baze.startswith(('https://', 'http://'))):
+        return JsonResponse({'erro': 'dadus la loos'}, status=400)
+    tb_push.objects.update_or_create(endpoint=endpoint, defaults={
+        'user': request.user, 'p256dh': str(p256dh)[:200], 'auth': str(auth)[:100], 'baze': baze[:200]})
+    return JsonResponse({'ok': True})
 
 
 

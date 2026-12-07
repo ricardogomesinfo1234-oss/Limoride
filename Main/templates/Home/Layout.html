@@ -110,6 +110,18 @@
                 </div>
             </div>
             {% endif %}{% endblock %}
+            {# Web Push: husu izin notifikasaun (pedidu/mensajem mosu iha ekran maske aplikasaun taka, hanesan WhatsApp) #}
+            {% if vapid_public %}
+            <div class="page-content pb-0" style="flex: 0 0 auto;" id="banner-push" hidden>
+                <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap mb-2" role="alert">
+                    <span><i class="fa fa-bell"></i> <b>{% t 'push_titulu' %}</b> &middot; {% t 'push_desc' %}</span>
+                    <span class="text-nowrap">
+                        <button type="button" class="btn btn-sm btn-warning" id="banner-push-btn"><i class="fa fa-bell"></i> {% t 'push_aktiva' %}</button>
+                        <button type="button" class="close ml-2" id="banner-push-tutup" aria-label="Close">&times;</button>
+                    </span>
+                </div>
+            </div>
+            {% endif %}
             {% if messages %}
             <div class="page-content pb-0" style="flex: 0 0 auto;">
                 {% for message in messages %}
@@ -559,6 +571,58 @@
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register("{% url 'service_worker' %}").catch(function () {});
         }
+        {% if vapid_public %}
+        // ---------- Web Push: notifikasaun hanesan WhatsApp (aplikasaun taka / haree Facebook) ----------
+        (function () {
+            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
+            var XAVE = '{{ vapid_public|escapejs }}';
+            var BAZE = location.origin + "{% url 'home' %}".replace(/\/$/, '');   // '/painel' iha painel
+            var banner = document.getElementById('banner-push');
+            function xaveBytes(b64) {
+                var p = '='.repeat((4 - b64.length % 4) % 4), raw = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/'));
+                var arr = new Uint8Array(raw.length);
+                for (var i = 0; i < raw.length; i++) { arr[i] = raw.charCodeAt(i); }
+                return arr;
+            }
+            function rejistu() {
+                navigator.serviceWorker.ready.then(function (reg) {
+                    return reg.pushManager.getSubscription().then(function (sub) {
+                        return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: xaveBytes(XAVE) });
+                    });
+                }).then(function (sub) {
+                    var d = sub.toJSON();
+                    d.baze = BAZE;
+                    return fetch("{% url 'push_rejistu' %}", {
+                        method: 'POST', headers: { 'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content },
+                        body: JSON.stringify(d)
+                    });
+                }).catch(function () {});
+            }
+            function aktiva() {
+                Notification.requestPermission().then(function (p) {
+                    if (banner) { banner.hidden = true; }
+                    if (p === 'granted') { rejistu(); }
+                });
+            }
+            if (Notification.permission === 'granted') { rejistu(); }
+            else if (Notification.permission === 'default') {
+                if (banner && !sessionStorage.getItem('push_tutup')) { banner.hidden = false; }
+                document.getElementById('banner-push-btn').addEventListener('click', aktiva);
+                document.getElementById('banner-push-tutup').addEventListener('click', function () {
+                    banner.hidden = true; sessionStorage.setItem('push_tutup', '1');
+                });
+                // Izin fó liuhusi toka seluk (mapa.js husu izin iha toka dahuluk): rejistu automátiku
+                var koko = setInterval(function () {
+                    if (Notification.permission !== 'default') {
+                        clearInterval(koko);
+                        if (banner) { banner.hidden = true; }
+                        if (Notification.permission === 'granted') { rejistu(); }
+                    }
+                }, 2000);
+            }
+        })();
+        {% endif %}
     </script>
     {% block scripts %}{% endblock %}
 </body>

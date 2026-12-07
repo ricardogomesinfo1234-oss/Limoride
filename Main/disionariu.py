@@ -528,6 +528,9 @@ DATA = [
     ('la_iha_driver_besik', "Agora la iha driver online ne'ebé bele bokin.", 'Saat ini tidak ada driver online yang bisa dipesan.', 'No online driver is available to book right now.', 'De momento não há motoristas online disponíveis.'),
     ('hili_kareta_besik', 'Hili kareta', 'Pilih mobil', 'Choose car', 'Escolher carro'),
     ('hamoos_destinu', 'Hamoos fatin', 'Hapus lokasi', 'Remove place', 'Remover local'),
+    ('push_titulu', 'Aktiva notifikasaun', 'Aktifkan notifikasi', 'Turn on notifications', 'Ativar notificações'),
+    ('push_desc', "Simu pedidu no mensajem iha ekran maske aplikasaun taka (hanesan WhatsApp).", 'Terima order dan pesan di layar walau aplikasi ditutup (seperti WhatsApp).', 'Get orders and messages on your screen even when the app is closed (like WhatsApp).', 'Receba pedidos e mensagens no ecrã mesmo com a aplicação fechada (como o WhatsApp).'),
+    ('push_aktiva', 'Aktiva', 'Aktifkan', 'Turn on', 'Ativar'),
 ]
 
 
