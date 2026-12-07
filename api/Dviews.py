@@ -176,9 +176,15 @@ def notifikasaun(request):
 @permission_classes([EhDriver])
 def depozitu(request):
     """Saldo depozitu + transasaun 30 ikus (deposito +, kurangu aplikasi -, multa -)."""
+    from django.db.models import Sum
     dep = tb_depozitu.objects.filter(driver=request.user.driver).first()
-    transasaun = dep.transasaun.order_by('-pk')[:30] if dep else []
+    transasaun = dep.transasaun.order_by('-pk')[:100] if dep else []
+    viajen = tb_pedidu.objects.filter(driver=request.user.driver, status='remata')
+    total = viajen.aggregate(km=Sum('distansia_total_km'), tarifa=Sum('tarifa'))
     return Response({
+        'viajen_n': viajen.count(),
+        'viajen_km': float(total['km'] or 0),
+        'viajen_tarifa': float(total['tarifa'] or 0),
         'saldo': float(dep.saldo) if dep else None,
         'bloku': driver_bloku(request.user.driver),
         'transasaun': [{

@@ -39,9 +39,37 @@ def _token_google():
         return _token['valor']
 
 
-def mensajem_fcm(token, titulu, teks, tag, dadus, penting):
-    """Mensajem FCM v1. penting = pedidu foun: kanal 'pedidu' (toka nada naruk, vibra, hela iha ekran)."""
-    kanal = 'pedidu' if penting else 'jeral'
+def kanal_nada(user, tag, penting):
+    """Kanal notifikasaun + som tuir nada ne'ebé uza-na'in hili (hanesan pájina Nada web).
+    Pedidu foun = pedidu_<nada> (toka repete); chat = chat_<nada chat>; status = status_<nada pedidu>.
+    'la_iha' = la iha som (vibra de'it). Return (kanal, som) - som None = la iha som."""
+    from account.models import tb_nada
+    n = tb_nada.objects.filter(user=user).first()
+    pedidu = n.nada_pedidu if n else 'klasiku'
+    chat = n.nada_chat if n else 'sinu'
+    if penting:
+        return f'pedidu_{pedidu}', (None if pedidu == 'la_iha' else f'pedidu_{pedidu}')
+    if tag == 'chat':
+        return f'chat_{chat}', (None if chat == 'la_iha' else f'nada_{chat}')
+    return f'status_{pedidu}', (None if pedidu == 'la_iha' else f'nada_{pedidu}')
+
+
+def mensajem_fcm(token, titulu, teks, tag, dadus, penting, kanal=None, som=''):
+    """Mensajem FCM v1. penting = pedidu foun (toka naruk, vibra, hela iha ekran).
+    kanal/som husi kanal_nada (nada uza-na'in); la fó = kanal 'pedidu' / 'jeral'."""
+    if kanal is None:
+        kanal, som = ('pedidu', 'pedidu') if penting else ('jeral', 'default')
+    notif_android = {
+        'channel_id': kanal, 'tag': tag,
+        'notification_priority': 'PRIORITY_MAX' if penting else 'PRIORITY_HIGH',
+        'default_vibrate_timings': True, 'visibility': 'PUBLIC',
+        'icon': 'ic_notifikasaun', 'color': '#1C1C5E',
+    }
+    if som:
+        notif_android['sound'] = som
+    aps = {'interruption-level': 'time-sensitive' if penting else 'active'}
+    if som:
+        aps['sound'] = 'default' if som == 'default' else f'{som}.wav'
     return {'message': {
         'token': token,
         'notification': {'title': titulu, 'body': teks},
@@ -49,24 +77,16 @@ def mensajem_fcm(token, titulu, teks, tag, dadus, penting):
         'data': {**{k: str(v) for k, v in (dadus or {}).items()}, 'tag': tag, 'penting': '1' if penting else '0'},
         'android': {
             'priority': 'HIGH', 'ttl': '600s' if penting else '3600s',
-            'notification': {
-                'channel_id': kanal, 'tag': tag, 'sound': 'pedidu' if penting else 'default',
-                'notification_priority': 'PRIORITY_MAX' if penting else 'PRIORITY_HIGH',
-                'default_vibrate_timings': True, 'visibility': 'PUBLIC',
-                'icon': 'ic_notifikasaun', 'color': '#1C1C5E',
-            },
+            'notification': notif_android,
         },
         'apns': {
             'headers': {'apns-priority': '10', 'apns-collapse-id': tag[:64]},
-            'payload': {'aps': {
-                'sound': 'pedidu.wav' if penting else 'default',
-                'interruption-level': 'time-sensitive' if penting else 'active',
-            }},
+            'payload': {'aps': aps},
         },
     }}
 
 
-def _haruka(devices, titulu, teks, tag, dadus, penting):
+def _haruka(devices, titulu, teks, tag, dadus, penting, kanal=None, som=''):
     import requests
     from account.models import tb_device
     try:
@@ -77,7 +97,7 @@ def _haruka(devices, titulu, teks, tag, dadus, penting):
     url = FCM_URL.format(settings.FCM_PROJECT_ID)
     for d in devices:
         try:
-            r = requests.post(url, json=mensajem_fcm(d['token'], titulu, teks, tag, dadus, penting),
+            r = requests.post(url, json=mensajem_fcm(d['token'], titulu, teks, tag, dadus, penting, kanal, som),
                               headers={'Authorization': f'Bearer {token}'}, timeout=5)
         except Exception as e:
             log.warning('FCM falla: %s', e)
@@ -103,7 +123,8 @@ def haruka_push(user, titulu, teks, tag, dadus=None, penting=False, app=None):
     devices = list(devices.values('token'))
     if not devices:
         return
-    args = (devices, titulu, (teks or '')[:180], tag, dadus or {}, penting)
+    kanal, som = kanal_nada(user, tag, penting)
+    args = (devices, titulu, (teks or '')[:180], tag, dadus or {}, penting, kanal, som)
     # PythonAnywhere la hala'o thread iha web app: haruka direta depois transasaun (PUSH_THREAD=True ba server seluk)
     if getattr(settings, 'PUSH_THREAD', False):
         transaction.on_commit(lambda: threading.Thread(target=_haruka, args=args, daemon=True).start())

@@ -212,8 +212,10 @@ def _ime_dict(request, user):
             'troka_password': d.troka_password, 'viajen_tinan': n, 'bintang': bintang(n),
         })
     else:
+        from Ojek.multa import total_deve
         n = total_kliente(user)
-        dadus.update({'telefone': telefone_kliente(user), 'viajen_tinan': n, 'bintang': bintang(n)})
+        dadus.update({'telefone': telefone_kliente(user), 'viajen_tinan': n, 'bintang': bintang(n),
+                      'multa_deve': float(total_deve(user))})
     return dadus
 
 

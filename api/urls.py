@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, Kviews, Dviews
+from . import views, Kviews, Dviews, Xviews
 
 # API v1 ba aplikasaun Flutter (LIMORIDE Kliente no LIMORIDE Driver). Header: 'Authorization: Token <token>'
 urlpatterns = [
@@ -41,4 +41,11 @@ urlpatterns = [
     path('driver/pedidu/<int:pk>/multa-lunas/', Dviews.multa_lunas, name='api_driver_multa_lunas'),
     path('driver/depozitu/', Dviews.depozitu, name='api_driver_depozitu'),
     path('driver/notifikasaun/', Dviews.notifikasaun, name='api_driver_notifikasaun'),
+
+    # Hanesan web: driver hotu ho status, lista chat, nada, disionáriu lian
+    path('kliente/driver/hotu/', Xviews.driver_hotu, name='api_driver_hotu'),
+    path('chat/', Xviews.chat_lista, name='api_chat_lista'),
+    path('chat/foun/', Xviews.chat_foun, name='api_chat_foun'),
+    path('nada/', Xviews.nada, name='api_nada'),
+    path('lian/', Xviews.lian, name='api_lian'),
 ]

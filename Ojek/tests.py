@@ -921,8 +921,9 @@ class AlurOjekTest(TestCase):
                 tb_mensajem.objects.create(pedidu=pedidu, husi='driver', teks='Hau mai ona')
             with self.captureOnCommitCallbacks(execute=True):
                 self._simu(driver, pedidu)
-        # args: (devices, titulu, teks, tag, dadus, penting)
+        # args: (devices, titulu, teks, tag, dadus, penting, kanal, som)
         rezumu = [(a[0][0]['token'], a[1], a[4].get('tipu'), a[5]) for a in haruka]
+        kanal = {a[1]: (a[6], a[7]) for a in haruka}
         naran = self.kliente.get_full_name() or self.kliente.first_name or self.kliente.username
         self.assertIn(('tok-driver', f'🚖 Pedidu foun · {naran}', 'pedidu_foun', True), rezumu)
         self.assertIn(('tok-kliente', f'Mensajem foun · {driver.naran_kompletu}', 'chat', False), rezumu)
@@ -930,11 +931,21 @@ class AlurOjekTest(TestCase):
         pedidu_haruka = [a for a in haruka if a[1].startswith('🚖')][0]
         self.assertTrue(pedidu_haruka[2].startswith('Ba: '))
         self.assertEqual(pedidu_haruka[4]['pedidu_id'], pedidu.pk)
-        # Mensajem FCM: kanal 'pedidu' toka nada naruk (Android) no som pedidu.wav (iOS)
-        m = mensajem_fcm('t', 'T', 'x', 'pedidu', {'pedidu_id': 5}, True)['message']
-        self.assertEqual(m['android']['notification']['channel_id'], 'pedidu')
-        self.assertEqual(m['apns']['payload']['aps']['sound'], 'pedidu.wav')
+        # Nada tuir hili uza-na'in (default: pedidu klasiku, chat sinu)
+        self.assertEqual(kanal[pedidu_haruka[1]], ('pedidu_klasiku', 'pedidu_klasiku'))
+        self.assertEqual(kanal[f'Mensajem foun · {driver.naran_kompletu}'], ('chat_sinu', 'nada_sinu'))
+        from account.models import tb_nada
+        from Main.push import kanal_nada
+        tb_nada.objects.update_or_create(user=driver.user, defaults={'nada_pedidu': 'la_iha', 'nada_chat': 'alarme'})
+        self.assertEqual(kanal_nada(driver.user, 'pedidu', True), ('pedidu_la_iha', None))
+        self.assertEqual(kanal_nada(driver.user, 'chat', False), ('chat_alarme', 'nada_alarme'))
+        m = mensajem_fcm('t', 'T', 'x', 'pedidu', {'pedidu_id': 5}, True, 'pedidu_marimba', 'pedidu_marimba')['message']
+        self.assertEqual(m['android']['notification']['channel_id'], 'pedidu_marimba')
+        self.assertEqual(m['android']['notification']['sound'], 'pedidu_marimba')
+        self.assertEqual(m['apns']['payload']['aps']['sound'], 'pedidu_marimba.wav')
         self.assertEqual(m['data']['pedidu_id'], '5')
+        m = mensajem_fcm('t', 'T', 'x', 'pedidu', {}, True, 'pedidu_la_iha', None)['message']
+        self.assertNotIn('sound', m['android']['notification'])
         # Token la validu (aplikasaun desinstala): hamoos
         from Main.push import _haruka
         resposta = mock.Mock(status_code=404, text='UNREGISTERED')

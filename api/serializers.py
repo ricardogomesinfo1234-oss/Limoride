@@ -154,6 +154,14 @@ def pedidu_dict(request, p, parte):
         'multa_hein': float(multa_hein(p)),
         'chat': bool(parte_chat(request.user, p)),
         'bele_kansela': p.status in ('pendente', 'simu'),
+        'tipu_viajen_teks': tradus(p.tipu_viajen),
+        # Multa kansela (hanesan kolom multa iha lista pedidu web): lunas / depozitu driver / seidauk selu
+        'multa': float(p.multa),
+        'multa_lunas': p.multa_lunas,
+        'multa_estadu': ('' if not p.multa else 'lunas' if p.multa_lunas
+                         else 'depozitu' if p.kansela_husi == 'driver' else 'seidauk'),
+        'kansela_husi_teks': tradus(f'kansela_husi_{p.kansela_husi}') if p.kansela_husi else '',
+        'data_kansela': timezone.localtime(p.data_kansela).strftime('%d/%m/%Y %H:%M') if p.data_kansela else '',
     }
     if parte == 'driver':
         dadus['kliente'] = {'naran': naran_user(p.kliente),

@@ -19,6 +19,8 @@ API = '/api/v1/'
 @override_settings(KODIGU_HATUDU_PAINEL=True)
 class ApiTest(TestCase):
     def setUp(self):
+        from django.core.cache import cache
+        cache.clear()       # limite pedidu (throttle) la tuir tes seluk
         for naran in ('Superadmin', 'Admin', 'Staff', 'Driver', 'Kliente'):
             Group.objects.get_or_create(name=naran)
         self.api = APIClient()
@@ -226,3 +228,44 @@ class ApiTest(TestCase):
         self.assertEqual((r.status_code, r.json()['kodigu']), (403, 'bloku'))
         token_k2, _ = self._token_kliente('seluk@example.com')
         self.assertEqual(self._client(token_k2).get(API + f'pedidu/{pk}/').status_code, 403)
+
+    def test_hanesan_web_driver_hotu_chat_nada_lian_multa_depozitu(self):
+        # Driver hotu ho status (lista ojek / lista status / lenda), lista chat + badge, nada, lian, multa, total depozitu
+        livre = self._driver('livre', lat=-8.5505, lng=125.5705)
+        self._driver('offline', online=False)
+        okupadu = self._driver('okupadu', lat=-8.552, lng=125.572)
+        token_k, kliente = self._token_kliente()
+        kc = self._client(token_k)
+        pk = self._bokin(kc, driver=okupadu.pk).json()['id']
+        lista = kc.get(API + 'kliente/driver/hotu/?lat=-8.55&lng=125.57').json()['driver']
+        estadu = {d['naran']: (d['bele'], d['estadu'], d['status_pedidu'], d['lat'] is None) for d in lista}
+        self.assertEqual(estadu['Livre'], (True, 'bebas', None, False))
+        self.assertEqual(estadu['Okupadu'], (False, 'order', 'pendente', True))   # iha order: la hatudu iha mapa
+        self.assertFalse(estadu['Offline'][0])
+        self.assertEqual(lista[0]['naran'], 'Livre')                              # bele bokin uluk
+        # Chat: lista + badge
+        dc = self._client(self._token_driver(okupadu))
+        dc.post(API + f'driver/pedidu/{pk}/simu/')
+        dc.post(API + f'pedidu/{pk}/chat/', {'teks': 'Hau mai ona'}, format='json')
+        self.assertEqual(kc.get(API + 'chat/foun/').json(), {'n': 1, 'hatudu': True})
+        chat = kc.get(API + 'chat/').json()['chat'][0]
+        self.assertEqual((chat['pedidu'], chat['naran'], chat['teks'], chat['foun']), (pk, 'Okupadu', 'Hau mai ona', 1))
+        # Nada (7 opsaun, rai)
+        j = kc.get(API + 'nada/').json()
+        self.assertEqual(len(j['opsaun']), 7)
+        self.assertEqual(kc.post(API + 'nada/', {'nada_pedidu': 'alarme'}, format='json').json()['nada_pedidu'], 'alarme')
+        self.assertEqual(kc.post(API + 'nada/', {'nada_chat': 'xxx'}, format='json').status_code, 400)
+        # Lian: disionáriu hanesan web (la presiza login)
+        j = self.api.get(API + 'lian/?kodigu=id').json()
+        self.assertEqual((j['kodigu'], j['teks']['bokin']), ('id', 'Pesan'))
+        self.assertEqual(len(j['lista']), 4)
+        # Kansela depois simu: multa + kansela_husi (hanesan tabela detalle web)
+        razaun = kc.get(API + 'razaun-kansela/').json()['razaun'][0]['xave']
+        d = kc.post(API + f'pedidu/{pk}/kansela/', {'razaun': razaun}, format='json').json()
+        self.assertIn('multa_estadu', d)
+        self.assertTrue(d['kansela_husi_teks'])
+        self.assertTrue(d['tipu_viajen_teks'])
+        self.assertIn('multa_deve', kc.get(API + 'ime/').json())
+        # Depozitu: total viajen / km / tarifa
+        dep = self._client(self._token_driver(livre)).get(API + 'driver/depozitu/').json()
+        self.assertEqual((dep['viajen_n'], dep['viajen_km'], dep['viajen_tarifa']), (0, 0.0, 0.0))
