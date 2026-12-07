@@ -1,4 +1,4 @@
-﻿import io
+import io
 import json
 import shutil
 import tempfile
@@ -1056,10 +1056,15 @@ class AlurOjekTest(TestCase):
         self.assertEqual(r.context['top_driver_ohin'][0]['n'], 2)
         self.assertIn(self.kliente, r.context['kliente_foun'])
         self.assertContains(r, driver.naran_kompletu)
-        self.assertContains(r, reverse('owner_dashboard'))     # menu ida
-        self.assertNotContains(r, reverse('lista_driver'))     # menu admin la mosu
-        # Owner la bele tama pájina admin; Staff no kliente la bele tama dashboard owner
-        self.assertNotEqual(self.client.get(reverse('lista_driver')).status_code, 200)
+        # Owner: menu hotu hanesan Admin (Sistema/Log/Django admin = Superadmin de'it)
+        for naran in ('owner_dashboard', 'mapa_admin', 'lista_driver', 'driver_foun', 'depozitu_lista',
+                      'tarifa_km', 'lista_konta', 'lista_kliente', 'relatoriu'):
+            self.assertContains(r, reverse(naran))
+        self.assertNotContains(r, reverse('lista_log'))
+        for naran in ('lista_driver', 'tarifa_km', 'depozitu_lista', 'relatoriu', 'lista_kliente'):
+            self.assertEqual(self.client.get(reverse(naran)).status_code, 200, naran)
+        self.assertNotEqual(self.client.get(reverse('lista_log')).status_code, 200)
+        # Staff no kliente la bele tama dashboard owner
         staff = User.objects.create_user('stf-o', password='x-Stf-12345')
         staff.groups.add(Group.objects.get_or_create(name='Staff')[0])
         self.client.force_login(staff)

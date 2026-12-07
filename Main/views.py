@@ -47,12 +47,12 @@ def home(request):
     grupu = grupu_user(request.user)
     if painel:
         # Superadmin mós tama pájina sistema; Django admin liu husi menu ka /admin/ (login rasik)
+        if grupu == OWNER:
+            return redirect('owner_dashboard')    # Owner tama dashboard rezumu uluk (menu hotu iha sidebar)
         if grupu in GRUPU_INTERNU:
             return redirect('mapa_admin')
         if grupu == 'Driver':
             return redirect('driver_dashboard')
-        if grupu == OWNER:
-            return redirect('owner_dashboard')
         # Kliente ka konta la iha grupu la bele tama painel
         logout(request)
         return redirect('login')

@@ -12,7 +12,10 @@
         {% endif %}
 
         {% elif internu %}
-        <li class="heading">{% if superadmin %}{% t 'menu_superadmin' %}{% elif group == 'Staff' %}{% t 'menu_staff' %}{% else %}{% t 'menu_admin' %}{% endif %}</li>
+        <li class="heading">{% if superadmin %}{% t 'menu_superadmin' %}{% elif owner %}Owner{% elif group == 'Staff' %}{% t 'menu_staff' %}{% else %}{% t 'menu_admin' %}{% endif %}</li>
+        {% if owner %}
+        <li><a href="{% url 'owner_dashboard' %}" class="{% if nama_url == 'owner_dashboard' %}ativu{% endif %}"><i class="fa fa-pie-chart"></i> {% t 'menu_owner' %}</a></li>
+        {% endif %}
         <li><a href="{% url 'mapa_admin' %}" class="{% if nama_url == 'mapa_admin' %}ativu{% endif %}"><i class="fa fa-map-marker"></i> {% t 'menu_peta_admin' %}</a></li>
         <li><a href="{% url 'lista_driver' %}" class="{% if nama_url == 'lista_driver' %}ativu{% endif %}"><i class="fa fa-list"></i> {% t 'menu_lista_driver' %}</a></li>
         <li><a href="{% url 'driver_foun' %}" class="{% if nama_url == 'driver_foun' %}ativu{% endif %}"><i class="fa fa-user-plus"></i> {% t 'menu_driver_foun' %}</a></li>
@@ -40,10 +43,6 @@
         <li><a href="{% url 'lista_log' %}" class="{% if nama_url == 'lista_log' %}ativu{% endif %}"><i class="fa fa-history"></i> {% t 'menu_log' %}</a></li>
         <li><a href="{% url 'admin:index' %}"><i class="fa fa-database"></i> {% t 'menu_django_admin' %}</a></li>
         {% endif %}
-
-        {% elif owner %}
-        <li class="heading">Owner</li>
-        <li><a href="{% url 'owner_dashboard' %}" class="{% if nama_url == 'owner_dashboard' %}ativu{% endif %}"><i class="fa fa-pie-chart"></i> {% t 'menu_owner' %}</a></li>
 
         {% elif group == 'Driver' %}
         <li class="heading">{% t 'menu_driver' %}</li>
