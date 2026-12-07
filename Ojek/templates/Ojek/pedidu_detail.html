@@ -119,6 +119,13 @@
                 <div class="ibox-head">
                     <div class="ibox-title"><i class="fa fa-road"></i> {% t 'rota_ojek' %}</div>
                 </div>
+                {% if resta_segundu is not None %}
+                {# Driver iha minutu 2 atu simu; liu: kansela automatiku no buka driver besik seluk #}
+                <div class="alert alert-warning m-2 mb-0 text-center" id="konta-tempu" data-resta="{{ resta_segundu }}" style="font-size:1.15rem;font-weight:600;">
+                    <i class="fa fa-clock-o"></i> {% t 'tempu_simu' %} <span id="konta-tempu-oras">{{ resta_segundu }}</span>
+                    <div class="small font-weight-normal">{% t 'tempu_simu_info' %}</div>
+                </div>
+                {% endif %}
                 <div class="alert alert-info m-2 mb-0 text-center" id="info-rota" style="font-size:1.15rem;font-weight:600;" hidden></div>
                 {# Mapa detallu: klik = layar tomak (telemóvel), butaun "Fila ba Mapa" atu taka #}
                 <div class="ibox-body p-2">
@@ -225,6 +232,19 @@
     var mapaPenuh = mapaLayarTomak(mapa, 'mapa-kaixa');
     mapa.on('click', function () { if (window.innerWidth < 992) { mapaPenuh(true); } });
 
+    // Konta-tempu minutu 2: driver tenke simu molok tempu remata (server kansela no pasa ba driver seluk)
+    var kontaEl = document.getElementById('konta-tempu');
+    if (kontaEl) {
+        var resta = parseInt(kontaEl.dataset.resta, 10), remataTempu = Date.now() + resta * 1000;
+        var oras = document.getElementById('konta-tempu-oras');
+        var tiku = function () {
+            var s = Math.max(0, Math.round((remataTempu - Date.now()) / 1000));
+            oras.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+            if (s <= 0) { clearInterval(kontaTimer); atualiza(); }
+        };
+        var kontaTimer = setInterval(tiku, 1000);
+        tiku();
+    }
     atualiza();
     // Kliente/driver muda mapa rasik (drag): mapa la tuir kendaraan segundu 15
     mapa.on('dragstart', function () { mapa._tuirLa = true; clearTimeout(mapa._tuirTempu); });

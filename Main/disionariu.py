@@ -536,6 +536,8 @@ DATA = [
     ('otomatiku_seluk', 'Buka seluk', 'Cari yang lain', 'Find another', 'Procurar outro'),
     ('otomatiku_minutu', "To'o", 'Tiba', 'Arrives in', 'Chega em'),
     ('otomatiku_info', "Klik 'Tandai fatin & Bokin', depois toka fatin ne'ebé ita atu ba iha mapa.", "Klik 'Tandai lokasi & Pesan', lalu sentuh lokasi tujuan Anda di peta.", "Tap 'Mark place & Book', then tap your destination on the map.", "Toque em 'Marcar local e Reservar' e depois toque no destino no mapa."),
+    ('tempu_simu', 'Driver tenke simu iha', 'Driver harus menerima dalam', 'Driver must accept within', 'O motorista deve aceitar em'),
+    ('tempu_simu_info', "Se driver la simu, sistema kansela no buka driver besik seluk automatiku.", 'Jika driver tidak menerima, sistem membatalkan dan mencari driver terdekat lain otomatis.', 'If the driver does not accept, the system cancels and finds another nearby driver automatically.', 'Se o motorista não aceitar, o sistema cancela e procura outro motorista próximo automaticamente.'),
 ]
 
 

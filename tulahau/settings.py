@@ -276,3 +276,6 @@ VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
 VAPID_EMAIL = config('VAPID_EMAIL', default=EMAIL_SISTEMA)
 # PythonAnywhere la hala'o thread iha web app: haruka push direta (False). Server ho thread: True
 PUSH_THREAD = config('PUSH_THREAD', default=False, cast=bool)
+
+# Driver tenke simu pedidu iha segundu hira; liu: kansela automatiku no pasa ba driver besik seluk
+PEDIDU_LIMITE_SEGUNDU = 120

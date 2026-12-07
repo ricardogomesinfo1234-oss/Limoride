@@ -963,6 +963,44 @@ class AlurOjekTest(TestCase):
             r = self.client.get(reverse('driver_mapa'))
         self.assertEqual(r['Location'], reverse('login') + '?next=%2Fdriver%2Fmapa%2F')
 
+    def test_pedidu_minutu_2_liu_kansela_no_buka_driver_besik_seluk(self):
+        # Driver la simu iha minutu 2: bokin kansela automatiku, sistema haruka ba driver besik seluk
+        from datetime import timedelta
+        from django.utils import timezone
+        driver1 = self._driver(lat=-8.55, lng=125.58)
+        self._bokin(driver1)
+        p1 = tb_pedidu.objects.get()
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('pedidu_detail', args=[p1.pk]))
+        self.assertContains(r, 'id="konta-tempu"')
+        self.assertLessEqual(r.context['resta_segundu'], 120)
+        self.assertIsNone(self.client.get(reverse('pedidu_json', args=[p1.pk])).json()['ba'])   # seidauk liu
+        driver2 = self._driver(username='drv-besik2', plat='DILI 2', sim='S2', lat=-8.551, lng=125.571)
+        driver3 = self._driver(username='drv-dook3', plat='DILI 3', sim='S3', lat=-8.70, lng=125.90)
+        tb_pedidu.objects.filter(pk=p1.pk).update(data_pedidu=timezone.now() - timedelta(seconds=125))
+        j = self.client.get(reverse('pedidu_json', args=[p1.pk])).json()
+        p1.refresh_from_db()
+        self.assertEqual(p1.status, 'rejeita')
+        p2 = p1.pedidu_foun
+        self.assertEqual((p2.driver, p2.status), (driver2, 'pendente'))    # driver besik liu (la'os driver3 dook)
+        self.assertEqual(j['ba'], reverse('pedidu_detail', args=[p2.pk]))
+        # Polling seluk (driver tuan) la kria pedidu foun dala rua
+        self.client.force_login(driver1.user)
+        self.client.get(reverse('driver_pedidu_json'))
+        self.assertEqual(tb_pedidu.objects.count(), 2)
+        self.assertEqual(self.client.get(reverse('driver_pedidu_json')).json()['pendente'], 0)
+        # Driver2 mos la simu; driver3 mak hela: pasa ba driver3. Depois la iha driver seluk: rejeita, la pasa
+        tb_pedidu.objects.filter(pk=p2.pk).update(data_pedidu=timezone.now() - timedelta(seconds=125))
+        self.client.force_login(self.kliente)
+        self.client.get(reverse('pedidu_kliente_json'))
+        p2.refresh_from_db()
+        self.assertEqual(p2.pedidu_foun.driver, driver3)
+        p3 = p2.pedidu_foun
+        tb_pedidu.objects.filter(pk=p3.pk).update(data_pedidu=timezone.now() - timedelta(seconds=125))
+        j = self.client.get(reverse('pedidu_json', args=[p3.pk])).json()
+        self.assertEqual((j['status'], j['ba']), ('rejeita', None))
+        self.assertEqual(tb_pedidu.objects.count(), 3)
+
     def test_owner_dashboard_rezumu_ohin(self):
         # Owner: login painel -> dashboard rezumu (online, viajen, pedidu, kliente foun, rendimentu, rekap)
         from django.utils import timezone

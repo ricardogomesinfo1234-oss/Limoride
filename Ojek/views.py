@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 from account.decorators import allowed_users, GRUPU_INTERNU
 from account.seguransa import konta_tentativa
 from Main.lian import tradus
+from Main.push import dalan, haruka_push
 from .signals import toka_fali
 from .models import *
 from .forms import *
@@ -243,6 +244,10 @@ def pedidu_detail(request, pk):
     if pedidu.status == 'simu' and grupu in ('Kliente', 'Driver'):
         context['multa_kansela'] = multa_ba(pedidu.driver.jenis_kendaraan, 'driver' if grupu == 'Driver' else 'kliente')
     context['chat_lalais'] = CHAT_LALAIS.get(parte, [])
+    # Pendente: driver iha minutu 2 atu simu (konta-tempu iha ekran)
+    if pedidu.status == 'pendente':
+        pasa = (timezone.now() - pedidu.data_pedidu).total_seconds()
+        context['resta_segundu'] = max(0, int(settings.PEDIDU_LIMITE_SEGUNDU - pasa))
     return render(request, 'Ojek/pedidu_detail.html', context)
 
 
@@ -251,6 +256,7 @@ def pedidu_json(request, pk):
     pedidu = get_object_or_404(tb_pedidu, pk=pk)
     if not _bele_haree_pedidu(request.user, pedidu):
         return JsonResponse({'erro': 'ditolak'}, status=403)
+    liu_tempu(request, [pedidu])   # driver la simu iha minutu 2: kansela no pasa ba driver besik seluk
     if pedidu.kliente_id == request.user.pk:
         toka_fali(pedidu)       # driver seidauk simu: notifikasaun driver toka fali
     d = pedidu.driver
@@ -258,6 +264,8 @@ def pedidu_json(request, pk):
         'status': pedidu.status,
         'ativu': pedidu.ativu,
         'ba': reverse('pedidu_detail', args=[pedidu.pedidu_foun_id]) if pedidu.pedidu_foun_id else None,
+        'resta': (max(0, int(settings.PEDIDU_LIMITE_SEGUNDU - (timezone.now() - pedidu.data_pedidu).total_seconds()))
+                  if pedidu.status == 'pendente' else None),
         'driver': {'lat': d.latitude, 'lng': d.longitude, 'kor': d.kor, 'naran': d.naran_kompletu,
                'warna': d.warna_mapa, 'estadu': d.estadu_mapa, 'jenis': d.jenis_kendaraan},
         'foti': [pedidu.foti_lat, pedidu.foti_lng],
@@ -309,6 +317,7 @@ def pedidu_kliente_json(request):
     """Pedidu kliente nian (24 oras ikus): status atual. Layout polling no hatudu notifikasaun + bunyi bainhira
     driver simu, rejeita, kaer ka remata (haree Layout.html)."""
     sejak = timezone.now() - timedelta(days=1)
+    liu_tempu(request, request.user.pedidu.filter(status='pendente'))
     pedidu = (request.user.pedidu.filter(data_pedidu__gte=sejak, pedidu_foun=None).select_related('driver')
               .annotate(chat_foun=Count('mensajem', filter=Q(mensajem__husi='driver', mensajem__lee_ona=False)))
               .order_by('-id')[:5])
@@ -345,6 +354,7 @@ def driver_pedidu_json(request):
     """Dashboard driver koko mudansa pedidu/notifikasaun (la presiza muat fali pájina)."""
     driver = request.user.driver
     tanda_dashboard(driver.pk)     # sinál: dashboard loke (ba diagnóstiku GPS)
+    liu_tempu(request, driver.pedidu.filter(status='pendente'))
     pendente = driver.pedidu.filter(status='pendente').select_related('kliente').order_by('-id')
     ikus = pendente.first()
     aktivu = driver.pedidu.filter(status__in=['simu', 'kaer']).order_by('-id').first()   # ba rota iha mapa driver
@@ -524,6 +534,35 @@ def _pasa_ba_driver_seluk(request, pedidu):
     muda_multa(pedidu, foun)
     _haruka_notifikasaun(request, foun)
     return foun
+
+
+def liu_tempu(request, pedidu_sira):
+    """Pedidu pendente liu minutu 2 (driver la simu): bokin kansela automatiku no sistema buka driver besik
+    seluk (hanesan driver rejeita). Valia husi polling kliente no driver (la presiza cron)."""
+    limite = timezone.now() - timedelta(seconds=settings.PEDIDU_LIMITE_SEGUNDU)
+    for pedidu in pedidu_sira:
+        if pedidu.status != 'pendente' or pedidu.data_pedidu > limite:
+            continue
+        with transaction.atomic():
+            # Polling rua iha tempu hanesan: ida de'it mak muda (la kria pedidu foun dala rua)
+            if not tb_pedidu.objects.filter(pk=pedidu.pk, status='pendente').update(status='rejeita'):
+                continue
+            pedidu.status = 'rejeita'
+            pedidu.notifikasaun.update(lee_ona=True)
+            foun = _pasa_ba_driver_seluk(request, pedidu)
+            if not foun:
+                solta_multa(pedidu)
+        # Driver tuan: notifikasaun pedidu (toka hela) troka ho 'liu tempu'; kliente hatene pedidu ba ne'ebé
+        haruka_push(pedidu.driver.user, 'Pedidu liu tempu',
+                    f'Ita la simu iha minutu {settings.PEDIDU_LIMITE_SEGUNDU // 60}. Pedidu pasa ba driver seluk.',
+                    dalan('driver_dashboard'), 'pedidu')
+        if foun:
+            haruka_push(pedidu.kliente, 'Buka driver seluk',
+                        f'Driver la simu iha minutu {settings.PEDIDU_LIMITE_SEGUNDU // 60}. '
+                        f'Pedidu ba {foun.driver.naran_kompletu}.', dalan('pedidu_detail', foun.pk), f'pedidu-{foun.pk}')
+        else:
+            haruka_push(pedidu.kliente, 'La iha driver', 'Driver la simu no agora la iha driver seluk. Koko bokin fali.',
+                        dalan('home'), f'pedidu-{pedidu.pk}')
 
 
 @login_required
