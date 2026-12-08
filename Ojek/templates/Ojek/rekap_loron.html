@@ -1,0 +1,31 @@
+{% load lian_tags %}
+{# Rekap kada loron (24 oras): kliente hira, folin kurangu (tarifa + multa), folin setor / deposito #}
+<div class="ibox">
+    <div class="ibox-head"><div class="ibox-title"><i class="fa fa-calendar"></i> {% t 'rekap_loron' %}</div></div>
+    <div class="ibox-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr>
+                    <th>{% t 'data' %}</th>
+                    <th class="text-center">{% t 'rekap_kliente' %}</th>
+                    <th class="text-right">{% t 'rekap_kurangu' %}</th>
+                    <th class="text-right">{% t 'rekap_setor' %}</th>
+                    <th class="text-right">{% t 'rekap_restu' %}</th>
+                </tr></thead>
+                <tbody>
+                {% for r in rekap %}
+                    <tr>
+                        <td>{{ r.data|date:"d/m/Y" }}</td>
+                        <td class="text-center fw-bold">{{ r.kliente }}</td>
+                        <td class="text-right text-danger">{% if r.kurangu %}-${{ r.kurangu }}{% else %}$0.00{% endif %}</td>
+                        <td class="text-right text-success">${{ r.setor }}</td>
+                        <td class="text-right fw-bold {% if r.restu < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.restu|dolar }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

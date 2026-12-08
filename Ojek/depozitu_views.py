@@ -7,6 +7,7 @@ from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from account.decorators import GRUPU_KELOLA, allowed_users
 from Main.lian import tradus
+from .depozitu import rekap_loron
 from .depozitu import aumenta_depozitu, driver_bloku as estadu_bloku, edit_transasaun, garante_depozitu, hamoos_transasaun
 from .models import tb_depozitu, tb_driver, tb_pedidu, tb_transasaun
 
@@ -64,6 +65,7 @@ def depozitu_tambah(request, pk):
         'form': form,
         'ba_registu': ba_registu,
         'historiku': dep.transasaun.all()[:50],
+        'rekap': rekap_loron(dep),
         'tipu': 'depozitu',
     })
 
@@ -124,6 +126,7 @@ def driver_depozitu(request):
         'depozitu': dep,
         'bloku': dep.bloku if dep else False,
         'historiku': dep.transasaun.all()[:100] if dep else [],
+        'rekap': rekap_loron(dep),
         'viajen_n': viajen.count(),
         'viajen_km': total['km'] or Decimal('0'),
         'viajen_tarifa': total['tarifa'] or Decimal('0'),

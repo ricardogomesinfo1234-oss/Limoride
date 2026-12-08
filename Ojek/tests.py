@@ -1747,6 +1747,11 @@ class DepozituDriverTest(TestCase):
         self.client.post(reverse('depozitu_tambah', args=[driver.pk]), {'montante': '0.25'})
         dep.refresh_from_db()
         self.assertEqual(dep.saldo, Decimal('0.00'))
+        # Rekap loron ohin: kliente 1, tenke selu $0.25, setor $0.25
+        from .depozitu import rekap_loron
+        r = rekap_loron(dep)[0]
+        self.assertEqual((r['kliente'], r['kurangu'], r['setor']), (1, Decimal('0.25'), Decimal('0.25')))
+        self.assertContains(self.client.get(reverse('depozitu_tambah', args=[driver.pk])), 'Rekap kada loron')
 
     def test_tarifa_la_kurangu_tan_dala_rua(self):
         from .depozitu import kurangu_tarifa
@@ -2471,6 +2476,7 @@ class SeguransaTest(TestCase):
         pw1 = msg1[-1].rsplit(': ', 1)[-1]
         pw2 = msg2[-1].rsplit(': ', 1)[-1]
         self.assertEqual(len(pw1), 10)
+        self.assertTrue(d1.troka_password)                               # login dahuluk: tenke troka password
         self.assertNotEqual(pw1, pw2)                                    # driver ida-idak password rasik
         self.assertTrue(d1.user.check_password(pw1))
         self.assertFalse(d1.user.check_password(settings.DRIVER_PASSWORD_TUAN))

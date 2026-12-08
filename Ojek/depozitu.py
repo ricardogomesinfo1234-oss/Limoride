@@ -89,6 +89,32 @@ def hamoos_transasaun(transasaun):
     return _sura_fali(dep, base)
 
 
+def rekap_loron(dep, loron=30):
+    """Rekap kada loron (24 oras, tuir oras lokál): kliente hira (viajen remata), folin kurangu
+    (tarifa + multa) no folin setor / deposito. Loron foun iha leten."""
+    from datetime import timedelta
+    from django.utils import timezone
+    if dep is None:
+        return []
+    hahu = timezone.localdate() - timedelta(days=loron - 1)
+    rekap = {}
+    for t in dep.transasaun.filter(data__gte=timezone.now() - timedelta(days=loron + 1)):
+        data = timezone.localtime(t.data).date()
+        if data < hahu:
+            continue
+        r = rekap.setdefault(data, {'data': data, 'kliente': 0, 'kurangu': Decimal('0'), 'setor': Decimal('0')})
+        if t.tipu == 'tarifa':
+            r['kliente'] += 1
+        if t.montante < 0:
+            r['kurangu'] += -t.montante
+        else:
+            r['setor'] += t.montante
+    lista = sorted(rekap.values(), key=lambda r: r['data'], reverse=True)
+    for r in lista:
+        r['restu'] = r['setor'] - r['kurangu']   # pozitivu = setor liu; negativu = deve loron ne'e
+    return lista
+
+
 def driver_bloku(driver):
     """Depozitu: True bainhira saldo hotu (<= 0). Setor: True bainhira deve husi loron uluk seidauk setor."""
     if driver is None:

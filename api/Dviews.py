@@ -8,7 +8,7 @@ from rest_framework.response import Response
 
 from account.seguransa import konta_tentativa
 from Main.lian import tradus
-from Ojek.depozitu import driver_bloku
+from Ojek.depozitu import driver_bloku, rekap_loron
 from Ojek.diagnostiku import hamoos_erro, tanda_dashboard
 from Ojek.distansia import kalkula_distansia_km
 from Ojek.forms import StatusDriverForm
@@ -195,6 +195,10 @@ def depozitu(request):
         'saldo': float(dep.saldo) if dep else None,
         'bloku': driver_bloku(request.user.driver),
         'modu_selu': request.user.driver.modu_selu,
+        'rekap': [{
+            'data': r['data'].strftime('%d/%m/%Y'), 'kliente': r['kliente'], 'kurangu': float(r['kurangu']),
+            'setor': float(r['setor']), 'restu': float(r['restu']),
+        } for r in rekap_loron(dep)],
         'tenke_setor': float(dep.tenke_setor) if dep else 0.0,
         'transasaun': [{
             'id': t.pk, 'tipu': t.tipu, 'tipu_teks': t.get_tipu_display(), 'montante': float(t.montante),

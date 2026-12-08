@@ -360,47 +360,58 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     return _kaixa(Padding(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
       child: Column(children: [
-        // Foto kuadradu ho bordu navy (hanesan web)
-        Container(
-          width: 96,
-          height: 96,
-          decoration: BoxDecoration(
-            border: Border.all(color: Kor.navy, width: 2.5),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: ime == null || ime.foto.isEmpty
-              ? const Icon(Icons.two_wheeler, size: 54, color: Kor.navy)
-              : Image.network(ime.foto,
-                  headers: Api.i.headers,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 54, color: Kor.navy)),
-        ),
-        const SizedBox(height: 10),
-        if (ime != null)
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Bintang(ime.bintang, size: 20),
-            const SizedBox(width: 6),
-            Text('${ime.viajenTinan} ${t('rankin_viajen')} ${DateTime.now().year}',
-                style: const TextStyle(color: Colors.black54, fontSize: 15)),
-          ]),
-        const SizedBox(height: 8),
-        Text(ime?.naran ?? '...', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        if (ime != null && ime.plat.isNotEmpty)
+        // Foto + naran iha sorin (la iha okos): poupa fatin
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-            decoration: BoxDecoration(color: const Color(0xFF1F2937), borderRadius: BorderRadius.circular(8)),
-            child: Text(ime.plat,
-                style:
-                    const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 15)),
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(
+              border: Border.all(color: Kor.navy, width: 2.5),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: ime == null || ime.foto.isEmpty
+                ? const Icon(Icons.two_wheeler, size: 48, color: Kor.navy)
+                : Image.network(ime.foto,
+                    headers: Api.i.headers,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 48, color: Kor.navy)),
           ),
-        if (ime != null && ime.jenis == 'ojek')
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(ime.tipuMotor == 'boot' ? t('motor_boot') : t('motor_kiik'),
-                style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(ime?.naran ?? '...',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              if (ime != null) ...[
+                const SizedBox(height: 3),
+                Row(children: [
+                  Bintang(ime.bintang, size: 16),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text('${ime.viajenTinan} ${t('rankin_viajen')} ${DateTime.now().year}',
+                        overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                  ),
+                ]),
+                const SizedBox(height: 5),
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  if (ime.plat.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: const Color(0xFF1F2937), borderRadius: BorderRadius.circular(7)),
+                      child: Text(ime.plat,
+                          style: const TextStyle(
+                              color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 13)),
+                    ),
+                  if (ime.jenis == 'ojek')
+                    Text(ime.tipuMotor == 'boot' ? t('motor_boot') : t('motor_kiik'),
+                        style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700, fontSize: 13)),
+                ]),
+              ],
+            ]),
           ),
+        ]),
         if (_status == 'moras' || _status == 'halangan')
           Container(
             width: double.infinity,
@@ -409,72 +420,71 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(8)),
             child: Text('${t('lbl_deskrisaun_halangan')}: ${ime?.deskrisaunHalangan ?? ''}'),
           ),
-        const SizedBox(height: 14),
-        // Butaun ONLINE / OFFLINE boot (klik = troka)
-        GestureDetector(
-          onTap: _muda ? null : () => _trokaStatus(online ? 'la_aktivu' : 'aktivu'),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            width: 190,
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 14),
-            decoration: BoxDecoration(
-              color: online ? const Color(0xFF16A34A) : const Color(0xFF6B7280),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: (online ? const Color(0xFF16A34A) : Colors.black).withOpacity(0.3),
-                  blurRadius: 0,
-                  spreadRadius: 3,
-                ),
-              ],
-            ),
-            child: Column(children: [
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(online ? Icons.toggle_on : Icons.toggle_off, color: Colors.white, size: 24),
-                const SizedBox(width: 6),
-                _muda
-                    ? const SizedBox(
-                        width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : Text(online ? 'ONLINE' : 'OFFLINE',
-                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .5)),
-              ]),
-              Text(
-                  online
-                      ? t('app_online_info', 'Ita bele simu pedidu. Klik atu para.')
-                      : t('app_offline_info', 'Klik atu hahú servisu.'),
-                  style: const TextStyle(color: Colors.white, fontSize: 11)),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextButton.icon(
-          onPressed: _muda ? null : _statusOjek,
-          icon: const Icon(Icons.monitor_heart, color: Kor.navy),
-          label: Text(t('menu_status'), style: const TextStyle(color: Kor.navy, fontSize: 15)),
-        ),
-        const Divider(height: 18),
+        const SizedBox(height: 12),
+        // ONLINE / OFFLINE (klik = troka) iha sorin butaun "Haruka lokasaun agora"
         Row(children: [
-          const Icon(Icons.gps_fixed, size: 18, color: Colors.black54),
-          const SizedBox(width: 6),
-          Expanded(child: Text(gpsTeks, style: const TextStyle(color: Colors.black54, fontSize: 14))),
-        ]),
-        if (online)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                  foregroundColor: Kor.matak, side: const BorderSide(color: Kor.matak), minimumSize: const Size(0, 36)),
-              onPressed: () async {
-                final ok = await Gps.harukaAgora();
-                if (mounted) {
-                  setState(() {});
-                  hatuduMensajem(context, ok ? t('gps_ok') : t('lokasaun_la_hetan'), erro: !ok);
-                }
-              },
-              icon: const Icon(Icons.near_me, size: 18),
-              label: Text(t('gps_haruka_agora')),
+          Expanded(
+            child: Tooltip(
+              message: online
+                  ? t('app_online_info', 'Ita bele simu pedidu. Klik atu para.')
+                  : t('app_offline_info', 'Klik atu hahú servisu.'),
+              child: GestureDetector(
+                onTap: _muda ? null : () => _trokaStatus(online ? 'la_aktivu' : 'aktivu'),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: online ? const Color(0xFF16A34A) : const Color(0xFF6B7280),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(online ? Icons.toggle_on : Icons.toggle_off, color: Colors.white, size: 24),
+                    const SizedBox(width: 6),
+                    _muda
+                        ? const SizedBox(
+                            width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : Text(online ? 'ONLINE' : 'OFFLINE',
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                  ]),
+                ),
+              ),
             ),
           ),
+          if (online) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                    foregroundColor: Kor.matak,
+                    side: const BorderSide(color: Kor.matak),
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+                onPressed: () async {
+                  final ok = await Gps.harukaAgora();
+                  if (mounted) {
+                    setState(() {});
+                    hatuduMensajem(context, ok ? t('gps_ok') : t('lokasaun_la_hetan'), erro: !ok);
+                  }
+                },
+                icon: const Icon(Icons.near_me, size: 18),
+                label: Text(t('gps_haruka_agora'), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          const Icon(Icons.gps_fixed, size: 16, color: Colors.black54),
+          const SizedBox(width: 6),
+          Expanded(child: Text(gpsTeks, style: const TextStyle(color: Colors.black54, fontSize: 13))),
+          TextButton.icon(
+            onPressed: _muda ? null : _statusOjek,
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+            icon: const Icon(Icons.monitor_heart, color: Kor.navy, size: 18),
+            label: Text(t('menu_status'), style: const TextStyle(color: Kor.navy, fontSize: 13)),
+          ),
+        ]),
         const SizedBox(height: 8),
         _mapaDriver(online),
       ]),

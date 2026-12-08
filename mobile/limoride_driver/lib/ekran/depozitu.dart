@@ -13,6 +13,27 @@ class DepozituEkran extends StatefulWidget {
 class _DepozituEkranState extends State<DepozituEkran> {
   late Future<Map<String, dynamic>> _dadus = Api.i.get('driver/depozitu/');
 
+  Widget _linhaRekap(String data, String kliente, String kurangu, String setor, String restu,
+      {bool ulun = false, Color? korRestu}) {
+    final estilu = TextStyle(
+        fontSize: ulun ? 11 : 13,
+        fontWeight: ulun ? FontWeight.w700 : FontWeight.w500,
+        color: ulun ? Colors.black54 : null);
+    Widget sel(String teks, {int flex = 2, TextAlign align = TextAlign.right, TextStyle? st}) =>
+        Expanded(flex: flex, child: Text(teks, textAlign: align, style: st ?? estilu));
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.black12, width: ulun ? 1 : .5))),
+      child: Row(children: [
+        sel(data, align: TextAlign.left),
+        sel(kliente, align: TextAlign.center, st: ulun ? null : estilu.copyWith(fontWeight: FontWeight.w800)),
+        sel(kurangu, st: ulun ? null : estilu.copyWith(color: Kor.mean)),
+        sel(setor, st: ulun ? null : estilu.copyWith(color: Kor.matak)),
+        sel(restu, st: ulun ? null : estilu.copyWith(color: korRestu, fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
+
   Widget _kartaun(String label, String valor, {Color kor = Colors.black87}) => Expanded(
         child: Card(
           margin: const EdgeInsets.all(4),
@@ -45,6 +66,7 @@ class _DepozituEkranState extends State<DepozituEkran> {
             final setor = j['modu_selu'] == 'setor';
             final tenkeSetor = ((j['tenke_setor'] as num?) ?? 0).toDouble();
             final lista = (j['transasaun'] as List).cast<Map>();
+            final rekap = ((j['rekap'] as List?) ?? const []).cast<Map>();
             return ListView(padding: const EdgeInsets.all(12), children: [
               Container(
                 padding: const EdgeInsets.all(20),
@@ -95,6 +117,34 @@ class _DepozituEkranState extends State<DepozituEkran> {
                 _kartaun(t('app_total_tarifa', 'Total tarifa'), folin(((j['viajen_tarifa'] as num?) ?? 0).toDouble()),
                     kor: Kor.matak),
               ]),
+              const SizedBox(height: 12),
+              // Rekap kada loron (24 oras): kliente hira, tenke selu, setor, restu
+              Text(t('rekap_loron'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 6),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: Column(children: [
+                    _linhaRekap(t('data'), t('rekap_kliente'), t('rekap_kurangu'), t('rekap_setor'), t('rekap_restu'),
+                        ulun: true),
+                    if (rekap.isEmpty)
+                      Padding(padding: const EdgeInsets.all(12), child: Text(t('la_iha_dadus'))),
+                    ...rekap.map((r) {
+                      final restu = (r['restu'] as num).toDouble();
+                      final kurangu = (r['kurangu'] as num).toDouble();
+                      return _linhaRekap(
+                        (r['data'] as String).substring(0, 5),
+                        '${r['kliente']}',
+                        kurangu > 0 ? '-${folin(kurangu)}' : folin(0),
+                        folin((r['setor'] as num).toDouble()),
+                        folin(restu),
+                        korRestu: restu < 0 ? Kor.mean : Kor.matak,
+                      );
+                    }),
+                  ]),
+                ),
+              ),
               const SizedBox(height: 12),
               Text(t('app_istoriku_transasaun', 'Istóriku Transasaun'),
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

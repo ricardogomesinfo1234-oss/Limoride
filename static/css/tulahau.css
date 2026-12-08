@@ -422,6 +422,8 @@ body.tanpa-menu .content-wrapper { padding-bottom: 0; }
 
 .kartaun-driver .foto-driver-boot { width: 64px; height: 64px; border-radius: 4px; object-fit: contain; background: #f3f4f6;
                                     border: 2px solid var(--matak); }
+.kartaun-driver-ulun .foto-driver-boot { width: 72px; height: 72px; flex: 0 0 72px; }
+.linha-online { gap: 8px; }
 .plat-badge { display: inline-block; background: #111827; color: #fff; font-weight: 700; letter-spacing: 1px;
               padding: 2px 10px; border-radius: 5px; font-size: 12px; }
 .butaun-online { background: #6b7280; color: #fff; font-weight: 700; padding: 3px 14px; border-radius: 20px; font-size: 13px; letter-spacing: .5px; }
