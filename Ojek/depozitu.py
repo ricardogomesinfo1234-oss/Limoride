@@ -50,6 +50,45 @@ def kurangu_tarifa(pedidu):
         depozitu=dep, tipu='tarifa', montante=-folin, saldo_depois=dep.saldo, pedidu=pedidu)
 
 
+def _sura_fali(dep, base):
+    """Sura fali saldo_depois transasaun hotu (tuir data) no saldo depozitu, hahú husi base."""
+    saldo = base
+    for t in dep.transasaun.order_by('data', 'id'):
+        saldo += t.montante
+        if t.saldo_depois != saldo:
+            t.saldo_depois = saldo
+            t.save(update_fields=['saldo_depois'])
+    dep.saldo = saldo
+    dep.save(update_fields=['saldo'])
+    return dep
+
+
+def _base(dep):
+    """Saldo molok transasaun dahuluk (normal 0)."""
+    total = sum((t.montante for t in dep.transasaun.all()), Decimal('0'))
+    return dep.saldo - total
+
+
+@transaction.atomic
+def edit_transasaun(transasaun, montante):
+    """Admin edit montante transasaun ida (hatama pozitivu; tarifa/multa sai negativu). Saldo sura fali."""
+    dep = tb_depozitu.objects.select_for_update().get(pk=transasaun.depozitu_id)
+    base = _base(dep)
+    montante = abs(Decimal(montante))
+    transasaun.montante = montante if transasaun.tipu == 'deposito' else -montante
+    transasaun.save(update_fields=['montante'])
+    return _sura_fali(dep, base)
+
+
+@transaction.atomic
+def hamoos_transasaun(transasaun):
+    """Admin hamoos transasaun (ex. hatama sala). Saldo sura fali."""
+    dep = tb_depozitu.objects.select_for_update().get(pk=transasaun.depozitu_id)
+    base = _base(dep)
+    transasaun.delete()
+    return _sura_fali(dep, base)
+
+
 def driver_bloku(driver):
     """Depozitu: True bainhira saldo hotu (<= 0). Setor: True bainhira deve husi loron uluk seidauk setor."""
     if driver is None:

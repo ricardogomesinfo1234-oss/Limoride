@@ -11,6 +11,16 @@ def t(xave):
     return tradus(xave)
 
 
+@register.filter
+def dolar(valor):
+    """{{ saldo|dolar }} -> '$1.50' ka '-$0.75' (negativu = deve)."""
+    if valor is None or valor == '':
+        return '$0.00'
+    from decimal import Decimal
+    v = Decimal(str(valor))
+    return f'-${abs(v):.2f}' if v < 0 else f'${v:.2f}'
+
+
 @register.simple_tag
 def tr(valor, awalan='', cadangan=''):
     """{% tr s.status 'status_' %} -> tradusaun ba valor dinámiku (status, label kampu).

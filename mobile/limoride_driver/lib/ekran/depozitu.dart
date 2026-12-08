@@ -49,7 +49,8 @@ class _DepozituEkranState extends State<DepozituEkran> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: bloku ? [Kor.mean, const Color(0xFFE2536B)] : [Kor.navy, Kor.navyKlaru]),
+                  gradient: LinearGradient(
+                      colors: bloku || (saldo ?? 0) < 0 ? [Kor.mean, const Color(0xFFE2536B)] : [Kor.navy, Kor.navyKlaru]),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(children: [
@@ -111,7 +112,8 @@ class _DepozituEkranState extends State<DepozituEkran> {
                     ),
                     title: Text('${tr['tipu_teks']}${tr['pedidu'] != null ? ' · #${tr['pedidu']}' : ''}'),
                     subtitle: Text('${tr['data']} · ${t('app_saldo_depois', 'Saldo depois')} '
-                        '${folin((tr['saldo_depois'] as num).toDouble())}'),
+                        '${folin((tr['saldo_depois'] as num).toDouble())}',
+                        style: TextStyle(color: (tr['saldo_depois'] as num) < 0 ? Kor.mean : null)),
                     trailing: Text('${tama ? '+' : '-'}${folin(montante.abs())}',
                         style: TextStyle(fontWeight: FontWeight.w800, color: tama ? Kor.matak : Kor.mean)),
                   ),

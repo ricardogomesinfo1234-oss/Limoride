@@ -262,7 +262,8 @@ Future<void> navigasaun(double lat, double lng) async {
   );
 }
 
-String folin(double valor) => '\$${valor.toStringAsFixed(2)}';
+String folin(double valor) =>
+    valor < 0 ? '-\$${(-valor).toStringAsFixed(2)}' : '\$${valor.toStringAsFixed(2)}';
 
 String km(double? valor) {
   if (valor == null) return '-';

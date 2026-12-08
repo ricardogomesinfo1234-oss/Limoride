@@ -7,8 +7,8 @@ from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from account.decorators import GRUPU_KELOLA, allowed_users
 from Main.lian import tradus
-from .depozitu import aumenta_depozitu, driver_bloku as estadu_bloku, garante_depozitu
-from .models import tb_depozitu, tb_driver, tb_pedidu
+from .depozitu import aumenta_depozitu, driver_bloku as estadu_bloku, edit_transasaun, garante_depozitu, hamoos_transasaun
+from .models import tb_depozitu, tb_driver, tb_pedidu, tb_transasaun
 
 
 class DepozituForm(forms.Form):
@@ -54,7 +54,9 @@ def depozitu_tambah(request, pk):
             messages.success(request, f'Deposito ${form.cleaned_data["montante"]} rejistu ona. Saldo: ${dep.saldo}')
             return redirect('lista_driver' if ba_registu else 'depozitu_lista')
     else:
-        form = DepozituForm()
+        dep = garante_depozitu(driver)
+        # Setor: montante prense ho deve tomak -> depois setor saldo fila ba $0
+        form = DepozituForm(initial={'montante': dep.tenke_setor} if dep.tenke_setor else None)
     dep = garante_depozitu(driver)
     return render(request, 'Ojek/depozitu_tambah.html', {
         'driver': driver,
@@ -64,6 +66,37 @@ def depozitu_tambah(request, pk):
         'historiku': dep.transasaun.all()[:50],
         'tipu': 'depozitu',
     })
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def transasaun_edit(request, pk):
+    """Edit montante transasaun (deposito / setor / tarifa / multa). Saldo no 'saldo depois' sura fali."""
+    transasaun = get_object_or_404(tb_transasaun.objects.select_related('depozitu__driver'), pk=pk)
+    driver = transasaun.depozitu.driver
+    if request.method == 'POST':
+        form = DepozituForm(request.POST)
+        if form.is_valid():
+            dep = edit_transasaun(transasaun, form.cleaned_data['montante'])
+            messages.success(request, f"{tradus('transasaun_edit_ok')} Saldo: ${dep.saldo}")
+            return redirect('depozitu_tambah', pk=driver.pk)
+    else:
+        form = DepozituForm(initial={'montante': abs(transasaun.montante)})
+    form.fields['montante'].label = tradus('montante')
+    return render(request, 'Ojek/transasaun_edit.html', {
+        'driver': driver, 'transasaun': transasaun, 'form': form, 'tipu': 'depozitu'})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def transasaun_hamoos(request, pk):
+    """Hamoos transasaun ne'ebé hatama sala (POST de'it). Saldo sura fali."""
+    transasaun = get_object_or_404(tb_transasaun.objects.select_related('depozitu__driver'), pk=pk)
+    driver = transasaun.depozitu.driver
+    if request.method == 'POST':
+        dep = hamoos_transasaun(transasaun)
+        messages.success(request, f"{tradus('transasaun_hamoos_ok')} Saldo: ${dep.saldo}")
+    return redirect('depozitu_tambah', pk=driver.pk)
 
 
 @login_required

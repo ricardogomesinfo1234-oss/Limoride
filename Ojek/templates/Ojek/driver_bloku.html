@@ -12,7 +12,7 @@
         <i class="fa fa-lock fa-3x text-danger mb-3"></i>
         {% if depozitu.setor %}
         <p class="lead">{% t 'setor_bloku' %}</p>
-        <p>{% t 'setor_deve' %}: <strong class="text-danger">${{ depozitu.tenke_setor }}</strong></p>
+        <p>{% t 'setor_deve' %}: <strong class="text-danger">-${{ depozitu.tenke_setor }}</strong></p>
         {% else %}
         <p class="lead">Ita-nia depozitu hotu ona (saldo: <strong>${{ saldo }}</strong>).</p>
         <p>Ita la bele haree pájina driver to'o ita selu ba admin atu hatama deposito. Bainhira deposito hatama ona, pájina loke fali automátiku.</p>

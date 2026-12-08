@@ -1,0 +1,39 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-content">
+<div class="container-fluid px-0">
+
+<div class="page-heading">
+    <h1 class="page-title">{% t 'transasaun_edit' %}: {{ driver.naran_kompletu }}</h1>
+    <p class="text-muted">{{ transasaun.data|date:"d/m/Y H:i" }} · {{ transasaun.get_tipu_display }}{% if transasaun.pedidu_id %} #{{ transasaun.pedidu_id }}{% endif %}
+        · <span class="{% if transasaun.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ transasaun.montante|dolar }}</span></p>
+</div>
+
+<div class="row">
+    <div class="col-lg-5">
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title"><i class="fa fa-pencil"></i> {% t 'transasaun_edit' %}</div></div>
+            <div class="ibox-body">
+                <p class="small text-muted">{% t 'transasaun_edit_info' %}</p>
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% for err in field.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button class="btn btn-primary" type="submit"><i class="fa fa-save"></i> Rai</button>
+                    <a class="btn btn-light" href="{% url 'depozitu_tambah' driver.pk %}">Fila</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}

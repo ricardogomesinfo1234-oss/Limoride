@@ -8,10 +8,10 @@
 
 <div class="page-heading">
     <h1 class="page-title">Deposito: {{ driver.naran_kompletu }}</h1>
-    <p class="text-muted">Plat: {{ driver.plat_motor }} · Saldo atuál: <strong>${{ depozitu.saldo }}</strong>
+    <p class="text-muted">Plat: {{ driver.plat_motor }} · Saldo atuál: <strong class="{% if depozitu.saldo < 0 %}text-danger{% endif %}">{{ depozitu.saldo|dolar }}</strong>
         {% if depozitu.bloku %}<span class="badge bg-danger ms-2">Bloku</span>{% else %}<span class="badge bg-success ms-2">Ativu</span>{% endif %}
         · {% t 'modu_selu' %}: <strong>{{ driver.get_modu_selu_display }}</strong>
-        {% if depozitu.tenke_setor %}· {% t 'setor_deve' %}: <strong class="text-danger">${{ depozitu.tenke_setor }}</strong>{% endif %}
+        {% if depozitu.tenke_setor %}· {% t 'setor_deve' %}: <strong class="text-danger">-${{ depozitu.tenke_setor }}</strong>{% endif %}
     </p>
 </div>
 
@@ -64,17 +64,23 @@
             <div class="ibox-body p-0">
                 <div class="table-responsive">
                     <table class="table table-sm mb-0 tabela-dadus">
-                        <thead><tr><th>Data</th><th>Tipu</th><th>Montante</th><th>Saldo Depois</th></tr></thead>
+                        <thead><tr><th>Data</th><th>Tipu</th><th>Montante</th><th>Saldo Depois</th><th></th></tr></thead>
                         <tbody>
                         {% for t in historiku %}
                             <tr>
                                 <td>{{ t.data|date:"d/m/Y H:i" }}</td>
                                 <td>{{ t.get_tipu_display }}{% if t.pedidu_id %} <span class="text-muted small">#{{ t.pedidu_id }}</span>{% endif %}</td>
-                                <td class="{% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante }}</td>
-                                <td>${{ t.saldo_depois }}</td>
+                                <td class="{% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}</td>
+                                <td class="{% if t.saldo_depois < 0 %}text-danger fw-bold{% endif %}">{{ t.saldo_depois|dolar }}</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" href="{% url 'transasaun_edit' t.pk %}" title="{% t 'transasaun_edit' %}"><i class="fa fa-pencil"></i></a>
+                                    <form method="post" action="{% url 'transasaun_hamoos' t.pk %}" class="d-inline" onsubmit="return confirm('{% t 'transasaun_hamoos_konfirma' %}');">
+                                        {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit"><i class="fa fa-trash"></i></button>
+                                    </form>
+                                </td>
                             </tr>
                         {% empty %}
-                            <tr><td colspan="4" class="text-center text-muted py-3">Seidauk iha transasaun.</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted py-3">Seidauk iha transasaun.</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>

@@ -31,7 +31,7 @@
                         <td class="fw-semibold">{{ l.driver.naran_kompletu }}</td>
                         <td>{{ l.driver.plat_motor }}</td>
                         <td>{% if l.driver.modu_selu == 'setor' %}<span class="badge bg-warning text-dark">Setor</span>{% else %}<span class="badge bg-info text-dark">Depozitu</span>{% endif %}</td>
-                        <td>{% if l.saldo is None %}<span class="text-muted">Seidauk iha depozitu</span>{% else %}${{ l.saldo }}{% if l.tenke_setor %}<div class="small text-danger">{% t 'setor_deve' %}: ${{ l.tenke_setor }}</div>{% endif %}{% endif %}</td>
+                        <td>{% if l.saldo is None %}<span class="text-muted">Seidauk iha depozitu</span>{% else %}<span class="{% if l.saldo < 0 %}text-danger fw-bold{% endif %}">{{ l.saldo|dolar }}</span>{% if l.tenke_setor %}<div class="small text-danger">{% t 'setor_deve' %}: ${{ l.tenke_setor }}</div>{% endif %}{% endif %}</td>
                         <td>{% if l.bloku %}<span class="badge bg-danger">Bloku</span>{% else %}<span class="badge bg-success">Ativu</span>{% endif %}</td>
                         <td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'depozitu_tambah' l.driver.pk %}">Hatama Deposito</a></td>
                     </tr>

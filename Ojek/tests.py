@@ -1715,6 +1715,39 @@ class DepozituDriverTest(TestCase):
         self.client.post(reverse('depozitu_tambah', args=[driver.pk]), {'montante': '0.25'})
         self.assertFalse(driver_bloku(driver))
 
+    def test_edit_hamoos_transasaun_sura_fali_saldo(self):
+        from .depozitu import kurangu_tarifa
+        driver = self._driver_ho_depozitu(10, username='drv-edit', plat='EDT 1')
+        pedidu = tb_pedidu.objects.create(
+            kliente=self.kliente, driver=driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+            destinu_lng=125.6, distansia_km=Decimal('1'), distansia_total_km=Decimal('1'),
+            tarifa=Decimal('2.00'), status='remata')
+        kurangu_tarifa(pedidu)                       # 10 - 0.25 = 9.75
+        dep = driver.depozitu
+        deposito = dep.transasaun.get(tipu='deposito')
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse('transasaun_edit', args=[deposito.pk]))
+        self.assertContains(r, 'value="10.00"')
+        self.client.post(reverse('transasaun_edit', args=[deposito.pk]), {'montante': '5'})
+        dep.refresh_from_db()
+        self.assertEqual(dep.saldo, Decimal('4.75'))
+        tarifa = dep.transasaun.get(tipu='tarifa')
+        self.assertEqual(tarifa.saldo_depois, Decimal('4.75'))
+        # Hamoos deposito: saldo sura fali -> -0.25 (mean iha pájina)
+        self.client.post(reverse('transasaun_hamoos', args=[deposito.pk]))
+        dep.refresh_from_db()
+        self.assertEqual(dep.saldo, Decimal('-0.25'))
+        r = self.client.get(reverse('depozitu_tambah', args=[driver.pk]))
+        self.assertContains(r, '-$0.25')
+        # Setor: form prense ho deve tomak; selu -> saldo fila ba $0
+        driver.modu_selu = 'setor'
+        driver.save(update_fields=['modu_selu'])
+        r = self.client.get(reverse('depozitu_tambah', args=[driver.pk]))
+        self.assertContains(r, 'value="0.25"')
+        self.client.post(reverse('depozitu_tambah', args=[driver.pk]), {'montante': '0.25'})
+        dep.refresh_from_db()
+        self.assertEqual(dep.saldo, Decimal('0.00'))
+
     def test_tarifa_la_kurangu_tan_dala_rua(self):
         from .depozitu import kurangu_tarifa
         driver = self._driver_ho_depozitu(10)

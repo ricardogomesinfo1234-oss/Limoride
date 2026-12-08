@@ -12,7 +12,7 @@
 </div>
 {% if driver.modu_selu == 'setor' %}
 <div class="alert {% if depozitu.tenke_setor %}alert-warning{% else %}alert-info{% endif %}">
-    {% if depozitu.tenke_setor %}<strong>{% t 'setor_deve' %}: ${{ depozitu.tenke_setor }}</strong><br>{% endif %}
+    {% if depozitu.tenke_setor %}<strong class="text-danger">{% t 'setor_deve' %}: -${{ depozitu.tenke_setor }}</strong><br>{% endif %}
     {% t 'setor_info' %}
 </div>
 {% endif %}
@@ -21,7 +21,7 @@
     <div class="col-6 col-md-3 mb-3">
         <div class="ibox"><div class="ibox-body text-center">
             <div class="text-muted small">Saldo atuál</div>
-            <div class="fs-2 fw-bold {% if bloku %}text-danger{% else %}text-success{% endif %}">${{ depozitu.saldo|default:"0.00" }}</div>
+            <div class="fs-2 fw-bold {% if bloku or depozitu.saldo < 0 %}text-danger{% else %}text-success{% endif %}">{{ depozitu.saldo|dolar }}</div>
             {% if bloku and driver.modu_selu == 'setor' %}<span class="badge badge-danger">Bloku - {% t 'setor_deve' %}</span>{% elif bloku %}<span class="badge badge-danger">Bloku - hatama deposito</span>{% elif depozitu %}<span class="badge badge-success">Ativu</span>{% endif %}
         </div></div>
     </div>
@@ -63,8 +63,8 @@
                         <td>{{ t.data|date:"d/m/Y H:i" }}</td>
                         <td>{% if t.tipu == 'deposito' %}<i class="fa fa-plus-circle text-success"></i> Deposito{% else %}<i class="fa fa-car text-primary"></i> Tarifa viajen{% endif %}</td>
                         <td>{% if t.pedidu_id %}#{{ t.pedidu_id }}{% else %}-{% endif %}</td>
-                        <td class="text-right {% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante }}</td>
-                        <td class="text-right">{{ t.saldo_depois }}</td>
+                        <td class="text-right {% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}</td>
+                        <td class="text-right {% if t.saldo_depois < 0 %}text-danger fw-bold{% endif %}">{{ t.saldo_depois|dolar }}</td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="5" class="text-center text-muted py-4">Seidauk iha transasaun.</td></tr>
