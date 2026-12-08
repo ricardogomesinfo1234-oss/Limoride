@@ -1,4 +1,5 @@
 {% extends "Home/Layout.html" %}
+{% load lian_tags %}
 {% block mapa_css %}{% endblock %}
 {% block mapa_js %}{% endblock %}
 {% block content %}
@@ -9,6 +10,8 @@
     <h1 class="page-title">Deposito: {{ driver.naran_kompletu }}</h1>
     <p class="text-muted">Plat: {{ driver.plat_motor }} · Saldo atuál: <strong>${{ depozitu.saldo }}</strong>
         {% if depozitu.bloku %}<span class="badge bg-danger ms-2">Bloku</span>{% else %}<span class="badge bg-success ms-2">Ativu</span>{% endif %}
+        · {% t 'modu_selu' %}: <strong>{{ driver.get_modu_selu_display }}</strong>
+        {% if depozitu.tenke_setor %}· {% t 'setor_deve' %}: <strong class="text-danger">${{ depozitu.tenke_setor }}</strong>{% endif %}
     </p>
 </div>
 
@@ -19,7 +22,25 @@
 <div class="row">
     <div class="col-lg-5">
         <div class="ibox">
-            <div class="ibox-head"><div class="ibox-title">Hatama Deposito</div></div>
+            <div class="ibox-head"><div class="ibox-title"><i class="fa fa-exchange"></i> {% t 'modu_selu' %}</div></div>
+            <div class="ibox-body">
+                <form method="post" id="form-modu-selu">
+                    {% csrf_token %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="modu_selu" id="modu-depozitu" value="depozitu" {% if driver.modu_selu != 'setor' %}checked{% endif %}>
+                        <label class="form-check-label" for="modu-depozitu">{% t 'modu_depozitu' %}</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="modu_selu" id="modu-setor" value="setor" {% if driver.modu_selu == 'setor' %}checked{% endif %}>
+                        <label class="form-check-label" for="modu-setor">{% t 'modu_setor' %}</label>
+                    </div>
+                    <p class="small text-muted mb-2">{% t 'setor_info' %}</p>
+                    <button class="btn btn-primary btn-sm" type="submit"><i class="fa fa-save"></i> Rai</button>
+                </form>
+            </div>
+        </div>
+        <div class="ibox">
+            <div class="ibox-head"><div class="ibox-title">{% if driver.modu_selu == 'setor' %}{% t 'hatama_setor' %}{% else %}Hatama Deposito{% endif %}</div></div>
             <div class="ibox-body">
                 <form method="post">
                     {% csrf_token %}

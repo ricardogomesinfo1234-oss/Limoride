@@ -1676,6 +1676,45 @@ class DepozituDriverTest(TestCase):
         self.client.force_login(driver.user)
         self.assertEqual(self.client.get(reverse('driver_dashboard')).status_code, 200)
 
+    def test_setor_deve_ohin_la_bloku_deve_horisehik_bloku(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .depozitu import driver_bloku, kurangu_tarifa
+        from .models import tb_transasaun
+        driver = self._driver_ho_depozitu(0, username='drv-setor', plat='SET 1')
+        # Admin hili modu Setor
+        self.client.force_login(self.admin)
+        self.client.post(reverse('depozitu_tambah', args=[driver.pk]), {'modu_selu': 'setor'})
+        driver.refresh_from_db()
+        self.assertEqual(driver.modu_selu, 'setor')
+        self.assertFalse(driver_bloku(driver))      # setor: saldo 0 la bloku
+        pedidu = tb_pedidu.objects.create(
+            kliente=self.kliente, driver=driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+            destinu_lng=125.6, distansia_km=Decimal('1'), distansia_total_km=Decimal('1'),
+            tarifa=Decimal('2.00'), status='remata')
+        kurangu_tarifa(pedidu)
+        dep = driver.depozitu
+        dep.refresh_from_db()
+        self.assertEqual(dep.saldo, Decimal('-0.25'))
+        self.assertEqual(dep.tenke_setor, Decimal('0.25'))
+        self.assertFalse(driver_bloku(driver))      # deve ohin: seidauk bloku
+        # Loron tuir mai: deve horisehik seidauk setor -> bloku
+        tb_transasaun.objects.filter(depozitu=dep).update(data=timezone.now() - timedelta(days=1))
+        self.assertTrue(driver_bloku(driver))
+        self.client.force_login(driver.user)
+        self.assertRedirects(self.client.get(reverse('driver_dashboard')), reverse('driver_bloku'),
+                             fetch_redirect_response=False)
+        # API hatudu modu no deve
+        from rest_framework.test import APIClient
+        api = APIClient()
+        api.force_authenticate(driver.user)
+        j = api.get(reverse('api_driver_depozitu')).json()
+        self.assertEqual((j['modu_selu'], j['tenke_setor'], j['bloku']), ('setor', 0.25, True))
+        # Setor ba admin: loke fali
+        self.client.force_login(self.admin)
+        self.client.post(reverse('depozitu_tambah', args=[driver.pk]), {'montante': '0.25'})
+        self.assertFalse(driver_bloku(driver))
+
     def test_tarifa_la_kurangu_tan_dala_rua(self):
         from .depozitu import kurangu_tarifa
         driver = self._driver_ho_depozitu(10)

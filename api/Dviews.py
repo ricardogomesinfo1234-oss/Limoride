@@ -83,6 +83,8 @@ def pedidu(request):
         'status': driver.status,
         'saldo': float(dep.saldo) if dep else None,
         'bloku': driver_bloku(driver),
+        'modu_selu': driver.modu_selu,
+        'tenke_setor': float(dep.tenke_setor) if dep else 0.0,
         'limite_segundu': settings.PEDIDU_LIMITE_SEGUNDU,
     })
 
@@ -192,6 +194,8 @@ def depozitu(request):
         'viajen_tarifa': float(total['tarifa'] or 0),
         'saldo': float(dep.saldo) if dep else None,
         'bloku': driver_bloku(request.user.driver),
+        'modu_selu': request.user.driver.modu_selu,
+        'tenke_setor': float(dep.tenke_setor) if dep else 0.0,
         'transasaun': [{
             'id': t.pk, 'tipu': t.tipu, 'tipu_teks': t.get_tipu_display(), 'montante': float(t.montante),
             'saldo_depois': float(t.saldo_depois), 'pedidu': t.pedidu_id,

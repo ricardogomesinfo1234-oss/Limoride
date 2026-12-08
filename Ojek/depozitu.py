@@ -36,6 +36,8 @@ def aumenta_depozitu(driver, montante):
 @transaction.atomic
 def kurangu_tarifa(pedidu):
     """Bainhira viajen remata: kurangu aplikasi (kada KM) kurangu husi depozitu. La kurangu tan dala rua ba pedidu ida."""
+    if pedidu.driver.modu_selu == 'setor':
+        garante_depozitu(pedidu.driver)  # setor: rejista deve maske seidauk iha depozitu
     dep = tb_depozitu.objects.select_for_update().filter(driver=pedidu.driver).first()
     if dep is None:
         return  # driver antigu (la iha depozitu): la kurangu
@@ -49,11 +51,11 @@ def kurangu_tarifa(pedidu):
 
 
 def driver_bloku(driver):
-    """True bainhira driver iha depozitu no saldo ka'ik ona (<= 0)."""
+    """Depozitu: True bainhira saldo hotu (<= 0). Setor: True bainhira deve husi loron uluk seidauk setor."""
     if driver is None:
         return False
     dep = tb_depozitu.objects.filter(driver=driver).first()
-    return dep is not None and dep.saldo <= 0
+    return dep is not None and dep.bloku
 
 
 def driver_bele_servisu(view_func):

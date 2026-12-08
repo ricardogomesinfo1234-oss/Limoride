@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from account.decorators import GRUPU_KELOLA, allowed_users
+from Main.lian import tradus
 from .depozitu import aumenta_depozitu, driver_bloku as estadu_bloku, garante_depozitu
 from .models import tb_depozitu, tb_driver, tb_pedidu
 
@@ -29,7 +30,8 @@ def depozitu_lista(request):
     linhas = []
     for d in drivers:
         dep = getattr(d, 'depozitu', None)
-        linhas.append({'driver': d, 'saldo': dep.saldo if dep else None, 'bloku': dep.bloku if dep else False})
+        linhas.append({'driver': d, 'saldo': dep.saldo if dep else None, 'bloku': dep.bloku if dep else False,
+                       'tenke_setor': dep.tenke_setor if dep else 0})
     return render(request, 'Ojek/depozitu_lista.html', {'linhas': linhas, 'cari': cari, 'tipu': 'depozitu'})
 
 
@@ -39,6 +41,12 @@ def depozitu_tambah(request, pk):
     """Hatama deposito ba driver. Husi registu: depois tama lista Driver; husi menu: fila ba lista depozitu."""
     driver = get_object_or_404(tb_driver, pk=pk)
     ba_registu = request.GET.get('ba') == 'registu' or request.POST.get('ba') == 'registu'
+    if request.method == 'POST' and request.POST.get('modu_selu') in ('depozitu', 'setor'):
+        # Admin hili modu selu ba driver ne'e: Depozitu (selu uluk) ka Setor (selu depois viajen)
+        driver.modu_selu = request.POST['modu_selu']
+        driver.save(update_fields=['modu_selu'])
+        messages.success(request, f"{tradus('modu_selu_troka')}: {driver.get_modu_selu_display()}")
+        return redirect(request.get_full_path())
     if request.method == 'POST':
         form = DepozituForm(request.POST)
         if form.is_valid():
@@ -65,7 +73,8 @@ def driver_bloku(request):
     driver = getattr(request.user, 'driver', None)
     if not estadu_bloku(driver):
         return redirect('driver_dashboard')
-    return render(request, 'Ojek/driver_bloku.html', {'driver': driver, 'saldo': driver.depozitu.saldo})
+    return render(request, 'Ojek/driver_bloku.html', {
+        'driver': driver, 'saldo': driver.depozitu.saldo, 'depozitu': driver.depozitu})
 
 
 @login_required

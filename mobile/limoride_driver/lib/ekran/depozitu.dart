@@ -42,6 +42,8 @@ class _DepozituEkranState extends State<DepozituEkran> {
             final j = snap.data!;
             final saldo = (j['saldo'] as num?)?.toDouble();
             final bloku = j['bloku'] == true;
+            final setor = j['modu_selu'] == 'setor';
+            final tenkeSetor = ((j['tenke_setor'] as num?) ?? 0).toDouble();
             final lista = (j['transasaun'] as List).cast<Map>();
             return ListView(padding: const EdgeInsets.all(12), children: [
               Container(
@@ -59,11 +61,32 @@ class _DepozituEkranState extends State<DepozituEkran> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(color: bloku ? Colors.white : Kor.matak, borderRadius: BorderRadius.circular(10)),
-                    child: Text(bloku ? t('app_bloku_hatama', 'Bloku - hatama deposito') : t('ativu'),
+                    child: Text(
+                        bloku
+                            ? (setor ? 'Bloku - ${t('setor_deve')}' : t('app_bloku_hatama', 'Bloku - hatama deposito'))
+                            : t('ativu'),
                         style: TextStyle(color: bloku ? Kor.mean : Colors.white, fontWeight: FontWeight.w700)),
                   ),
+                  const SizedBox(height: 8),
+                  Text('${t('modu_selu')}: ${t(setor ? 'modu_setor' : 'modu_depozitu')}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 13)),
                 ]),
               ),
+              if (setor)
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: tenkeSetor > 0 ? Kor.laranjaKlaru : Colors.blue.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (tenkeSetor > 0)
+                      Text('${t('setor_deve')}: ${folin(tenkeSetor)}',
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Kor.mean)),
+                    Text(t('setor_info'), style: const TextStyle(fontSize: 13)),
+                  ]),
+                ),
               const SizedBox(height: 8),
               Row(children: [
                 _kartaun(t('app_viajen_remata', 'Viajen remata'), '${j['viajen_n'] ?? 0}'),

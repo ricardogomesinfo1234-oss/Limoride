@@ -129,6 +129,11 @@ class tb_driver(models.Model):
         max_length=6, choices=JENIS_KENDARAAN, default='ojek', verbose_name='Jenis Kendaraan')
     # Motor de'it: Motor Boot ka Motor Kiik (tarifa tuir tipu); Superadmin / Admin mak hili
     tipu_motor = models.CharField(max_length=4, choices=TIPU_MOTOR, default='kiik', verbose_name='Tipu Motor')
+    # Modu selu ba aplikasi: Depozitu (selu uluk, saldo hotu = bloku) ka Setor (selu depois viajen;
+    # folin loron ida tenke setor molok loron tuir mai, se lae bloku). Admin mak hili kada driver.
+    modu_selu = models.CharField(
+        max_length=8, choices=[('depozitu', 'Depozitu'), ('setor', 'Setor')], default='depozitu',
+        verbose_name='Modu Selu')
     merek_motor = models.CharField(max_length=30, verbose_name='Merek Motor')
     naran_motor = models.CharField(max_length=30, verbose_name='Naran Motor')
     plat_motor = models.CharField(max_length=15, unique=True, verbose_name='Plat Motor')
@@ -498,8 +503,28 @@ class tb_depozitu(models.Model):
     def __str__(self):
         return f'{self.driver} | ${self.saldo}'
 
+    def saldo_uluk(self):
+        """Saldo la sura kurangu ohin nian (tarifa/multa ohin). Uza ba Setor: deve husi loron uluk."""
+        from django.db.models import Sum
+        from django.utils import timezone
+        kurangu_ohin = self.transasaun.filter(
+            data__date=timezone.localdate(), montante__lt=0).aggregate(s=Sum('montante'))['s'] or Decimal('0')
+        return self.saldo - kurangu_ohin
+
+    @property
+    def setor(self):
+        return self.driver.modu_selu == 'setor'
+
+    @property
+    def tenke_setor(self):
+        """Setor: folin ne'ebé driver deve (saldo negativu). Depozitu: 0."""
+        return -self.saldo if self.setor and self.saldo < 0 else Decimal('0')
+
     @property
     def bloku(self):
+        # Setor: bloku se deve husi loron uluk seidauk selu. Depozitu: bloku se saldo hotu (<= 0).
+        if self.setor:
+            return self.saldo_uluk() < 0
         return self.saldo <= 0
 
 

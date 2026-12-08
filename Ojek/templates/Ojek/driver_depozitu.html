@@ -1,4 +1,5 @@
 {% extends "Home/Layout.html" %}
+{% load lian_tags %}
 {% block mapa_css %}{% endblock %}
 {% block mapa_js %}{% endblock %}
 {% block content %}
@@ -7,15 +8,21 @@
 
 <div class="page-heading">
     <h1 class="page-title">Ita-nia Depozitu</h1>
-    <p class="text-muted">{{ driver.naran_kompletu }} · {{ driver.plat_motor }}</p>
+    <p class="text-muted">{{ driver.naran_kompletu }} · {{ driver.plat_motor }} · {% t 'modu_selu' %}: <strong>{{ driver.get_modu_selu_display }}</strong></p>
 </div>
+{% if driver.modu_selu == 'setor' %}
+<div class="alert {% if depozitu.tenke_setor %}alert-warning{% else %}alert-info{% endif %}">
+    {% if depozitu.tenke_setor %}<strong>{% t 'setor_deve' %}: ${{ depozitu.tenke_setor }}</strong><br>{% endif %}
+    {% t 'setor_info' %}
+</div>
+{% endif %}
 
 <div class="row mb-3">
     <div class="col-6 col-md-3 mb-3">
         <div class="ibox"><div class="ibox-body text-center">
             <div class="text-muted small">Saldo atuál</div>
             <div class="fs-2 fw-bold {% if bloku %}text-danger{% else %}text-success{% endif %}">${{ depozitu.saldo|default:"0.00" }}</div>
-            {% if bloku %}<span class="badge badge-danger">Bloku - hatama deposito</span>{% elif depozitu %}<span class="badge badge-success">Ativu</span>{% endif %}
+            {% if bloku and driver.modu_selu == 'setor' %}<span class="badge badge-danger">Bloku - {% t 'setor_deve' %}</span>{% elif bloku %}<span class="badge badge-danger">Bloku - hatama deposito</span>{% elif depozitu %}<span class="badge badge-success">Ativu</span>{% endif %}
         </div></div>
     </div>
     <div class="col-6 col-md-3 mb-3">

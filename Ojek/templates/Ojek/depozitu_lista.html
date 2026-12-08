@@ -1,4 +1,5 @@
 {% extends "Home/Layout.html" %}
+{% load lian_tags %}
 {% block mapa_css %}{% endblock %}
 {% block mapa_js %}{% endblock %}
 {% block content %}
@@ -22,19 +23,20 @@
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0 tabela-dadus">
                 <thead><tr>
-                    <th>Naran</th><th>Plat</th><th>Saldo ($)</th><th>Estadu</th><th></th>
+                    <th>Naran</th><th>Plat</th><th>{% t 'modu_selu' %}</th><th>Saldo ($)</th><th>Estadu</th><th></th>
                 </tr></thead>
                 <tbody>
                 {% for l in linhas %}
                     <tr>
                         <td class="fw-semibold">{{ l.driver.naran_kompletu }}</td>
                         <td>{{ l.driver.plat_motor }}</td>
-                        <td>{% if l.saldo is None %}<span class="text-muted">Seidauk iha depozitu</span>{% else %}${{ l.saldo }}{% endif %}</td>
+                        <td>{% if l.driver.modu_selu == 'setor' %}<span class="badge bg-warning text-dark">Setor</span>{% else %}<span class="badge bg-info text-dark">Depozitu</span>{% endif %}</td>
+                        <td>{% if l.saldo is None %}<span class="text-muted">Seidauk iha depozitu</span>{% else %}${{ l.saldo }}{% if l.tenke_setor %}<div class="small text-danger">{% t 'setor_deve' %}: ${{ l.tenke_setor }}</div>{% endif %}{% endif %}</td>
                         <td>{% if l.bloku %}<span class="badge bg-danger">Bloku</span>{% else %}<span class="badge bg-success">Ativu</span>{% endif %}</td>
                         <td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'depozitu_tambah' l.driver.pk %}">Hatama Deposito</a></td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="5" class="text-center text-muted py-4">Seidauk iha driver.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">Seidauk iha driver.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

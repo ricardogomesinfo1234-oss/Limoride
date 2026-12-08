@@ -28,7 +28,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
   Timer? _timer;
   String _status = 'la_aktivu';
   double? _saldo;
-  bool _bloku = false, _muda = false, _pedidufounLoke = false;
+  bool _bloku = false, _setor = false, _muda = false, _pedidufounLoke = false;
   Pedidu? _aktivu;
   List<Pedidu> _pendente = [];
   int _notifFoun = 0; // badge menu okos 'Notifikasaun'
@@ -118,6 +118,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         _status = j['status'] as String? ?? _status;
         _saldo = (j['saldo'] as num?)?.toDouble();
         _bloku = j['bloku'] == true;
+        _setor = j['modu_selu'] == 'setor';
         _aktivu = aktivu;
         _pendente = pendente;
         _erro = null;
@@ -306,7 +307,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: Kor.mean, borderRadius: BorderRadius.circular(12)),
-              child: Text(t('api_depozitu_bloku'),
+              child: Text(t(_setor ? 'setor_bloku' : 'api_depozitu_bloku'),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             ),
           _kartaunDriver(),
