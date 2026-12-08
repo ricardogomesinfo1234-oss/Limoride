@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
@@ -60,6 +61,7 @@ class Lian {
         // Rebuild aplikasaun ho testu foun
         notifier.value = '';
         notifier.value = kod;
+        _hakerekFali();
       }
       return true;
     } catch (_) {
@@ -80,7 +82,22 @@ class Lian {
       } catch (_) {}
     }
     notifier.value = kod;
+    _hakerekFali(); // pájina hotu ne'ebé loke hela (mós pájina okos) muda kedas, la presiza sai/tama fali
     _atualiza(kod); // server: testu foun liu
+  }
+
+  /// Hakerek fali widget hotu iha aplikasaun (pájina hotu iha stack, dialog, menu) ho testu lian foun.
+  /// La hamoos pájina ka dadus: estadu (State) hela nafatin, testu de'it mak troka.
+  static void _hakerekFali() {
+    void marka(Element el) {
+      el.markNeedsBuild();
+      el.visitChildren(marka);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.rootElement?.visitChildren(marka);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   static String teks(String xave, [String? padraun]) => _teks[xave] ?? padraun ?? xave;
