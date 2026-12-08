@@ -21,11 +21,15 @@
     {% block extra_head %}{% endblock %}
 </head>
 
-<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}{% if tenke_troka_pw %} tenke-troka-pw{% endif %}" data-nada-pedidu="{{ nada_pedidu }}" data-nada-chat="{{ nada_chat }}" data-pajina="{{ request.resolver_match.url_name|default:'' }}">
+<body class="{% if not user.is_authenticated or sembunyi_menu %}tanpa-menu{% endif %}{% if tenke_troka_pw %} tenke-troka-pw{% endif %}{% if internu and user.is_authenticated and not sembunyi_menu %} iha-sidebar{% endif %}" data-nada-pedidu="{{ nada_pedidu }}" data-nada-chat="{{ nada_chat }}" data-pajina="{{ request.resolver_match.url_name|default:'' }}">
     <div class="page-wrapper">
         <!-- START HEADER-->
         <header class="header">
             <div class="toolbar">
+                {% if internu and user.is_authenticated and not sembunyi_menu %}
+                {# Telemóvel: loke/taka sidebar admin #}
+                <button type="button" class="btn-header butaun-sidebar" id="butaun-sidebar" aria-controls="sidebar-admin" aria-expanded="false" aria-label="Menu"><i class="fa fa-bars"></i></button>
+                {% endif %}
                 <a class="brand" href="{% url 'home' %}">
                     <img src="{% static 'img/logo-limoride.jpg' %}?v={{ aset_versi }}" class="logo-header" alt="LIMORIDE" width="46" height="46" style="width:46px;height:46px">
                     <span class="d-none d-md-inline">LIMO<span class="brand-tip">RIDE</span></span>{% if zona == 'painel' %} <small>Painel</small>{% endif %}
@@ -89,7 +93,7 @@
         </header>
         <!-- END HEADER-->
 
-        <!-- MENU OKOS (footer): menu hotu hanesan ikon -->
+        <!-- MENU: sidebar (admin/staff/owner) ka menu okos (kliente/driver) -->
         {% if user.is_authenticated and not sembunyi_menu %}{% include 'Home/Menu.html' %}{% endif %}
 
         <div class="content-wrapper">
@@ -237,6 +241,23 @@
                     });
                 }).catch(function () {});
         })();
+
+        // Sidebar admin (telemóvel): butaun ☰ loke/taka; klik kotuk ka Esc = taka
+        var butaunSidebar = document.getElementById('butaun-sidebar');
+        if (butaunSidebar) {
+            var sidebarLoke = function (loke) {
+                document.body.classList.toggle('sidebar-loke', loke);
+                butaunSidebar.setAttribute('aria-expanded', loke ? 'true' : 'false');
+            };
+            butaunSidebar.addEventListener('click', function () { sidebarLoke(!document.body.classList.contains('sidebar-loke')); });
+            document.getElementById('sidebar-kotuk').addEventListener('click', function () { sidebarLoke(false); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { sidebarLoke(false); } });
+            // Menu ativu iha okos liu: scroll sidebar to'o menu ne'e hatudu (pájina la muda)
+            var sidebarEl = document.getElementById('sidebar-admin'), sidebarAtivu = sidebarEl.querySelector('a.ativu');
+            if (sidebarAtivu && sidebarAtivu.offsetTop + 50 > sidebarEl.clientHeight) {
+                sidebarEl.scrollTop = sidebarAtivu.offsetTop - sidebarEl.clientHeight / 2;
+            }
+        }
 
         // Menu okos (footer): scroll automátiku ba menu ativu (bainhira menu barak liu ekran)
         var menuAtivu = document.querySelector('nav[aria-label="Menu"] .ativu');

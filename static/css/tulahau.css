@@ -540,6 +540,7 @@ body.mapa-penuh-loke { overflow: hidden; }
 
 /* Driver tenke troka password: menu samping no menu header la ativu (kinur, la bele klik). Sai/lian ativu nafatin */
 body.tenke-troka-pw .menu-okos a,
+body.tenke-troka-pw .sidebar-menu a,
 body.tenke-troka-pw .header .brand,
 body.tenke-troka-pw #chat-header,
 body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) {
@@ -599,3 +600,65 @@ body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) 
 .mapa-driver-boot { height: 62vh; min-height: 380px; }
 @media (min-width: 992px) { .mapa-driver-boot { height: 520px; } }
 .butaun-voz-mapa { position: absolute; right: 10px; top: 10px; z-index: 1000; width: 38px; height: 38px; padding: 0; font-size: 18px; }
+
+/* ---------- Sidebar admin (Superadmin / Admin / Staff / Owner) ---------- */
+:root { --luan-sidebar: 250px; }
+body.iha-sidebar .content-wrapper { padding-bottom: 0; }
+.sidebar-admin {
+    position: fixed; top: var(--aas-header); bottom: 0; left: 0; z-index: 1020;
+    width: var(--luan-sidebar); overflow-y: auto; overscroll-behavior: contain;
+    background: linear-gradient(180deg, var(--matak-forte) 0%, var(--matak-nakukun) 100%);
+    color: #dfe1f5; box-shadow: 2px 0 12px rgba(16, 24, 64, .18);
+    scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent;
+}
+.sidebar-ulun {
+    display: flex; align-items: center; gap: 10px; padding: 16px 16px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+.sidebar-avatar {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--laranja); color: var(--matak-nakukun); font-size: 18px;
+}
+.sidebar-naran { min-width: 0; line-height: 1.25; }
+.sidebar-naran b { display: block; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-naran small { color: var(--matak-terang); text-transform: uppercase; font-size: 10.5px; letter-spacing: .6px; font-weight: 700; }
+.sidebar-menu { padding: 6px 0 24px; }
+.sidebar-sek {
+    padding: 16px 18px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .9px;
+    text-transform: uppercase; color: rgba(255, 210, 138, .85);
+}
+.sidebar-menu a {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    margin: 2px 10px; padding: 9px 12px; border-radius: 10px;
+    color: #dfe1f5; text-decoration: none; font-size: 13.5px; font-weight: 500;
+    transition: background .15s, color .15s;
+}
+.sidebar-menu a i { width: 20px; text-align: center; font-size: 15px; color: var(--matak-terang); opacity: .9; }
+.sidebar-menu a span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-menu a:hover, .sidebar-menu a:focus { background: rgba(255, 255, 255, .08); color: #fff; text-decoration: none; }
+.sidebar-menu a.ativu { background: rgba(246, 165, 58, .18); color: #fff; font-weight: 700; }
+.sidebar-menu a.ativu::before {
+    content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 4px;
+    border-radius: 0 4px 4px 0; background: var(--laranja);
+}
+.sidebar-menu a.ativu i { color: var(--laranja); opacity: 1; }
+.sidebar-menu .badge { font-size: 10.5px; }
+.butaun-sidebar { font-size: 20px !important; }
+.sidebar-kotuk {
+    position: fixed; inset: 0; z-index: 1015; background: rgba(10, 10, 40, .45);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+/* Desktop: sidebar hatudu nafatin, konteúdu muda ba loos */
+@media (min-width: 992px) {
+    body.iha-sidebar .content-wrapper { padding-left: var(--luan-sidebar); }
+    .butaun-sidebar { display: none; }
+}
+/* Telemóvel / tablet: sidebar subar, loke ho butaun ☰ */
+@media (max-width: 991.98px) {
+    /* Header (☰) nafatin iha leten: sidebar no fundu kinur iha okos header */
+    .sidebar-admin { transform: translateX(-100%); transition: transform .25s ease; z-index: 1025; width: min(var(--luan-sidebar), 82vw); }
+    body.sidebar-loke .sidebar-admin { transform: none; }
+    body.sidebar-loke .sidebar-kotuk { opacity: 1; pointer-events: auto; z-index: 1022; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar-admin, .sidebar-kotuk { transition: none; } }

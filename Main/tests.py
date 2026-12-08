@@ -44,19 +44,18 @@ class ZonaTest(TestCase):
             self.assertNotIn(url, html)
         self.assertNotIn('menu-okos', html)       # ema seidauk login: la iha menu okos
 
-    def test_menu_okos_troka_sidebar(self):
-        # Sidebar hamoos: menu okos (bottom navigation) + butaun Menu loke folha ho menu hotu
+    def test_admin_uza_sidebar(self):
+        # Admin: sidebar; kliente/driver: menu okos
         from django.contrib.auth.models import Group, User
         admin = User.objects.create_user('adm-okos', password='x-Adm-12345')
         admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
         self.client.force_login(admin)
         html = self.client.get(reverse('lista_driver')).content.decode()
-        self.assertNotIn('page-sidebar', html)
-        for xave in ('class="menu-okos"', reverse('tarifa_km'), reverse('rankin'), reverse('lista_kliente')):
+        # Admin: menu hotu iha SIDEBAR (karuk) ho butaun ☰ ba telemóvel; la iha menu okos
+        for xave in ('class="sidebar-admin"', 'id="butaun-sidebar"', 'iha-sidebar', reverse('tarifa_km'),
+                     reverse('rankin'), reverse('lista_kliente')):
             self.assertIn(xave, html)
-        # Menu hotu iha footer (ikon): la iha butaun "Menu" / folha menu ka sidebar
-        for xave in ('id="butaun-menu"', 'id="menu-folha"', 'side-menu'):
-            self.assertNotIn(xave, html)
+        self.assertNotIn('class="menu-okos"', html)
 
     def test_klien_url_painel_404(self):
         for nama in ('login', 'mapa_admin', 'lista_konta', 'lista_log', 'driver_dashboard'):
