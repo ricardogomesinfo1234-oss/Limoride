@@ -525,6 +525,7 @@ DATA = [
     ('own_viajen_n', 'viajen', 'perjalanan', 'trips', 'viagens'),
     ('own_atualiza', 'Atualiza', 'Perbarui', 'Refresh', 'Atualizar'),
     ('driver_besik', 'Driver Besik', 'Driver Terdekat', 'Nearest Driver', 'Motorista Mais Perto'),
+    ('buka_nasaun', 'Buka nasaun ka kodigu', 'Cari negara atau kode', 'Search country or code', 'Procurar país ou código'),
     ('buka_otomatiku', 'Buka Otomátiku', 'Cari Otomatis', 'Auto Find', 'Procurar Automático'),
     ('la_iha_driver_besik', "Agora la iha driver online ne'ebé bele bokin.", 'Saat ini tidak ada driver online yang bisa dipesan.', 'No online driver is available to book right now.', 'De momento não há motoristas online disponíveis.'),
     ('hili_kareta_besik', 'Hili kareta', 'Pilih mobil', 'Choose car', 'Escolher carro'),

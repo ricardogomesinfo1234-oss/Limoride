@@ -41,7 +41,11 @@
     .tr-nasaun-wrap .form-group { margin-bottom: 0; }
     .tr-nasaun-lista { position: absolute; z-index: 1000; left: 0; right: 0; max-height: 280px; overflow-y: auto;
         background: #fff; border: 1px solid #ced4da; border-radius: .375rem; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+    .tr-nasaun-lista { min-width: 260px; }
+    .tr-nasaun-buka { position: sticky; top: 0; background: #fff; padding: .4rem; border-bottom: 1px solid #eee; }
     .tr-nasaun-item { display: flex; align-items: center; gap: .5rem; padding: .35rem .6rem; cursor: pointer; }
+    .tr-nasaun-item .naran { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tr-nasaun-item .kodigu { color: #6b7280; font-weight: 600; }
     .tr-nasaun-item:hover, .tr-nasaun-item.aktivu { background: #eef0fb; }
     .tr-flag { width: 28px; height: 20px; object-fit: cover; border-radius: 3px; border: 1px solid #ddd; }
     .tr-flag-tl { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
@@ -81,6 +85,23 @@
         return { valor: o.value, iso: isoDe(o.textContent), kodigu: kodigu };
     });
 
+    // Buka nasaun (naran ka kodigu)
+    var buka = document.createElement('div');
+    buka.className = 'tr-nasaun-buka';
+    var bukaInput = document.createElement('input');
+    bukaInput.type = 'search';
+    bukaInput.className = 'form-control form-control-sm';
+    bukaInput.placeholder = '{% t "buka_nasaun" %}';
+    bukaInput.addEventListener('click', function (e) { e.stopPropagation(); });
+    bukaInput.addEventListener('input', function () {
+        var q = bukaInput.value.trim().toLowerCase();
+        Array.from(lista.querySelectorAll('.tr-nasaun-item')).forEach(function (l) {
+            l.hidden = q !== '' && l.dataset.buka.indexOf(q) === -1;
+        });
+    });
+    buka.appendChild(bukaInput);
+    lista.appendChild(buka);
+
     function mostra(valor) {
         var item = opsaun.filter(function (o) { return o.valor === valor; })[0] || opsaun[0];
         btn.innerHTML = '';
@@ -91,9 +112,19 @@
     opsaun.forEach(function (o) {
         var linha = document.createElement('div');
         linha.className = 'tr-nasaun-item' + (o.valor === sel.value ? ' aktivu' : '');
+        linha.dataset.buka = (o.valor + ' ' + o.kodigu).toLowerCase();
         if (o.iso) linha.appendChild(bandeira(o.iso, 'tr-flag'));
-        linha.appendChild(document.createTextNode(o.kodigu));
+        var naran = document.createElement('span');
+        naran.className = 'naran';
+        naran.textContent = o.valor;
+        var kod = document.createElement('span');
+        kod.className = 'kodigu';
+        kod.textContent = o.kodigu;
+        linha.appendChild(naran);
+        linha.appendChild(kod);
         linha.addEventListener('click', function () {
+            Array.from(lista.querySelectorAll('.aktivu')).forEach(function (a) { a.classList.remove('aktivu'); });
+            linha.classList.add('aktivu');
             sel.value = o.valor;
             sel.dispatchEvent(new Event('change'));
             mostra(o.valor);
@@ -102,7 +133,17 @@
         lista.appendChild(linha);
     });
 
-    btn.addEventListener('click', function (e) { e.stopPropagation(); lista.hidden = !lista.hidden; });
+    btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        lista.hidden = !lista.hidden;
+        if (!lista.hidden) {
+            bukaInput.value = '';
+            bukaInput.dispatchEvent(new Event('input'));
+            bukaInput.focus();
+            var ativu = lista.querySelector('.aktivu');
+            if (ativu) lista.scrollTop = ativu.offsetTop - 50;
+        }
+    });
     document.addEventListener('click', function () { lista.hidden = true; });
 
     sel.style.display = 'none';

@@ -81,6 +81,79 @@ class _TamaEkranState extends State<TamaEkran> {
     ));
   }
 
+  /// Bandeira emoji husi kodigu ISO (ex: TL -> 🇹🇱)
+  static String _bandeira(String iso) => iso.length == 2
+      ? String.fromCharCodes(iso.toUpperCase().codeUnits.map((c) => 0x1F1E6 + c - 65))
+      : '';
+
+  Map<String, dynamic>? get _nasaunAgora =>
+      _nasaun.where((n) => n['naran'] == _nasaunHili).firstOrNull;
+
+  Widget _butaunNasaun() {
+    final n = _nasaunAgora;
+    return InkWell(
+      onTap: _nasaun.isEmpty ? null : _hiliNasaun,
+      child: InputDecorator(
+        decoration: InputDecoration(
+            labelText: t('app_kodigu_telefone', 'Kodigu'), suffixIcon: const Icon(Icons.arrow_drop_down)),
+        child: Row(children: [
+          Text(n == null ? '🇹🇱' : _bandeira('${n['iso']}'), style: const TextStyle(fontSize: 22)),
+          const SizedBox(width: 6),
+          Flexible(
+              child: Text(n == null ? '+670' : '${n['kodigu']}',
+                  overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+        ]),
+      ),
+    );
+  }
+
+  /// Lista nasaun ho bandeira, naran no kodigu; bele buka tuir naran ka kodigu
+  Future<void> _hiliNasaun() async {
+    var buka = '';
+    final hili = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) {
+        final q = buka.toLowerCase();
+        final lista = _nasaun
+            .where((n) => q.isEmpty || '${n['naran']} ${n['kodigu']}'.toLowerCase().contains(q))
+            .toList();
+        return SizedBox(
+          height: MediaQuery.of(ctx).size.height * .75,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                autofocus: true,
+                decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search), hintText: t('buka_nasaun', 'Buka nasaun ka kodigu')),
+                onChanged: (v) => setS(() => buka = v.trim()),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: lista.length,
+                itemBuilder: (_, i) {
+                  final n = lista[i];
+                  return ListTile(
+                    selected: n['naran'] == _nasaunHili,
+                    leading: Text(_bandeira('${n['iso']}'), style: const TextStyle(fontSize: 26)),
+                    title: Text('${n['naran']}'),
+                    trailing: Text('${n['kodigu']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    onTap: () => Navigator.pop(ctx, n['naran'] as String),
+                  );
+                },
+              ),
+            ),
+          ]),
+        );
+      }),
+    );
+    if (hili != null && mounted) setState(() => _nasaunHili = hili);
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -126,21 +199,8 @@ class _TamaEkranState extends State<TamaEkran> {
                       ),
                       const SizedBox(height: 12),
                       Row(children: [
-                        SizedBox(
-                          width: 130,
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _nasaun.any((n) => n['naran'] == _nasaunHili) ? _nasaunHili : null,
-                            isExpanded: true,
-                            decoration: InputDecoration(labelText: t('app_kodigu_telefone', 'Kodigu')),
-                            items: _nasaun
-                                .map((n) => DropdownMenuItem(
-                                      value: n['naran'] as String,
-                                      child: Text('${n['kodigu']} ${n['naran']}', overflow: TextOverflow.ellipsis),
-                                    ))
-                                .toList(),
-                            onChanged: (v) => setState(() => _nasaunHili = v ?? 'Timor-Leste'),
-                          ),
-                        ),
+                        // Kodigu telefone ho bandeira nasaun (klik -> lista ho buka)
+                        SizedBox(width: 130, child: _butaunNasaun()),
                         const SizedBox(width: 10),
                         Expanded(
                           child: TextFormField(
