@@ -1,7 +1,8 @@
 """Multa kansela: kliente ka driver ne'ebé kansela pedidu DEPOIS driver simu ona (status 'simu').
 - Driver kansela: multa kurangu kedas husi depozitu driver (lunas kedas).
 - Kliente kansela: kliente deve multa (pedidu ne'e). Pedidu tuir mai: driver foun simu osan, klik 'Lunas',
-  multa kurangu husi depozitu driver ne'e (hanesan tarifa: driver simu osan, sistema kurangu husi depozitu).
+  multa fahe rua: metade ba driver (driver rai), metade ba admin (kurangu husi depozitu / setor driver).
+  Ex. multa $0.50 -> driver $0.25, admin $0.25.
 """
 from decimal import Decimal
 
@@ -24,6 +25,8 @@ def multa_ba(jenis_kendaraan, husi):
 
 def _kurangu_depozitu(driver, montante, pedidu):
     """Kurangu multa husi depozitu driver (rejista transasaun 'multa')."""
+    if driver.modu_selu == 'setor' and montante > 0:
+        tb_depozitu.objects.get_or_create(driver=driver)   # setor: multa sai deve maske seidauk iha depozitu
     dep = tb_depozitu.objects.select_for_update().filter(driver=driver).first()
     if dep is None or montante <= 0:
         return
@@ -70,9 +73,15 @@ def multa_hein(pedidu):
     return pedidu.multa_tuan.filter(multa_lunas=False).aggregate(t=Sum('multa'))['t'] or Decimal('0')
 
 
+def parte_admin(total):
+    """Multa kliente: metade ba admin (aplikasaun), metade driver rai. Ex. $0.50 -> admin $0.25."""
+    return (Decimal(total) / 2).quantize(Decimal('0.01'))
+
+
 @transaction.atomic
 def selu_multa(pedidu):
-    """Driver simu ona osan multa husi kliente: multa hotu sai 'lunas', kurangu husi depozitu driver ne'e."""
+    """Driver simu ona osan multa husi kliente: multa hotu sai 'lunas'.
+    Driver rai metade; metade ba admin kurangu husi depozitu / setor driver ne'e."""
     hein = list(pedidu.multa_tuan.select_for_update().filter(multa_lunas=False))
     total = sum((m.multa for m in hein), Decimal('0'))
     if not hein:
@@ -82,7 +91,7 @@ def selu_multa(pedidu):
         m.multa_lunas = True
         m.data_lunas = agora
         m.save(update_fields=['multa_lunas', 'data_lunas'])
-    _kurangu_depozitu(pedidu.driver, total, pedidu)
+    _kurangu_depozitu(pedidu.driver, parte_admin(total), pedidu)
     return total
 
 

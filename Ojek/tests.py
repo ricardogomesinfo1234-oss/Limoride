@@ -2566,11 +2566,11 @@ class MultaKanselaTest(TestCase):
         self.client.post(reverse('pedidu_kaer', args=[p2.pk]))
         p2.refresh_from_db()
         self.assertEqual(p2.status, 'simu')
-        # 4) Driver simu osan -> Lunas: kurangu depozitu driver ne'e, kaer bele ona
+        # 4) Driver simu osan -> Lunas: driver rai metade, admin metade ($0.25) kurangu husi depozitu driver ne'e
         self.client.post(reverse('pedidu_multa_lunas', args=[p2.pk]))
         p1.refresh_from_db()
         self.assertTrue(p1.multa_lunas)
-        self.assertEqual(self._saldo(self.d2), Decimal('9.50'))
+        self.assertEqual(self._saldo(self.d2), Decimal('9.75'))
         self.client.post(reverse('pedidu_kaer', args=[p2.pk]))
         p2.refresh_from_db()
         self.assertEqual(p2.status, 'kaer')
@@ -2595,6 +2595,25 @@ class MultaKanselaTest(TestCase):
         p3 = self._bokin(self.d2)
         p1.refresh_from_db()
         self.assertEqual(p1.multa_selu_iha, p3)
+
+    def test_multa_setor_driver_fahe_metade(self):
+        from .multa import parte_admin
+        from .models import tb_depozitu
+        self.assertEqual(parte_admin(Decimal('0.50')), Decimal('0.25'))
+        # Driver Setor la iha depozitu: driver kansela depois simu -> multa sai deve (saldo negativu)
+        tb_depozitu.objects.filter(driver=self.d1).delete()
+        self.d1.modu_selu = 'setor'
+        self.d1.save(update_fields=['modu_selu'])
+        p = self._bokin(self.d1)
+        self._simu(self.d1, p)
+        self.client.post(reverse('pedidu_kansela_driver', args=[p.pk]), {'kansela_razaun': 'motor_aat'})
+        p.refresh_from_db()
+        self.assertEqual(p.status, 'kansela')
+        dep = tb_depozitu.objects.get(driver=self.d1)
+        self.assertGreater(p.multa, 0)
+        self.assertEqual(dep.saldo, -p.multa)
+        self.assertEqual(dep.tenke_setor, p.multa)
+        self.assertFalse(dep.bloku)                 # deve ohin: seidauk bloku
 
     def test_driver_kansela_depois_simu_kurangu_depozitu(self):
         from .models import tb_transasaun
