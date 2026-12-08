@@ -10,6 +10,7 @@ from django.core.mail import send_mail
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
+from django.template.loader import render_to_string
 from django.urls import reverse_lazy
 
 from Main.lian import tradus
@@ -30,16 +31,25 @@ def tama_perangkat(request, kliente):
 
 
 def _haruka_kodigu(user):
-    """Kria kodigu foun no haruka ba email. Retorna False se email la sai."""
+    """Kria kodigu foun no haruka ba email. Retorna False se email la sai.
+    Email: testu + HTML (kodigu iha assuntu): Gmail la tau iha Spam fasil liu."""
     kodigu = tb_kodigu.kria(user)
+    isi = tradus('email_kodigu_isi') % {
+        'naran': user.first_name or user.email, 'kodigu': kodigu, 'minutu': settings.KODIGU_VALIDU_MINUTU}
+    linha = [l for l in isi.splitlines() if l.strip()]
+    html = render_to_string('Konta/email_kodigu.html', {
+        'kodigu': kodigu,
+        'saudasaun': linha[0] if linha else '',
+        'testu_kodigu': linha[1].replace(kodigu, '').strip() if len(linha) > 1 else '',
+        'testu_validu': ' '.join(linha[2:]),
+    })
     try:
         send_mail(
-            subject=tradus('email_kodigu_assuntu'),
-            message=tradus('email_kodigu_isi') % {
-                'naran': user.first_name or user.email, 'kodigu': kodigu,
-                'minutu': settings.KODIGU_VALIDU_MINUTU},
+            subject=f"{kodigu} - {tradus('email_kodigu_assuntu')}",
+            message=isi,
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[user.email],
+            html_message=html,
         )
     except Exception:
         # Email la sai (SMTP sala/internet): la halo kliente hetan erro 500, maibé hakerek iha log server
