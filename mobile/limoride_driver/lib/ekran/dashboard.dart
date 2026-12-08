@@ -279,15 +279,18 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             ),
         ],
       ),
-      // Menu okos (hanesan web): Dashboard, Pedidu, Depozitu, Chat + "Menu" (folha ho menu hotu)
+      // Menu okos (footer): menu hotu hanesan ikon + naran (scroll ba karuk/loos)
       bottomNavigationBar: MenuOkos(
         items: [
           MenuOkosItem(Icons.dashboard, t('menu_dashboard')),
           MenuOkosItem(Icons.history, t('menu_pedidu'), () => _loke(_istoria())),
           MenuOkosItem(Icons.account_balance_wallet, t('app_depozitu', 'Depozitu'), () => _loke(const DepozituEkran())),
           MenuOkosItem(Icons.forum, t('chat'), () => _loke(const ChatListaEkran(lalais: lalaisDriver))),
+          MenuOkosItem(Icons.music_note, t('menu_nada'), () => _loke(const NadaEkran())),
+          MenuOkosItem(Icons.monitor_heart, t('menu_status'), _statusOjek),
+          MenuOkosItem(Icons.lock, t('troka_password'), () => _loke(const TrokaPasswordEkran())),
+          MenuOkosItem(Icons.logout, t('menu_sai'), _sai),
         ],
-        folha: (_) => _menu(),
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -718,87 +721,12 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             p.ativu ? Navigator.push(ctx, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: p.id))) : null,
       );
 
-  /// Folha "Menu" (husi menu okos): menu hotu hanesan Drawer uluk
-  Widget _menu() {
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Kor.navy, borderRadius: BorderRadius.circular(16)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Logo(size: 54),
-          const SizedBox(height: 10),
-          Text(_ime?.naran ?? 'LIMORIDE Driver',
-              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-          if (_ime != null) Bintang(_ime!.bintang, size: 15),
-        ]),
-      ),
-      ListTile(
-        leading: const Icon(Icons.dashboard),
-        title: Text(t('menu_dashboard')),
-        onTap: () => Navigator.pop(context),
-      ),
-      ListTile(
-        leading: const Icon(Icons.history),
-        title: Text(t('menu_pedidu')),
-        onTap: () {
-          Navigator.pop(context);
-          _loke(_istoria());
-        },
-      ),
-      ListTile(
-        leading: const Icon(Icons.account_balance_wallet),
-        title: Text(t('app_depozitu', 'Depozitu')),
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const DepozituEkran()));
-        },
-      ),
-      ListTile(
-        leading: const Icon(Icons.forum),
-        title: Text(t('chat')),
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatListaEkran(lalais: lalaisDriver)));
-        },
-      ),
-      ListTile(
-        leading: const Icon(Icons.music_note),
-        title: Text(t('menu_nada')),
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const NadaEkran()));
-        },
-      ),
-      ListTile(
-        leading: const Icon(Icons.monitor_heart),
-        title: Text(t('menu_status')),
-        onTap: () {
-          Navigator.pop(context);
-          _statusOjek();
-        },
-      ),
-      ListTile(
-        leading: const Icon(Icons.lock),
-        title: Text(t('troka_password')),
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const TrokaPasswordEkran()));
-        },
-      ),
-      ListTile(
-        leading: const Icon(Icons.logout, color: Kor.mean),
-        title: Text(t('menu_sai')),
-        onTap: () async {
-          if (_online) await _trokaStatus('la_aktivu');
-          await Gps.para();
-          await Notif.logout();
-          if (!mounted) return;
-          Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginEkran()), (_) => false);
-        },
-      ),
-      const SizedBox(height: 12),
-    ]);
+  /// Sai (logout) husi menu okos: para GPS no status la aktivu uluk
+  Future<void> _sai() async {
+    if (_online) await _trokaStatus('la_aktivu');
+    await Gps.para();
+    await Notif.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginEkran()), (_) => false);
   }
 }

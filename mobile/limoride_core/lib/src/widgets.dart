@@ -24,39 +24,71 @@ class MenuOkosItem {
   const MenuOkosItem(this.ikon, this.label, [this.onTap]);
 }
 
-/// Menu okos (bottom navigation, hanesan web): menu prinsipál + butaun "Menu" loke folha ho menu hotu.
+/// Menu okos (footer, hanesan web): menu HOTU hanesan ikon + naran (la iha sidebar / folha menu).
+/// Menu barak liu ekran -> bele hili ba karuk/loos (scroll horizontál). Item index 0 = pájina agora.
 class MenuOkos extends StatelessWidget {
   final List<MenuOkosItem> items;
-  final WidgetBuilder folha;
-  const MenuOkos({super.key, required this.items, required this.folha});
+  final int ativu;
+  const MenuOkos({super.key, required this.items, this.ativu = 0});
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: 0,
-      height: 66,
-      backgroundColor: Colors.white,
-      indicatorColor: Kor.laranja.withValues(alpha: 0.25),
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      destinations: [
-        for (final i in items) NavigationDestination(icon: Icon(i.ikon), label: i.label),
-        const NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Menu'),
-      ],
-      onDestinationSelected: (n) {
-        if (n == items.length) {
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            useSafeArea: true,
-            showDragHandle: true,
-            backgroundColor: Colors.white,
-            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-            builder: (ctx) => SingleChildScrollView(child: folha(ctx)),
-          );
-        } else {
-          items[n].onTap?.call();
-        }
-      },
+    return Material(
+      color: Colors.white,
+      elevation: 10,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: LayoutBuilder(builder: (context, c) {
+            // Item uitoan: fahe luan hanesan; barak: luan 84 no scroll
+            final luan = (c.maxWidth / items.length).clamp(84.0, 130.0);
+            return ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (var n = 0; n < items.length; n++)
+                  _item(items[n], luan, n == ativu),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(MenuOkosItem i, double luan, bool hili) {
+    final kor = hili ? Kor.matak : Colors.grey.shade600;
+    return SizedBox(
+      width: luan,
+      child: InkWell(
+        onTap: i.onTap,
+        child: Stack(children: [
+          if (hili)
+            Positioned(
+              top: 0,
+              left: luan * .22,
+              right: luan * .22,
+              child: Container(
+                height: 3,
+                decoration: const BoxDecoration(
+                    color: Kor.laranja, borderRadius: BorderRadius.vertical(bottom: Radius.circular(3))),
+              ),
+            ),
+          Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(i.ikon, color: kor, size: 24),
+              const SizedBox(height: 3),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Text(i.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: kor)),
+              ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

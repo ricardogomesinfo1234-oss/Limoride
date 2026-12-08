@@ -51,7 +51,7 @@ class Kareta {
 /// Driver iha mapa kliente
 class DriverMapa {
   final int id, bintang, viajenTinan;
-  final String naran, jenis, plat, veikulu, kor, foto, status, tipuMotor, kategoria;
+  final String naran, jenis, plat, veikulu, kor, foto, fotoMotor, status, tipuMotor, kategoria;
   final bool online;
   final double? lat, lng, km;
   final List<Kareta> kareta;
@@ -66,6 +66,7 @@ class DriverMapa {
         veikulu = _s(j['veikulu']),
         kor = _s(j['kor']),
         foto = _s(j['foto']),
+        fotoMotor = _s(j['foto_motor']),
         status = _s(j['status']),
         tipuMotor = _s(j['tipu_motor']),
         kategoria = j['kategoria'] == null ? (j['jenis'] == 'taksi' ? 'taksi' : 'ojek') : _s(j['kategoria']),

@@ -52,8 +52,11 @@ class ZonaTest(TestCase):
         self.client.force_login(admin)
         html = self.client.get(reverse('lista_driver')).content.decode()
         self.assertNotIn('page-sidebar', html)
-        for xave in ('class="menu-okos"', 'id="butaun-menu"', 'id="menu-folha"', reverse('tarifa_km')):
+        for xave in ('class="menu-okos"', reverse('tarifa_km'), reverse('rankin'), reverse('lista_kliente')):
             self.assertIn(xave, html)
+        # Menu hotu iha footer (ikon): la iha butaun "Menu" / folha menu ka sidebar
+        for xave in ('id="butaun-menu"', 'id="menu-folha"', 'side-menu'):
+            self.assertNotIn(xave, html)
 
     def test_klien_url_painel_404(self):
         for nama in ('login', 'mapa_admin', 'lista_konta', 'lista_log', 'driver_dashboard'):

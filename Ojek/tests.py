@@ -2327,7 +2327,7 @@ class ChatTest(TestCase):
             self.client.force_login(user)
             r = self.client.get(reverse('lista_pedidu'))
             self.assertContains(r, 'id="chat-header" hidden')
-            self.assertNotContains(r, f'<li><a href="{url_lista}"')
+            self.assertNotContains(r, f'<a href="{url_lista}" class="menu-okos-item')
             self.assertFalse(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
         self.pedidu.status = 'simu'
         self.pedidu.save()
@@ -2335,7 +2335,7 @@ class ChatTest(TestCase):
             self.client.force_login(user)
             r = self.client.get(reverse('lista_pedidu'))
             self.assertNotContains(r, 'id="chat-header" hidden')
-            self.assertContains(r, f'<li><a href="{url_lista}"')
+            self.assertContains(r, f'<a href="{url_lista}" class="menu-okos-item')
             self.assertTrue(self.client.get(reverse('chat_foun_json')).json()['hatudu'])
         # Order remata: menu chat mosu nafatin (istoriku chat)
         self.pedidu.status = 'remata'

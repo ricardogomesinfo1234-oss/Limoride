@@ -248,11 +248,13 @@ def chat_arkivu(request, pk):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def foto_driver(request, pk):
-    """Foto driver (?kareta=N: foto kareta taksi). Dokumentu privadu (SIM, STNK) la sai iha ne'e."""
+    """Foto driver (?kareta=N: foto kareta taksi, ?motor=1: foto motor). Dokumentu privadu (SIM, STNK) la sai iha ne'e."""
     driver = get_object_or_404(tb_driver, pk=pk)
     arkivu = driver.foto_driver
     kareta = request.GET.get('kareta')
-    if kareta:
+    if request.GET.get('motor') == '1':
+        arkivu = driver.foto_motor
+    elif kareta:
         if kareta == '1':
             arkivu = driver.foto_kareta
         else:

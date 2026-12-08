@@ -16,15 +16,7 @@
 <div class="page-content">
     <div class="row">
         <div class="col-lg-4 order-2 order-lg-1">
-            <div class="ibox">
-                <div class="ibox-head">
-                    <div class="ibox-title"><i class="fa fa-list"></i> {% t 'lista_ojek_dekat' %}</div>
-                    <span class="badge badge-primary" id="total-ojek">0</span>
-                </div>
-                <div class="ibox-body lista-ojek" id="lista-ojek">
-                    <div class="text-muted" id="mamuk-ojek">{% t 'la_iha_ojek' %}</div>
-                </div>
-            </div>
+            {# Lista "Ojek Ativu (besik liu)" hasai: kliente klik pontu iha mapa -> naran + foto motor/kareta #}
             {# Lista status driver: liña ida kada driver (Bele Bokin / Hein Simu / Simu - Ba Foti / Pasajeiru Kaer Ona / Offline) #}
             <div class="ibox">
                 <div class="ibox-head">
@@ -311,8 +303,6 @@
             });
             var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps && !(d.umur > 180); })[0] : null;
 
-            var lista = document.getElementById('lista-ojek');
-            lista.innerHTML = '';
             var iha = {};
             ojekSira = {};
             j.driver.forEach(function (d) { ojekSira[d.id] = d; });
@@ -330,11 +320,6 @@
                 var offline = d.iha_gps && d.umur !== null && d.umur !== undefined && d.umur > 180;   // GPS la haruka liu minutu 3
                 var kmTeks = d.km === null ? '' : distansiaTeks(d.km);
                 var taksi = d.jenis === 'taksi';
-                // Status driver iha lista (order = bokin ona / antar hela: pontu la hatudu iha mapa)
-                var statusTeks = estadu === 'order' ? '<span class="st st-order">' + esk(txt.ihaOrder) + '</span>'
-                    : (d.perkiraan ? '<span class="st st-la_aktivu">' + esk(txt.perkiraan) + '</span>' : d.iha_gps
-                    ? (offline ? '<span class="st st-la_aktivu">' + esk(txt.offline) + '</span>' : (d.bele ? '<span class="st st-aktivu">' + esk(txt.bele) + '</span>' : '<span class="st st-' + esk(d.status) + '">' + esk(labelStatus(d.status)) + '</span>'))
-                    : '<span class="st st-la_aktivu">' + esk(txt.nogps) + '</span>');
                 // Motor: kliente haree naran no plat de'it; taksi: detalle kompletu (kareta)
                 var konteudu = taksi ? '<b>' + esk(d.naran) + '</b><br>' +
                     '<i class="fa fa-home"></i> ' + esk(txt.hela) + ': ' + esk(d.hela_fatin) + '<br>' +
@@ -345,7 +330,11 @@
                         ? '<button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button> '
                         : '') +
                     '<a href="' + esk(d.url) + '" class="btn btn-sm btn-outline-secondary mt-1">' + esk(txt.detail) + '</a>'
-                    : '<b>' + esk(d.naran) + '</b><br><i class="fa fa-motorcycle"></i> ' + esk(d.plat) + '<br>' +
+                    // Motor: foto motor (rejistu) + naran + plat
+                    : (d.foto_motor ? '<img src="' + esk(d.foto_motor) + '" alt="' + esk(d.plat) + '" style="display:block;width:100%;height:120px;object-fit:contain;background:#f3f4f6;border-radius:8px;margin-bottom:6px;">' : '') +
+                    '<b>' + esk(d.naran) + '</b><br><i class="fa fa-motorcycle"></i> ' + esk(d.plat) +
+                    (d.tipu_motor ? ' &middot; <span class="badge badge-' + (d.tipu_motor === 'boot' ? 'primary' : 'secondary') + '">' +
+                        esk(d.tipu_motor === 'boot' ? txt.motorBoot : txt.motorKiik) + '</span>' : '') + '<br>' +
                     (d.bele && !offline
                         ? '<button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button> '
                         : '') +
@@ -371,32 +360,6 @@
                     tauNaran(marka[d.id], d.naran);
                     marka[d.id].setZIndexOffset(estadu === 'bebas' ? 600 : 400);   // hijau iha leten
                 }
-                var kartaun = document.createElement('div');
-                kartaun.className = 'kartaun-ojek';
-                if (!taksi) {
-                    // Motor: naran no plat de'it (+ butaun Order)
-                    kartaun.innerHTML = '<div><b>' + esk(d.naran) + '</b><br><small><i class="fa fa-motorcycle"></i> ' + esk(d.plat) +
-                        ' &middot; <span class="badge badge-' + (d.tipu_motor === 'boot' ? 'primary' : 'secondary') + '">' +
-                        esk(d.tipu_motor === 'boot' ? txt.motorBoot : txt.motorKiik) + '</span></small><br>' + statusTeks +
-                        (d.bele && !offline ? '<br><button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button>' : '') +
-                        '</div>';
-                } else {
-                    // Lista la hatudu foto (foto iha ona iha pontu mapa)
-                    kartaun.innerHTML = '<div><span class="pontu-kor" style="background:' + esk(d.warna) + '"></span><b>' + esk(d.naran) + '</b>' +
-                        (dekat && dekat.id === d.id ? ' <span class="badge badge-success">' + esk(txt.dekat) + '</span>' : '') + '<br>' +
-                        '<small>' + esk(d.hela_fatin) + '</small><br>' +
-                        (taksi ? listaKareta(d, d.bele && !offline, true) : '<small>' + esk(d.motor) + ' &middot; ' + esk(d.plat) + '</small><br>') +
-                        statusTeks +
-                        (kmTeks ? ' <b class="ml-1">' + esk(kmTeks) + '</b>' : '') +
-                        (d.bele && !offline && !taksi ? '<br><button type="button" class="btn btn-sm btn-success mt-1" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button>' : '') +
-                        '</div>';
-                }
-                kartaun.addEventListener('click', function (e) {
-                    if (e.target.closest('a') || e.target.closest('button') || !d.pos || !marka[d.id]) { return; }
-                    mapa.setView(d.pos, 16);
-                    marka[d.id].openPopup();
-                });
-                lista.appendChild(kartaun);
             });
             Object.keys(marka).forEach(function (id) {
                 if (!iha[id]) { mapa.removeLayer(marka[id]); delete marka[id]; }
@@ -404,10 +367,6 @@
             // Ojek iha fatin hanesan: fahe pontu sira (la kumpul iha fatin ida) atu kliente bele hili
             separaMarka(mapa, Object.keys(marka).map(function (id) { return marka[id]; }));
             listaStatus(j.driver);
-            document.getElementById('total-ojek').textContent = j.driver.length;
-            if (!j.driver.length) {
-                lista.innerHTML = '<div class="text-muted">' + esk(txt.mamuk) + '</div>';
-            }
             // Dala dahuluk iha kliente nia pozisaun: hatudu kliente no ojek dekát liu iha mapa
             if (pozisaun && dekat && !hatudu1) {
                 hatudu1 = true;

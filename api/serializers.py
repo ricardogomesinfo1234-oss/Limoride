@@ -115,6 +115,9 @@ def driver_dict(request, d, km=None, viajen=None, live=True):
     if live:
         dadus.update({'lat': d.latitude, 'lng': d.longitude,
                       'km': round(km, 2) if km is not None else None})
+    if d.jenis_kendaraan == 'ojek':
+        # Motor: foto motor rejistu (kliente klik pontu iha mapa -> naran + foto motor)
+        dadus['foto_motor'] = url_abs(request, 'api_foto_driver', d.pk, query='?motor=1') if d.foto_motor else ''
     if d.jenis_kendaraan == 'taksi':
         from Ojek.views import _karetas_driver
         dadus['kareta'] = [{

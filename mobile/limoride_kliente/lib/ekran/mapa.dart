@@ -41,7 +41,7 @@ const _lenda = [
 ];
 
 /// Ekran prinsipál kliente (hanesan pájina Mapa Ojek web): mapa, guia 1-2-3, buka / tandai / hamoos destinu,
-/// Driver Besik, Buka Otomátiku, lista ojek besik, lista status driver, lenda, bokin motor no kareta.
+/// Driver Besik, Buka Otomátiku, klik pontu (naran + foto motor/kareta), lista status driver, lenda, bokin motor no kareta.
 class MapaEkran extends StatefulWidget {
   const MapaEkran({super.key});
 
@@ -288,6 +288,21 @@ class _MapaEkranState extends State<MapaEkran> {
         builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.all(18), children: [
           Text(t('detail_ojek'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
+          // Motor: foto motor rejistu (kareta: foto iha kartaun kareta okos)
+          if (!d.taksi && d.fotoMotor.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                color: const Color(0xFFF3F4F6),
+                child: Image.network(d.fotoMotor,
+                    headers: Api.i.headers,
+                    height: 150,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const SizedBox(height: 70, child: Icon(Icons.two_wheeler, size: 48))),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(children: [
             FotoRede(d.foto, size: 72, ikon: d.taksi ? Icons.local_taxi : Icons.two_wheeler),
             const SizedBox(width: 14),
@@ -295,6 +310,7 @@ class _MapaEkranState extends State<MapaEkran> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(d.naran, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                 Text('${d.veikulu} · ${d.plat}', style: const TextStyle(color: Colors.black54)),
+                if (!d.taksi) ...[const SizedBox(height: 3), _labelMotor(d)],
                 Bintang(d.bintang),
               ]),
             ),
@@ -642,14 +658,16 @@ class _MapaEkranState extends State<MapaEkran> {
         ]),
         actions: const [ChatIkonButaun(lalais: lalaisKliente), TrokaLianButaun()],
       ),
-      // Menu okos (hanesan web): Mapa, Pedidu, Chat + "Menu" (folha ho menu hotu)
+      // Menu okos (footer, hanesan web): menu hotu hanesan ikon + naran
       bottomNavigationBar: MenuOkos(
         items: [
           MenuOkosItem(Icons.map, t('menu_mapa')),
           MenuOkosItem(Icons.receipt_long, t('menu_pedidu_hau'), () => _loke(_istoria())),
           MenuOkosItem(Icons.forum, t('chat'), () => _loke(const ChatListaEkran(lalais: lalaisKliente))),
+          MenuOkosItem(Icons.music_note, t('menu_nada'), () => _loke(const NadaEkran())),
+          MenuOkosItem(Icons.person, t('menu_akun'), () => _loke(const PerfilEkran())),
+          MenuOkosItem(Icons.power_settings_new, t('menu_sai'), _sai),
         ],
-        folha: (_) => _menu(),
       ),
       body: Stack(children: [
         FlutterMap(
@@ -783,9 +801,7 @@ class _MapaEkranState extends State<MapaEkran> {
 
   List<Widget> _panel() {
     final multaDeve = _ime?.multaDeve ?? 0;
-    final motor = _hotu.where((h) => h.d.kategoria == _jenis).toList();
     final tabela = Tarifa.ba(_jenis);
-    final besik = motor.where((h) => h.bele).map((h) => h.d.id).firstOrNull;
     return [
       Center(
         child: Container(
@@ -889,20 +905,6 @@ class _MapaEkranState extends State<MapaEkran> {
         const SizedBox(height: 8),
         ElevatedButton.icon(onPressed: _konfirma, icon: const Icon(Icons.check), label: Text(t('haruka_bokin'))),
       ],
-      // ---------- Lista ojek besik (hanesan web) ----------
-      const SizedBox(height: 16),
-      Row(children: [
-        const Icon(Icons.list, color: Kor.navy),
-        const SizedBox(width: 6),
-        Expanded(child: Text(t('lista_ojek_dekat'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-        CircleAvatar(
-            radius: 12,
-            backgroundColor: Kor.navy,
-            child: Text('${motor.length}', style: const TextStyle(color: Colors.white, fontSize: 12))),
-      ]),
-      const SizedBox(height: 6),
-      if (motor.isEmpty) Text(t('la_iha_ojek'), style: const TextStyle(color: Colors.black54)),
-      ...motor.map((h) => _kartaunOjek(h, besik: h.d.id == besik)),
       // ---------- Lista status driver ----------
       const SizedBox(height: 16),
       Row(children: [
@@ -927,63 +929,6 @@ class _MapaEkranState extends State<MapaEkran> {
                   ]))
               .toList()),
     ];
-  }
-
-  /// Kartaun ojek (hanesan lista ojek web): naran, besik liu, hela fatin, veikulu, status, distansia, Bokin
-  Widget _kartaunOjek(DriverHotu h, {bool besik = false}) {
-    final d = h.d;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration:
-          BoxDecoration(border: Border.all(color: const Color(0xFFD5D8EA)), borderRadius: BorderRadius.circular(8)),
-      child: InkWell(
-        onTap: () {
-          if (d.pozisaun != null && h.bele) _mapa.move(d.pozisaun!, 16);
-          _detalle(h);
-        },
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(width: 12, height: 12, decoration: BoxDecoration(color: korHex(d.kor), shape: BoxShape.circle)),
-            const SizedBox(width: 6),
-            Expanded(child: Text(d.naran, style: const TextStyle(fontWeight: FontWeight.w800))),
-            if (besik)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(color: Kor.matak, borderRadius: BorderRadius.circular(6)),
-                child: Text(t('pas_dekat'), style: const TextStyle(color: Colors.white, fontSize: 11)),
-              ),
-          ]),
-          if (h.helaFatin.isNotEmpty) Text(h.helaFatin, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
-          Row(children: [
-            Flexible(child: Text('${d.veikulu} · ${d.plat}', style: const TextStyle(fontSize: 13))),
-            if (!d.taksi) ...[
-              const SizedBox(width: 6),
-              _labelMotor(d),
-            ],
-          ]),
-          const SizedBox(height: 4),
-          Row(children: [
-            _status(h),
-            if (d.km != null) ...[
-              const SizedBox(width: 8),
-              Text(km(d.km), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ],
-            const Spacer(),
-            if (h.bele && !d.taksi)
-              FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: Kor.matak, visualDensity: VisualDensity.compact),
-                onPressed: () => _hiliDriver(d),
-                icon: const Icon(Icons.two_wheeler, size: 18),
-                label: Text(t('bokin')),
-              ),
-          ]),
-          if (d.taksi) ..._kartaunKareta(d),
-          if (d.taksi && !h.bele)
-            Text(t('driver_la_disponivel'), style: const TextStyle(color: Kor.mean, fontSize: 12)),
-        ]),
-      ),
-    );
   }
 
   Widget _labelMotor(DriverMapa d) => Container(
@@ -1034,56 +979,10 @@ class _MapaEkranState extends State<MapaEkran> {
         onLoke: (ctx, p) => Navigator.push(ctx, MaterialPageRoute(builder: (_) => PediduEkran(pediduId: p.id))),
       );
 
-  /// Folha "Menu" (husi menu okos): menu hotu hanesan Drawer uluk
-  Widget _menu() {
-    void loke(Widget ekran) {
-      Navigator.pop(context);
-      _loke(ekran);
-    }
-
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Kor.navy, borderRadius: BorderRadius.circular(16)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Logo(size: 54),
-          const SizedBox(height: 10),
-          Text(_ime?.naran ?? 'LIMORIDE',
-              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-          if (_ime != null)
-            Row(children: [
-              Bintang(_ime!.bintang, size: 15),
-              const SizedBox(width: 6),
-              Text('${_ime!.viajenTinan} ${t('rankin_viajen')} ${DateTime.now().year}',
-                  style: const TextStyle(color: Colors.white70)),
-            ]),
-        ]),
-      ),
-      ListTile(leading: const Icon(Icons.map), title: Text(t('menu_mapa')), onTap: () => Navigator.pop(context)),
-      ListTile(
-        leading: const Icon(Icons.receipt_long),
-        title: Text(t('menu_pedidu_hau')),
-        onTap: () => loke(_istoria()),
-      ),
-      ListTile(
-          leading: const Icon(Icons.forum),
-          title: Text(t('chat')),
-          onTap: () => loke(const ChatListaEkran(lalais: lalaisKliente))),
-      ListTile(
-          leading: const Icon(Icons.music_note), title: Text(t('menu_nada')), onTap: () => loke(const NadaEkran())),
-      ListTile(leading: const Icon(Icons.person), title: Text(t('menu_akun')), onTap: () => loke(const PerfilEkran())),
-      ListTile(
-        leading: const Icon(Icons.power_settings_new, color: Kor.mean),
-        title: Text(t('menu_sai')),
-        onTap: () async {
-          await Notif.logout();
-          if (!mounted) return;
-          Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TamaEkran()), (_) => false);
-        },
-      ),
-      const SizedBox(height: 12),
-    ]);
+  /// Sai (logout) husi menu okos
+  Future<void> _sai() async {
+    await Notif.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TamaEkran()), (_) => false);
   }
 }

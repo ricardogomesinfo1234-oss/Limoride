@@ -89,7 +89,7 @@
         </header>
         <!-- END HEADER-->
 
-        <!-- MENU OKOS (bottom navigation) + folha menu hotu -->
+        <!-- MENU OKOS (footer): menu hotu hanesan ikon -->
         {% if user.is_authenticated and not sembunyi_menu %}{% include 'Home/Menu.html' %}{% endif %}
 
         <div class="content-wrapper">
@@ -238,20 +238,9 @@
                 }).catch(function () {});
         })();
 
-        // Butaun "Menu" iha menu okos: loke/taka folha menu hotu (klik kotuk, X ka Esc = taka)
-        var butaunMenu = document.getElementById('butaun-menu');
-        if (butaunMenu) {
-            var menuLoke = function (loke) {
-                document.body.classList.toggle('sidebar-loke', loke);
-                butaunMenu.setAttribute('aria-expanded', loke ? 'true' : 'false');
-            };
-            butaunMenu.addEventListener('click', function () {
-                menuLoke(!document.body.classList.contains('sidebar-loke'));
-            });
-            document.getElementById('menu-folha-kotuk').addEventListener('click', function () { menuLoke(false); });
-            document.getElementById('menu-folha-taka').addEventListener('click', function () { menuLoke(false); });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menuLoke(false); } });
-        }
+        // Menu okos (footer): scroll automátiku ba menu ativu (bainhira menu barak liu ekran)
+        var menuAtivu = document.querySelector('nav[aria-label="Menu"] .ativu');
+        if (menuAtivu) { menuAtivu.parentNode.scrollLeft = menuAtivu.offsetLeft - (menuAtivu.parentNode.clientWidth - menuAtivu.offsetWidth) / 2; }
 
         // Notifikasaun painel (kliente foun, driver hein aprova): API JSON, polling kada segundu 5, la presiza refresh
         var notif = document.getElementById('notif-staff');

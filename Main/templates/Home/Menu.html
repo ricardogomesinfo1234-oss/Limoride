@@ -1,97 +1,53 @@
 ﻿{% load lian_tags %}
 {% with nama_url=request.resolver_match.url_name %}
-{# Menu okos (bottom navigation, hanesan aplikasaun): menu prinsipál 4 + butaun "Menu" loke menu hotu #}
-<nav class="menu-okos" aria-label="Menu">
+{# Menu okos (footer): menu HOTU hanesan ikon + naran (la iha sidebar / folha menu). Menu barak -> bele hili ba karuk/loos (scroll) #}
+<nav class="menu-okos" id="menu-okos" aria-label="Menu">
     {% if group == 'Kliente' %}
     <a href="{% url 'home' %}" class="menu-okos-item{% if nama_url == 'home' %} ativu{% endif %}"><i class="fa fa-map"></i><span>{% t 'menu_mapa' %}</span></a>
     <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu_hau' %}</span></a>
     {% if menu_chat %}
     <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>
-    {% else %}
-    <a href="{% url 'nada_konfigurasaun' %}" class="menu-okos-item{% if nama_url == 'nada_konfigurasaun' %} ativu{% endif %}"><i class="fa fa-music"></i><span>{% t 'menu_nada' %}</span></a>
     {% endif %}
-    {% elif owner %}
-    <a href="{% url 'owner_dashboard' %}" class="menu-okos-item{% if nama_url == 'owner_dashboard' %} ativu{% endif %}"><i class="fa fa-pie-chart"></i><span>{% t 'menu_owner' %}</span></a>
-    <a href="{% url 'mapa_admin' %}" class="menu-okos-item{% if nama_url == 'mapa_admin' %} ativu{% endif %}"><i class="fa fa-map-marker"></i><span>{% t 'menu_peta_admin' %}</span></a>
-    <a href="{% url 'lista_driver' %}" class="menu-okos-item{% if nama_url == 'lista_driver' %} ativu{% endif %}"><i class="fa fa-list"></i><span>{% t 'menu_lista_driver' %}</span></a>
-    <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
+    <a href="{% url 'nada_konfigurasaun' %}" class="menu-okos-item{% if nama_url == 'nada_konfigurasaun' %} ativu{% endif %}"><i class="fa fa-music"></i><span>{% t 'menu_nada' %}</span></a>
+
     {% elif internu %}
+    {% if owner or superadmin %}
+    <a href="{% url 'owner_dashboard' %}" class="menu-okos-item{% if nama_url == 'owner_dashboard' %} ativu{% endif %}"><i class="fa fa-pie-chart"></i><span>{% t 'menu_owner' %}</span></a>
+    {% endif %}
     <a href="{% url 'mapa_admin' %}" class="menu-okos-item{% if nama_url == 'mapa_admin' %} ativu{% endif %}"><i class="fa fa-map-marker"></i><span>{% t 'menu_peta_admin' %}</span></a>
     <a href="{% url 'lista_driver' %}" class="menu-okos-item{% if nama_url == 'lista_driver' %} ativu{% endif %}"><i class="fa fa-list"></i><span>{% t 'menu_lista_driver' %}</span></a>
-    <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
+    <a href="{% url 'driver_foun' %}" class="menu-okos-item{% if nama_url == 'driver_foun' %} ativu{% endif %}"><i class="fa fa-user-plus"></i><span>{% t 'menu_driver_foun' %}</span></a>
+    <a href="{% url 'kartaun_lista' %}" class="menu-okos-item{% if nama_url == 'kartaun_lista' %} ativu{% endif %}"><i class="fa fa-id-card"></i><span>Kartaun Driver</span></a>
+    <a href="{% url 'lokasaun_lista' %}" class="menu-okos-item{% if nama_url == 'lokasaun_lista' %} ativu{% endif %}"><i class="fa fa-map-o"></i><span>Lokasaun</span></a>
+    <a href="{% url 'online_dashboard' %}" class="menu-okos-item{% if nama_url == 'online_dashboard' or nama_url == 'online_tipu' %} ativu{% endif %}"><i class="fa fa-signal"></i><span>Driver Online</span></a>
+    <a href="{% url 'online_relatoriu' %}" class="menu-okos-item{% if nama_url == 'online_relatoriu' %} ativu{% endif %}"><i class="fa fa-bar-chart"></i><span>Relatoriu Driver</span></a>
+    {% if bele_kelola %}
+    <a href="{% url 'depozitu_lista' %}" class="menu-okos-item{% if nama_url == 'depozitu_lista' or nama_url == 'depozitu_tambah' %} ativu{% endif %}"><i class="fa fa-money"></i><span>Depozitu Driver</span></a>
+    <a href="{% url 'tarifa_km' %}" class="menu-okos-item{% if nama_url == 'tarifa_km' %} ativu{% endif %}"><i class="fa fa-tag"></i><span>{% t 'menu_tarifa_km' %}</span></a>
+    <a href="{% url 'multa_kansela' %}" class="menu-okos-item{% if nama_url == 'multa_kansela' %} ativu{% endif %}"><i class="fa fa-ban"></i><span>{% t 'multa_kansela' %}</span></a>
+    <a href="{% url 'lista_konta' %}" class="menu-okos-item{% if nama_url == 'lista_konta' or nama_url == 'konta_foun' %} ativu{% endif %}"><i class="fa fa-id-badge"></i><span>{% t 'menu_konta' %}</span></a>
+    {% endif %}
     <a href="{% url 'lista_kliente' %}" class="menu-okos-item{% if nama_url == 'lista_kliente' %} ativu{% endif %}"><i class="fa fa-users"></i><span>{% t 'menu_lista_kliente' %}</span>{% if kliente_foun %}<b class="badge badge-danger">{{ kliente_foun }}</b>{% endif %}</a>
+    <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
+    <a href="{% url 'rankin' %}" class="menu-okos-item{% if nama_url == 'rankin' %} ativu{% endif %}"><i class="fa fa-star"></i><span>{% t 'menu_rankin' %}</span></a>
+    {% if bele_kelola %}
+    <a href="{% url 'relatoriu' %}" class="menu-okos-item{% if nama_url == 'relatoriu' %} ativu{% endif %}"><i class="fa fa-line-chart"></i><span>{% t 'menu_relatoriu' %}</span></a>
+    {% endif %}
+    {% if superadmin %}
+    <a href="{% url 'lista_log' %}" class="menu-okos-item{% if nama_url == 'lista_log' %} ativu{% endif %}"><i class="fa fa-history"></i><span>{% t 'menu_log' %}</span></a>
+    <a href="{% url 'admin:index' %}" class="menu-okos-item"><i class="fa fa-database"></i><span>{% t 'menu_django_admin' %}</span></a>
+    {% endif %}
+
     {% elif group == 'Driver' %}
     <a href="{% url 'driver_dashboard' %}" class="menu-okos-item{% if nama_url == 'driver_dashboard' %} ativu{% endif %}"><i class="fa fa-dashboard"></i><span>{% t 'menu_dashboard' %}</span></a>
     <a href="{% url 'driver_mapa' %}" class="menu-okos-item{% if nama_url == 'driver_mapa' %} ativu{% endif %}"><i class="fa fa-crosshairs"></i><span>{% t 'menu_lokasaun_ita' %}</span></a>
     <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
     <a href="{% url 'driver_depozitu' %}" class="menu-okos-item{% if nama_url == 'driver_depozitu' %} ativu{% endif %}"><i class="fa fa-money"></i><span>Depozitu</span></a>
+    <a href="{% url 'driver_status' %}" class="menu-okos-item{% if nama_url == 'driver_status' %} ativu{% endif %}"><i class="fa fa-heartbeat"></i><span>{% t 'menu_status' %}</span></a>
+    {% if menu_chat %}
+    <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>
     {% endif %}
-    <button type="button" class="menu-okos-item" id="butaun-menu" aria-controls="menu-folha" aria-expanded="false"><i class="fa fa-th-large"></i><span>Menu</span></button>
-</nav>
-
-{# Folha menu hotu: sa'e husi okos bainhira klik "Menu" (lista hanesan menu sidebar uluk) #}
-<div class="menu-folha-kotuk" id="menu-folha-kotuk"></div>
-<nav class="menu-folha" id="menu-folha" aria-label="Menu">
-    <div class="menu-folha-ulun">
-        <span><i class="fa fa-th-large"></i> Menu</span>
-        <button type="button" class="menu-folha-taka" id="menu-folha-taka" aria-label="{% t 'fila' %}">&times;</button>
-    </div>
-    <ul class="side-menu">
-        {% if group == 'Kliente' %}
-        <li><a href="{% url 'home' %}" class="{% if nama_url == 'home' %}ativu{% endif %}"><i class="fa fa-map"></i> {% t 'menu_mapa' %}</a></li>
-        <li class="heading">{% t 'menu_kliente' %}</li>
-        <li><a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i> {% t 'menu_pedidu_hau' %}</a></li>
-        <li><a href="{% url 'nada_konfigurasaun' %}" class="{% if nama_url == 'nada_konfigurasaun' %}ativu{% endif %}"><i class="fa fa-music"></i> {% t 'menu_nada' %}</a></li>
-        {% if menu_chat %}
-        <li><a href="{% url 'chat_lista' %}" class="{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %}ativu{% endif %}"><i class="fa fa-comments"></i> {% t 'chat' %}</a></li>
-        {% endif %}
-
-        {% elif internu %}
-        <li class="heading">{% if superadmin %}{% t 'menu_superadmin' %}{% elif owner %}Owner{% elif group == 'Staff' %}{% t 'menu_staff' %}{% else %}{% t 'menu_admin' %}{% endif %}</li>
-        {% if owner %}
-        <li><a href="{% url 'owner_dashboard' %}" class="{% if nama_url == 'owner_dashboard' %}ativu{% endif %}"><i class="fa fa-pie-chart"></i> {% t 'menu_owner' %}</a></li>
-        {% endif %}
-        <li><a href="{% url 'mapa_admin' %}" class="{% if nama_url == 'mapa_admin' %}ativu{% endif %}"><i class="fa fa-map-marker"></i> {% t 'menu_peta_admin' %}</a></li>
-        <li><a href="{% url 'lista_driver' %}" class="{% if nama_url == 'lista_driver' %}ativu{% endif %}"><i class="fa fa-list"></i> {% t 'menu_lista_driver' %}</a></li>
-        <li><a href="{% url 'driver_foun' %}" class="{% if nama_url == 'driver_foun' %}ativu{% endif %}"><i class="fa fa-user-plus"></i> {% t 'menu_driver_foun' %}</a></li>
-        <li><a href="{% url 'kartaun_lista' %}" class="{% if nama_url == 'kartaun_lista' %}ativu{% endif %}"><i class="fa fa-id-card"></i> Kartaun Driver</a></li>
-        <li><a href="{% url 'lokasaun_lista' %}" class="{% if nama_url == 'lokasaun_lista' %}ativu{% endif %}"><i class="fa fa-map-o"></i> Lokasaun</a></li>
-        <li><a href="{% url 'online_dashboard' %}" class="{% if nama_url == 'online_dashboard' or nama_url == 'online_tipu' %}ativu{% endif %}"><i class="fa fa-signal"></i> Driver Online</a></li>
-        <li><a href="{% url 'online_relatoriu' %}" class="{% if nama_url == 'online_relatoriu' %}ativu{% endif %}"><i class="fa fa-bar-chart"></i> Relatoriu Driver</a></li>
-        {% if bele_kelola %}
-        <li><a href="{% url 'depozitu_lista' %}" class="{% if nama_url == 'depozitu_lista' or nama_url == 'depozitu_tambah' %}ativu{% endif %}"><i class="fa fa-money"></i> Depozitu Driver</a></li>
-        <li><a href="{% url 'tarifa_km' %}" class="{% if nama_url == 'tarifa_km' %}ativu{% endif %}"><i class="fa fa-tag"></i> {% t 'menu_tarifa_km' %}</a></li>
-        <li><a href="{% url 'multa_kansela' %}" class="{% if nama_url == 'multa_kansela' %}ativu{% endif %}"><i class="fa fa-ban"></i> {% t 'multa_kansela' %}</a></li>
-        {% endif %}
-        {% if bele_kelola %}
-        <li><a href="{% url 'lista_konta' %}" class="{% if nama_url == 'lista_konta' or nama_url == 'konta_foun' %}ativu{% endif %}"><i class="fa fa-id-badge"></i> {% t 'menu_konta' %}</a></li>
-        {% endif %}
-        <li><a href="{% url 'lista_kliente' %}" class="{% if nama_url == 'lista_kliente' %}ativu{% endif %}"><i class="fa fa-users"></i> {% t 'menu_lista_kliente' %}{% if kliente_foun %} <span class="badge badge-danger">{{ kliente_foun }}</span>{% endif %}</a></li>
-        <li><a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i> {% t 'menu_pedidu' %}</a></li>
-        <li><a href="{% url 'rankin' %}" class="{% if nama_url == 'rankin' %}ativu{% endif %}"><i class="fa fa-star"></i> {% t 'menu_rankin' %}</a></li>
-        {% if bele_kelola %}
-        <li><a href="{% url 'relatoriu' %}" class="{% if nama_url == 'relatoriu' %}ativu{% endif %}"><i class="fa fa-bar-chart"></i> {% t 'menu_relatoriu' %}</a></li>
-        {% endif %}
-        {% if superadmin %}
-        <li><a href="{% url 'owner_dashboard' %}" class="{% if nama_url == 'owner_dashboard' %}ativu{% endif %}"><i class="fa fa-pie-chart"></i> {% t 'menu_owner' %}</a></li>
-        <li class="heading">{% t 'menu_sistema' %}</li>
-        <li><a href="{% url 'lista_log' %}" class="{% if nama_url == 'lista_log' %}ativu{% endif %}"><i class="fa fa-history"></i> {% t 'menu_log' %}</a></li>
-        <li><a href="{% url 'admin:index' %}"><i class="fa fa-database"></i> {% t 'menu_django_admin' %}</a></li>
-        {% endif %}
-
-        {% elif group == 'Driver' %}
-        <li class="heading">{% t 'menu_driver' %}</li>
-        <li><a href="{% url 'driver_dashboard' %}" class="{% if nama_url == 'driver_dashboard' %}ativu{% endif %}"><i class="fa fa-dashboard"></i> {% t 'menu_dashboard' %}</a></li>
-        <li><a href="{% url 'driver_mapa' %}" class="{% if nama_url == 'driver_mapa' %}ativu{% endif %}"><i class="fa fa-crosshairs"></i> {% t 'menu_lokasaun_ita' %}</a></li>
-        <li><a href="{% url 'driver_status' %}" class="{% if nama_url == 'driver_status' %}ativu{% endif %}"><i class="fa fa-heartbeat"></i> {% t 'menu_status' %}</a></li>
-        <li><a href="{% url 'driver_depozitu' %}" class="{% if nama_url == 'driver_depozitu' %}ativu{% endif %}"><i class="fa fa-money"></i> Depozitu Ngua</a></li>
-        <li><a href="{% url 'nada_konfigurasaun' %}" class="{% if nama_url == 'nada_konfigurasaun' %}ativu{% endif %}"><i class="fa fa-music"></i> {% t 'menu_nada' %}</a></li>
-        <li><a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i> {% t 'menu_pedidu' %}</a></li>
-        {% if menu_chat %}
-        <li><a href="{% url 'chat_lista' %}" class="{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %}ativu{% endif %}"><i class="fa fa-comments"></i> {% t 'chat' %}</a></li>
-        {% endif %}
-        {% endif %}
-    </ul>
+    <a href="{% url 'nada_konfigurasaun' %}" class="menu-okos-item{% if nama_url == 'nada_konfigurasaun' %} ativu{% endif %}"><i class="fa fa-music"></i><span>{% t 'menu_nada' %}</span></a>
+    {% endif %}
 </nav>
 {% endwith %}
-

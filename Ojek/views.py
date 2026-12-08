@@ -73,6 +73,8 @@ def _driver_json(d, diag=False):
         'warna': d.warna_mapa,
         'bele': d.bele_bokin,
         'foto': d.foto_driver.url if d.foto_driver else '',
+        # Motor: foto motor rejistu (popup pontu iha mapa kliente)
+        'foto_motor': d.foto_motor.url if (d.jenis_kendaraan == 'ojek' and d.foto_motor) else '',
         'jenis': d.jenis_kendaraan,
         'tipu_motor': d.tipu_motor if d.jenis_kendaraan == 'ojek' else '',
         'kategoria': d.kategoria,          # ojek_boot / ojek (motor kiik) / taksi
