@@ -198,6 +198,51 @@ class ZonaTest(TestCase):
         self.assertIn('noindex', r['X-Robots-Tag'])
 
 
+class EmailGoogleScriptTest(TestCase):
+    """Email gratis liu husi Google Apps Script (Gmail rasik)."""
+
+    def _resposta(self, testu):
+        from unittest import mock
+        r = mock.MagicMock()
+        r.__enter__.return_value.read.return_value = testu.encode()
+        return r
+
+    def test_send_mail_liu_google_script(self):
+        import json
+        from unittest import mock
+
+        from django.core.mail import send_mail
+        from django.test import override_settings
+
+        with override_settings(EMAIL_BACKEND='Main.email_google.GoogleScriptBackend',
+                               GOOGLE_SCRIPT_URL='https://script.google.com/macros/s/X/exec',
+                               GOOGLE_SCRIPT_SEGREDU='seg-123', DEFAULT_FROM_EMAIL='LIMORIDE <a@example.com>'), \
+                mock.patch('Main.email_google.urllib.request.urlopen',
+                           return_value=self._resposta('{"ok": true, "resta": 99}')) as urlopen:
+            n = send_mail('Kodigu', 'Ita-nia kodigu: 123456', None, ['kli@example.com'])
+        self.assertEqual(n, 1)
+        pedidu = urlopen.call_args[0][0]
+        self.assertEqual(pedidu.full_url, 'https://script.google.com/macros/s/X/exec')
+        dadus = json.loads(pedidu.data)
+        self.assertEqual((dadus['segredu'], dadus['to'], dadus['naran']), ('seg-123', 'kli@example.com', 'LIMORIDE'))
+        self.assertIn('123456', dadus['text'])
+
+    def test_script_erro_ka_la_json_falha(self):
+        from unittest import mock
+
+        from django.core.mail import send_mail
+        from django.test import override_settings
+
+        with override_settings(EMAIL_BACKEND='Main.email_google.GoogleScriptBackend',
+                               GOOGLE_SCRIPT_URL='https://script.google.com/macros/s/X/exec',
+                               GOOGLE_SCRIPT_SEGREDU='seg'):
+            for testu in ('{"ok": false, "erro": "segredu la loos"}', '<html>Sign in</html>'):
+                with mock.patch('Main.email_google.urllib.request.urlopen', return_value=self._resposta(testu)):
+                    with self.assertRaises(RuntimeError):
+                        send_mail('K', 'x', None, ['kli@example.com'])
+                    self.assertEqual(send_mail('K', 'x', None, ['kli@example.com'], fail_silently=True), 0)
+
+
 class EmailBrevoTest(TestCase):
     """Email liu husi Brevo HTTP API (PythonAnywhere gratis la bele SMTP Gmail)."""
 
