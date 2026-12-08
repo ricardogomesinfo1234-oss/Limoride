@@ -1753,7 +1753,28 @@ class DepozituDriverTest(TestCase):
         self.assertEqual((r['kliente'], r['kurangu'], r['setor']), (1, Decimal('0.25'), Decimal('0.25')))
         self.assertContains(self.client.get(reverse('depozitu_tambah', args=[driver.pk])), 'Rekap kada loron')
 
-    def test_tarifa_la_kurangu_tan_dala_rua(self):
+    def test_setor_4_viajen_motor_tenke_setor_1_dolar(self):
+        from .depozitu import folin_kada_viajen, kurangu_tarifa, rekap_loron
+        driver = self._driver_ho_depozitu(0, username='drv-4', plat='QUA 4')
+        driver.modu_selu = 'setor'
+        driver.save(update_fields=['modu_selu'])
+        self.assertEqual(folin_kada_viajen(driver), Decimal('0.25'))        # Motor: $0.25 kada viajen
+        for i in range(4):
+            kurangu_tarifa(tb_pedidu.objects.create(
+                kliente=self.kliente, driver=driver, foti_lat=-8.55, foti_lng=125.57, destinu_lat=-8.6,
+                destinu_lng=125.6, distansia_km=Decimal('3'), distansia_total_km=Decimal('3'),
+                tarifa=Decimal('2.00'), status='remata'))
+        dep = driver.depozitu
+        dep.refresh_from_db()
+        self.assertEqual(dep.tenke_setor, Decimal('1.00'))                 # 4 x $0.25 = $1.00
+        r = rekap_loron(dep)[0]
+        self.assertEqual((r['kliente'], r['tarifa']), (4, Decimal('1.00')))
+        self.client.force_login(self.admin)
+        html = self.client.get(reverse('depozitu_tambah', args=[driver.pk])).content.decode()
+        self.assertIn('4 &times; $0.25 = $1.00', html)
+        self.assertIn('value="1.00"', html)                                  # form setor prense $1.00
+
+
         from .depozitu import kurangu_tarifa
         driver = self._driver_ho_depozitu(10)
         pedidu = tb_pedidu.objects.create(

@@ -529,6 +529,8 @@ DATA = [
     ('menu_sek_finansa', 'Finansa', 'Keuangan', 'Finance', 'Finanças'),
     ('menu_sek_operasaun', 'Kliente no Pedidu', 'Klien & Pesanan', 'Customers & Orders', 'Clientes e Pedidos'),
     ('nu_lista', 'No.', 'No.', 'No.', 'N.º'),
+    ('kurangu_kada_viajen', 'Kurangu kada viajen', 'Potongan per perjalanan', 'Fee per trip', 'Taxa por viagem'),
+    ('rekap_formula', 'Kliente hira x folin kada viajen = tenke setor (ex. 4 x $0.25 = $1.00)', 'Jumlah klien x potongan per perjalanan = harus setor (mis. 4 x $0.25 = $1.00)', 'Customers x fee per trip = amount to settle (e.g. 4 x $0.25 = $1.00)', 'Clientes x taxa por viagem = valor a acertar (ex. 4 x $0.25 = $1.00)'),
     ('rekap_loron', 'Rekap kada loron (24 oras)', 'Rekap per hari (24 jam)', 'Daily summary (24 hours)', 'Resumo diário (24 horas)'),
     ('rekap_kliente', 'Kliente', 'Klien', 'Customers', 'Clientes'),
     ('rekap_kurangu', 'Tenke selu', 'Harus bayar', 'Owed', 'A pagar'),

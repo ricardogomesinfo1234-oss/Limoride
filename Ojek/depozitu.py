@@ -17,6 +17,13 @@ def folin_kurangu(pedidu):
     return min(konfig.folin, pedidu.tarifa)
 
 
+def folin_kada_viajen(driver):
+    """Folin ne'ebé aplikasi kurangu kada viajen ba driver ne'e (Tarifa KM: Motor $0.25, Kareta $1.00).
+    None = seidauk iha regra ba jenis kendaraan ne'e."""
+    konfig = tb_komisaun.objects.filter(jenis_kendaraan=driver.jenis_kendaraan).first()
+    return konfig.folin if konfig else None
+
+
 def garante_depozitu(driver):
     """Driver foun: kria depozitu ho saldo 0 (bloku te hatama deposito)."""
     dep, _ = tb_depozitu.objects.get_or_create(driver=driver)
@@ -102,9 +109,13 @@ def rekap_loron(dep, loron=30):
         data = timezone.localtime(t.data).date()
         if data < hahu:
             continue
-        r = rekap.setdefault(data, {'data': data, 'kliente': 0, 'kurangu': Decimal('0'), 'setor': Decimal('0')})
+        r = rekap.setdefault(data, {'data': data, 'kliente': 0, 'kurangu': Decimal('0'), 'setor': Decimal('0'),
+                                    'tarifa': Decimal('0'), 'multa': Decimal('0')})
         if t.tipu == 'tarifa':
             r['kliente'] += 1
+            r['tarifa'] += -t.montante          # ex. kliente 4 x $0.25 = $1.00
+        elif t.tipu == 'multa':
+            r['multa'] += -t.montante
         if t.montante < 0:
             r['kurangu'] += -t.montante
         else:

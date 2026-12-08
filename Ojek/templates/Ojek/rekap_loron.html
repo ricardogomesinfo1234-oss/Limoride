@@ -3,6 +3,10 @@
 <div class="ibox">
     <div class="ibox-head"><div class="ibox-title"><i class="fa fa-calendar"></i> {% t 'rekap_loron' %}</div></div>
     <div class="ibox-body p-0">
+        {% if folin_viajen is not None %}
+        <div class="px-3 pt-2 small">{% t 'kurangu_kada_viajen' %} ({{ driver.get_jenis_kendaraan_display }}): <b class="text-danger">${{ folin_viajen }}</b>
+            &middot; <span class="text-muted">{% t 'rekap_formula' %}</span></div>
+        {% endif %}
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th>
@@ -17,7 +21,9 @@
                     <tr><td class="text-muted">{% numeru rekap forloop.counter %}</td>
                         <td>{{ r.data|date:"d/m/Y" }}</td>
                         <td class="text-center fw-bold">{{ r.kliente }}</td>
-                        <td class="text-right text-danger">{% if r.kurangu %}-${{ r.kurangu }}{% else %}$0.00{% endif %}</td>
+                        <td class="text-right text-danger">{% if r.kurangu %}-${{ r.kurangu }}{% else %}$0.00{% endif %}
+                            {% if r.kliente %}<div class="small text-muted">{{ r.kliente }} &times; {% if folin_viajen is not None %}${{ folin_viajen }}{% else %}{% t 'tarifa' %}{% endif %} = ${{ r.tarifa }}</div>{% endif %}
+                            {% if r.multa %}<div class="small text-muted">+ {% t 'multa_kansela' %} ${{ r.multa }}</div>{% endif %}</td>
                         <td class="text-right text-success">${{ r.setor }}</td>
                         <td class="text-right fw-bold {% if r.restu < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.restu|dolar }}</td>
                     </tr>

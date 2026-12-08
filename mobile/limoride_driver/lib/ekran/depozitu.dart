@@ -67,6 +67,7 @@ class _DepozituEkranState extends State<DepozituEkran> {
             final tenkeSetor = ((j['tenke_setor'] as num?) ?? 0).toDouble();
             final lista = (j['transasaun'] as List).cast<Map>();
             final rekap = ((j['rekap'] as List?) ?? const []).cast<Map>();
+            final folinViajen = (j['folin_viajen'] as num?)?.toDouble();
             return ListView(padding: const EdgeInsets.all(12), children: [
               Container(
                 padding: const EdgeInsets.all(20),
@@ -120,6 +121,17 @@ class _DepozituEkranState extends State<DepozituEkran> {
               const SizedBox(height: 12),
               // Rekap kada loron (24 oras): kliente hira, tenke selu, setor, restu
               Text(t('rekap_loron'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              if (folinViajen != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text.rich(TextSpan(style: const TextStyle(fontSize: 13), children: [
+                    TextSpan(text: '${t('kurangu_kada_viajen')} (${j['jenis_kendaraan'] ?? ''}): '),
+                    TextSpan(
+                        text: folin(folinViajen),
+                        style: const TextStyle(color: Kor.mean, fontWeight: FontWeight.w800)),
+                    TextSpan(text: '\n${t('rekap_formula')}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                  ])),
+                ),
               const SizedBox(height: 6),
               Card(
                 margin: EdgeInsets.zero,
@@ -133,10 +145,16 @@ class _DepozituEkranState extends State<DepozituEkran> {
                     ...rekap.map((r) {
                       final restu = (r['restu'] as num).toDouble();
                       final kurangu = (r['kurangu'] as num).toDouble();
+                      final n = r['kliente'] as int;
+                      final multa = ((r['multa'] as num?) ?? 0).toDouble();
+                      // ex. -$1.00 (4 x $0.25)
+                      var detalle = '';
+                      if (n > 0 && folinViajen != null) detalle += '\n$n × ${folin(folinViajen)}';
+                      if (multa > 0) detalle += '\n+${folin(multa)}';
                       return _linhaRekap(
                         (r['data'] as String).substring(0, 5),
                         '${r['kliente']}',
-                        kurangu > 0 ? '-${folin(kurangu)}' : folin(0),
+                        (kurangu > 0 ? '-${folin(kurangu)}' : folin(0)) + detalle,
                         folin((r['setor'] as num).toDouble()),
                         folin(restu),
                         korRestu: restu < 0 ? Kor.mean : Kor.matak,
