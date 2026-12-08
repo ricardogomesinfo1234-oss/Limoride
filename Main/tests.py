@@ -44,6 +44,27 @@ class ZonaTest(TestCase):
             self.assertNotIn(url, html)
         self.assertNotIn('menu-okos', html)       # ema seidauk login: la iha menu okos
 
+    def test_tabela_lista_iha_numeru(self):
+        # Tabela lista: kolunu "No." ho numeru 1, 2, 3... (forloop); Page kontinua iha pájina tuir mai
+        from django.contrib.auth.models import Group, User
+        from django.core.paginator import Paginator
+        from Main.templatetags.lian_tags import numeru
+        admin = User.objects.create_user('adm-nu', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        for i in range(2):
+            User.objects.create_user(f'kli-nu{i}', email=f'kli{i}@example.com').groups.add(
+                Group.objects.get_or_create(name='Kliente')[0])
+        self.client.force_login(admin)
+        self.client.cookies['painel_sessionid'] = self.client.cookies['sessionid'].value
+        r = self.client.get(reverse('lista_kliente'), **PAINEL)
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn('>No.</th>', html)
+        self.assertIn('<td class="text-muted">1</td>', html)
+        self.assertIn('<td class="text-muted">2</td>', html)
+        self.assertEqual(numeru(Paginator(list(range(30)), 10).page(2), 1), 11)
+        self.assertEqual(numeru([1, 2], 2), 2)
+
     def test_admin_uza_sidebar(self):
         # Admin: sidebar; kliente/driver: menu okos
         from django.contrib.auth.models import Group, User

@@ -13,14 +13,14 @@
         <div class="ibox-body table-responsive">
             <table class="table table-hover tabela-dadus">
                 <thead>
-                    <tr>
+                    <tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'lbl_grupu' %}</th>
                         <th>{% t 'status' %}</th><th>{% t 'login_ikus' %}</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for k in konta %}
-                    <tr>
+                    <tr><td class="text-muted">{% numeru konta forloop.counter %}</td>
                         <td>{{ k.first_name|default:k.username }}</td>
                         <td>{{ k.email|default:k.username }}</td>
                         <td>{% for g in k.groups.all %}{{ g.name }}{% endfor %}</td>
@@ -47,7 +47,7 @@
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="6" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    <tr><td colspan="7" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

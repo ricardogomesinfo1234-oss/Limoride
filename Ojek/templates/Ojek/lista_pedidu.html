@@ -12,14 +12,14 @@
         <div class="ibox-body table-responsive">
             <table class="table table-hover tabela-dadus">
                 <thead>
-                    <tr>
+                    <tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>#</th><th>{% t 'kliente' %}</th><th>{% t 'ojek' %}</th><th>{% t 'distansia' %}</th>
                         <th>{% t 'tarifa' %}</th><th>{% t 'multa_kansela' %}</th><th>{% t 'status' %}</th><th>{% t 'data' %}</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for p in pedidu %}
-                    <tr>
+                    <tr><td class="text-muted">{% numeru pedidu forloop.counter %}</td>
                         <td>{{ p.pk }}</td>
                         <td>{{ p.kliente.get_full_name|default:p.kliente.username }}</td>
                         <td><span class="pontu-kor" style="background: {{ p.driver.kor }}"></span>{{ p.driver.naran_kompletu }}</td>
@@ -38,7 +38,7 @@
                         <td><a href="{% url 'pedidu_detail' p.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-eye"></i></a></td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="9" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    <tr><td colspan="10" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

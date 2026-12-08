@@ -1,7 +1,7 @@
 {% load lian_tags %}
 <table class="table table-hover table-sm tabela-dadus">
     <thead>
-        <tr>
+        <tr><th class="la-sorta">{% t 'nu_lista' %}</th>
             <th>{% t 'data' %}</th>
             {% if mostra_driver %}<th>{% t 'ojek' %}</th>{% endif %}
             <th>{% t 'kliente' %}</th>
@@ -14,7 +14,7 @@
     </thead>
     <tbody>
         {% for v in viajen %}
-        <tr>
+        <tr><td class="text-muted">{% numeru viajen forloop.counter %}</td>
             <td class="text-nowrap">{{ v.data_remata|date:"d/m/Y H:i" }}</td>
             {% if mostra_driver %}<td><span class="pontu-kor" style="background: {{ v.driver.kor }}"></span>{{ v.driver.naran_kompletu }}</td>{% endif %}
             <td>{{ v.kliente.get_full_name|default:v.kliente.username }}</td>
@@ -28,7 +28,7 @@
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="8" class="text-muted">{% t 'la_iha_viajen' %}</td></tr>
+        <tr><td colspan="9" class="text-muted">{% t 'la_iha_viajen' %}</td></tr>
         {% endfor %}
     </tbody>
 </table>

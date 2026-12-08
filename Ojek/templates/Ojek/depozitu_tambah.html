@@ -65,10 +65,10 @@
             <div class="ibox-body p-0">
                 <div class="table-responsive">
                     <table class="table table-sm mb-0 tabela-dadus">
-                        <thead><tr><th>Data</th><th>Tipu</th><th>Montante</th><th>Saldo Depois</th><th></th></tr></thead>
+                        <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th><th>Data</th><th>Tipu</th><th>Montante</th><th>Saldo Depois</th><th></th></tr></thead>
                         <tbody>
                         {% for t in historiku %}
-                            <tr>
+                            <tr><td class="text-muted">{% numeru historiku forloop.counter %}</td>
                                 <td>{{ t.data|date:"d/m/Y H:i" }}</td>
                                 <td>{{ t.get_tipu_display }}{% if t.pedidu_id %} <span class="text-muted small">#{{ t.pedidu_id }}</span>{% endif %}</td>
                                 <td class="{% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}</td>
@@ -81,7 +81,7 @@
                                 </td>
                             </tr>
                         {% empty %}
-                            <tr><td colspan="5" class="text-center text-muted py-3">Seidauk iha transasaun.</td></tr>
+                            <tr><td colspan="6" class="text-center text-muted py-3">Seidauk iha transasaun.</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>

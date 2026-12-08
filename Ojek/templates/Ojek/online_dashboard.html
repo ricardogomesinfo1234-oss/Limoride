@@ -1,4 +1,5 @@
 {% extends "Home/Layout.html" %}
+{% load lian_tags %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">Driver Online</h1>
@@ -41,12 +42,12 @@
         <div class="ibox-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover mb-0 tabela-dadus">
-                    <thead><tr>
+                    <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>Naran</th><th>Plat</th><th>Marka / Modelu</th><th>Munisipiu</th><th>Suku</th><th>Atualiza</th><th>Order</th>
                     </tr></thead>
                     <tbody>
                     {% for d in motor %}
-                        <tr>
+                        <tr><td class="text-muted">{% numeru motor forloop.counter %}</td>
                             <td>{{ d.naran_kompletu }}</td>
                             <td>{{ d.plat_motor }}</td>
                             <td>{{ d.merek_motor }} {{ d.naran_motor }}</td>
@@ -56,7 +57,7 @@
                             <td>{% if d.iha_order %}<span class="badge bg-warning text-dark">Iha order</span>{% else %}<span class="badge bg-success">Livre</span>{% endif %}</td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="7" class="text-center text-muted py-4">Seidauk iha ojek motor online.</td></tr>
+                        <tr><td colspan="8" class="text-center text-muted py-4">Seidauk iha ojek motor online.</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
@@ -72,12 +73,12 @@
         <div class="ibox-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover mb-0 tabela-dadus">
-                    <thead><tr>
+                    <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>Naran Kondutor</th><th>Plat</th><th>Marka Kareta</th><th>Kadeira</th><th>Kareta hira</th><th>Munisipiu</th><th>Suku</th><th>Atualiza</th><th>Order</th>
                     </tr></thead>
                     <tbody>
                     {% for d in kareta %}
-                        <tr>
+                        <tr><td class="text-muted">{% numeru kareta forloop.counter %}</td>
                             <td>
                                 <button type="button" class="btn btn-link p-0 text-left" data-toggle="modal" data-target="#kareta-modal-{{ d.pk }}">{{ d.naran_kompletu }}</button>
                                 {% if d.iha_lokasaun %}<a href="https://www.google.com/maps?q={{ d.latitude }},{{ d.longitude }}" target="_blank" rel="noopener" class="ml-1" title="Haree iha mapa"><i class="fa fa-map-marker text-danger"></i></a>{% endif %}
@@ -92,7 +93,7 @@
                             <td>{% if d.iha_order %}<span class="badge bg-warning text-dark">Iha order</span>{% else %}<span class="badge bg-success">Livre</span>{% endif %}</td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="9" class="text-center text-muted py-4">Seidauk iha kareta online.</td></tr>
+                        <tr><td colspan="10" class="text-center text-muted py-4">Seidauk iha kareta online.</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

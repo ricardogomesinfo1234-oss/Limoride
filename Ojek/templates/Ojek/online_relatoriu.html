@@ -1,4 +1,5 @@
 {% extends "Home/Layout.html" %}
+{% load lian_tags %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">Driver Online - Relatoriu</h1>
@@ -63,14 +64,14 @@
         <div class="ibox-body p-0">
             <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0 tabela-dadus">
-                    <thead><tr>
+                    <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>Periodu</th><th class="text-right">Total</th>
                         <th class="text-right">Feto</th><th class="text-right">Mane</th><th>Barak liu (seksu)</th>
                         <th class="text-right">Motor</th><th class="text-right">Kareta</th><th>Barak liu (veíkulu)</th>
                     </tr></thead>
                     <tbody>
                     {% for r in resumu %}
-                        <tr{% if r.kodigu == periodu %} class="table-active"{% endif %}>
+                        <tr{% if r.kodigu == periodu %} class="table-active"{% endif %}><td class="text-muted">{% numeru resumu forloop.counter %}</td>
                             <td><b>{{ r.naran }}</b></td>
                             <td class="text-right"><b>{{ r.total }}</b></td>
                             <td class="text-right">{{ r.Feto }}</td>

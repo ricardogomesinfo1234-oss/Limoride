@@ -11,6 +11,13 @@ def t(xave):
     return tradus(xave)
 
 
+@register.simple_tag
+def numeru(lista, counter):
+    """{% numeru lista forloop.counter %} -> numeru 1, 2, 3... (pájina 2 kontinua: 11, 12... bainhira lista = Page)."""
+    hahu = getattr(lista, 'start_index', None)
+    return hahu() + counter - 1 if callable(hahu) else counter
+
+
 @register.filter
 def dolar(valor):
     """{{ saldo|dolar }} -> '$1.50' ka '-$0.75' (negativu = deve)."""

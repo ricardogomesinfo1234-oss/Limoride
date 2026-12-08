@@ -9,7 +9,7 @@
         <div class="ibox-body table-responsive">
             <table class="table table-hover tabela-dadus" data-export="Lista Kliente">
                 <thead>
-                    <tr>
+                    <tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'lbl_numeru_telefone' %}</th><th>{% t 'data_rejistu' %}</th>
                         {% if hatudu_kodigu %}<th>{% t 'kodigu_konfirmasaun' %}</th>{% endif %}
                         <th class="text-right">{% t 'menu_pedidu' %}</th><th>{% t 'status' %}</th><th class="la-export la-sorta"></th>
@@ -17,7 +17,7 @@
                 </thead>
                 <tbody>
                     {% for k in kliente %}
-                    <tr>
+                    <tr><td class="text-muted">{% numeru kliente forloop.counter %}</td>
                         <td>
                             <a href="{% url 'kliente_detail' k.pk %}">{{ k.first_name|default:"-" }}</a>
                             {% if not k.last_login %}<span class="badge badge-warning">{% t 'foun' %}</span>{% endif %}
@@ -45,7 +45,7 @@
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="8"class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    <tr><td colspan="9"class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

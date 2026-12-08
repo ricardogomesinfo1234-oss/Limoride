@@ -54,10 +54,10 @@
                         <div class="bloku-manual">
                             <p class="small text-muted mb-2">{% t 'modu_manual_esplika' %}</p>
                             <table class="table table-sm mb-2">
-                                <thead><tr><th style="width:35%">{% t 'distansia' %}</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
+                                <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th><th style="width:35%">{% t 'distansia' %}</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
                                 <tbody class="tarifa-lista">
                                     {% for folin in s.lista %}
-                                    <tr>
+                                    <tr><td class="text-muted">{% numeru s.lista forloop.counter %}</td>
                                         <td class="align-middle"><b>{{ forloop.counter }}</b> km</td>
                                         <td><input type="number" name="{{ s.jenis }}-folin" value="{{ folin }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
                                     </tr>
@@ -94,12 +94,12 @@
             <div class="table-responsive">
                 <table class="table table-sm table-hover">
                     <thead>
-                        <tr><th>{% t 'jenis_kendaraan' %}</th><th>{% t 'lbl_kurangu' %}</th><th></th></tr>
+                        <tr><th class="la-sorta">{% t 'nu_lista' %}</th><th>{% t 'jenis_kendaraan' %}</th><th>{% t 'lbl_kurangu' %}</th><th></th></tr>
                     </thead>
                     <tbody>
                         {% t 'komisaun_hamoos_konfirma' as t_hamoos_konfirma %}
                         {% for k in komisaun_lista %}
-                        <tr>
+                        <tr><td class="text-muted">{% numeru komisaun_lista forloop.counter %}</td>
                             <td>{% tr k.jenis_kendaraan 'jenis_' %}</td>
                             <td><b>${{ k.folin }}</b> <small class="text-muted">{% t 'kada_viajen' %}</small></td>
                             <td class="text-nowrap text-right">
@@ -111,7 +111,7 @@
                             </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="3" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                        <tr><td colspan="4" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>

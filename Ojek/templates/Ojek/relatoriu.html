@@ -1,4 +1,5 @@
 {% extends "Home/Layout.html" %}
+{% load lian_tags %}
 {% load static lian_tags %}
 {% block content %}
 <div class="page-heading">
@@ -45,10 +46,10 @@
             <div id="grafiku-seri" class="grafiku" role="img" aria-label="{% t 'pendapatan_tuir' %} {% tr periodu 'periodu_' %}"></div>
             <div id="tabela-seri" class="table-responsive" hidden>
                 <table class="table table-sm">
-                    <thead><tr><th>{% tr periodu 'periodu_' %}</th><th class="text-right">{% t 'viajen' %}</th><th class="text-right">km</th><th class="text-right">{% t 'tarifa' %} (USD)</th></tr></thead>
+                    <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th><th>{% tr periodu 'periodu_' %}</th><th class="text-right">{% t 'viajen' %}</th><th class="text-right">km</th><th class="text-right">{% t 'tarifa' %} (USD)</th></tr></thead>
                     <tbody>
                         {% for s in seri %}
-                        <tr><td>{{ s.label }}</td><td class="text-right">{{ s.n }}</td><td class="text-right">{{ s.km|floatformat:1 }}</td><td class="text-right">{{ s.osan|floatformat:2 }}</td></tr>
+                        <tr><td class="text-muted">{% numeru seri forloop.counter %}</td><td>{{ s.label }}</td><td class="text-right">{{ s.n }}</td><td class="text-right">{{ s.km|floatformat:1 }}</td><td class="text-right">{{ s.osan|floatformat:2 }}</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -66,10 +67,10 @@
             <div id="grafiku-driver" class="grafiku-driver"></div>
             <div class="table-responsive mt-3">
                 <table class="table table-hover table-sm tabela-dadus">
-                    <thead><tr><th></th><th>{% t 'ojek' %}</th><th class="text-right">{% t 'viajen' %}</th><th class="text-right">km</th><th class="text-right">{% t 'tarifa' %} (USD)</th><th></th></tr></thead>
+                    <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th><th></th><th>{% t 'ojek' %}</th><th class="text-right">{% t 'viajen' %}</th><th class="text-right">km</th><th class="text-right">{% t 'tarifa' %} (USD)</th><th></th></tr></thead>
                     <tbody>
                         {% for d in drivers %}
-                        <tr>
+                        <tr><td class="text-muted">{% numeru drivers forloop.counter %}</td>
                             <td><span class="pontu-kor" style="background: {{ d.kor }}"></span></td>
                             <td>{{ d.naran_kompletu }}</td>
                             <td class="text-right">{{ d.n }}</td>
@@ -78,7 +79,7 @@
                             <td><a href="{% url 'driver_admin_detail' d.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa fa-eye"></i></a></td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="6" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                        <tr><td colspan="7" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>

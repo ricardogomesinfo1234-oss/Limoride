@@ -23,14 +23,14 @@
         <div class="ibox-body table-responsive">
             <table class="table table-hover tabela-dadus" data-export="Lista Driver">
                 <thead>
-                    <tr>
+                    <tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th class="la-export la-sorta"></th><th>{% t 'lbl_naran_kompletu' %}</th><th class="d-none d-md-table-cell">{% t 'lbl_sexu' %}</th><th class="d-none d-md-table-cell">{% t 'lbl_motor' %}</th><th>{% t 'lbl_plat_motor' %}</th>
                         <th class="d-none d-md-table-cell">{% t 'lbl_tipu_sim' %}</th><th>{% t 'status' %}</th><th>GPS</th><th class="la-export la-sorta"></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for d in driver %}
-                    <tr>
+                    <tr><td class="text-muted">{% numeru driver forloop.counter %}</td>
                         <td><span class="pontu-kor" style="background: {{ d.kor }}"></span></td>
                         <td>{{ d.naran_kompletu }}{% if not d.user.is_active %} <span class="badge badge-warning">{% t 'hein_aprova' %}</span>{% endif %}<br><small class="text-muted">{{ d.email }} &middot; {{ d.numeru_telefone }}</small></td>
                         <td class="d-none d-md-table-cell">{% tr d.sexu 'sexu_' %}</td>
@@ -61,7 +61,7 @@
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="9" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    <tr><td colspan="10" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

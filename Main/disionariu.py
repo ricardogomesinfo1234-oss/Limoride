@@ -528,6 +528,7 @@ DATA = [
     ('menu_sek_driver', 'Driver no Mapa', 'Driver & Peta', 'Drivers & Map', 'Motoristas e Mapa'),
     ('menu_sek_finansa', 'Finansa', 'Keuangan', 'Finance', 'Finanças'),
     ('menu_sek_operasaun', 'Kliente no Pedidu', 'Klien & Pesanan', 'Customers & Orders', 'Clientes e Pedidos'),
+    ('nu_lista', 'No.', 'No.', 'No.', 'N.º'),
     ('rekap_loron', 'Rekap kada loron (24 oras)', 'Rekap per hari (24 jam)', 'Daily summary (24 hours)', 'Resumo diário (24 horas)'),
     ('rekap_kliente', 'Kliente', 'Klien', 'Customers', 'Clientes'),
     ('rekap_kurangu', 'Tenke selu', 'Harus bayar', 'Owed', 'A pagar'),

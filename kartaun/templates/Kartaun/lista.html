@@ -1,4 +1,5 @@
 {% extends "Home/Layout.html" %}
+{% load lian_tags %}
 {% block mapa_css %}{% endblock %}
 {% block mapa_js %}{% endblock %}
 
@@ -34,7 +35,7 @@
                 <div class="table-responsive">
                     <table class="table table-hover table-sm">
                         <thead>
-                            <tr>
+                            <tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                                 <th><input type="checkbox" id="hili-hotu" aria-label="Hili hotu"></th>
                                 <th>Foto</th>
                                 <th>Nú.</th>
@@ -46,7 +47,7 @@
                         </thead>
                         <tbody>
                             {% for d in driver %}
-                            <tr>
+                            <tr><td class="text-muted">{% numeru driver forloop.counter %}</td>
                                 <td><input type="checkbox" name="id" value="{{ d.pk }}" class="hili" aria-label="{{ d.naran_kompletu }}"></td>
                                 <td>{% if d.foto_driver %}<img src="{{ d.foto_driver.url }}" alt="" width="36" height="44" class="foto-utuh">{% endif %}</td>
                                 <td class="text-nowrap">{{ d.numeru }}</td>
@@ -58,7 +59,7 @@
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="7" class="text-center text-muted">La iha driver aprovadu.</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted">La iha driver aprovadu.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
