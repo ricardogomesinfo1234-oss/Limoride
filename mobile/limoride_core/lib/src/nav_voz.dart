@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +25,9 @@ class NavVoz {
   int _los = 0;
   DateTime _losIkus = DateTime.fromMillisecondsSinceEpoch(0);
   String _lianAtual = '';
+
+  /// Panah arah iha mapa: tipu (los / karuk / loos / ... / to_o) + metru ba lisuk tuir mai
+  final panah = ValueNotifier<(String, double)?>(null);
 
   Future<void> hahu() async {
     final p = await SharedPreferences.getInstance();
@@ -79,6 +84,7 @@ class NavVoz {
     if (alvu == null) return;
     // To'o fatin alvu
     if (distansiaKm(pos, alvu) * 1000 <= 25) {
+      panah.value = ('to_o', 0);
       if (_to_oOna.add(_tipuAlvu)) {
         koalia(_tipuAlvu == 'foti' ? t('voz_to_o_foti') : t('voz_to_o_destinu'));
       }
@@ -100,6 +106,10 @@ class NavVoz {
     final d = tuir == null ? double.infinity : distansiaKm(pos, tuir.pontu!) * 1000;
     final xave = tuir == null ? -1 : tuir.pontu.hashCode;
     if (tuir != null) _dMin[xave] = d < (_dMin[xave] ?? double.infinity) ? d : _dMin[xave]!;
+    // Panah arah: lisuk tuir mai (<= 100 m) ka la'o los
+    panah.value = tuir != null && d <= 100
+        ? (tuir.tipu, d)
+        : ('los', d.isFinite ? d : distansiaKm(pos, alvu) * 1000);
     // "5 metru tan, lisuk karuk/loos" (avizu ikus molok tikungan)
     if (tuir != null && d <= metruAvizu5 && !_ann5.contains(xave)) {
       _ann5.add(xave);
@@ -125,5 +135,61 @@ class NavVoz {
       _losIkus = DateTime.now();
       koalia(t('voz_los'));
     }
+  }
+}
+
+/// Panah arah navigasaun (leten mapa): los / ba liman karuk / ba liman los / to'o ona.
+/// Lisuk <= 22 m ("5 metru tan"): kor laranja.
+class PanahNav extends StatelessWidget {
+  final ValueListenable<(String, double)?> panah;
+  const PanahNav(this.panah, {super.key});
+
+  static const _rotasaun = {'los': 0.0, 'karuk': -90.0, 'loos': 90.0, 'karuk_uitoan': -45.0, 'loos_uitoan': 45.0};
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<(String, double)?>(
+      valueListenable: panah,
+      builder: (context, v, _) {
+        if (v == null) return const SizedBox.shrink();
+        final (tipu, metru) = v;
+        final to_o = tipu == 'to_o';
+        final dekat = !to_o && tipu != 'los' && metru <= 22;
+        final ikon = switch (tipu) {
+          'fila' => Icons.u_turn_left,
+          'rotunda' => Icons.roundabout_left,
+          'to_o' => Icons.flag,
+          _ => Icons.arrow_upward,
+        };
+        final kor = to_o ? const Color(0xFF16A34A) : (dekat ? const Color(0xFFF6A53A) : const Color(0xFF1C1C5E));
+        final testuKor = dekat ? const Color(0xFF1F2937) : Colors.white;
+        final distansia = metru >= 1000
+            ? '${(metru / 1000).toStringAsFixed(1)} km'
+            : '${(metru / 5).round() * 5 < 5 ? 5 : (metru / 5).round() * 5} m';
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: kor,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 3))],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            AnimatedRotation(
+              turns: (_rotasaun[tipu] ?? 0) / 360,
+              duration: const Duration(milliseconds: 250),
+              child: Icon(ikon, color: testuKor, size: 38),
+            ),
+            const SizedBox(width: 10),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              if (!to_o)
+                Text(distansia, style: TextStyle(color: testuKor, fontSize: 20, fontWeight: FontWeight.w900)),
+              Text(to_o ? t('voz_to_o', "To'o ona") : t('voz_$tipu'),
+                  style: TextStyle(color: testuKor, fontSize: 14, fontWeight: FontWeight.w600)),
+            ]),
+          ]),
+        );
+      },
+    );
   }
 }

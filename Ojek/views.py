@@ -285,11 +285,9 @@ def pedidu_json(request, pk):
 @driver_bele_servisu
 def driver_dashboard(request):
     driver = request.user.driver
-    # Notifikasaun driver: pájina ida = 10 (paginator, ?pajina=2 ...)
-    pajina_notif = Paginator(driver.notifikasaun.select_related('pedidu__kliente'), 10).get_page(request.GET.get('pajina'))
+    # Notifikasaun: pájina rasik (menu okos 'Notifikasaun'), la iha dashboard
     context = {
         'driver': driver,
-        'notifikasaun': pajina_notif,
         'pedidu_ativu': driver.pedidu.filter(status__in=['pendente', 'simu', 'kaer']).select_related(
             'kliente', 'kliente__kliente_perfil').annotate(   # chat_foun = mensajem kliente seidauk lee
             chat_foun=Count('mensajem', filter=Q(mensajem__husi='kliente', mensajem__lee_ona=False)),
@@ -299,6 +297,15 @@ def driver_dashboard(request):
         'multa_driver_kansela': multa_ba(driver.jenis_kendaraan, 'driver'),
     }
     return render(request, 'Ojek/driver_dashboard.html', context)
+
+
+@login_required
+@allowed_users(allowed_roles=['Driver'])
+def driver_notifikasaun(request):
+    """Notifikasaun driver (menu okos): pedidu foun / kansela, pájina ida = 10."""
+    driver = request.user.driver
+    notifikasaun = Paginator(driver.notifikasaun.select_related('pedidu__kliente'), 10).get_page(request.GET.get('pajina'))
+    return render(request, 'Ojek/driver_notifikasaun.html', {'driver': driver, 'notifikasaun': notifikasaun})
 
 
 @login_required

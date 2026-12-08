@@ -95,7 +95,7 @@
      data-los="{% t 'voz_los' %}" data-karuk="{% t 'voz_karuk' %}" data-loos="{% t 'voz_loos' %}"
      data-karuk_uitoan="{% t 'voz_karuk_uitoan' %}" data-loos_uitoan="{% t 'voz_loos_uitoan' %}"
      data-fila="{% t 'voz_fila' %}" data-rotunda="{% t 'voz_rotunda' %}" data-metru_tan="{% t 'voz_metru_tan' %}"
-     data-agora="{% t 'voz_agora' %}" data-to_o_foti="{% t 'voz_to_o_foti' %}" data-to_o_destinu="{% t 'voz_to_o_destinu' %}"></div>
+     data-agora="{% t 'voz_agora' %}" data-to_o_foti="{% t 'voz_to_o_foti' %}" data-to_o_destinu="{% t 'voz_to_o_destinu' %}" data-to_o_curtu="{% t 'voz_to_o' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -164,6 +164,9 @@
 
     // ---------- Voz navigasaun ----------
     var navVoz = new NavVoz(document.getElementById('voz-teks').dataset, document.documentElement.lang);
+    // Panah arah iha leten mapa (tuir rota: los / ba liman karuk / ba liman los / to'o ona)
+    var panah = new PanahNav(mapa, navVoz.teks);
+    navVoz.onAtualiza = function (tipu, metru) { panah.hatudu(tipu, metru); };
     var btnVoz = document.getElementById('btn-voz');
     function hatuduVoz() {
         btnVoz.className = 'btn btn-sm mr-1 ' + (navVoz.ativu ? 'btn-primary' : 'btn-outline-secondary');
@@ -190,6 +193,7 @@
         rotaDriver = rotaViajen = null;
         [markaFoti, markaDestinu].forEach(function (m) { if (m) { mapa.removeLayer(m); } });
         markaFoti = markaDestinu = null; rotaPedidu = null; rotaAlvu = null;
+        navVoz.alvu = null; navVoz.passu = []; navVoz.to_oOna = {}; panah.subar();   // la iha pedidu: voz no panah para
         teksBa = teksViajen = '';
         infoEl.hidden = true; laPedidu.hidden = false;
     }

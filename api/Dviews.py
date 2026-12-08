@@ -169,7 +169,9 @@ def notifikasaun(request):
     from Ojek.views import _teks_notif
     pajina = Paginator(request.user.driver.notifikasaun.select_related('pedidu__kliente').order_by('-id'), 10)         .get_page(request.GET.get('pajina'))
     lista = pajina.object_list
-    return Response({'pajina': pajina.number, 'total_pajina': pajina.paginator.num_pages, 'notifikasaun': [{
+    foun_total = request.user.driver.notifikasaun.filter(lee_ona=False).count()   # badge menu okos
+    return Response({'pajina': pajina.number, 'total_pajina': pajina.paginator.num_pages, 'foun_total': foun_total,
+                     'notifikasaun': [{
         'id': n.pk, 'teks': _teks_notif(n), 'kansela': n.kansela, 'foun': not n.lee_ona, 'pedidu': n.pedidu_id,
         'data': timezone.localtime(n.data).strftime('%d/%m/%Y %H:%M'),
     } for n in lista]})

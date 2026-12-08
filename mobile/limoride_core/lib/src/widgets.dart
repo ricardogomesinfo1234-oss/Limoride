@@ -21,7 +21,8 @@ class MenuOkosItem {
   final IconData ikon;
   final String label;
   final VoidCallback? onTap;
-  const MenuOkosItem(this.ikon, this.label, [this.onTap]);
+  final int badge; // numeru mean (ex: notifikasaun foun)
+  const MenuOkosItem(this.ikon, this.label, [this.onTap, this.badge = 0]);
 }
 
 /// Menu okos (footer, hanesan web): menu HOTU hanesan ikon + naran (la iha sidebar / folha menu).
@@ -76,7 +77,11 @@ class MenuOkos extends StatelessWidget {
             ),
           Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(i.ikon, color: kor, size: 24),
+              Badge(
+                isLabelVisible: i.badge > 0,
+                label: Text('${i.badge}'),
+                child: Icon(i.ikon, color: kor, size: 24),
+              ),
               const SizedBox(height: 3),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),

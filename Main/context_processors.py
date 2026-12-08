@@ -61,9 +61,14 @@ def lian(request):
         kliente_foun = User.objects.filter(
             groups__name='Kliente', last_login__isnull=True,
             date_joined__gte=timezone.now() - timedelta(days=7)).count()
+    # Driver: notifikasaun seidauk lee (badge iha menu okos 'Notifikasaun')
+    notif_driver_foun = 0
+    if group == 'Driver' and hasattr(request.user, 'driver'):
+        notif_driver_foun = request.user.driver.notifikasaun.filter(lee_ona=False).count()
     return {
         'aset_versi': versi_aset(),
         'kliente_foun': kliente_foun,
+        'notif_driver_foun': notif_driver_foun,
         'lian_ativu': kodigu,
         'lista_lian': LISTA_LIAN,
         'group': group,

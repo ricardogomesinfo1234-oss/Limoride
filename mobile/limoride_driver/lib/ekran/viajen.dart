@@ -224,6 +224,9 @@ class _ViajenEkranState extends State<ViajenEkran> {
           ]),
         ],
       ),
+      // Panah arah (los / ba liman karuk / ba liman los / to'o ona) + voz tuir rota
+      if (p.ativu)
+        Positioned(left: 0, right: 0, bottom: 12, child: Center(child: PanahNav(_voz.panah))),
       // Instrusaun dalan (hanesan panel instrusaun iha mapa driver web)
       if (rota != null && rota.passu.isNotEmpty && p.ativu)
         Positioned(

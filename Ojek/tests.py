@@ -704,8 +704,10 @@ class AlurOjekTest(TestCase):
                          {'n': 0, 'baru': 0, 'notif': None, 'pendente': 0, 'ikus': None, 'aktivu': None,
                           'chat': 0, 'chat_url': None})
         # Bunyi pedidu foun: banner ativa bunyi, alerta no kolum ne'ebé atualiza ho JS (la reload)
-        for xave in ('id="soru-kaixa"', 'id="alerta-pedidu"', 'id="kolom-order"', 'periksaPedidu', "soruBip(1, 'pedidu')"):
+        for xave in ('id="alerta-pedidu"', 'id="kolom-order"', 'periksaPedidu', "soruBip(1, 'pedidu')",
+                     'id="btn-voz"', 'new NavVoz', 'new PanahNav'):
             self.assertContains(r, xave)
+        self.assertNotContains(r, 'id="soru-kaixa"')     # kaixa bunyi la hatudu ona iha dashboard
 
     def test_kliente_bokin_notifikasaun_bunyi_otomatis_simu(self):
         driver = self._driver()
@@ -1120,11 +1122,13 @@ class AlurOjekTest(TestCase):
         for i in range(24):
             tb_notifikasaun.objects.create(driver=driver, pedidu=pedidu, mensajem=f'notif {i}', lee_ona=True)
         self.client.force_login(driver.user)
-        r = self.client.get(reverse('driver_dashboard'))
+        # Notifikasaun iha pájina rasik (menu okos), la iha dashboard
+        self.assertNotIn('notifikasaun', self.client.get(reverse('driver_dashboard')).context)
+        r = self.client.get(reverse('driver_notifikasaun'))
         self.assertEqual(len(r.context['notifikasaun']), 10)
         self.assertContains(r, '1 / 3')
         self.assertContains(r, '?pajina=2')
-        r = self.client.get(reverse('driver_dashboard') + '?pajina=3')
+        r = self.client.get(reverse('driver_notifikasaun') + '?pajina=3')
         self.assertEqual(len(r.context['notifikasaun']), 5)       # 25 notifikasaun (24 + bokin) -> 10, 10, 5
 
     def test_login_iha_ikon_matan_password(self):
@@ -1834,7 +1838,7 @@ class KarTaksiPilihTest(TestCase):
         j = self.client.get(reverse('driver_pedidu_json')).json()['notif']
         self.assertTrue(j['kansela'])
         self.assertIn('Destinu sala', j['teks'])
-        self.assertContains(self.client.get(reverse('driver_dashboard')), 'Destinu sala')
+        self.assertContains(self.client.get(reverse('driver_notifikasaun')), 'Destinu sala')
 
     def test_kliente_haree_foto_kareta_la_haree_dokumentu(self):
         from Main.zona import MEDIA_KLIEN

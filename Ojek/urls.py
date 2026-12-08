@@ -22,6 +22,7 @@ urlpatterns = [
     # Driver
     path('driver/', views.driver_dashboard, name='driver_dashboard'),
     path('driver/mapa/', views.driver_mapa, name='driver_mapa'),
+    path('driver/notifikasaun/', views.driver_notifikasaun, name='driver_notifikasaun'),
     path('driver/lokasaun/', views.driver_lokasaun, name='driver_lokasaun'),
     path('driver/gps-erro/', views.driver_gps_erro, name='driver_gps_erro'),
     path('driver/pedidu-json/', views.driver_pedidu_json, name='driver_pedidu_json'),

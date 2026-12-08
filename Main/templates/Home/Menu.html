@@ -41,6 +41,7 @@
     {% elif group == 'Driver' %}
     <a href="{% url 'driver_dashboard' %}" class="menu-okos-item{% if nama_url == 'driver_dashboard' %} ativu{% endif %}"><i class="fa fa-dashboard"></i><span>{% t 'menu_dashboard' %}</span></a>
     <a href="{% url 'driver_mapa' %}" class="menu-okos-item{% if nama_url == 'driver_mapa' %} ativu{% endif %}"><i class="fa fa-crosshairs"></i><span>{% t 'menu_lokasaun_ita' %}</span></a>
+    <a href="{% url 'driver_notifikasaun' %}" class="menu-okos-item{% if nama_url == 'driver_notifikasaun' %} ativu{% endif %}"><i class="fa fa-bell"></i><span>{% t 'notifikasaun' %}</span>{% if notif_driver_foun %}<b class="badge badge-danger">{{ notif_driver_foun }}</b>{% endif %}</a>
     <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
     <a href="{% url 'driver_depozitu' %}" class="menu-okos-item{% if nama_url == 'driver_depozitu' %} ativu{% endif %}"><i class="fa fa-money"></i><span>Depozitu</span></a>
     <a href="{% url 'driver_status' %}" class="menu-okos-item{% if nama_url == 'driver_status' %} ativu{% endif %}"><i class="fa fa-heartbeat"></i><span>{% t 'menu_status' %}</span></a>

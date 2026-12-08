@@ -370,6 +370,34 @@ RotaOSRM.prototype.hamoos = function () {
     this._husi = null; this._ba = null;
 };
 
+// ---------- Panah arah navigasaun (driver): iha leten mapa, tuir rota (lisuk karuk/loos, los, to'o) ----------
+// teks = dataset voz (los, karuk, loos, ...). Bainhira lisuk <= 22 m ("5 metru tan"): panah laranja no kedip.
+var PANAH_IKON = {
+    los: ['fa-arrow-up', 0], karuk: ['fa-arrow-up', -90], loos: ['fa-arrow-up', 90],
+    karuk_uitoan: ['fa-arrow-up', -45], loos_uitoan: ['fa-arrow-up', 45],
+    fila: ['fa-undo', 0], rotunda: ['fa-refresh', 0], to_o: ['fa-flag-checkered', 0]
+};
+function PanahNav(mapa, teks) {
+    this.teks = teks;
+    var el = this.el = L.DomUtil.create('div', 'panah-nav');
+    el.hidden = true;
+    el.innerHTML = '<i class="fa fa-arrow-up"></i><div><b></b><span></span></div>';
+    mapa.getContainer().appendChild(el);
+}
+PanahNav.prototype.hatudu = function (tipu, metru) {
+    var ik = PANAH_IKON[tipu] || PANAH_IKON.los;
+    var i = this.el.querySelector('i');
+    i.className = 'fa ' + ik[0];
+    i.style.transform = 'rotate(' + ik[1] + 'deg)';
+    var to_o = tipu === 'to_o';
+    this.el.querySelector('b').textContent = to_o ? '' : (metru >= 1000 ? (metru / 1000).toFixed(1) + ' km' : Math.max(5, Math.round(metru / 5) * 5) + ' m');
+    this.el.querySelector('span').textContent = to_o ? (this.teks.to_o_curtu || '') : (this.teks[tipu] || '');
+    this.el.classList.toggle('dekat', !to_o && tipu !== 'los' && metru <= 22);
+    this.el.classList.toggle('to-o', to_o);
+    this.el.hidden = false;
+};
+PanahNav.prototype.subar = function () { this.el.hidden = true; };
+
 // Link navigasaun Google Maps (app iha telemóvel): hatudu dalan ho lian no lisuk ba fatin 'ba'
 function linkNavigasaun(ba) {
     return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + ba[0] + ',' + ba[1];
@@ -419,6 +447,7 @@ function NavVoz(teks, lian) {
     this.passu = [];
     this.alvu = null;          // { pos: [lat, lng], tipu: 'foti' | 'destinu' }
     this.to_oOna = {};
+    this.onAtualiza = null;    // function (tipu, metru): panah arah iha mapa (PanahNav)
 }
 NavVoz.prototype.koalia = function (testu) {
     if (!this.ativu || !window.speechSynthesis || !testu) { return; }
@@ -455,6 +484,7 @@ NavVoz.prototype.pozisaun = function (pos) {
     // To'o fatin alvu
     var dAlvu = distansiaKm(pos[0], pos[1], this.alvu.pos[0], this.alvu.pos[1]) * 1000;
     if (dAlvu <= 25) {
+        if (this.onAtualiza) { this.onAtualiza('to_o', 0); }
         if (!this.to_oOna[this.alvu.tipu]) {
             this.to_oOna[this.alvu.tipu] = true;
             this.koalia(this.alvu.tipu === 'foti' ? t.to_o_foti : t.to_o_destinu);
@@ -473,6 +503,11 @@ NavVoz.prototype.pozisaun = function (pos) {
     var tuir = this.passu.filter(function (p) { return p.tipu !== 'los' && p.tipu !== 'to_o'; })[0];
     var d = tuir ? distansiaKm(pos[0], pos[1], tuir.pos[0], tuir.pos[1]) * 1000 : Infinity;
     if (tuir) { tuir.dMin = Math.min(tuir.dMin, d); }
+    // Panah arah: lisuk tuir mai (<= 100 m) ka la'o los
+    if (this.onAtualiza) {
+        if (tuir && d <= 100) { this.onAtualiza(tuir.tipu, d); }
+        else { this.onAtualiza('los', isFinite(d) ? d : dAlvu); }
+    }
     // "5 metru tan, lisuk karuk/loos": avizu ikus molok tikungan (GPS kada segundu, motor ~8 m/s)
     if (tuir && d <= 22 && !tuir.ann5) {
         tuir.ann5 = tuir.ann30 = tuir.ann100 = true;

@@ -8,13 +8,14 @@ import 'package:limoride_core/limoride_core.dart';
 import '../gps.dart';
 import 'depozitu.dart';
 import 'login.dart';
+import 'notifikasaun.dart';
 import 'pedidu_foun.dart';
 import 'troka_password.dart';
 import 'viajen.dart';
 import '../konstante.dart';
 
 /// Dashboard driver (hanesan dashboard web): foto, bintang, naran, plat, butaun ONLINE, Status Ojek,
-/// GPS + mapa ho pontu ojek, Pedidu Ativu no Notifikasaun. Pedidu foun: ekran tomak + toka.
+/// GPS + mapa boot ho pontu ojek no Pedidu Ativu. Notifikasaun: menu okos. Pedidu foun: ekran tomak + toka.
 class DashboardEkran extends StatefulWidget {
   const DashboardEkran({super.key});
 
@@ -30,8 +31,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
   bool _bloku = false, _muda = false, _pedidufounLoke = false;
   Pedidu? _aktivu;
   List<Pedidu> _pendente = [];
-  List<Map<String, dynamic>> _notif = [];
-  int _notifPajina = 1, _notifTotal = 1;
+  int _notifFoun = 0; // badge menu okos 'Notifikasaun'
   int? _viajenLoke;
   String? _erro;
   StreamSubscription? _notifKlik, _notifFg;
@@ -150,19 +150,13 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
 
   DateTime _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
 
+  /// Badge notifikasaun foun (menu okos): kada segundu 15
   Future<void> _karregaNotif() async {
-    // Notifikasaun la presiza kada segundu 3: kada segundu 15
     if (DateTime.now().difference(_notifIkus).inSeconds < 15) return;
     _notifIkus = DateTime.now();
     try {
-      final j = await Api.i.get('driver/notifikasaun/', query: {'pajina': '$_notifPajina'});
-      if (mounted) {
-        setState(() {
-          _notif = (j['notifikasaun'] as List).map((n) => (n as Map).cast<String, dynamic>()).toList();
-          _notifPajina = (j['pajina'] as num?)?.toInt() ?? 1;
-          _notifTotal = (j['total_pajina'] as num?)?.toInt() ?? 1;
-        });
-      }
+      final j = await Api.i.get('driver/notifikasaun/');
+      if (mounted) setState(() => _notifFoun = (j['foun_total'] as num?)?.toInt() ?? 0);
     } catch (_) {}
   }
 
@@ -283,6 +277,11 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       bottomNavigationBar: MenuOkos(
         items: [
           MenuOkosItem(Icons.dashboard, t('menu_dashboard')),
+          MenuOkosItem(Icons.notifications, t('notifikasaun'), () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotifikasaunEkran()));
+            _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
+            _karregaNotif();
+          }, _notifFoun),
           MenuOkosItem(Icons.history, t('menu_pedidu'), () => _loke(_istoria())),
           MenuOkosItem(Icons.account_balance_wallet, t('app_depozitu', 'Depozitu'), () => _loke(const DepozituEkran())),
           MenuOkosItem(Icons.forum, t('chat'), () => _loke(const ChatListaEkran(lalais: lalaisDriver))),
@@ -310,36 +309,12 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
               child: Text(t('api_depozitu_bloku'),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             ),
-          // Bunyi pedidu (hanesan kotak soru web) + link Nada
-          Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: const Color(0xFFE2E3E5), borderRadius: BorderRadius.circular(10)),
-            child: Row(children: [
-              const Icon(Icons.volume_up, color: Colors.black54),
-              const SizedBox(width: 8),
-              Expanded(child: Text(t('soru_auto'), style: const TextStyle(fontSize: 13))),
-              TextButton.icon(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NadaEkran())),
-                icon: const Icon(Icons.music_note, size: 18),
-                label: Text(t('menu_nada')),
-              ),
-            ]),
-          ),
           _kartaunDriver(),
           const SizedBox(height: 12),
           _kartaunPedidu(),
-          const SizedBox(height: 12),
-          _kartaunNotif(),
         ]),
       ),
     );
-  }
-
-  void _baPajina(int pajina) {
-    _notifPajina = pajina;
-    _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
-    _karregaNotif();
   }
 
   Widget _kaixa(Widget child, {String? titulu, IconData? ikon, Widget? okos}) {
@@ -439,8 +414,8 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
           onTap: _muda ? null : () => _trokaStatus(online ? 'la_aktivu' : 'aktivu'),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 250),
-            width: 290,
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            width: 190,
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 14),
             decoration: BoxDecoration(
               color: online ? const Color(0xFF16A34A) : const Color(0xFF6B7280),
               borderRadius: BorderRadius.circular(18),
@@ -448,25 +423,25 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                 BoxShadow(
                   color: (online ? const Color(0xFF16A34A) : Colors.black).withOpacity(0.3),
                   blurRadius: 0,
-                  spreadRadius: 6,
+                  spreadRadius: 3,
                 ),
               ],
             ),
             child: Column(children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(online ? Icons.toggle_on : Icons.toggle_off, color: Colors.white, size: 30),
+                Icon(online ? Icons.toggle_on : Icons.toggle_off, color: Colors.white, size: 24),
                 const SizedBox(width: 6),
                 _muda
                     ? const SizedBox(
                         width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                     : Text(online ? 'ONLINE' : 'OFFLINE',
-                        style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .5)),
               ]),
               Text(
                   online
                       ? t('app_online_info', 'Ita bele simu pedidu. Klik atu para.')
                       : t('app_offline_info', 'Klik atu hahú servisu.'),
-                  style: const TextStyle(color: Colors.white, fontSize: 14)),
+                  style: const TextStyle(color: Colors.white, fontSize: 11)),
             ]),
           ),
         ),
@@ -513,7 +488,8 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        height: 300,
+        // Mapa boot: ~55% aas ekran (minimu 360)
+        height: (MediaQuery.of(context).size.height * .55).clamp(360.0, 640.0),
         child: Stack(children: [
           FlutterMap(
             mapController: _mapa,
@@ -666,50 +642,6 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             ),
         ]),
       ]),
-    );
-  }
-
-  /// Notifikasaun (hanesan web): pedidu foun / kansela, foun = badge mean
-  Widget _kartaunNotif() {
-    return _kaixa(
-      _notif.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(18),
-              child: Text(t('la_iha_notifikasaun'), style: const TextStyle(color: Colors.black54)),
-            )
-          : Column(
-              children: _notif
-                  .map((n) => ListTile(
-                        dense: true,
-                        leading: Icon(n['kansela'] == true ? Icons.cancel : Icons.notifications,
-                            color: n['kansela'] == true ? Kor.mean : Kor.navy),
-                        title: Text('${n['teks']}', style: const TextStyle(fontSize: 14)),
-                        subtitle: Text('${n['data']}'),
-                        trailing: n['foun'] == true
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: Kor.mean, borderRadius: BorderRadius.circular(10)),
-                                child: Text(t('foun'), style: const TextStyle(color: Colors.white, fontSize: 11)),
-                              )
-                            : null,
-                      ))
-                  .toList(),
-            ),
-      titulu: t('notifikasaun'),
-      ikon: Icons.notifications,
-      okos: _notifTotal <= 1
-          ? null
-          : Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              TextButton(
-                onPressed: _notifPajina <= 1 ? null : () => _baPajina(_notifPajina - 1),
-                child: Text('« ${t('pajina_uluk')}'),
-              ),
-              Text('$_notifPajina / $_notifTotal'),
-              TextButton(
-                onPressed: _notifPajina >= _notifTotal ? null : () => _baPajina(_notifPajina + 1),
-                child: Text('${t('pajina_tuir_mai')} »'),
-              ),
-            ]),
     );
   }
 

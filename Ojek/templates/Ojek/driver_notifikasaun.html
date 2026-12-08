@@ -1,0 +1,41 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-bell"></i> {% t 'notifikasaun' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-bell"></i> {% t 'notifikasaun' %}</div></div>
+        <div class="ibox-body">
+            {% for n in notifikasaun %}
+            <a href="{% url 'notifikasaun_loke' n.pk %}" class="d-block border-bottom py-2 text-dark">
+                {% if not n.lee_ona %}<span class="badge badge-danger">{% t 'foun' %}</span>{% endif %}
+                {% if n.kansela and n.pedidu.kansela_razaun %}<i class="fa fa-times-circle text-danger"></i> {% t 'pedidu_kansela' %}: {{ n.pedidu.kliente.get_full_name|default:n.pedidu.kliente.username }} &middot; {{ n.pedidu.teks_kansela }}{% else %}{{ n.mensajem }}{% endif %}
+                <br><small class="text-muted">{{ n.data|date:"d/m H:i" }}</small>
+            </a>
+            {% empty %}
+            <div class="text-muted">{% t 'la_iha_notifikasaun' %}</div>
+            {% endfor %}
+            {# Paginator: 10 notifikasaun kada pájina #}
+            {% if notifikasaun.has_other_pages %}
+            <nav class="mt-2" aria-label="{% t 'notifikasaun' %}">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    {% if notifikasaun.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?pajina={{ notifikasaun.previous_page_number }}">&laquo; {% t 'pajina_uluk' %}</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">&laquo; {% t 'pajina_uluk' %}</span></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ notifikasaun.number }} / {{ notifikasaun.paginator.num_pages }}</span></li>
+                    {% if notifikasaun.has_next %}
+                    <li class="page-item"><a class="page-link" href="?pajina={{ notifikasaun.next_page_number }}">{% t 'pajina_tuir_mai' %} &raquo;</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">{% t 'pajina_tuir_mai' %} &raquo;</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

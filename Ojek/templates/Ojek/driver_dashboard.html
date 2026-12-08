@@ -8,11 +8,6 @@
     <h1 class="page-title">{% t 'menu_dashboard' %}</h1>
 </div>
 <div class="page-content">
-    {# Bunyi pedidu foun: ativa automatiku bainhira driver toka ekran (browser regra); nada tuir hili iha menu Nada #}
-    <div id="soru-kaixa" class="alert alert-secondary d-flex justify-content-between align-items-center flex-wrap py-2">
-        <span><i class="fa fa-volume-up"></i> <span id="soru-teks">{% t 'soru_auto' %}</span></span>
-        <a href="{% url 'nada_konfigurasaun' %}" class="small"><i class="fa fa-music"></i> {% t 'menu_nada' %}</a>
-    </div>
     <div id="alerta-pedidu" class="alert alert-danger shadow" hidden>
         <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
             <span><i class="fa fa-bell"></i> <b id="alerta-titulu">{% t 'pedidu_foun_alerta' %}</b> <span id="alerta-detalle"></span></span>
@@ -58,10 +53,10 @@
                         <input type="hidden" name="deskrisaun_halangan" value="">
                         {% if driver.status == 'aktivu' %}
                         <input type="hidden" name="status" value="la_aktivu">
-                        <button class="btn btn-sm butaun-online on"><i class="fa fa-toggle-on"></i> ONLINE<small>Ita bele simu pedidu. Klik atu para.</small></button>
+                        <button class="btn btn-sm butaun-online on" title="Ita bele simu pedidu. Klik atu para."><i class="fa fa-toggle-on"></i> ONLINE</button>
                         {% else %}
                         <input type="hidden" name="status" value="aktivu">
-                        <button class="btn btn-sm butaun-online"><i class="fa fa-toggle-off"></i> OFFLINE<small>Klik atu hahú servisu.</small></button>
+                        <button class="btn btn-sm butaun-online" title="Klik atu hahú servisu."><i class="fa fa-toggle-off"></i> OFFLINE</button>
                         {% endif %}
                     </form>
                     {% else %}
@@ -72,7 +67,11 @@
                     <div id="gps-info" class="small text-muted text-left"><i class="fa fa-crosshairs"></i> <span id="gps-testu">{% t 'gps_hein' %}</span></div>
                     <div class="small text-muted" id="gps-izin" hidden></div>
                     <button type="button" class="btn btn-sm btn-outline-success mt-1" id="gps-agora" hidden><i class="fa fa-location-arrow"></i> {% t 'gps_haruka_agora' %}</button>
-                    <div id="mapa-driver" class="mapa mt-1" style="height: 300px"></div>
+                    {# Mapa boot + voz navigasaun (ba fatin kliente / destinu) no panah arah #}
+                    <div class="position-relative mt-1">
+                        <div id="mapa-driver" class="mapa mapa-driver-boot"></div>
+                        <button type="button" class="btn btn-sm btn-light shadow-sm butaun-voz-mapa" id="btn-voz" title="{% t 'voz_navigasaun' %}"><i class="fa fa-volume-up"></i></button>
+                    </div>
                     <p class="small mt-2 mb-0" id="driver-rota" hidden><i class="fa fa-road text-primary"></i> <span></span></p>
                 </div>
             </div>
@@ -140,38 +139,6 @@
                 </div>
             </div>
 
-            <div class="ibox">
-                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-bell"></i> {% t 'notifikasaun' %}</div></div>
-                <div class="ibox-body">
-                    {% for n in notifikasaun %}
-                    <a href="{% url 'notifikasaun_loke' n.pk %}" class="d-block border-bottom py-2 text-dark">
-                        {% if not n.lee_ona %}<span class="badge badge-danger">{% t 'foun' %}</span>{% endif %}
-                        {% if n.kansela and n.pedidu.kansela_razaun %}<i class="fa fa-times-circle text-danger"></i> {% t 'pedidu_kansela' %}: {{ n.pedidu.kliente.get_full_name|default:n.pedidu.kliente.username }} &middot; {{ n.pedidu.teks_kansela }}{% else %}{{ n.mensajem }}{% endif %}
-                        <br><small class="text-muted">{{ n.data|date:"d/m H:i" }}</small>
-                    </a>
-                    {% empty %}
-                    <div class="text-muted">{% t 'la_iha_notifikasaun' %}</div>
-                    {% endfor %}
-                    {# Paginator: 10 notifikasaun kada pájina #}
-                    {% if notifikasaun.has_other_pages %}
-                    <nav class="mt-2" aria-label="{% t 'notifikasaun' %}">
-                        <ul class="pagination pagination-sm justify-content-center mb-0">
-                            {% if notifikasaun.has_previous %}
-                            <li class="page-item"><a class="page-link" href="?pajina={{ notifikasaun.previous_page_number }}">&laquo; {% t 'pajina_uluk' %}</a></li>
-                            {% else %}
-                            <li class="page-item disabled"><span class="page-link">&laquo; {% t 'pajina_uluk' %}</span></li>
-                            {% endif %}
-                            <li class="page-item active"><span class="page-link">{{ notifikasaun.number }} / {{ notifikasaun.paginator.num_pages }}</span></li>
-                            {% if notifikasaun.has_next %}
-                            <li class="page-item"><a class="page-link" href="?pajina={{ notifikasaun.next_page_number }}">{% t 'pajina_tuir_mai' %} &raquo;</a></li>
-                            {% else %}
-                            <li class="page-item disabled"><span class="page-link">{% t 'pajina_tuir_mai' %} &raquo;</span></li>
-                            {% endif %}
-                        </ul>
-                    </nav>
-                    {% endif %}
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -183,6 +150,12 @@
      data-alerta="{% t 'pedidu_foun_alerta' %}" data-kansela="{% t 'pedidu_kansela' %}" data-kansela-kliente="{% t 'notif_pedidu_kansela_kliente' %}" data-chat-foun="{% t 'chat_foun_kliente' %}"
      data-ba-foti="{% t 'ojek_ba_foti' %}" data-ba-destinu="{% t 'ba_destinu' %}" data-hau="{% t 'lokasaun_hau' %}" data-destinu="{% t 'destinu' %}"
      data-rota-destinu="{% t 'rota_kliente_destinu' %}" data-lokasaun-kliente="{% t 'lokasaun_kliente' %}"></div>
+{# Fraze voz navigasaun (4 lian, husi disionáriu) #}
+<div id="voz-teks" hidden
+     data-los="{% t 'voz_los' %}" data-karuk="{% t 'voz_karuk' %}" data-loos="{% t 'voz_loos' %}"
+     data-karuk_uitoan="{% t 'voz_karuk_uitoan' %}" data-loos_uitoan="{% t 'voz_loos_uitoan' %}"
+     data-fila="{% t 'voz_fila' %}" data-rotunda="{% t 'voz_rotunda' %}" data-metru_tan="{% t 'voz_metru_tan' %}"
+     data-agora="{% t 'voz_agora' %}" data-to_o_foti="{% t 'voz_to_o_foti' %}" data-to_o_destinu="{% t 'voz_to_o_destinu' %}" data-to_o_curtu="{% t 'voz_to_o' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -222,6 +195,17 @@
 
     // Lokasaun manuál: klik iha mapa (se GPS la hetan, ex: laptop la iha GPS ka HTTP)
     var mapaDriver = kriaMapa('mapa-driver', {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}null{% endif %}, 14);
+    // ---------- Voz navigasaun + panah arah: ojek ba fatin kliente (simu) no ba destinu (kaer) ----------
+    var navVoz = new NavVoz(document.getElementById('voz-teks').dataset, document.documentElement.lang);
+    var panah = new PanahNav(mapaDriver, navVoz.teks);
+    navVoz.onAtualiza = function (tipu, metru) { panah.hatudu(tipu, metru); };
+    var btnVoz = document.getElementById('btn-voz');
+    function hatuduVoz() { btnVoz.querySelector('i').className = 'fa ' + (navVoz.ativu ? 'fa-volume-up' : 'fa-volume-off'); }
+    btnVoz.addEventListener('click', function () {
+        navVoz.troka(!navVoz.ativu); hatuduVoz();
+        if (navVoz.ativu) { navVoz.koalia(navVoz.teks.los); }   // koko voz (browser presiza klik dahuluk)
+    });
+    hatuduVoz();
     var markaDriver = null;
     function tauMarka(lat, lng) {
         if (markaDriver) { markaDriver.setLatLng([lat, lng]); }
@@ -232,6 +216,7 @@
         var sekarang = Date.now();
         posIkus = [p.coords.latitude, p.coords.longitude];
         tauMarka(p.coords.latitude, p.coords.longitude);
+        navVoz.pozisaun(posIkus);       // voz navigasaun + panah tuir GPS
         if (sekarang - harukaIkus < 3000) { return; }   // live: haruka kada segundu 3 (limite server 40/minutu)
         harukaIkus = sekarang;
         harukaLokasaun(p.coords.latitude, p.coords.longitude, false);
@@ -284,12 +269,8 @@
     var ringTimer = null, soruHaparaOna = false, pendenteLama = 0, baruLama = 0, kunciIni = null, wakeLock = null;
     var judulAsal = document.title;
 
-    // Bunyi ativa ona? (mapa.js soruSiap: ativa automatiku iha toka ekran dahuluk). Ativu = kaixa info subar
-    function tamaSoru() {
-        var ok = soruSiap();
-        var kaixa = document.getElementById('soru-kaixa');
-        if (ok) { kaixa.style.setProperty('display', 'none', 'important'); } else { kaixa.style.removeProperty('display'); }
-    }
+    // Bunyi ativa automatiku iha toka ekran dahuluk (mapa.js soruSiap); kaixa info bunyi la hatudu ona iha dashboard
+    function tamaSoru() { soruSiap(); }
     // Dering pedidu foun: nada ne'ebe driver hili (menu Nada)
     function bip() { return soruBip(1, 'pedidu'); }
     function soruHahu() {
@@ -345,11 +326,17 @@
         rotaDriver = rotaViajenDrv = null;
         [markaFoti, markaDestinuDrv].forEach(function (m) { if (m) { mapaDriver.removeLayer(m); } });
         markaFoti = markaDestinuDrv = null; rotaPedidu = null;
+        navVoz.alvu = null; navVoz.passu = []; navVoz.to_oOna = {}; panah.subar();   // la iha pedidu: voz no panah para
         teksBaDrv = teksViajenDrv = '';
         rotaEl.hidden = true;
     }
     // pendente (notifikasaun foun) / simu: ojek -> fatin kliente (azul) + kliente -> destinu (metan); kaer: ojek -> destinu
+    var aktivuDrv = null, statusRotaDrv = null;
     function atualizaRotaDriver(a) {
+        aktivuDrv = a;
+        // Status muda (pendente -> simu -> kaer): husu rota foun nune'e voz hahú ba alvu loos
+        if (a && rotaDriver && statusRotaDrv !== a.status) { rotaDriver._husi = null; }
+        statusRotaDrv = a ? a.status : null;
         if (!a) { hamoosRotaDriver(); return; }
         var pos = posIkus || (markaDriver ? [markaDriver.getLatLng().lat, markaDriver.getLatLng().lng] : null);
         if (rotaPedidu !== a.id) {      // pedidu foun: harii fali pontu no rota
@@ -377,7 +364,14 @@
             markaFoti.setLatLng(pos);
         }
         if (!rotaDriver) {
-            rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) { teksBaDrv = rotaTeks(r); tulisRotaDriver(); } });
+            rotaDriver = new RotaOSRM(mapaDriver, '#2563eb', { onFound: function (r) { teksBaDrv = rotaTeks(r); tulisRotaDriver(); },
+                // Rota foun: voz + panah tuir instrusaun dalan (driver simu ona: ba kliente; kaer: ba destinu)
+                onRota: function (route) {
+                    var a = aktivuDrv;
+                    if (a && (a.status === 'simu' || a.status === 'kaer')) {
+                        navVoz.rota(route, a.status === 'kaer' ? a.destinu : a.foti, a.status === 'kaer' ? 'destinu' : 'foti');
+                    }
+                } });
         }
         rotaDriver.label = baKliente ? txt.baFoti : txt.baDestinu;
         rotaDriver.tau(pos, baKliente ? a.foti : a.destinu);   // OSRM husu fali de'it se ojek muda liu 50 m
