@@ -193,3 +193,36 @@ class ZonaTest(TestCase):
     def test_painel_noindex(self):
         r = self.client.get(reverse('login'), **PAINEL)
         self.assertIn('noindex', r['X-Robots-Tag'])
+
+
+class EmailBrevoTest(TestCase):
+    """Email liu husi Brevo HTTP API (PythonAnywhere gratis la bele SMTP Gmail)."""
+
+    def test_send_mail_liu_brevo_api(self):
+        import json
+        from unittest import mock
+
+        from django.core.mail import send_mail
+        from django.test import override_settings
+
+        class Resposta:
+            status = 201
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        with override_settings(EMAIL_BACKEND='Main.email_brevo.BrevoBackend', BREVO_API_KEY='xkeysib-test',
+                               DEFAULT_FROM_EMAIL='LIMORIDE <sistema@example.com>'), \
+                mock.patch('Main.email_brevo.urllib.request.urlopen', return_value=Resposta()) as urlopen:
+            n = send_mail('Kodigu', 'Ita-nia kodigu: 123456', None, ['kli@example.com'])
+        self.assertEqual(n, 1)
+        pedidu = urlopen.call_args[0][0]
+        self.assertEqual(pedidu.full_url, 'https://api.brevo.com/v3/smtp/email')
+        self.assertEqual(pedidu.get_header('Api-key'), 'xkeysib-test')
+        dadus = json.loads(pedidu.data)
+        self.assertEqual(dadus['sender'], {'email': 'sistema@example.com', 'name': 'LIMORIDE'})
+        self.assertEqual(dadus['to'], [{'email': 'kli@example.com'}])
+        self.assertIn('123456', dadus['textContent'])

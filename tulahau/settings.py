@@ -231,6 +231,11 @@ if EMAIL_HOST:
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
     EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+# Brevo (api.brevo.com, HTTPS): PythonAnywhere gratis la bele SMTP Gmail, maibé api.brevo.com iha allowlist.
+# BREVO_API_KEY iha .env -> email hotu (kodigu OTP) liu husi Brevo; remetente = DEFAULT_FROM_EMAIL (verifika iha Brevo).
+BREVO_API_KEY = config('BREVO_API_KEY', default='')
+if BREVO_API_KEY:
+    EMAIL_BACKEND = 'Main.email_brevo.BrevoBackend'
 
 # Email sistema (unik): haruka kodigu konfirmasaun/feedback ba kliente.
 EMAIL_SISTEMA = 'tulahau25@gmail.com'
