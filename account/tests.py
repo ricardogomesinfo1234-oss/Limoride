@@ -46,9 +46,19 @@ class KodigguKlienteTest(TestCase):
 
     def test_email_falha_hatudu_mensajem_erro(self):
         self.client.post(reverse('rejistu_kliente'), {'naran_kompletu': 'Ricardo', 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000000', 'email': 'kli@x.com'}, **KLIEN)
-        with mock.patch('account.views.send_mail', side_effect=OSError('SMTP la iha')), self.assertLogs('account.views', 'ERROR'):
+        with mock.patch('account.views.send_mail', side_effect=OSError('SMTP la iha')), \
+                self.assertLogs('account.views', 'ERROR'), self.settings(KODIGU_HATUDU_PAINEL=False):
             r = self.client.get(reverse('konfirma_kodigu'), **KLIEN)
         self.assertEqual([m.message for m in r.context['messages']], ['email_kodigu_falha'])
+
+    def test_email_falha_kodigu_iha_painel_husu_admin(self):
+        # KODIGU_HATUDU_PAINEL=1: email la sai -> mensajem husu kodigu ba Admin/Staff, kampu OTP nafatin
+        self.client.post(reverse('rejistu_kliente'), {'naran_kompletu': 'Ricardo', 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000000', 'email': 'kli@x.com'}, **KLIEN)
+        with mock.patch('account.views.send_mail', side_effect=OSError('SMTP la iha')), \
+                self.assertLogs('account.views', 'ERROR'), self.settings(KODIGU_HATUDU_PAINEL=True):
+            r = self.client.get(reverse('konfirma_kodigu'), **KLIEN)
+        self.assertEqual([m.message for m in r.context['messages']], ['kodigu_husu_admin'])
+        self.assertContains(r, 'id="otp"')
 
     def test_telefone_konta_antigu_troka_deit_depois_otp_loos(self):
         kliente = self._rejistu()

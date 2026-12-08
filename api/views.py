@@ -50,6 +50,16 @@ def _resposta_kodigu(email, user):
     })
 
 
+def _email_falha(email, user):
+    """Email kodigu la sai. KODIGU_HATUDU_PAINEL=1: kodigu hatudu iha Lista Kliente (painel) -> app ba ekran kodigu
+    nafatin ho mensajem 'husu kodigu ba Admin/Staff'. Lae: erro 503 (hanesan uluk)."""
+    if not settings.KODIGU_HATUDU_PAINEL:
+        return erro('email_kodigu_falha', 503)
+    resposta = _resposta_kodigu(email, user)
+    resposta.data.update({'email_falha': True, 'mensajem': tradus('kodigu_husu_admin')})
+    return resposta
+
+
 def _haruka_se_presiza(user):
     """Haruka kodigu foun se seidauk iha kodigu ativu. False = email la sai."""
     if user and not tb_kodigu.segundu_sei(user):
@@ -92,7 +102,7 @@ def kliente_rejistu(request):
     else:
         cache.set(TELEFONE_FOUN.format(user.pk), telefone, 30 * 60)   # rai depois kodigu loos de'it
     if not _haruka_se_presiza(user):
-        return erro('email_kodigu_falha', 503)
+        return _email_falha(email, user)
     return _resposta_kodigu(email, user)
 
 
@@ -108,7 +118,7 @@ def kliente_tama(request):
     email = s.validated_data['email']
     user = _kliente_email(email)
     if user and not _haruka_se_presiza(user):
-        return erro('email_kodigu_falha', 503)
+        return _email_falha(email, user)
     return _resposta_kodigu(email, user)
 
 
@@ -126,7 +136,7 @@ def kliente_haruka_fali(request):
     if tb_kodigu.sei_espera(user) or liu_limite(request, 'haruka_fali', 10, 60 * 60):
         return erro('kodigu_hein', 429)
     if not _haruka_kodigu(user):
-        return erro('email_kodigu_falha', 503)
+        return _email_falha(email, user)
     tb_notifikasaun_staff.objects.create(jenis='kodigu', kliente=user)
     return _resposta_kodigu(email, user)
 

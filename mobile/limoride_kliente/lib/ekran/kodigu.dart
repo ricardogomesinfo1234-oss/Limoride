@@ -70,7 +70,10 @@ class _KodiguEkranState extends State<KodiguEkran> {
         _espera = (j['espera'] as num?)?.toInt() ?? 60;
         _validu = (j['validu'] as num?)?.toInt() ?? 180;
       });
-      if (mounted) hatuduMensajem(context, t('kodigu_haruka_ona'));
+      if (!mounted) return;
+      j['email_falha'] == true
+          ? hatuduMensajem(context, (j['mensajem'] as String?) ?? t('kodigu_husu_admin'), erro: true)
+          : hatuduMensajem(context, t('kodigu_haruka_ona'));
     } catch (e) {
       if (mounted) hatuduMensajem(context, e, erro: true);
     }

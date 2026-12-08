@@ -68,6 +68,10 @@ class _TamaEkranState extends State<TamaEkran> {
 
   void _baKodigu(String email, Map<String, dynamic> j) {
     if (!mounted) return;
+    // Email la sai: kodigu iha painel Admin/Staff -> ba ekran kodigu nafatin ho mensajem
+    if (j['email_falha'] == true) {
+      hatuduMensajem(context, (j['mensajem'] as String?) ?? t('kodigu_husu_admin'), erro: true);
+    }
     Navigator.push(context, MaterialPageRoute(
       builder: (_) => KodiguEkran(
         email: email,

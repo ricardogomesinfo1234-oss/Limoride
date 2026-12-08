@@ -1,4 +1,4 @@
-﻿import logging
+import logging
 
 from django.conf import settings
 from django.contrib import messages
@@ -46,6 +46,11 @@ def _haruka_kodigu(user):
         logger.exception('Falla haruka email kodigu ba %s', user.email)
         return False
     return True
+
+
+def mensajem_email_falha():
+    """Email kodigu la sai. Kodigu hatudu iha painel (KODIGU_HATUDU_PAINEL=1): kliente husu kodigu ba Admin/Staff."""
+    return 'kodigu_husu_admin' if settings.KODIGU_HATUDU_PAINEL else 'email_kodigu_falha'
 
 
 @anauthenticated_user
@@ -162,7 +167,7 @@ def konfirma_kodigu(request):
         if _haruka_kodigu(user):
             messages.success(request, 'kodigu_haruka_ona' if dahuluk else 'kodigu_hotu_foun')
         else:
-            messages.error(request, 'email_kodigu_falha')
+            messages.error(request, mensajem_email_falha())
         if request.method == 'POST':
             return redirect('konfirma_kodigu')
     if request.method == 'POST':
@@ -207,7 +212,7 @@ def haruka_kodigu_fali(request):
         if haruka:
             messages.success(request, 'kodigu_haruka_ona')
         else:
-            messages.error(request, 'email_kodigu_falha')
+            messages.error(request, mensajem_email_falha())
     return redirect('konfirma_kodigu')
 
 

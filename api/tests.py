@@ -65,6 +65,26 @@ class ApiTest(TestCase):
         return kc.post(API + 'kliente/bokin/', dadus, format='json')
 
     # ---------- autentikasaun ----------
+    def test_email_falha_kodigu_iha_painel_app_ba_ekran_kodigu(self):
+        # Email la sai: KODIGU_HATUDU_PAINEL=1 -> 200 + email_falha (kliente husu kodigu ba Admin); lae -> 503
+        dadus = {'naran_kompletu': 'Ana Maria', 'email': 'ana@example.com', 'nasaun': 'Timor-Leste',
+                 'numeru_telefone': '77000001'}
+        with mock.patch('account.views.send_mail', side_effect=OSError('SMTP')), \
+                self.assertLogs('account.views', 'ERROR'), override_settings(KODIGU_HATUDU_PAINEL=True):
+            r = self.api.post(API + 'auth/kliente/rejistu/', dadus, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()['email_falha'])
+        self.assertIn('mensajem', r.json())
+        user = User.objects.get(email='ana@example.com')
+        kodigu = tb_kodigu.objects.filter(user=user, uza_ona=False).first().kodigu_klaru   # Admin haree iha painel
+        r = self.api.post(API + 'auth/kliente/konfirma/', {'email': 'ana@example.com', 'kodigu': kodigu}, format='json')
+        self.assertIn('token', r.json())
+        tb_kodigu.objects.all().delete()
+        with mock.patch('account.views.send_mail', side_effect=OSError('SMTP')), \
+                self.assertLogs('account.views', 'ERROR'), override_settings(KODIGU_HATUDU_PAINEL=False):
+            r = self.api.post(API + 'auth/kliente/tama/', {'email': 'ana@example.com'}, format='json')
+        self.assertEqual(r.status_code, 503)
+
     def test_kliente_rejistu_kodigu_email_no_token(self):
         token, user = self._token_kliente()
         self.assertEqual(len(mail.outbox), 1)                         # kodigu haruka ba email
