@@ -403,7 +403,7 @@ function mapaLayarTomak(mapa, kaixa) {
 // ---------- Voz navigasaun (driver): instrusaun dalan ho lian ne'ebé uza-na'in hili ----------
 // teks = { los, karuk, loos, karuk_uitoan, loos_uitoan, fila, rotunda, metru_tan ('{n} metru tan,'), agora,
 //          to_o_foti, to_o_destinu }. lian = 'tet' | 'id' | 'en' | 'pt' (Tetun uza voz Portugés).
-// La'o los: dala 3 de'it kada dalan. Lisuk: "100 metru tan, lisuk karuk" -> "5 metru tan, lisuk karuk".
+// La'o los: dala 3 de'it kada dalan. Lisuk: "100 metru tan" -> "30 metru tan" -> "5 metru tan, lisuk karuk" (molok tikungan).
 // To'o: "Ita to'o ona fatin kliente / destinu".
 var VOZ_LIAN = { tet: 'pt-PT', id: 'id-ID', en: 'en-US', pt: 'pt-PT' };
 var VOZ_TIPU = {
@@ -441,7 +441,7 @@ NavVoz.prototype.rota = function (route, alvu, tipuAlvu) {
     this.alvu = { pos: alvu, tipu: tipuAlvu };
     this.passu = (route.instructions || []).map(function (ins) {
         var c = route.coordinates[ins.index] || route.coordinates[0];
-        return { tipu: VOZ_TIPU[ins.type] || 'los', pos: [c.lat, c.lng], dist: ins.distance, ann100: false, ann30: false, los: 0, losIkus: 0 };
+        return { tipu: VOZ_TIPU[ins.type] || 'los', pos: [c.lat, c.lng], dist: ins.distance, ann100: false, ann30: false, ann5: false, dMin: Infinity, los: 0, losIkus: 0 };
     }).filter(function (p, i) { return i > 0 || p.tipu !== 'los'; });
     if (alvuFoun) { this.losAlvu = 0; }
 };
@@ -461,17 +461,27 @@ NavVoz.prototype.pozisaun = function (pos) {
         }
         return;
     }
-    // Instrusaun tuir mai (lisuk / rotunda); pontu ne'ebé liu ona (< 15 m) hasai
-    while (this.passu.length && distansiaKm(pos[0], pos[1], this.passu[0].pos[0], this.passu[0].pos[1]) * 1000 < 15) {
-        var liu = this.passu.shift();
-        if (liu.tipu !== 'los') { this.losAlvu = 0; }     // liu lisuk ona: dalan los foun (dala 3 fali)
+    // Pontu ne'ebé liu ona hasai: dalan los < 15 m; lisuk: depois avizu "5 metru tan" no (< 15 m ka dook fali)
+    while (this.passu.length) {
+        var p = this.passu[0];
+        var dp = distansiaKm(pos[0], pos[1], p.pos[0], p.pos[1]) * 1000;
+        var lisuk = p.tipu !== 'los' && p.tipu !== 'to_o';
+        if (!(lisuk ? p.ann5 && (dp < 15 || dp > p.dMin + 20) : dp < 15)) { break; }
+        this.passu.shift();
+        if (p.tipu !== 'los') { this.losAlvu = 0; }     // liu lisuk ona: dalan los foun (dala 3 fali)
     }
     var tuir = this.passu.filter(function (p) { return p.tipu !== 'los' && p.tipu !== 'to_o'; })[0];
     var d = tuir ? distansiaKm(pos[0], pos[1], tuir.pos[0], tuir.pos[1]) * 1000 : Infinity;
-    if (tuir && d <= 30 && !tuir.ann30) {
+    if (tuir) { tuir.dMin = Math.min(tuir.dMin, d); }
+    // "5 metru tan, lisuk karuk/loos": avizu ikus molok tikungan (GPS kada segundu, motor ~8 m/s)
+    if (tuir && d <= 22 && !tuir.ann5) {
+        tuir.ann5 = tuir.ann30 = tuir.ann100 = true;
+        this.koalia(t.metru_tan.replace('{n}', 5) + ' ' + this._fraze(tuir.tipu));
+        return;
+    }
+    if (tuir && d <= 40 && !tuir.ann30) {
         tuir.ann30 = tuir.ann100 = true;
-        var n = Math.max(5, Math.round(d / 5) * 5);
-        this.koalia(t.metru_tan.replace('{n}', n) + ' ' + this._fraze(tuir.tipu));
+        this.koalia(t.metru_tan.replace('{n}', Math.round(d / 10) * 10) + ' ' + this._fraze(tuir.tipu));
         return;
     }
     if (tuir && d <= 100 && !tuir.ann100) {

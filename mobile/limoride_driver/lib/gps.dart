@@ -25,8 +25,9 @@ class Gps {
     if (Platform.isAndroid) {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 5,
-        intervalDuration: const Duration(seconds: 5),
+        distanceFilter: 3,
+        // Kada segundu 1: voz navigasaun "5 metru tan lisuk" iha tempu (haruka ba server sei kada segundu 5)
+        intervalDuration: const Duration(seconds: 1),
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'LIMORIDE Driver online',
           notificationText: 'GPS haruka hela ba kliente. Taka: troka status ba Offline.',
@@ -39,14 +40,14 @@ class Gps {
     if (Platform.isIOS) {
       return AppleSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 5,
+        distanceFilter: 3,
         activityType: ActivityType.automotiveNavigation,
         pauseLocationUpdatesAutomatically: false,
         showBackgroundLocationIndicator: true,
         allowBackgroundLocationUpdates: true,
       );
     }
-    return const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 5);
+    return const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 3);
   }
 
   /// Hahu GPS (Online). False = GPS taka / izin la fó.

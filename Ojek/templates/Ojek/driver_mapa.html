@@ -1,4 +1,4 @@
-{% extends "Home/Layout.html" %}
+﻿{% extends "Home/Layout.html" %}
 {# Alerta pedidu rasik iha pájina ne'e: notifikasaun driver iha Layout la presiza #}
 {% block notif_driver %}{% endblock %}
 {% load lian_tags l10n %}
@@ -156,7 +156,7 @@
         laporErro(0, 'enderesu la seguru (HTTP): GPS bloku husi browser');
     } else if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(simuPozisaun, function () {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
-        navigator.geolocation.watchPosition(simuPozisaun, erroGps, { enableHighAccuracy: true, maximumAge: 3000 });
+        navigator.geolocation.watchPosition(simuPozisaun, erroGps, { enableHighAccuracy: true, maximumAge: 1000 });
     } else {
         testu.textContent = txt.erro;
         laporErro(0, 'browser la iha GPS');

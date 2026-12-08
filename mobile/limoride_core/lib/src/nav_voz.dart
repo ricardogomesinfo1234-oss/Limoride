@@ -7,7 +7,7 @@ import 'mapa.dart';
 
 /// Voz navigasaun driver (hanesan NavVoz iha web static/js/mapa.js), lian tuir hili uza-na'in:
 /// - La'o los: dala 3 de'it kada dalan los (kada segundu 30); liu lisuk = hahú fali.
-/// - Lisuk: "100 metru tan, lisuk karuk" no "5 metru tan, lisuk karuk".
+/// - Lisuk: "100 metru tan, lisuk karuk" -> "30 metru tan, ..." -> "5 metru tan, lisuk karuk" (molok to'o tikungan).
 /// - To'o: "Ita to'o ona fatin kliente" / "Ita to'o ona destinu".
 /// Tetun: voz Portugés (telemovel la iha voz Tetun).
 class NavVoz {
@@ -15,7 +15,8 @@ class NavVoz {
   final FlutterTts _tts = FlutterTts();
   bool ativu = true;
   List<Passu> _passu = [];
-  final _ann100 = <int>{}, _ann30 = <int>{};
+  final _ann100 = <int>{}, _ann30 = <int>{}, _ann5 = <int>{};
+  final _dMin = <int, double>{}; // distansia kiik liu ba kada lisuk (hatene liu ona)
   LatLng? _alvu;
   String _tipuAlvu = '';
   final _to_oOna = <String>{};
@@ -63,7 +64,12 @@ class NavVoz {
     _passu = r.passu.where((p) => p.pontu != null && p.tipu != 'hahu').toList();
     _ann100.clear();
     _ann30.clear();
+    _ann5.clear();
+    _dMin.clear();
   }
+
+  /// Distansia (metru) bainhira koalia "5 metru tan": GPS kada segundu ida, motor la'o ~8 m/s
+  static const metruAvizu5 = 22.0;
 
   String _fraze(String tipu) => t('voz_$tipu');
 
@@ -78,20 +84,34 @@ class NavVoz {
       }
       return;
     }
-    // Pontu lisuk ne'ebé liu ona (< 15 m) hasai; liu lisuk = dalan los foun
-    while (_passu.isNotEmpty && distansiaKm(pos, _passu.first.pontu!) * 1000 < 15) {
-      final liu = _passu.removeAt(0);
-      if (liu.tipu != 'los') _los = 0;
+    // Pontu ne'ebé liu ona hasai: dalan los < 15 m; lisuk: depois avizu "5 metru tan" no (< 15 m ka dook fali)
+    while (_passu.isNotEmpty) {
+      final p = _passu.first;
+      final dp = distansiaKm(pos, p.pontu!) * 1000;
+      final k = p.pontu.hashCode;
+      final lisuk = p.tipu != 'los' && p.tipu != 'to_o';
+      final liu = lisuk ? _ann5.contains(k) && (dp < 15 || dp > (_dMin[k] ?? dp) + 20) : dp < 15;
+      if (!liu) break;
+      _passu.removeAt(0);
+      if (p.tipu != 'los') _los = 0;
     }
     final idx = _passu.indexWhere((p) => p.tipu != 'los' && p.tipu != 'to_o');
     final tuir = idx < 0 ? null : _passu[idx];
     final d = tuir == null ? double.infinity : distansiaKm(pos, tuir.pontu!) * 1000;
     final xave = tuir == null ? -1 : tuir.pontu.hashCode;
-    if (tuir != null && d <= 30 && !_ann30.contains(xave)) {
+    if (tuir != null) _dMin[xave] = d < (_dMin[xave] ?? double.infinity) ? d : _dMin[xave]!;
+    // "5 metru tan, lisuk karuk/loos" (avizu ikus molok tikungan)
+    if (tuir != null && d <= metruAvizu5 && !_ann5.contains(xave)) {
+      _ann5.add(xave);
       _ann30.add(xave);
       _ann100.add(xave);
-      final n = (d / 5).round() * 5 < 5 ? 5 : (d / 5).round() * 5;
-      koalia('${t('voz_metru_tan').replaceAll('{n}', '$n')} ${_fraze(tuir.tipu)}');
+      koalia('${t('voz_metru_tan').replaceAll('{n}', '5')} ${_fraze(tuir.tipu)}');
+      return;
+    }
+    if (tuir != null && d <= 40 && !_ann30.contains(xave)) {
+      _ann30.add(xave);
+      _ann100.add(xave);
+      koalia('${t('voz_metru_tan').replaceAll('{n}', '${(d / 10).round() * 10}')} ${_fraze(tuir.tipu)}');
       return;
     }
     if (tuir != null && d <= 100 && !_ann100.contains(xave)) {
