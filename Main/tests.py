@@ -42,7 +42,18 @@ class ZonaTest(TestCase):
         html = r.content.decode()
         for url in (reverse('login'), reverse('lista_driver')):
             self.assertNotIn(url, html)
+        self.assertNotIn('menu-okos', html)       # ema seidauk login: la iha menu okos
+
+    def test_menu_okos_troka_sidebar(self):
+        # Sidebar hamoos: menu okos (bottom navigation) + butaun Menu loke folha ho menu hotu
+        from django.contrib.auth.models import Group, User
+        admin = User.objects.create_user('adm-okos', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        html = self.client.get(reverse('lista_driver')).content.decode()
         self.assertNotIn('page-sidebar', html)
+        for xave in ('class="menu-okos"', 'id="butaun-menu"', 'id="menu-folha"', reverse('tarifa_km')):
+            self.assertIn(xave, html)
 
     def test_klien_url_painel_404(self):
         for nama in ('login', 'mapa_admin', 'lista_konta', 'lista_log', 'driver_dashboard'):

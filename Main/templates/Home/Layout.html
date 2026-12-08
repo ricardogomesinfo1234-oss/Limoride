@@ -26,9 +26,6 @@
         <!-- START HEADER-->
         <header class="header">
             <div class="toolbar">
-                {% if user.is_authenticated and not sembunyi_menu %}
-                <button class="btn-header d-lg-none" id="butaun-menu" aria-label="Menu"><i class="fa fa-bars"></i></button>
-                {% endif %}
                 <a class="brand" href="{% url 'home' %}">
                     <img src="{% static 'img/logo-limoride.jpg' %}?v={{ aset_versi }}" class="logo-header" alt="LIMORIDE" width="46" height="46" style="width:46px;height:46px">
                     <span class="d-none d-md-inline">LIMO<span class="brand-tip">RIDE</span></span>{% if zona == 'painel' %} <small>Painel</small>{% endif %}
@@ -92,9 +89,8 @@
         </header>
         <!-- END HEADER-->
 
-        <!-- START SIDEBAR-->
+        <!-- MENU OKOS (bottom navigation) + folha menu hotu -->
         {% if user.is_authenticated and not sembunyi_menu %}{% include 'Home/Menu.html' %}{% endif %}
-        <!-- END SIDEBAR-->
 
         <div class="content-wrapper">
             {% if messages %}
@@ -242,11 +238,19 @@
                 }).catch(function () {});
         })();
 
+        // Butaun "Menu" iha menu okos: loke/taka folha menu hotu (klik kotuk, X ka Esc = taka)
         var butaunMenu = document.getElementById('butaun-menu');
         if (butaunMenu) {
+            var menuLoke = function (loke) {
+                document.body.classList.toggle('sidebar-loke', loke);
+                butaunMenu.setAttribute('aria-expanded', loke ? 'true' : 'false');
+            };
             butaunMenu.addEventListener('click', function () {
-                document.body.classList.toggle('sidebar-loke');
+                menuLoke(!document.body.classList.contains('sidebar-loke'));
             });
+            document.getElementById('menu-folha-kotuk').addEventListener('click', function () { menuLoke(false); });
+            document.getElementById('menu-folha-taka').addEventListener('click', function () { menuLoke(false); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menuLoke(false); } });
         }
 
         // Notifikasaun painel (kliente foun, driver hein aprova): API JSON, polling kada segundu 5, la presiza refresh

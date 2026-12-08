@@ -1,6 +1,41 @@
 ﻿{% load lian_tags %}
 {% with nama_url=request.resolver_match.url_name %}
-<nav class="page-sidebar">
+{# Menu okos (bottom navigation, hanesan aplikasaun): menu prinsipál 4 + butaun "Menu" loke menu hotu #}
+<nav class="menu-okos" aria-label="Menu">
+    {% if group == 'Kliente' %}
+    <a href="{% url 'home' %}" class="menu-okos-item{% if nama_url == 'home' %} ativu{% endif %}"><i class="fa fa-map"></i><span>{% t 'menu_mapa' %}</span></a>
+    <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu_hau' %}</span></a>
+    {% if menu_chat %}
+    <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>
+    {% else %}
+    <a href="{% url 'nada_konfigurasaun' %}" class="menu-okos-item{% if nama_url == 'nada_konfigurasaun' %} ativu{% endif %}"><i class="fa fa-music"></i><span>{% t 'menu_nada' %}</span></a>
+    {% endif %}
+    {% elif owner %}
+    <a href="{% url 'owner_dashboard' %}" class="menu-okos-item{% if nama_url == 'owner_dashboard' %} ativu{% endif %}"><i class="fa fa-pie-chart"></i><span>{% t 'menu_owner' %}</span></a>
+    <a href="{% url 'mapa_admin' %}" class="menu-okos-item{% if nama_url == 'mapa_admin' %} ativu{% endif %}"><i class="fa fa-map-marker"></i><span>{% t 'menu_peta_admin' %}</span></a>
+    <a href="{% url 'lista_driver' %}" class="menu-okos-item{% if nama_url == 'lista_driver' %} ativu{% endif %}"><i class="fa fa-list"></i><span>{% t 'menu_lista_driver' %}</span></a>
+    <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
+    {% elif internu %}
+    <a href="{% url 'mapa_admin' %}" class="menu-okos-item{% if nama_url == 'mapa_admin' %} ativu{% endif %}"><i class="fa fa-map-marker"></i><span>{% t 'menu_peta_admin' %}</span></a>
+    <a href="{% url 'lista_driver' %}" class="menu-okos-item{% if nama_url == 'lista_driver' %} ativu{% endif %}"><i class="fa fa-list"></i><span>{% t 'menu_lista_driver' %}</span></a>
+    <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
+    <a href="{% url 'lista_kliente' %}" class="menu-okos-item{% if nama_url == 'lista_kliente' %} ativu{% endif %}"><i class="fa fa-users"></i><span>{% t 'menu_lista_kliente' %}</span>{% if kliente_foun %}<b class="badge badge-danger">{{ kliente_foun }}</b>{% endif %}</a>
+    {% elif group == 'Driver' %}
+    <a href="{% url 'driver_dashboard' %}" class="menu-okos-item{% if nama_url == 'driver_dashboard' %} ativu{% endif %}"><i class="fa fa-dashboard"></i><span>{% t 'menu_dashboard' %}</span></a>
+    <a href="{% url 'driver_mapa' %}" class="menu-okos-item{% if nama_url == 'driver_mapa' %} ativu{% endif %}"><i class="fa fa-crosshairs"></i><span>{% t 'menu_lokasaun_ita' %}</span></a>
+    <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
+    <a href="{% url 'driver_depozitu' %}" class="menu-okos-item{% if nama_url == 'driver_depozitu' %} ativu{% endif %}"><i class="fa fa-money"></i><span>Depozitu</span></a>
+    {% endif %}
+    <button type="button" class="menu-okos-item" id="butaun-menu" aria-controls="menu-folha" aria-expanded="false"><i class="fa fa-th-large"></i><span>Menu</span></button>
+</nav>
+
+{# Folha menu hotu: sa'e husi okos bainhira klik "Menu" (lista hanesan menu sidebar uluk) #}
+<div class="menu-folha-kotuk" id="menu-folha-kotuk"></div>
+<nav class="menu-folha" id="menu-folha" aria-label="Menu">
+    <div class="menu-folha-ulun">
+        <span><i class="fa fa-th-large"></i> Menu</span>
+        <button type="button" class="menu-folha-taka" id="menu-folha-taka" aria-label="{% t 'fila' %}">&times;</button>
+    </div>
     <ul class="side-menu">
         {% if group == 'Kliente' %}
         <li><a href="{% url 'home' %}" class="{% if nama_url == 'home' %}ativu{% endif %}"><i class="fa fa-map"></i> {% t 'menu_mapa' %}</a></li>

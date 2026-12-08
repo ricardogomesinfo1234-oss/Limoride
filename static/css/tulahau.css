@@ -10,7 +10,8 @@
     --metan: #000;              /* fundu logo (ba ikon PWA de'it) */
     --testu: #1f2937;
     --linha: #d5d8ea;
-    --boot-sidebar: 230px;
+    --aas-menu-okos: 62px;      /* aas menu okos (bottom navigation) */
+    --laranja: #f6a53a;
     --aas-header: 56px;
 }
 
@@ -71,15 +72,54 @@ a:hover { color: var(--matak-nakukun); }
 .header .dropdown-menu a { color: var(--testu); }
 .header .dropdown-item.ativu { background: var(--matak-klaru); font-weight: 600; }
 
-/* ---------- Sidebar ---------- */
-.page-sidebar {
-    position: fixed; top: var(--aas-header); bottom: 0; left: 0;
-    width: var(--boot-sidebar);
-    background: var(--matak-forte); border-right: 1px solid var(--matak-nakukun);     /* MATAK LOGO */
-    overflow-y: auto; z-index: 1020;
-    transition: transform .2s;
+/* ---------- Menu okos (bottom navigation, hanesan aplikasaun) ---------- */
+.menu-okos {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1025;
+    height: calc(var(--aas-menu-okos) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fff; border-top: 1px solid var(--linha);
+    box-shadow: 0 -2px 12px rgba(16, 24, 64, .12);
+    display: flex; justify-content: center;
 }
-.side-menu { list-style: none; margin: 0; padding: 8px 0; }
+.menu-okos-item {
+    flex: 1 1 0; min-width: 0; max-width: 130px; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 6px 2px; background: none; border: 0; cursor: pointer;
+    color: #6b7280; font-size: 11px; font-weight: 600; text-decoration: none;
+}
+.menu-okos-item i { font-size: 21px; line-height: 1; }
+.menu-okos-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-okos-item:hover, .menu-okos-item:focus { color: var(--matak-forte); text-decoration: none; }
+.menu-okos-item.ativu, body.sidebar-loke #butaun-menu { color: var(--matak-forte); }
+.menu-okos-item.ativu::before, body.sidebar-loke #butaun-menu::before {
+    content: ''; position: absolute; top: 0; left: 22%; right: 22%; height: 3px;
+    border-radius: 0 0 3px 3px; background: var(--laranja);
+}
+.menu-okos-item .badge { position: absolute; top: 4px; left: calc(50% + 6px); font-size: 10px; }
+
+/* Folha menu hotu: sa'e husi okos */
+.menu-folha-kotuk {
+    position: fixed; inset: 0; z-index: 1040; background: rgba(10, 10, 40, .45);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.menu-folha {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1045;
+    max-width: 560px; max-height: 82vh; margin: 0 auto; overflow-y: auto;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    background: var(--matak-forte); border-radius: 18px 18px 0 0;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, .3);
+    transform: translateY(105%); transition: transform .25s ease; visibility: hidden;
+}
+body.sidebar-loke .menu-folha-kotuk { opacity: 1; pointer-events: auto; }
+body.sidebar-loke .menu-folha { transform: none; visibility: visible; }
+.menu-folha-ulun {
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px 6px; background: var(--matak-forte); color: #fff; font-weight: 700; font-size: 16px;
+}
+.menu-folha-ulun i { color: var(--matak-terang); }
+.menu-folha-taka { background: none; border: 0; color: #fff; font-size: 28px; line-height: 1; padding: 0 4px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .menu-folha, .menu-folha-kotuk { transition: none; } }
+.side-menu { list-style: none; margin: 0; padding: 0 0 8px; }
 .side-menu .heading {
     padding: 14px 18px 4px; font-size: 11px; text-transform: uppercase; color: var(--matak-terang); letter-spacing: .6px;
 }
@@ -96,8 +136,8 @@ a:hover { color: var(--matak-nakukun); }
 
 /* ---------- Konten ---------- */
 .content-wrapper {
-    margin-left: var(--boot-sidebar);
     padding-top: var(--aas-header);
+    padding-bottom: calc(var(--aas-menu-okos) + env(safe-area-inset-bottom));   /* la subar husi menu okos */
     min-height: 100vh;
     display: flex; flex-direction: column;
 }
@@ -222,9 +262,6 @@ a:hover { color: var(--matak-nakukun); }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 991px) {
-    .page-sidebar { transform: translateX(-100%); }
-    body.sidebar-loke .page-sidebar { transform: translateX(0); box-shadow: 4px 0 12px rgba(0,0,0,.2); }
-    .content-wrapper { margin-left: 0; }
     .page-heading, .page-content { padding-left: 15px; padding-right: 15px; }   /* hanesan gutter .row (la meluap) */
     .mapa-boot { height: 70vh; }
     .lista-ojek { max-height: none; }
@@ -273,7 +310,7 @@ a:hover { color: var(--matak-nakukun); }
 }
 
 /* ---------- Pájina la iha menu (ema seidauk login): fo de'it formuláriu ---------- */
-body.tanpa-menu .content-wrapper { margin-left: 0; }
+body.tanpa-menu .content-wrapper { padding-bottom: 0; }
 
 
 
@@ -498,7 +535,7 @@ body.tanpa-menu .content-wrapper { margin-left: 0; }
 /* Pájina chat rasik: chat enche layar */
 .chat-pajina { display: flex; flex-direction: column; }
 .chat-pajina .chat-kaixa { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
-.chat-pajina .chat-lista { flex: 1; height: calc(100vh - 290px); max-height: none; min-height: 260px; }
+.chat-pajina .chat-lista { flex: 1; height: calc(100vh - 290px - var(--aas-menu-okos)); max-height: none; min-height: 260px; }
 
 /* Mapa detallu pedidu: layar tomak (klik mapa / butaun Mapa boot), butaun Fila ba Mapa */
 .mapa-kaixa { position: relative; }
@@ -536,7 +573,8 @@ body.mapa-penuh-loke { overflow: hidden; }
 .mapa-kaixa.penuh.iha-buka .leaflet-top { top: 100px; }
 
 /* Driver tenke troka password: menu samping no menu header la ativu (kinur, la bele klik). Sai/lian ativu nafatin */
-body.tenke-troka-pw .page-sidebar a,
+body.tenke-troka-pw .menu-okos a,
+body.tenke-troka-pw .menu-folha a,
 body.tenke-troka-pw .header .brand,
 body.tenke-troka-pw #chat-header,
 body.tenke-troka-pw .header .dropdown-item:not(.butaun-sai):not([href*="lian"]) {

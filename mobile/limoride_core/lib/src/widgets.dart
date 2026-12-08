@@ -16,6 +16,51 @@ void hatuduMensajem(BuildContext context, Object mensajem, {bool erro = false}) 
     ));
 }
 
+/// Item menu okos: ikon + label. onTap null = ekran agora (item dahuluk).
+class MenuOkosItem {
+  final IconData ikon;
+  final String label;
+  final VoidCallback? onTap;
+  const MenuOkosItem(this.ikon, this.label, [this.onTap]);
+}
+
+/// Menu okos (bottom navigation, hanesan web): menu prinsipál + butaun "Menu" loke folha ho menu hotu.
+class MenuOkos extends StatelessWidget {
+  final List<MenuOkosItem> items;
+  final WidgetBuilder folha;
+  const MenuOkos({super.key, required this.items, required this.folha});
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigationBar(
+      selectedIndex: 0,
+      height: 66,
+      backgroundColor: Colors.white,
+      indicatorColor: Kor.laranja.withValues(alpha: 0.25),
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      destinations: [
+        for (final i in items) NavigationDestination(icon: Icon(i.ikon), label: i.label),
+        const NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Menu'),
+      ],
+      onDestinationSelected: (n) {
+        if (n == items.length) {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            showDragHandle: true,
+            backgroundColor: Colors.white,
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+            builder: (ctx) => SingleChildScrollView(child: folha(ctx)),
+          );
+        } else {
+          items[n].onTap?.call();
+        }
+      },
+    );
+  }
+}
+
 /// Bintang rankin (0-5, viajen iha tinan ida)
 class Bintang extends StatelessWidget {
   final int n;
@@ -101,8 +146,12 @@ class PassuViajen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final naran = [t('app_passu_haruka', 'Pedidu haruka'), t('app_passu_mai', 'Driver mai foti'),
-      t('app_passu_dalan', 'Iha dalan'), t('app_passu_to_o', "To'o ona")];
+    final naran = [
+      t('app_passu_haruka', 'Pedidu haruka'),
+      t('app_passu_mai', 'Driver mai foti'),
+      t('app_passu_dalan', 'Iha dalan'),
+      t('app_passu_to_o', "To'o ona")
+    ];
     final agora = {'pendente': 0, 'simu': 1, 'kaer': 2, 'remata': 3}[status] ?? -1;
     return Row(
       children: List.generate(naran.length, (i) {

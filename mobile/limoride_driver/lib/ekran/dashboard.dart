@@ -226,7 +226,10 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         builder: (ctx) => AlertDialog(
           title: Text(opsaun[hili]!.$1),
           content: TextField(
-              controller: teks, maxLines: 3, decoration: InputDecoration(hintText: t('lbl_deskrisaun_halangan'), helperText: t('halangan_bantuan'), helperMaxLines: 3)),
+              controller: teks,
+              maxLines: 3,
+              decoration: InputDecoration(
+                  hintText: t('lbl_deskrisaun_halangan'), helperText: t('halangan_bantuan'), helperMaxLines: 3)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('fila'))),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('rai'))),
@@ -276,7 +279,16 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             ),
         ],
       ),
-      drawer: _menu(),
+      // Menu okos (hanesan web): Dashboard, Pedidu, Depozitu, Chat + "Menu" (folha ho menu hotu)
+      bottomNavigationBar: MenuOkos(
+        items: [
+          MenuOkosItem(Icons.dashboard, t('menu_dashboard')),
+          MenuOkosItem(Icons.history, t('menu_pedidu'), () => _loke(_istoria())),
+          MenuOkosItem(Icons.account_balance_wallet, t('app_depozitu', 'Depozitu'), () => _loke(const DepozituEkran())),
+          MenuOkosItem(Icons.forum, t('chat'), () => _loke(const ChatListaEkran(lalais: lalaisDriver))),
+        ],
+        folha: (_) => _menu(),
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
@@ -285,7 +297,8 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         },
         child: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 24), children: [
           if (_erro != null)
-            _kaixa(Padding(padding: const EdgeInsets.all(12), child: Text(_erro!, style: const TextStyle(color: Kor.mean)))),
+            _kaixa(Padding(
+                padding: const EdgeInsets.all(12), child: Text(_erro!, style: const TextStyle(color: Kor.mean)))),
           if (_bloku)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -379,7 +392,9 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
           clipBehavior: Clip.antiAlias,
           child: ime == null || ime.foto.isEmpty
               ? const Icon(Icons.two_wheeler, size: 54, color: Kor.navy)
-              : Image.network(ime.foto, headers: Api.i.headers, fit: BoxFit.cover,
+              : Image.network(ime.foto,
+                  headers: Api.i.headers,
+                  fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 54, color: Kor.navy)),
         ),
         const SizedBox(height: 10),
@@ -398,7 +413,8 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             decoration: BoxDecoration(color: const Color(0xFF1F2937), borderRadius: BorderRadius.circular(8)),
             child: Text(ime.plat,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 15)),
+                style:
+                    const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 15)),
           ),
         if (ime != null && ime.jenis == 'ojek')
           Padding(
@@ -438,11 +454,15 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                 Icon(online ? Icons.toggle_on : Icons.toggle_off, color: Colors.white, size: 30),
                 const SizedBox(width: 6),
                 _muda
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                     : Text(online ? 'ONLINE' : 'OFFLINE',
                         style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
               ]),
-              Text(online ? t('app_online_info', 'Ita bele simu pedidu. Klik atu para.') : t('app_offline_info', 'Klik atu hahú servisu.'),
+              Text(
+                  online
+                      ? t('app_online_info', 'Ita bele simu pedidu. Klik atu para.')
+                      : t('app_offline_info', 'Klik atu hahú servisu.'),
                   style: const TextStyle(color: Colors.white, fontSize: 14)),
             ]),
           ),
@@ -521,8 +541,8 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                         Container(
                           width: 86,
                           height: 86,
-                          decoration: BoxDecoration(
-                              color: const Color(0xFF16A34A).withOpacity(0.18), shape: BoxShape.circle),
+                          decoration:
+                              BoxDecoration(color: const Color(0xFF16A34A).withOpacity(0.18), shape: BoxShape.circle),
                         ),
                       PontuMapa(
                         kor: online ? const Color(0xFF16A34A) : Kor.kinur,
@@ -690,91 +710,95 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     );
   }
 
+  void _loke(Widget ekran) => Navigator.push(context, MaterialPageRoute(builder: (_) => ekran));
+
+  Widget _istoria() => IstoriaEkran(
+        driver: true,
+        onLoke: (ctx, p) =>
+            p.ativu ? Navigator.push(ctx, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: p.id))) : null,
+      );
+
+  /// Folha "Menu" (husi menu okos): menu hotu hanesan Drawer uluk
   Widget _menu() {
-    return Drawer(
-      child: ListView(padding: EdgeInsets.zero, children: [
-        DrawerHeader(
-          decoration: const BoxDecoration(color: Kor.navy),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Logo(size: 54),
-            const SizedBox(height: 10),
-            Text(_ime?.naran ?? 'LIMORIDE Driver',
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-            if (_ime != null) Bintang(_ime!.bintang, size: 15),
-          ]),
-        ),
-        ListTile(
-          leading: const Icon(Icons.dashboard),
-          title: Text(t('menu_dashboard')),
-          onTap: () => Navigator.pop(context),
-        ),
-        ListTile(
-          leading: const Icon(Icons.history),
-          title: Text(t('menu_pedidu')),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(context, MaterialPageRoute(
-              builder: (_) => IstoriaEkran(
-                driver: true,
-                onLoke: (ctx, p) => p.ativu
-                    ? Navigator.push(ctx, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: p.id)))
-                    : null,
-              ),
-            ));
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.account_balance_wallet),
-          title: Text(t('app_depozitu', 'Depozitu')),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const DepozituEkran()));
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.forum),
-          title: Text(t('chat')),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatListaEkran(lalais: lalaisDriver)));
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.music_note),
-          title: Text(t('menu_nada')),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const NadaEkran()));
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.monitor_heart),
-          title: Text(t('menu_status')),
-          onTap: () {
-            Navigator.pop(context);
-            _statusOjek();
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.lock),
-          title: Text(t('troka_password')),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const TrokaPasswordEkran()));
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.logout, color: Kor.mean),
-          title: Text(t('menu_sai')),
-          onTap: () async {
-            if (_online) await _trokaStatus('la_aktivu');
-            await Gps.para();
-            await Notif.logout();
-            if (!mounted) return;
-            Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginEkran()), (_) => false);
-          },
-        ),
-      ]),
-    );
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Kor.navy, borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Logo(size: 54),
+          const SizedBox(height: 10),
+          Text(_ime?.naran ?? 'LIMORIDE Driver',
+              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+          if (_ime != null) Bintang(_ime!.bintang, size: 15),
+        ]),
+      ),
+      ListTile(
+        leading: const Icon(Icons.dashboard),
+        title: Text(t('menu_dashboard')),
+        onTap: () => Navigator.pop(context),
+      ),
+      ListTile(
+        leading: const Icon(Icons.history),
+        title: Text(t('menu_pedidu')),
+        onTap: () {
+          Navigator.pop(context);
+          _loke(_istoria());
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.account_balance_wallet),
+        title: Text(t('app_depozitu', 'Depozitu')),
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const DepozituEkran()));
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.forum),
+        title: Text(t('chat')),
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatListaEkran(lalais: lalaisDriver)));
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.music_note),
+        title: Text(t('menu_nada')),
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const NadaEkran()));
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.monitor_heart),
+        title: Text(t('menu_status')),
+        onTap: () {
+          Navigator.pop(context);
+          _statusOjek();
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.lock),
+        title: Text(t('troka_password')),
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const TrokaPasswordEkran()));
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.logout, color: Kor.mean),
+        title: Text(t('menu_sai')),
+        onTap: () async {
+          if (_online) await _trokaStatus('la_aktivu');
+          await Gps.para();
+          await Notif.logout();
+          if (!mounted) return;
+          Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginEkran()), (_) => false);
+        },
+      ),
+      const SizedBox(height: 12),
+    ]);
   }
 }
