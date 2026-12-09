@@ -171,10 +171,38 @@ class _TamaEkranState extends State<TamaEkran> {
               labelColor: Kor.navy,
               indicatorColor: Kor.laranja,
               labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-              tabs: [Tab(text: t('menu_daftar_kliente')), Tab(text: t('iha_konta_ona'))],
+              tabs: [Tab(text: t('tab_tama')), Tab(text: t('menu_daftar_kliente'))],  // Login uluk, depois Rejistu
             ),
             Expanded(
               child: TabBarView(children: [
+                // ---------- Tama (iha konta ona) ----------
+                SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(t('tama_instrusaun'), style: const TextStyle(color: Colors.black54)),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _emailTama,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      decoration: InputDecoration(labelText: t('lbl_email'), prefixIcon: const Icon(Icons.email)),
+                    ),
+                    const SizedBox(height: 22),
+                    ElevatedButton(
+                      onPressed: _hein ? null : _tama,
+                      child: _hein ? const CircularProgressIndicator(color: Colors.white) : Text(t('haruka_kodigu')),
+                    ),
+                    const SizedBox(height: 18),
+                    // Seidauk iha konta: ba tab Rejistu
+                    Builder(
+                      builder: (ctx) => TextButton.icon(
+                        onPressed: () => DefaultTabController.of(ctx).animateTo(1),
+                        icon: const Icon(Icons.person_add_alt_1),
+                        label: Text('${t('seidauk_iha_konta')} ${t('menu_daftar_kliente')}'),
+                      ),
+                    ),
+                  ]),
+                ),
                 // ---------- Rejistu Kliente ----------
                 SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
@@ -221,25 +249,6 @@ class _TamaEkranState extends State<TamaEkran> {
                       ),
                     ]),
                   ),
-                ),
-                // ---------- Tama (iha konta ona) ----------
-                SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(t('tama_instrusaun'), style: const TextStyle(color: Colors.black54)),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _emailTama,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      decoration: InputDecoration(labelText: t('lbl_email'), prefixIcon: const Icon(Icons.email)),
-                    ),
-                    const SizedBox(height: 22),
-                    ElevatedButton(
-                      onPressed: _hein ? null : _tama,
-                      child: _hein ? const CircularProgressIndicator(color: Colors.white) : Text(t('haruka_kodigu')),
-                    ),
-                  ]),
                 ),
               ]),
             ),

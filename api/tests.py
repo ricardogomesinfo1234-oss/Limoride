@@ -85,6 +85,20 @@ class ApiTest(TestCase):
             r = self.api.post(API + 'auth/kliente/tama/', {'email': 'ana@example.com'}, format='json')
         self.assertEqual(r.status_code, 503)
 
+    def test_rejistu_email_temporariu_la_simu(self):
+        from account.email_temporariu import email_temporariu
+        for e in ('x@mailinator.com', 'a@b.yopmail.com', 'z@temp-mail.org', 'q@my-tempmail-box.net', 'k@10minutemail.com'):
+            self.assertTrue(email_temporariu(e), e)
+        for e in ('ana@gmail.com', 'b@yahoo.com', 'c@outlook.com', 'd@gov.tl'):
+            self.assertFalse(email_temporariu(e), e)
+        r = self.api.post(API + 'auth/kliente/rejistu/', {
+            'naran_kompletu': 'Temp Mail', 'email': 'teste@yopmail.com', 'nasaun': 'Timor-Leste',
+            'numeru_telefone': '77000099'}, format='json', HTTP_X_LIAN='id')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('sementara', r.json()['erro'])
+        self.assertFalse(User.objects.filter(email='teste@yopmail.com').exists())
+        self.assertEqual(len(mail.outbox), 0)                         # la haruka OTP
+
     def test_kliente_rejistu_kodigu_email_no_token(self):
         token, user = self._token_kliente()
         self.assertEqual(len(mail.outbox), 1)                         # kodigu haruka ba email

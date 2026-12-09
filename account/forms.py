@@ -7,6 +7,7 @@ from Main.kodigu_nasaun import KODIGU_BA_NASAUN, NASAUN_KODIGU, bandeira
 from Main.lian import tradus
 
 from .models import tb_nada
+from .email_temporariu import email_temporariu
 from .seguransa import email_reservadu
 
 
@@ -27,6 +28,9 @@ class KlienteForm(ErroTetunMixin, forms.Form):
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()
+        if email_temporariu(email):
+            # Email temporáriu (temp mail / 10minutemail...) la simu: tenke email rasik ne'ebé uza beibeik
+            raise forms.ValidationError(tradus('erro_email_temporariu'))
         if email_reservadu(email):
             raise forms.ValidationError(tradus('erro_email_uza'))
         return email

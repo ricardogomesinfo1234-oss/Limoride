@@ -528,6 +528,8 @@ DATA = [
     ('menu_sek_driver', 'Driver no Mapa', 'Driver & Peta', 'Drivers & Map', 'Motoristas e Mapa'),
     ('menu_sek_finansa', 'Finansa', 'Keuangan', 'Finance', 'Finanças'),
     ('menu_sek_operasaun', 'Kliente no Pedidu', 'Klien & Pesanan', 'Customers & Orders', 'Clientes e Pedidos'),
+    ('erro_email_temporariu', "Email temporáriu (temp mail) la simu. Uza ita-nia email rasik (ex. Gmail).", 'Email sementara (temp mail) tidak diterima. Gunakan email Anda sendiri (mis. Gmail).', 'Temporary (disposable) email is not accepted. Please use your own email (e.g. Gmail).', 'Email temporário não é aceite. Use o seu próprio email (ex. Gmail).'),
+    ('tab_tama', 'Tama (Login)', 'Masuk (Login)', 'Log in', 'Entrar'),
     ('nu_lista', 'No.', 'No.', 'No.', 'N.º'),
     ('kurangu_kada_viajen', 'Kurangu kada viajen', 'Potongan per perjalanan', 'Fee per trip', 'Taxa por viagem'),
     ('rekap_formula', 'Kliente hira x folin kada viajen = tenke setor (ex. 4 x $0.25 = $1.00)', 'Jumlah klien x potongan per perjalanan = harus setor (mis. 4 x $0.25 = $1.00)', 'Customers x fee per trip = amount to settle (e.g. 4 x $0.25 = $1.00)', 'Clientes x taxa por viagem = valor a acertar (ex. 4 x $0.25 = $1.00)'),
