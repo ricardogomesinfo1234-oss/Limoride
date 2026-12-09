@@ -70,7 +70,7 @@
                         {% for t in historiku %}
                             <tr><td class="text-muted">{% numeru historiku forloop.counter %}</td>
                                 <td>{{ t.data|date:"d/m/Y H:i" }}</td>
-                                <td>{{ t.get_tipu_display }}{% if t.pedidu_id %} <span class="text-muted small">#{{ t.pedidu_id }}</span>{% endif %}</td>
+                                <td>{{ t.get_tipu_display }}{% if t.pedidu_id %} <span class="text-muted small">#{{ t.pedidu_id }}</span>{% endif %}{% if t.loron_selu %}<div class="small text-success">{% t 'rekap_selu_loron' %} {{ t.loron_selu|date:"d/m/Y" }}</div>{% endif %}</td>
                                 <td class="{% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}</td>
                                 <td class="{% if t.saldo_depois < 0 %}text-danger fw-bold{% endif %}">{{ t.saldo_depois|dolar }}</td>
                                 <td class="text-end text-nowrap">

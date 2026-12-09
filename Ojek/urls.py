@@ -69,6 +69,7 @@ urlpatterns = [
     # Depozitu driver (Admin/Superadmin) & pájina bloku driver
     path('depozitu/', depozitu_views.depozitu_lista, name='depozitu_lista'),
     path('depozitu/<int:pk>/', depozitu_views.depozitu_tambah, name='depozitu_tambah'),
+    path('depozitu/<int:pk>/rekap-selu/', depozitu_views.rekap_selu, name='rekap_selu'),
     path('depozitu/transasaun/<int:pk>/edit/', depozitu_views.transasaun_edit, name='transasaun_edit'),
     path('depozitu/transasaun/<int:pk>/hamoos/', depozitu_views.transasaun_hamoos, name='transasaun_hamoos'),
     path('driver/bloku/', depozitu_views.driver_bloku, name='driver_bloku'),

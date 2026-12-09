@@ -66,6 +66,7 @@ def depozitu_tambah(request, pk):
         'ba_registu': ba_registu,
         'historiku': dep.transasaun.all()[:50],
         'rekap': rekap_loron(dep),
+        'rekap_bele_selu': True,      # Admin: butaun Selu kada loron iha rekap
         'folin_viajen': folin_kada_viajen(driver),
         'tipu': 'depozitu',
     })
@@ -88,6 +89,28 @@ def transasaun_edit(request, pk):
     form.fields['montante'].label = tradus('montante')
     return render(request, 'Ojek/transasaun_edit.html', {
         'driver': driver, 'transasaun': transasaun, 'form': form, 'tipu': 'depozitu'})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def rekap_selu(request, pk):
+    """Rekap kada loron: Admin rejista setor ba deve loron ida (POST). Montante padraun = deve tomak loron ne'e
+    -> restu loron ne'e sai $0 (Lunas, matak). Montante ki'ik liu: restu sei mean (deve). Edit/hamoos iha Istóriku."""
+    from datetime import date
+    driver = get_object_or_404(tb_driver, pk=pk)
+    if request.method == 'POST':
+        try:
+            loron = date.fromisoformat(request.POST.get('loron', ''))
+            montante = Decimal(request.POST.get('montante', '')).quantize(Decimal('0.01'))
+        except (ValueError, ArithmeticError):
+            messages.error(request, tradus('rekap_selu_erro'))
+            return redirect('depozitu_tambah', pk=driver.pk)
+        if montante <= 0:
+            messages.error(request, tradus('rekap_selu_erro'))
+            return redirect('depozitu_tambah', pk=driver.pk)
+        dep = aumenta_depozitu(driver, montante, loron_selu=loron)
+        messages.success(request, f"{tradus('rekap_selu_ok')} {loron:%d/%m/%Y}: ${montante}. Saldo: ${dep.saldo}")
+    return redirect('depozitu_tambah', pk=driver.pk)
 
 
 @login_required

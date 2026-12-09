@@ -2,6 +2,7 @@ from decimal import Decimal
 from functools import wraps
 
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import redirect
 
 from .models import tb_depozitu, tb_komisaun, tb_transasaun
@@ -31,12 +32,13 @@ def garante_depozitu(driver):
 
 
 @transaction.atomic
-def aumenta_depozitu(driver, montante):
-    """Hatama deposito ba driver ida. Retorna depozitu ne'ebé atualiza ona."""
+def aumenta_depozitu(driver, montante, loron_selu=None):
+    """Hatama deposito ba driver ida. loron_selu = setor ba deve loron ida (Rekap). Retorna depozitu ne'ebé atualiza ona."""
     dep = tb_depozitu.objects.select_for_update().get(pk=garante_depozitu(driver).pk)
     dep.saldo = (dep.saldo or Decimal('0')) + Decimal(montante)
     dep.save(update_fields=['saldo'])
-    tb_transasaun.objects.create(depozitu=dep, tipu='deposito', montante=montante, saldo_depois=dep.saldo)
+    tb_transasaun.objects.create(depozitu=dep, tipu='deposito', montante=montante, saldo_depois=dep.saldo,
+                                 loron_selu=loron_selu)
     return dep
 
 
@@ -105,8 +107,10 @@ def rekap_loron(dep, loron=30):
         return []
     hahu = timezone.localdate() - timedelta(days=loron - 1)
     rekap = {}
-    for t in dep.transasaun.filter(data__gte=timezone.now() - timedelta(days=loron + 1)):
-        data = timezone.localtime(t.data).date()
+    folin = folin_kada_viajen(dep.driver)
+    for t in dep.transasaun.filter(Q(data__gte=timezone.now() - timedelta(days=loron + 1)) | Q(loron_selu__gte=hahu)):
+        # Setor ho 'loron_selu' (butaun Selu iha rekap) tama iha loron ne'ebé nia selu, la'ós loron hatama
+        data = t.loron_selu or timezone.localtime(t.data).date()
         if data < hahu:
             continue
         r = rekap.setdefault(data, {'data': data, 'kliente': 0, 'kurangu': Decimal('0'), 'setor': Decimal('0'),
@@ -123,6 +127,10 @@ def rekap_loron(dep, loron=30):
     lista = sorted(rekap.values(), key=lambda r: r['data'], reverse=True)
     for r in lista:
         r['restu'] = r['setor'] - r['kurangu']   # pozitivu = setor liu; negativu = deve loron ne'e
+        r['deve'] = -r['restu'] if r['restu'] < 0 else Decimal('0')
+        r['lunas'] = r['kurangu'] > 0 and r['restu'] >= 0       # selu ona hotu: mosu $0 / Lunas (matak)
+        # Fórmula: kliente x $0.25 (hatudu de'it se loos ho tarifa ne'ebé kurangu duni)
+        r['formula'] = folin * r['kliente'] if folin is not None and folin * r['kliente'] == r['tarifa'] else None
     return lista
 
 

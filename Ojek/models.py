@@ -536,6 +536,8 @@ class tb_transasaun(models.Model):
     tipu = models.CharField(max_length=10, choices=TIPU, verbose_name='Tipu')
     montante = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Montante (USD)')
     saldo_depois = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Saldo Depois')
+    # Setor ba loron ida (Rekap kada loron: butaun Selu) -> deve loron ne'e sai $0 (Lunas)
+    loron_selu = models.DateField(null=True, blank=True, verbose_name="Selu ba loron")
     pedidu = models.ForeignKey(
         'tb_pedidu', on_delete=models.SET_NULL, null=True, blank=True, related_name='transasaun_depozitu')
     data = models.DateTimeField(auto_now_add=True, verbose_name='Data')

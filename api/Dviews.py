@@ -200,7 +200,8 @@ def depozitu(request):
         'rekap': [{
             'data': r['data'].strftime('%d/%m/%Y'), 'kliente': r['kliente'], 'kurangu': float(r['kurangu']),
             'tarifa': float(r['tarifa']), 'multa': float(r['multa']),
-            'setor': float(r['setor']), 'restu': float(r['restu']),
+            'setor': float(r['setor']), 'restu': float(r['restu']), 'lunas': r['lunas'],
+            'formula': float(r['formula']) if r['formula'] is not None else None,
         } for r in rekap_loron(dep)],
         'tenke_setor': float(dep.tenke_setor) if dep else 0.0,
         'transasaun': [{

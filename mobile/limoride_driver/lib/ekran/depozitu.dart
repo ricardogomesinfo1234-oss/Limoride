@@ -149,14 +149,18 @@ class _DepozituEkranState extends State<DepozituEkran> {
                       final multa = ((r['multa'] as num?) ?? 0).toDouble();
                       // ex. -$1.00 (4 x $0.25)
                       var detalle = '';
-                      if (n > 0 && folinViajen != null) detalle += '\n$n × ${folin(folinViajen)}';
+                      if (n > 0 && folinViajen != null && r['formula'] != null) detalle += '\n$n × ${folin(folinViajen)}';
                       if (multa > 0) detalle += '\n+${folin(multa)}';
                       return _linhaRekap(
                         (r['data'] as String).substring(0, 5),
                         '${r['kliente']}',
                         (kurangu > 0 ? '-${folin(kurangu)}' : folin(0)) + detalle,
                         folin((r['setor'] as num).toDouble()),
-                        folin(restu),
+                        // Selu ona (Lunas): $0 matak; seidauk selu: mean
+                        folin(restu) +
+                            (restu < 0
+                                ? '\n${t('rekap_seidauk_selu', 'Seidauk selu')}'
+                                : (r['lunas'] == true ? '\n✓ ${t('rekap_lunas', 'Selu ona')}' : '')),
                         korRestu: restu < 0 ? Kor.mean : Kor.matak,
                       );
                     }),

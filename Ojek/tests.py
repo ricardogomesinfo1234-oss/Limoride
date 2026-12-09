@@ -2765,3 +2765,46 @@ class MapaDriverHotuTest(DriverOnlineDashboardTest):
         conteudo = open('Main/templates/Home/home.html', encoding='utf-8').read()
         self.assertIn('data-kategoria="hotu"', conteudo)
         self.assertIn("var KATEGORIA = 'hotu';", conteudo)
+
+
+class RekapSeluLoronTest(DepozituDriverTest):
+    """Rekap kada loron: Admin klik Selu ba loron ida -> deve loron ne'e sai $0 (Lunas); seidauk selu = mean."""
+
+    def test_selu_loron_deve_sai_zero_lunas(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .depozitu import rekap_loron
+        driver = self._driver_ho_depozitu(0)
+        driver.modu_selu = 'setor'
+        driver.save(update_fields=['modu_selu'])
+        from .depozitu import garante_depozitu
+        dep = garante_depozitu(driver)
+        ontem = timezone.now() - timedelta(days=1)
+        for _ in range(4):
+            dep.transasaun.create(tipu='tarifa', montante=Decimal('-0.25'), saldo_depois=0)
+        dep.transasaun.update(data=ontem)
+        dep.saldo = Decimal('-1.00')
+        dep.save(update_fields=['saldo'])
+        loron = timezone.localtime(ontem).date()
+        r = rekap_loron(dep)[0]
+        self.assertEqual((r['restu'], r['deve'], r['lunas']), (Decimal('-1.00'), Decimal('1.00'), False))
+
+        self.client.force_login(self.admin)
+        pajina = self.client.get(reverse('depozitu_tambah', args=[driver.pk]))
+        self.assertContains(pajina, reverse('rekap_selu', args=[driver.pk]))
+        response = self.client.post(reverse('rekap_selu', args=[driver.pk]),
+                                    {'loron': loron.isoformat(), 'montante': '1.00'})
+        self.assertRedirects(response, reverse('depozitu_tambah', args=[driver.pk]), fetch_redirect_response=False)
+        dep.refresh_from_db()
+        self.assertEqual(dep.saldo, Decimal('0.00'))
+        rekap = rekap_loron(dep)
+        self.assertEqual(len(rekap), 1)                   # setor tama iha loron ontem, la'ós ohin
+        self.assertEqual((rekap[0]['restu'], rekap[0]['lunas']), (Decimal('0.00'), True))
+        self.assertFalse(dep.bloku)
+
+    def test_driver_la_bele_selu_rasik(self):
+        driver = self._driver_ho_depozitu(5)
+        self.client.force_login(driver.user)
+        self.client.post(reverse('rekap_selu', args=[driver.pk]), {'loron': '2026-01-01', 'montante': '9'})
+        driver.depozitu.refresh_from_db()
+        self.assertEqual(driver.depozitu.saldo, Decimal('5'))

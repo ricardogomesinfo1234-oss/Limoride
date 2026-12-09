@@ -22,10 +22,21 @@
                         <td>{{ r.data|date:"d/m/Y" }}</td>
                         <td class="text-center fw-bold">{{ r.kliente }}</td>
                         <td class="text-right text-danger">{% if r.kurangu %}-${{ r.kurangu }}{% else %}$0.00{% endif %}
-                            {% if r.kliente %}<div class="small text-muted">{{ r.kliente }} &times; {% if folin_viajen is not None %}${{ folin_viajen }}{% else %}{% t 'tarifa' %}{% endif %} = ${{ r.tarifa }}</div>{% endif %}
+                            {% if r.kliente %}<div class="small text-muted">{% if r.formula is not None %}{{ r.kliente }} &times; ${{ folin_viajen }} = ${{ r.formula }}{% else %}{{ r.kliente }} {% t 'rekap_kliente' %}: {% t 'tarifa' %} ${{ r.tarifa }}{% endif %}</div>{% endif %}
                             {% if r.multa %}<div class="small text-muted">+ {% t 'multa_kansela' %} ${{ r.multa }}</div>{% endif %}</td>
                         <td class="text-right text-success">${{ r.setor }}</td>
-                        <td class="text-right fw-bold {% if r.restu < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.restu|dolar }}</td>
+                        <td class="text-right fw-bold {% if r.restu < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.restu|dolar }}
+                            {% if r.restu < 0 %}<div><span class="badge badge-danger">{% t 'rekap_seidauk_selu' %}</span></div>
+                            {% elif r.lunas %}<div><span class="badge badge-success"><i class="fa fa-check"></i> {% t 'rekap_lunas' %}</span></div>{% endif %}
+                            {% if rekap_bele_selu and r.restu < 0 %}
+                            {# Admin: setor ba deve loron ne'e (padraun deve tomak -> restu $0 Lunas) #}
+                            <form method="post" action="{% url 'rekap_selu' driver.pk %}" class="form-inline justify-content-end mt-1 flex-nowrap">
+                                {% csrf_token %}
+                                <input type="hidden" name="loron" value="{{ r.data|date:'Y-m-d' }}">
+                                <input type="number" name="montante" value="{{ r.deve }}" step="0.01" min="0.01" class="form-control form-control-sm mr-1" style="width:80px">
+                                <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('{% t 'rekap_selu_loron' %} {{ r.data|date:'d/m/Y' }}?')"><i class="fa fa-check"></i> {% t 'rekap_selu_btn' %}</button>
+                            </form>
+                            {% endif %}</td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="6" class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>

@@ -1,7 +1,7 @@
 name: limoride_kliente
 description: LIMORIDE - aplikasaun kliente (bokin ojek no kareta).
 publish_to: none
-version: 1.0.2+3
+version: 1.0.3+4
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
