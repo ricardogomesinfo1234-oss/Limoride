@@ -1,4 +1,4 @@
-"""Importa Tarifa Kareta husi CSV (Excel). Formatu: Merek / Modelu, Modu, Distansia Dahuluk (km),
+"""Importa Tarifa Kareta husi Excel (.xlsx) ka CSV. Formatu: Merek / Modelu, Modu, Distansia Dahuluk (km),
 Aumenta kada KM ($), KM, Folin ($) — liña ida kada KM. Merek hanesan iha liña barak = folin 1 KM, 2 KM..."""
 import csv
 import io
@@ -18,17 +18,47 @@ def _desimal(teks):
     return Decimal(teks).quantize(Decimal('0.01')) if teks else None
 
 
-def importa_csv(arkivu):
-    """Fila (merek foun, merek atualiza, lista erru). Erru ruma = la rai buat ida."""
+def _teks_selula(valor):
+    """Valor selula Excel -> teks (1.5 -> '1.5', 2.0 -> '2')."""
+    if valor is None:
+        return ''
+    if isinstance(valor, float) and valor.is_integer():
+        return str(int(valor))
+    return str(valor)
+
+
+def _lee_xlsx(dadus):
+    """Lee folha dahuluk husi arkivu Excel (.xlsx). Fila lista liña (teks) ka None se arkivu la loos."""
+    from openpyxl import load_workbook
     try:
-        teks = arkivu.read().decode('utf-8-sig')
+        livru = load_workbook(io.BytesIO(dadus), read_only=True, data_only=True)
+        folha = livru.worksheets[0]
+        liña_sira = [[_teks_selula(v) for v in liña] for liña in folha.iter_rows(values_only=True)]
+        livru.close()
+    except Exception:
+        return None
+    return liña_sira
+
+
+def _lee_csv(dadus):
+    try:
+        teks = dadus.decode('utf-8-sig')
     except UnicodeDecodeError:
-        return 0, 0, [tradus('importa_erro_arkivu')]
+        return None
     try:
         dialeto = csv.Sniffer().sniff(teks.splitlines()[0] if teks else ',', delimiters=',;\t')
     except csv.Error:
         dialeto = csv.excel
-    liña_sira = list(csv.reader(io.StringIO(teks), dialeto))
+    return list(csv.reader(io.StringIO(teks), dialeto))
+
+
+def importa_csv(arkivu):
+    """Arkivu Excel (.xlsx) ka CSV. Fila (merek foun, merek atualiza, lista erru). Erru ruma = la rai buat ida."""
+    dadus = arkivu.read()
+    # .xlsx mak arkivu zip (hahu ho 'PK')
+    liña_sira = _lee_xlsx(dadus) if dadus[:2] == b'PK' else _lee_csv(dadus)
+    if liña_sira is None:
+        return 0, 0, [tradus('importa_erro_arkivu')]
     if len(liña_sira) < 2:
         return 0, 0, [tradus('importa_erro_mamuk')]
 

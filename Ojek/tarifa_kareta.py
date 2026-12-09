@@ -58,24 +58,49 @@ def tarifa_kareta_hamoos(request, pk):
     return redirect('tarifa_kareta')
 
 
-# ---------- Eksporta / Importa (CSV: loke no edit iha Excel) ----------
+# ---------- Eksporta / Importa (Excel .xlsx ka CSV) ----------
 KOLUNA_CSV = ['Merek / Modelu', 'Modu', 'Distansia Dahuluk (km)', 'Aumenta kada KM ($)', 'KM', 'Folin ($)']
 
 
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def tarifa_kareta_eksporta(request):
-    """Download Tarifa Kareta hotu hanesan CSV (liña ida = merek ida + KM ida). Lista mamuk = modelu (header de'it)."""
-    import csv
+    """Download Tarifa Kareta hotu hanesan Excel .xlsx (liña ida = merek ida + KM ida).
+    Lista mamuk = modelu (header de'it). ?formatu=csv = download CSV."""
     from django.http import HttpResponse
-    resposta = HttpResponse(content_type='text/csv; charset=utf-8')
-    resposta['Content-Disposition'] = 'attachment; filename="tarifa_kareta.csv"'
-    resposta.write('﻿')     # BOM: Excel lee letra (á, ñ) loos
-    eskreve = csv.writer(resposta)
-    eskreve.writerow(KOLUNA_CSV)
-    for m in tb_modelu_kareta.objects.prefetch_related('tarifa'):
-        for r in m.tarifa.all():
-            eskreve.writerow([m.merek_modelu, m.modu, m.km_hahu, m.aumenta_kada_km, r.km, r.folin])
+    liña_sira = [[m.merek_modelu, m.modu, m.km_hahu, m.aumenta_kada_km, r.km, r.folin]
+                 for m in tb_modelu_kareta.objects.prefetch_related('tarifa') for r in m.tarifa.all()]
+
+    if request.GET.get('formatu') == 'csv':
+        import csv
+        resposta = HttpResponse(content_type='text/csv; charset=utf-8')
+        resposta['Content-Disposition'] = 'attachment; filename="tarifa_kareta.csv"'
+        resposta.write('﻿')     # BOM: Excel lee letra (á, ñ) loos
+        eskreve = csv.writer(resposta)
+        eskreve.writerow(KOLUNA_CSV)
+        eskreve.writerows(liña_sira)
+        return resposta
+
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    livru = Workbook()
+    folha = livru.active
+    folha.title = 'Tarifa Kareta'
+    folha.append(KOLUNA_CSV)
+    for selula in folha[1]:
+        selula.font = Font(bold=True, color='FFFFFF')
+        selula.fill = PatternFill('solid', fgColor='1F4E79')
+    for liña in liña_sira:
+        folha.append([liña[0], liña[1]] + [float(x) for x in liña[2:]])
+    for kol, largura in zip('ABCDEF', [28, 12, 22, 20, 10, 12]):
+        folha.column_dimensions[kol].width = largura
+    for liña in folha.iter_rows(min_row=2, min_col=3, max_col=6):
+        for selula in liña:
+            selula.number_format = '0.00'
+    folha.freeze_panes = 'A2'
+    resposta = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    resposta['Content-Disposition'] = 'attachment; filename="tarifa_kareta.xlsx"'
+    livru.save(resposta)
     return resposta
 
 

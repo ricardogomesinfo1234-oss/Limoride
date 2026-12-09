@@ -2991,7 +2991,7 @@ class TarifaKaretaCsvTest(TestCase):
         from django.core.files.uploadedfile import SimpleUploadedFile
         from .models import tb_modelu_kareta
         TarifaKaretaTest._tambah(self, 'Toyota', folin=('2.00', '3.50'), km=('1.5', '4'), aumenta='0.50')
-        r = self.client.get(reverse('tarifa_kareta_eksporta'))
+        r = self.client.get(reverse('tarifa_kareta_eksporta') + '?formatu=csv')
         teks = r.content.decode('utf-8-sig')
         self.assertIn('Merek / Modelu,Modu', teks)
         self.assertIn('Toyota,manual,1.00,0.50,1.50,2.00', teks)
@@ -3017,6 +3017,43 @@ class TarifaKaretaCsvTest(TestCase):
                               'Avanza,manual,1,0,2,3', 'Avanza,manual,1,0,1,2']).encode()   # KM tun: sala
         self.client.post(reverse('tarifa_kareta_importa'),
                          {'arkivu': SimpleUploadedFile('t.csv', csv_sala, content_type='text/csv')})
+        self.assertFalse(tb_modelu_kareta.objects.exists())
+
+    def test_eksporta_no_importa_excel(self):
+        import io
+        from openpyxl import Workbook, load_workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import tb_modelu_kareta
+        TarifaKaretaTest._tambah(self, 'Toyota', folin=('2.00', '3.50'), km=('1.5', '4'), aumenta='0.50')
+        r = self.client.get(reverse('tarifa_kareta_eksporta'))
+        self.assertIn('spreadsheetml', r['Content-Type'])
+        folha = load_workbook(io.BytesIO(r.content)).active
+        liña = [list(x) for x in folha.iter_rows(values_only=True)]
+        self.assertEqual(liña[0][:2], ['Merek / Modelu', 'Modu'])
+        self.assertEqual(liña[1], ['Toyota', 'manual', 1.0, 0.5, 1.5, 2.0])
+        # Edit iha Excel: Toyota folin foun + merek foun otomátiku
+        livru = Workbook()
+        f = livru.active
+        f.append(liña[0])
+        f.append(['Toyota', 'manual', 1, 0.5, 1.5, 2.5])
+        f.append(['Toyota', 'manual', 1, 0.5, 4, 4])
+        f.append([])
+        f.append(['Hilux', 'Otomátiku', 1.5, 0.75, 1.5, 3])
+        dadus = io.BytesIO()
+        livru.save(dadus)
+        self.client.post(reverse('tarifa_kareta_importa'), {'arkivu': SimpleUploadedFile(
+            't.xlsx', dadus.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')})
+        toyota = tb_modelu_kareta.objects.get(merek_modelu='Toyota')
+        self.assertEqual([x.folin for x in toyota.tarifa.all()], [Decimal('2.50'), Decimal('4.00')])
+        hilux = tb_modelu_kareta.objects.get(merek_modelu='Hilux')
+        self.assertEqual((hilux.modu, hilux.km_hahu, hilux.aumenta_kada_km), ('otomatiku', Decimal('1.5'), Decimal('0.75')))
+
+    def test_importa_arkivu_sala(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import tb_modelu_kareta
+        self.client.force_login(self.admin)
+        self.client.post(reverse('tarifa_kareta_importa'),
+                         {'arkivu': SimpleUploadedFile('t.xlsx', b'PK la loos', content_type='application/zip')})
         self.assertFalse(tb_modelu_kareta.objects.exists())
 
     def test_kliente_la_bele_eksporta(self):
