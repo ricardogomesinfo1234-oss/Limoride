@@ -463,7 +463,7 @@ class _MapaEkranState extends State<MapaEkran> {
                 Text(t('tarifa_bokin', 'Folin bokin'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 6, children: [
-                  ...tabela.lista.take(4).map((r) => folinChip('${r[0].toStringAsFixed(0)} KM', r[1])),
+                  ...tabela.lista.take(4).map((r) => folinChip('${TabelaTarifa.km(r[0])} KM', r[1])),
                   if (tabela.aumenta > 0) folinChip('+ km', tabela.aumenta, aumenta: true),
                 ]),
               ],

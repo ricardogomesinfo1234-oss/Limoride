@@ -71,7 +71,7 @@
                                             </div>
                                             <div class="small font-weight-bold mb-1">{% t 'tarifa_bokin' %}</div>
                                             <div class="kareta-folin-lista mb-2">
-                                                {% for r in k.tarifa.lista|slice:":4" %}<span class="kareta-folin"><small>{{ r.0 }} KM</small><b>${{ r.1|floatformat:2 }}</b></span>{% endfor %}
+                                                {% for r in k.tarifa.lista|slice:":4" %}<span class="kareta-folin"><small>{{ r.0|floatformat:"-2" }} KM</small><b>${{ r.1|floatformat:2 }}</b></span>{% endfor %}
                                                 {% if k.tarifa.aumenta %}<span class="kareta-folin aumenta"><small>+ km</small><b>${{ k.tarifa.aumenta|floatformat:2 }}</b></span>{% endif %}
                                             </div>
                                             <span class="btn btn-outline-success btn-sm btn-block kareta-hili-butaun"><i class="fa fa-hand-pointer-o"></i> {% t 'hili_kareta_nee' %}</span>

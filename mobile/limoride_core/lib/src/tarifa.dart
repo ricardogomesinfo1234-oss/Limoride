@@ -19,24 +19,26 @@ class TabelaTarifa {
       final tan = (km - kmHahu! - 0.000001).ceil();
       return lista[0][1] + aumenta * (tan < 0 ? 0 : tan);
     }
-    final n = (km - 0.000001).ceil() < 1 ? 1 : (km - 0.000001).ceil();
+    // Liña dahuluk ne'ebé km >= distansia (km tabela bele desimál, ex. 1.50 km)
+    final dist = km - 0.000001;
     for (final r in lista) {
-      if (r[0] >= n) return r[1];
+      if (r[0] >= dist) return r[1];
     }
     final ikus = lista.last;
-    return ikus[1] + aumenta * (n - ikus[0]);
+    final tan = (dist - ikus[0]).ceil();
+    return ikus[1] + aumenta * (tan < 0 ? 0 : tan);
   }
 
   String teks([int maks = 3]) {
     if (lista.isEmpty) return '';
     final partes = kmHahu != null
-        ? ['${_km(kmHahu!)} km \$${lista[0][1].toStringAsFixed(2)}']
-        : lista.take(maks).map((r) => '${_km(r[0])} km \$${r[1].toStringAsFixed(2)}').toList();
+        ? ['${km(kmHahu!)} km \$${lista[0][1].toStringAsFixed(2)}']
+        : lista.take(maks).map((r) => '${km(r[0])} km \$${r[1].toStringAsFixed(2)}').toList();
     if (aumenta > 0) partes.add('+\$${aumenta.toStringAsFixed(2)}/km');
     return partes.join(' · ');
   }
 
-  static String _km(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+  static String km(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 }
 
 class Tarifa {

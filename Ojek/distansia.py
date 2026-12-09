@@ -68,12 +68,14 @@ def folin_tuir_tabela(km, tabela):
         # Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan (sa'e ba tomak)
         tan = max(0, ceil(Decimal(str(km)) - Decimal(str(tabela['km_hahu'])) - Decimal('0.000001')))
         return Decimal(str(lista[0][1])) + Decimal(str(tabela['aumenta'])) * tan
-    n = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
+    # Liña dahuluk ne'ebé km >= distansia (km tabela bele desimál, ex. 1.50 km). Tabela km tomak: 2.3 km = 3 km
+    dist = Decimal(str(km)) - Decimal('0.000001')
     for km_tabela, folin in lista:
-        if km_tabela >= n:
+        if Decimal(str(km_tabela)) >= dist:
             return Decimal(str(folin))
     km_ikus, folin_ikus = lista[-1]
-    return Decimal(str(folin_ikus)) + Decimal(str(tabela['aumenta'])) * (n - km_ikus)
+    tan = max(0, ceil(dist - Decimal(str(km_ikus))))
+    return Decimal(str(folin_ikus)) + Decimal(str(tabela['aumenta'])) * tan
 
 
 def _normal(teks):

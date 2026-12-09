@@ -2863,25 +2863,27 @@ class TarifaKaretaTest(TestCase):
         self.admin = User.objects.create_user('adm-tk', password='x-Adm-12345')
         self.admin.groups.add(Group.objects.get(name='Admin'))
 
-    def _tambah(self, naran='Toyota', folin=('2.00', '3.00', '4.00'), aumenta='1.00'):
+    def _tambah(self, naran='Toyota', folin=('2.00', '3.00', '4.00'), aumenta='1.00', km=None, **extra):
         self.client.force_login(self.admin)
-        return self.client.post(reverse('tarifa_kareta_tambah'), {
-            'merek_modelu': naran, 'kor_umum': 'Mutin', 'total_kadeira': 7, 'aumenta_kada_km': aumenta,
-            'folin': list(folin)})
+        dadus = {'merek_modelu': naran, 'kor_umum': 'Mutin', 'total_kadeira': 7, 'aumenta_kada_km': aumenta,
+                 'modu': 'manual', 'folin': list(folin), 'km': list(km or [str(i) for i in range(1, len(folin) + 1)])}
+        dadus.update(extra)
+        return self.client.post(reverse('tarifa_kareta_tambah'), dadus)
 
     def test_admin_tambah_edit_hamoos(self):
         from .models import tb_modelu_kareta
         r = self._tambah()
         self.assertRedirects(r, reverse('tarifa_kareta'), fetch_redirect_response=False)
         m = tb_modelu_kareta.objects.get()
-        self.assertEqual([(t.km, str(t.folin)) for t in m.tarifa.all()], [(1, '2.00'), (2, '3.00'), (3, '4.00')])
+        self.assertEqual([(str(t.km), str(t.folin)) for t in m.tarifa.all()], [('1.00', '2.00'), ('2.00', '3.00'), ('3.00', '4.00')])
         lista = self.client.get(reverse('tarifa_kareta'))
         self.assertContains(lista, 'Toyota')
         self.assertContains(lista, '$3.00')
         self._tambah()                                          # naran hanesan: la aseita
         self.assertEqual(tb_modelu_kareta.objects.count(), 1)
         self.client.post(reverse('tarifa_kareta_edit', args=[m.pk]), {
-            'merek_modelu': 'Toyota', 'kor_umum': 'Metan', 'total_kadeira': 7, 'aumenta_kada_km': '0', 'folin': ['5']})
+            'merek_modelu': 'Toyota', 'kor_umum': 'Metan', 'total_kadeira': 7, 'aumenta_kada_km': '0',
+            'modu': 'manual', 'km': ['1'], 'folin': ['5']})
         self.assertEqual([str(t.folin) for t in m.tarifa.all()], ['5.00'])
         self.client.post(reverse('tarifa_kareta_hamoos', args=[m.pk]))
         self.assertFalse(tb_modelu_kareta.objects.exists())
@@ -2935,3 +2937,44 @@ class TarifaKaretaTest(TestCase):
         self.assertContains(r, 'id="lista-modelu"')
         self.assertContains(r, '<option value="Toyota Hilux">')
         self.assertContains(r, 'id="tarifa-motor"')
+
+
+@override_settings(ZONA_PISAH=False)
+class TarifaKaretaModuTest(TestCase):
+    """Tarifa Kareta: modu Otomátiku (distansia dahuluk 1.50 km + aumenta) no Manuál ho KM desimál."""
+
+    def setUp(self):
+        TarifaKaretaTest.setUp(self)
+
+    def test_manual_km_desimal(self):
+        from .distansia import folin_tuir_tabela, modelu_kareta
+        r = TarifaKaretaTest._tambah(self, 'Toyota', folin=('2.00', '3.50'), km=('1.5', '4'), aumenta='0.50')
+        self.assertEqual(r.status_code, 302)
+        tab = modelu_kareta('Toyota').tabela()
+        self.assertEqual(tab['lista'], [[1.5, 2.0], [4.0, 3.5]])
+        self.assertEqual(folin_tuir_tabela(1.2, tab), Decimal('2.0'))     # to'o 1.50 km
+        self.assertEqual(folin_tuir_tabela(1.6, tab), Decimal('3.5'))     # 1.50 - 4 km
+        self.assertEqual(folin_tuir_tabela(5.2, tab), Decimal('4.50'))    # 4 km + 2 x 0.50
+
+    def test_manual_km_tenke_sae(self):
+        from .models import tb_modelu_kareta
+        TarifaKaretaTest._tambah(self, 'Toyota', folin=('2.00', '3.00'), km=('3', '2'))
+        self.assertFalse(tb_modelu_kareta.objects.exists())
+
+    def test_otomatiku(self):
+        from .distansia import folin_tuir_tabela, modelu_kareta
+        r = TarifaKaretaTest._tambah(self, 'Hilux', folin=(), km=(), modu='otomatiku', km_hahu='1.50',
+                                     folin_hahu='2.00', aumenta='0.75')
+        self.assertEqual(r.status_code, 302)
+        tab = modelu_kareta('Toyota Hilux').tabela()
+        self.assertEqual(tab['km_hahu'], 1.5)
+        self.assertEqual(folin_tuir_tabela(1.4, tab), Decimal('2.0'))
+        self.assertEqual(folin_tuir_tabela(3.2, tab), Decimal('3.50'))    # 2.00 + ceil(1.7)=2 x 0.75
+        edit = self.client.get(reverse('tarifa_kareta_edit', args=[modelu_kareta('Hilux').pk]))
+        self.assertContains(edit, 'name="folin_hahu" value="2')
+
+    def test_tabela_km_tomak_hanesan_uluk(self):
+        from .distansia import folin_tuir_tabela
+        tab = {'lista': [[1, 1.0], [2, 1.5], [3, 2.0]], 'aumenta': 0.5}
+        self.assertEqual([folin_tuir_tabela(k, tab) for k in (0.3, 1, 2.3, 3, 3.1, 5)],
+                         [Decimal(x) for x in ('1', '1', '2', '2', '2.5', '3')])

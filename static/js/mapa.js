@@ -277,12 +277,13 @@ function folinTarifa(tabela, km) {
         // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan
         return lista[0][1] + tabela.aumenta * Math.max(0, Math.ceil(km - tabela.km_hahu - 0.000001));
     }
-    var n = Math.max(1, Math.ceil(km - 0.000001));
+    // Liña dahuluk ne'ebé km >= distansia (km tabela bele desimál, ex. 1.50 km)
+    var dist = km - 0.000001;
     for (var i = 0; i < lista.length; i++) {
-        if (lista[i][0] >= n) { return lista[i][1]; }
+        if (lista[i][0] >= dist) { return lista[i][1]; }
     }
     var ikus = lista[lista.length - 1];
-    return ikus[1] + tabela.aumenta * (n - ikus[0]);
+    return ikus[1] + tabela.aumenta * Math.max(0, Math.ceil(dist - ikus[0]));
 }
 
 // Tekstu badak: "1 km $1.50 · 2 km $2.00 · 3 km $2.50 · +$0.50/km"

@@ -496,32 +496,45 @@ class MultaKanselaForm(ErroTetunMixin, forms.ModelForm):
 
 
 class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
-    """Tarifa Kareta (Admin): merek / modelu, kór umum, total kadeira no folin 1 KM, 2 KM, 3 KM...
-    Lista folin husi input 'folin' (JS aumenta / hamoos liña)."""
+    """Tarifa Kareta (Admin): merek / modelu, kór umum, total kadeira no folin bokin. Modu rua (hanesan Tarifa KM):
+    - otomátiku: folin ba distansia dahuluk (ex. 1.50 km = $2.00) + aumenta kada km tan;
+    - manuál: liña ida-idak ho KM (bele desimál, ex. 1.50 km) no folin + aumenta kada km tan depois liña ikus."""
+    folin_hahu = forms.DecimalField(
+        min_value=0, max_digits=8, decimal_places=2, required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}))
 
     class Meta:
         model = tb_modelu_kareta
-        fields = ['merek_modelu', 'kor_umum', 'total_kadeira', 'aumenta_kada_km']
+        fields = ['merek_modelu', 'kor_umum', 'total_kadeira', 'modu', 'km_hahu', 'aumenta_kada_km']
         widgets = {
             'merek_modelu': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Toyota Avanza, Toyota Hilux...'}),
             'kor_umum': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Mutin, Metan, Mean...'}),
             'total_kadeira': forms.NumberInput(attrs={'class': 'form-control', 'min': '2', 'max': '30'}),
+            'modu': forms.RadioSelect(),
+            'km_hahu': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'aumenta_kada_km': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for naran, xave in (('merek_modelu', 'lbl_merek_modelu'), ('kor_umum', 'lbl_kor_umum'),
-                            ('total_kadeira', 'lbl_total_kadeira'), ('aumenta_kada_km', 'lbl_tarifa_aumenta')):
+                            ('total_kadeira', 'lbl_total_kadeira'), ('aumenta_kada_km', 'lbl_tarifa_aumenta'),
+                            ('km_hahu', 'lbl_km_hahu'), ('folin_hahu', 'lbl_tarifa_hahu')):
             self.fields[naran].label = tradus(xave)
+        self.fields['modu'].choices = [('otomatiku', tradus('modu_otomatiku')), ('manual', tradus('modu_manual'))]
+        self.fields['km_hahu'].required = False
+        self.fields['aumenta_kada_km'].required = False
+        if self.instance.pk and self.instance.modu == 'otomatiku' and not self.is_bound:
+            primeiru = self.instance.tarifa.first()
+            self.fields['folin_hahu'].initial = primeiru.folin if primeiru else None
 
-    def folin_lista(self):
-        """Folin ba km 1, 2, 3... (teks) ba template: husi POST karik erru, husi database karik edit."""
+    def linhas(self):
+        """Liña KM + folin (teks) ba template: husi POST karik erru, husi database karik edit (manuál)."""
         if self.is_bound:
-            return self.data.getlist('folin')
-        if self.instance.pk:
-            return [str(r.folin) for r in self.instance.tarifa.all()]
-        return ['', '', '']
+            return list(zip(self.data.getlist('km'), self.data.getlist('folin')))
+        if self.instance.pk and self.instance.modu == 'manual':
+            return [(_km_teks(r.km), str(r.folin)) for r in self.instance.tarifa.all()]
+        return [('1', ''), ('2', ''), ('3', '')]
 
     def clean_merek_modelu(self):
         naran = ' '.join(self.cleaned_data['merek_modelu'].split())
@@ -535,19 +548,34 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
             raise forms.ValidationError(tradus('erro_invalidu'))
         return n
 
+    @staticmethod
+    def _desimal(valor):
+        try:
+            return Decimal(str(valor).strip().replace(',', '.')).quantize(Decimal('0.01'))
+        except InvalidOperation:
+            raise forms.ValidationError(tradus('erro_tarifa_km'))
+
     def clean(self):
         dadus = super().clean()
+        dadus['aumenta_kada_km'] = dadus.get('aumenta_kada_km') or Decimal('0')
+        if dadus.get('modu') == 'otomatiku':
+            folin = dadus.get('folin_hahu')
+            km = dadus.get('km_hahu') or Decimal('1')
+            if not folin or folin <= 0 or km <= 0:
+                raise forms.ValidationError(tradus('erro_tarifa_km'))
+            dadus['km_hahu'] = km
+            self.lista_folin = [(km, folin)]
+            return dadus
         lista = []
-        for valor in self.data.getlist('folin'):
-            try:
-                folin = Decimal(valor.strip().replace(',', '.')).quantize(Decimal('0.01'))
-            except InvalidOperation:
-                raise forms.ValidationError(tradus('erro_tarifa_km'))
-            if folin <= 0:
-                raise forms.ValidationError(tradus('erro_tarifa_km'))
-            lista.append(folin)
+        for km_teks, folin_teks in zip(self.data.getlist('km'), self.data.getlist('folin')):
+            km, folin = self._desimal(km_teks), self._desimal(folin_teks)
+            # KM tenke sa'e (1.50, 3, 5...) no folin pozitivu
+            if km <= 0 or folin <= 0 or (lista and km <= lista[-1][0]):
+                raise forms.ValidationError(tradus('erro_tarifa_km_kareta'))
+            lista.append((km, folin))
         if not 1 <= len(lista) <= MAKS_KM_TARIFA:
             raise forms.ValidationError(tradus('erro_tarifa_km'))
+        dadus['km_hahu'] = dadus.get('km_hahu') or Decimal('1')
         self.lista_folin = lista
         return dadus
 
@@ -556,5 +584,10 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         modelu = super().save()
         modelu.tarifa.all().delete()
         tb_modelu_kareta_km.objects.bulk_create([
-            tb_modelu_kareta_km(modelu=modelu, km=i, folin=folin) for i, folin in enumerate(self.lista_folin, 1)])
+            tb_modelu_kareta_km(modelu=modelu, km=km, folin=folin) for km, folin in self.lista_folin])
         return modelu
+
+
+def _km_teks(km):
+    """1.00 -> '1', 1.50 -> '1.5' (input KM)."""
+    return format(Decimal(km).normalize(), 'f')

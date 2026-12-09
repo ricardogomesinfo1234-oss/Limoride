@@ -16,7 +16,7 @@
                     <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> {% t 'lbl_merek_modelu' %}</div></div>
                     <div class="ibox-body">
                         {% for campo in form %}
-                        {% if campo.name != 'aumenta_kada_km' %}
+                        {% if campo.name == 'merek_modelu' or campo.name == 'kor_umum' or campo.name == 'total_kadeira' %}
                         <div class="form-group">
                             <label>{{ campo.label }}</label>
                             {{ campo }}
@@ -27,28 +27,60 @@
                     </div>
                 </div>
             </div>
-            {# Folin bokin: 1 KM, 2 KM, 3 KM... + aumenta kada km tan #}
+            {# Folin bokin: Otomátiku (distansia dahuluk + aumenta) ka Manuál (KM ida-idak, bele 1.50 km) #}
             <div class="col-lg-7">
                 <div class="ibox">
                     <div class="ibox-head"><div class="ibox-title"><i class="fa fa-tag"></i> {% t 'tarifa_bokin' %}</div></div>
                     <div class="ibox-body">
-                        <table class="table table-sm mb-2">
-                            <thead><tr><th style="width:35%">{% t 'distansia' %}</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
-                            <tbody id="tarifa-lista">
-                                {% for folin in form.folin_lista %}
-                                <tr><td class="align-middle"><b>{{ forloop.counter }}</b> KM</td>
-                                    <td><input type="number" name="folin" value="{{ folin }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="aumenta-km"><i class="fa fa-plus"></i> {% t 'aumenta_km' %}</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" id="hamoos-km"><i class="fa fa-minus"></i> {% t 'hamoos_km_ikus' %}</button>
+                        <div class="form-group">
+                            {% for r in form.modu %}
+                            <div class="custom-control custom-radio custom-control-inline">
+                                <input type="radio" class="custom-control-input modu" id="modu-{{ r.data.value }}" name="modu" value="{{ r.data.value }}" {% if r.data.selected %}checked{% endif %}>
+                                <label class="custom-control-label" for="modu-{{ r.data.value }}"><b>{{ r.choice_label }}</b></label>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        {# Otomátiku: distansia dahuluk (ex. 1.50 km) no ninia folin #}
+                        <div id="bloku-otomatiku">
+                            <p class="small text-muted mb-2">{% t 'modu_otomatiku_esplika' %}</p>
+                            <div class="form-row">
+                                <div class="form-group col-6 mb-2">
+                                    <label>{{ form.km_hahu.label }}</label>
+                                    {{ form.km_hahu }}
+                                </div>
+                                <div class="form-group col-6 mb-2">
+                                    <label>{{ form.folin_hahu.label }}</label>
+                                    {{ form.folin_hahu }}
+                                </div>
+                            </div>
+                        </div>
+
+                        {# Manuál: KM (bele desimál) + folin kada liña #}
+                        <div id="bloku-manual">
+                            <p class="small text-muted mb-2">{% t 'tarifa_kareta_manual_esplika' %}</p>
+                            <table class="table table-sm mb-2">
+                                <thead><tr><th style="width:40%">{% t 'distansia' %} (KM)</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
+                                <tbody id="tarifa-lista">
+                                    {% for km, folin in form.linhas %}
+                                    <tr>
+                                        <td><input type="number" name="km" value="{{ km }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
+                                        <td><input type="number" name="folin" value="{{ folin }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="aumenta-km"><i class="fa fa-plus"></i> {% t 'aumenta_km' %}</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" id="hamoos-km"><i class="fa fa-minus"></i> {% t 'hamoos_km_ikus' %}</button>
+                        </div>
+
                         <div class="form-group mt-3 mb-2">
                             <label>{{ form.aumenta_kada_km.label }}</label>
                             {{ form.aumenta_kada_km }}
                             {% for e in form.aumenta_kada_km.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                         </div>
+                        {# Ezemplu folin (kalkula ho regra hanesan mapa kliente) #}
+                        <div class="alert alert-success py-2 mb-0 small" id="ezemplu"></div>
                     </div>
                 </div>
             </div>
@@ -57,27 +89,63 @@
         <a href="{% url 'tarifa_kareta' %}" class="btn btn-light">{% t 'fila' %}</a>
     </form>
 </div>
-<div id="txt-tarifa" hidden data-maks="{{ maks_km }}"></div>
+<div id="txt-tarifa" hidden data-maks="{{ maks_km }}" data-ezemplu="{% t 'ezemplu' %}"></div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    // Aumenta / hamoos liña KM (1 KM, 2 KM, 3 KM...)
     (function () {
+        var form = document.getElementById('form-tarifa-kareta');
         var lista = document.getElementById('tarifa-lista');
-        var maks = parseInt(document.getElementById('txt-tarifa').dataset.maks, 10);
+        var dt = document.getElementById('txt-tarifa').dataset;
+        var maks = parseInt(dt.maks, 10);
+        var otoBloku = document.getElementById('bloku-otomatiku'), manBloku = document.getElementById('bloku-manual');
+
+        function modu() { var r = form.querySelector('input[name=modu]:checked'); return r ? r.value : 'manual'; }
+        // Hatudu bloku tuir modu; input bloku subar la obrigatóriu (nune'e form bele haruka)
+        function hatuduModu() {
+            var oto = modu() === 'otomatiku';
+            otoBloku.style.display = oto ? '' : 'none';
+            manBloku.style.display = oto ? 'none' : '';
+            Array.prototype.forEach.call(manBloku.querySelectorAll('input'), function (i) { i.required = !oto; i.disabled = oto; });
+            ezemplu();
+        }
+        function num(v) { var n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+        function tabela() {
+            var aumenta = num(form.elements['aumenta_kada_km'].value);
+            if (modu() === 'otomatiku') {
+                return { lista: [[num(form.elements['km_hahu'].value) || 1, num(form.elements['folin_hahu'].value)]],
+                         aumenta: aumenta, km_hahu: num(form.elements['km_hahu'].value) || 1 };
+            }
+            var kms = form.querySelectorAll('#tarifa-lista input[name=km]'), fs = form.querySelectorAll('#tarifa-lista input[name=folin]');
+            var l = [];
+            for (var i = 0; i < kms.length; i++) { l.push([num(kms[i].value), num(fs[i].value)]); }
+            return { lista: l, aumenta: aumenta };
+        }
+        // Ezemplu: 1 km, 2.5 km, 5 km, 10 km
+        function ezemplu() {
+            var t = tabela();
+            if (!t.lista.length || !t.lista[0][1]) { document.getElementById('ezemplu').textContent = ''; return; }
+            document.getElementById('ezemplu').innerHTML = '<b>' + esk(dt.ezemplu) + ':</b> ' + [1, 2.5, 5, 10].map(function (km) {
+                return km + ' km = <b>$' + folinTarifa(t, km).toFixed(2) + '</b>';
+            }).join(' &middot; ');
+        }
         document.getElementById('aumenta-km').addEventListener('click', function () {
-            var n = lista.rows.length + 1;
-            if (n > maks) { return; }
+            var n = lista.rows.length;
+            if (n >= maks) { return; }
+            var ikus = n ? num(lista.rows[n - 1].querySelector('input[name=km]').value) : 0;
             var tr = document.createElement('tr');
-            tr.innerHTML = '<td class="align-middle"><b>' + n + '</b> KM</td>' +
+            tr.innerHTML = '<td><input type="number" name="km" value="' + (Math.floor(ikus) + 1) + '" class="form-control form-control-sm" step="0.01" min="0.01" required></td>' +
                 '<td><input type="number" name="folin" class="form-control form-control-sm" step="0.01" min="0.01" required></td>';
             lista.appendChild(tr);
-            tr.querySelector('input').focus();
+            tr.querySelector('input[name=folin]').focus();
         });
         document.getElementById('hamoos-km').addEventListener('click', function () {
-            if (lista.rows.length > 1) { lista.deleteRow(lista.rows.length - 1); }
+            if (lista.rows.length > 1) { lista.deleteRow(lista.rows.length - 1); ezemplu(); }
         });
+        form.addEventListener('input', ezemplu);
+        Array.prototype.forEach.call(form.querySelectorAll('input[name=modu]'), function (r) { r.addEventListener('change', hatuduModu); });
+        hatuduModu();
     })();
 </script>
 {% endblock %}

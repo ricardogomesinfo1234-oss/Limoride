@@ -456,6 +456,12 @@ class tb_tarifa_km(models.Model):
         return f'{self.jenis_kendaraan} | {self.km} km | ${self.folin}'
 
 
+MODU_TARIFA = [
+    ('otomatiku', 'Otomátiku'),   # folin 1 km + aumenta kada km (la presiza hatama km ida-idak)
+    ('manual', 'Manuál'),         # hatama folin kada km (1 km, 2 km, 3 km...)
+]
+
+
 class tb_modelu_kareta(models.Model):
     """Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM, 3 KM... ba kareta ida-idak.
     Kareta driver ho merek hanesan (ex. 'Toyota Avanza') uza tarifa ne'e; la iha = tarifa Kareta jerál (Tarifa KM)."""
@@ -464,6 +470,10 @@ class tb_modelu_kareta(models.Model):
     total_kadeira = models.PositiveSmallIntegerField(verbose_name='Total Kadeira')
     aumenta_kada_km = models.DecimalField(
         max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')
+    # Otomátiku: folin ba distansia dahuluk (ex. 1.50 km), depois aumenta kada km; Manuál: folin kada liña KM
+    modu = models.CharField(max_length=9, choices=MODU_TARIFA, default='manual', verbose_name='Modu Tarifa')
+    km_hahu = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('1'), verbose_name='Distansia Dahuluk (km)')
 
     class Meta:
         ordering = ['merek_modelu']
@@ -474,9 +484,12 @@ class tb_modelu_kareta(models.Model):
 
     def tabela(self):
         """Tabela tarifa (formatu hanesan tabela_tarifa): None se seidauk iha folin KM."""
-        lista = [[r.km, float(r.folin)] for r in self.tarifa.all()]
+        lista = [[float(r.km), float(r.folin)] for r in self.tarifa.all()]
         if not lista:
             return None
+        if self.modu == 'otomatiku':
+            # Otomátiku: folin distansia dahuluk (ex. 1.50 km = $2.00), depois aumenta kada km tan
+            return {'lista': lista[:1], 'aumenta': float(self.aumenta_kada_km), 'km_hahu': float(self.km_hahu)}
         return {'lista': lista, 'aumenta': float(self.aumenta_kada_km)}
 
 
@@ -484,7 +497,7 @@ class tb_modelu_kareta_km(models.Model):
     """Folin ba viajen 1 KM, 2 KM, 3 KM... ba merek / modelu kareta ida."""
     modelu = models.ForeignKey(
         tb_modelu_kareta, on_delete=models.CASCADE, related_name='tarifa', verbose_name='Merek / Modelu')
-    km = models.PositiveSmallIntegerField(verbose_name='KM')
+    km = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='KM')   # bele desimál: 1.50 km
     folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Folin (USD)')
 
     class Meta:
@@ -493,12 +506,6 @@ class tb_modelu_kareta_km(models.Model):
 
     def __str__(self):
         return f'{self.modelu} | {self.km} km | ${self.folin}'
-
-
-MODU_TARIFA = [
-    ('otomatiku', 'Otomátiku'),   # folin 1 km + aumenta kada km (la presiza hatama km ida-idak)
-    ('manual', 'Manuál'),         # hatama folin kada km (1 km, 2 km, 3 km...)
-]
 
 
 class tb_tarifa_aumenta(models.Model):

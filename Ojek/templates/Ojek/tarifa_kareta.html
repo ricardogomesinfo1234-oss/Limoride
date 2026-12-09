@@ -31,7 +31,8 @@
                             <td>{{ m.kor_umum|default:"-" }}</td>
                             <td class="text-center"><span class="badge badge-info">{{ m.total_kadeira }}</span></td>
                             <td>
-                                {% for r in m.tarifa.all %}<span class="badge badge-light border mr-1 mb-1">{{ r.km }} KM <b>${{ r.folin }}</b></span>{% endfor %}
+                                {% if m.modu == 'otomatiku' %}<span class="badge badge-primary mr-1 mb-1">{% t 'modu_otomatiku' %}</span>{% endif %}
+                                {% for r in m.tarifa.all %}<span class="badge badge-light border mr-1 mb-1">{{ r.km|floatformat:"-2" }} KM <b>${{ r.folin }}</b></span>{% endfor %}
                                 {% if m.aumenta_kada_km %}<span class="badge badge-success mb-1">+${{ m.aumenta_kada_km }}/km</span>{% endif %}
                             </td>
                             <td class="text-right text-nowrap">
