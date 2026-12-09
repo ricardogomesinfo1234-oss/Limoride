@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+import 'tarifa.dart';
+
 double _d(dynamic v) => v == null ? 0 : (v as num).toDouble();
 double? _dn(dynamic v) => v == null ? null : (v as num).toDouble();
 int _i(dynamic v) => v == null ? 0 : (v as num).toInt();
@@ -38,14 +40,18 @@ class Ime {
 
 class Kareta {
   final int numero, kadeira;
-  final String merek, plat, foto;
+  final String merek, plat, foto, kor;
+  /// Folin bokin kareta ne'e tuir merek / modelu (Tarifa Kareta); null = tarifa Kareta jerál
+  final TabelaTarifa? tarifa;
 
   Kareta.fromJson(Map<String, dynamic> j)
       : numero = _i(j['numero']),
         kadeira = _i(j['kadeira']),
         merek = _s(j['merek']),
         plat = _s(j['plat']),
-        foto = _s(j['foto']);
+        foto = _s(j['foto']),
+        kor = _s(j['kor']),
+        tarifa = j['tarifa'] is Map ? TabelaTarifa.fromJson((j['tarifa'] as Map).cast()) : null;
 }
 
 /// Driver iha mapa kliente

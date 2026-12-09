@@ -45,9 +45,13 @@
                 <div class="row">
                     <div class="col-md-6">{% with field=form.jenis_kendaraan %}{% include 'Home/_field.html' %}{% endwith %}</div>
                     {# Motor: hili Motor Boot ka Motor Kiik (tarifa la hanesan). Superadmin / Admin de'it mak bele troka #}
-                    <div class="col-md-6 sec-motor tipu-motor">{% with field=form.tipu_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6 sec-motor tipu-motor">{% with field=form.tipu_motor %}{% include 'Home/_field.html' %}{% endwith %}
+                        {# Folin bokin tuir tipu motor (Tarifa KM): 1 KM, 2 KM, 3 KM... #}
+                        <div class="tarifa-preview alert alert-success py-1 px-2 small mt-n2" id="tarifa-motor"></div></div>
                     <div class="col-md-6 sec-motor">{% with field=form.merek_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
-                    <div class="col-md-6 sec-taksi" style="display:none">{% with field=form.merek_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
+                    <div class="col-md-6 sec-taksi" style="display:none">{% with field=form.merek_kareta %}{% include 'Home/_field.html' %}{% endwith %}
+                        {# Folin bokin kareta ne'e tuir merek (Tarifa Kareta): 1 KM, 2 KM, 3 KM... #}
+                        <div class="tarifa-preview alert alert-success py-1 px-2 small mt-n2" data-ba="id_merek_kareta"></div></div>
                     <div class="col-md-6 sec-motor">{% with field=form.naran_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
                     <div class="col-md-6 sec-taksi" style="display:none">{% with field=form.naran_dono_kareta %}{% include 'Home/_field.html' %}{% endwith %}</div>
                     <div class="col-md-4">{% with field=form.plat_motor %}{% include 'Home/_field.html' %}{% endwith %}</div>
@@ -78,6 +82,9 @@
 {{ form.lokasaun|json_script:"dadus-lokasaun" }}
 <span id="txt-plat-kareta" hidden>{% t 'lbl_plat_kareta' %}</span>
 {{ kareta_initial|json_script:"kareta-init" }}
+{{ tarifa_rejistu|json_script:"tarifa-rejistu" }}
+<datalist id="lista-modelu">{% for m in tarifa_rejistu.modelu %}<option value="{{ m.naran }}">{% endfor %}</datalist>
+<div id="txt-tarifa-rejistu" hidden data-tarifa="{% t 'tarifa_bokin' %}" data-jeral="{% t 'tarifa_kareta_jeral' %}" data-kor="{% t 'lbl_kor_umum' %}" data-kadeira="{% t 'lbl_kadeira' %}"></div>
 <div id="txt-kareta" hidden data-n="{% t 'lbl_kareta_numero' %}" data-merek="{% t 'lbl_merek_kareta' %}" data-kadeira="{% t 'lbl_kadeira' %}" data-plat="{% t 'lbl_plat_kareta' %}" data-dono="{% t 'lbl_naran_dono_kareta' %}" data-foto="{% t 'lbl_foto_kareta' %}" data-dok="{% t 'lbl_dokumentu_kareta' %}" data-hamoos="{% t 'hamoos_kareta' %}" data-maks="{{ maks_kareta }}"></div>
 <script>
 (function () {
@@ -146,6 +153,70 @@
     var butaunAumenta = document.getElementById('aumenta-kareta');
     var MAKS_KARETA = parseInt(txt.maks || '10', 10);
 
+    // ---------- Folin bokin iha sorin kareta / motor (Tarifa Kareta tuir merek, Tarifa KM motor) ----------
+    var TR = JSON.parse(document.getElementById('tarifa-rejistu').textContent);
+    var txtT = document.getElementById('txt-tarifa-rejistu').dataset;
+    function normal(s) { return (s || '').toLowerCase().split(/\s+/).filter(Boolean).join(' '); }
+    function modeluBa(merek) {
+        var m = normal(merek), loos = null, tuir = null;
+        if (!m) { return null; }
+        TR.modelu.forEach(function (x) {
+            var n = normal(x.naran);
+            if (n === m) { loos = x; }
+            else if (n && m.indexOf(n) >= 0 && (!tuir || x.naran.length > tuir.naran.length)) { tuir = x; }
+        });
+        return loos || tuir;
+    }
+    function teksT(tab) {
+        if (!tab || !tab.lista || !tab.lista.length) { return '-'; }
+        var p = tab.km_hahu ? [tab.km_hahu + ' KM $' + tab.lista[0][1].toFixed(2)]
+            : tab.lista.slice(0, 5).map(function (r) { return r[0] + ' KM $' + Number(r[1]).toFixed(2); });
+        if (tab.aumenta > 0) { p.push('+$' + Number(tab.aumenta).toFixed(2) + '/km'); }
+        return p.join(' · ');
+    }
+    function hatuduTarifa(caixa, merek, selKadeira) {
+        var m = modeluBa(merek);
+        var tab = m && m.tarifa ? m.tarifa : TR.taksi;
+        caixa.innerHTML = '<i class="fa fa-tag"></i> <b>' + esk(txtT.tarifa) + '</b> ' +
+            (m ? '(' + esk(m.naran) + (m.kor ? ' · ' + esk(txtT.kor) + ': ' + esk(m.kor) : '') + ')' : '(' + esk(txtT.jeral) + ')') +
+            ':<br><b class="text-dark">' + esk(teksT(tab)) + '</b>';
+        // Merek iha lista: kadeira prense automátiku tuir Total Kadeira (se seidauk hili)
+        if (m && selKadeira && !selKadeira.value && m.kadeira >= 2 && m.kadeira <= 8) { selKadeira.value = String(m.kadeira); }
+    }
+    function ligaTarifa(inp, col, selKadeira) {
+        inp.setAttribute('list', 'lista-modelu');
+        inp.setAttribute('autocomplete', 'off');
+        var caixa = document.createElement('div');
+        caixa.className = 'tarifa-preview alert alert-success py-1 px-2 small mt-1 mb-0';
+        col.appendChild(caixa);
+        function muda() { hatuduTarifa(caixa, inp.value, selKadeira || (col.parentNode && col.parentNode.querySelector('[data-kampu=kadeira]'))); }
+        inp.addEventListener('input', muda);
+        setTimeout(muda, 0);
+    }
+    // Kareta #1 (kampu tb_driver)
+    (function () {
+        var inp = document.getElementById('id_merek_kareta');
+        var caixa = document.querySelector('.tarifa-preview[data-ba="id_merek_kareta"]');
+        if (!inp || !caixa) { return; }
+        inp.setAttribute('list', 'lista-modelu');
+        inp.setAttribute('autocomplete', 'off');
+        function muda() { hatuduTarifa(caixa, inp.value, document.getElementById('id_kadeira_kareta')); }
+        inp.addEventListener('input', muda);
+        muda();
+    })();
+    // Motor: Motor Boot / Motor Kiik -> folin tuir Tarifa KM
+    (function () {
+        var caixa = document.getElementById('tarifa-motor');
+        var radios = document.querySelectorAll('input[name=tipu_motor]');
+        function muda() {
+            var hili = document.querySelector('input[name=tipu_motor]:checked');
+            var tab = hili && hili.value === 'boot' ? TR.ojek_boot : TR.ojek;
+            caixa.innerHTML = '<i class="fa fa-tag"></i> <b>' + esk(txtT.tarifa) + '</b>:<br><b class="text-dark">' + esk(teksT(tab)) + '</b>';
+        }
+        Array.prototype.forEach.call(radios, function (r) { r.addEventListener('change', muda); });
+        muda();
+    })();
+
     function campo(rotulo, elemento) {
         var col = document.createElement('div');
         col.className = 'col-md-4 mb-2';
@@ -192,7 +263,10 @@
         orijinal.dataset.kampu = 'orijinal';
         row.appendChild(orijinal);
         function kampu(el, naran) { el.dataset.kampu = naran; return el; }
-        row.appendChild(campo(txt.merek, kampu(input('text', '', init.merek || ''), 'merek')));
+        var inpMerek = kampu(input('text', '', init.merek || ''), 'merek');
+        var colMerek = campo(txt.merek, inpMerek);
+        ligaTarifa(inpMerek, colMerek);   // folin bokin tuir merek iha okos kampu merek
+        row.appendChild(colMerek);
         {
             var selK = kampu(document.createElement('select'), 'kadeira');
             selK.className = 'form-select';

@@ -15,7 +15,7 @@ from Main.lian import tradus
 from .models import *
 from .forms import *
 from .depozitu import garante_depozitu
-from .distansia import kor_foun
+from .distansia import dadus_tarifa_rejistu, kor_foun
 from django.urls import reverse
 
 
@@ -95,6 +95,7 @@ def driver_foun(request):
         form = DriverForm(bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
     return render(request, 'Ojek/driver_form.html', {
         'form': form, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
+        'tarifa_rejistu': dadus_tarifa_rejistu(),
     })
 
 
@@ -119,6 +120,7 @@ def driver_edit(request, pk):
         form = DriverForm(instance=instance, bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
     return render(request, 'Ojek/driver_form.html', {
         'form': form, 'instance': instance, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
+        'tarifa_rejistu': dadus_tarifa_rejistu(),
     })
 
 

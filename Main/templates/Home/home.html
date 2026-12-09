@@ -147,6 +147,22 @@
     </div>
 </div>
 
+{# Hili Kareta: Driver Besik / Buka Otomátiku ba driver kareta -> kliente haree kareta hotu uluk no hili ida #}
+<div class="modal fade" id="modal-hili-kareta" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fa fa-car"></i> {% t 'hili_kareta' %} &middot; <span id="hk-driver"></span></h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">{% t 'hili_kareta_esplika' %}</p>
+                <div class="row" id="hk-lista"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="status-labels" hidden>
     <span data-st="aktivu">{% t 'status_aktivu' %}</span>
     <span data-st="la_aktivu">{% t 'status_la_aktivu' %}</span>
@@ -180,7 +196,9 @@
      data-la-iha-besik="{% t 'la_iha_driver_besik' %}" data-hili-kareta="{% t 'hili_kareta_besik' %}"
      data-teks-hamoos="{% t 'hamoos_destinu' %}"
      data-oto-minutu="{% t 'otomatiku_minutu' %}" data-oto-info="{% t 'otomatiku_info' %}"
-     data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}" data-tarifa-hotu="{% t 'tarifa_tuir_driver' %}"></div>
+     data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}" data-tarifa-hotu="{% t 'tarifa_tuir_driver' %}"
+     data-hili-kareta-nee="{% t 'hili_kareta_nee' %}" data-kadeira="{% t 'lbl_kadeira' %}" data-kor="{% t 'lbl_kor_umum' %}"
+     data-tarifa-bokin="{% t 'tarifa_bokin' %}" data-total-selu="{% t 'total_selu' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -271,7 +289,7 @@
                         : '<div class="text-center py-3"><i class="fa fa-car fa-3x text-muted"></i></div>')) +
                 '<div class="px-2 pt-1"><b>' + esk(k.merek || '-') + '</b> <small class="text-muted">' + esk(k.plat) + '</small></div>' +
                 '<div class="d-flex px-1">' +
-                menu('ba_deit', 'btn-success', 'fa-map-marker', txt.order, teksTarifa(TARIFA_TAKSI, 1)) +
+                menu('ba_deit', 'btn-success', 'fa-map-marker', txt.order, teksTarifa(k.tarifa || TARIFA_TAKSI, 1)) +
                 '</div></div>';
         }).join('') + (bele ? '' : '<small class="text-danger d-block">' + esk(txt.laDisponivel) + '</small>');
     }
@@ -429,7 +447,7 @@
         listaBesik.innerHTML = lima.length ? lima.map(function (d, i) {
             var taksi = d.jenis === 'taksi';
             var aksaun = taksi
-                ? '<a href="' + esk(d.url) + '" class="btn btn-sm btn-outline-success">' + esk(txt.hiliKareta) + '</a>'
+                ? '<button type="button" class="btn btn-sm btn-outline-success" data-hili-kareta="' + d.id + '"><i class="fa fa-car"></i> ' + esk(txt.hiliKareta) + '</button>'
                 : '<button type="button" class="btn btn-sm btn-success" data-bokin="' + d.id + '"><i class="fa fa-motorcycle"></i> ' + esk(txt.order) + '</button>';
             return '<div class="list-group-item d-flex align-items-center py-2">' +
                 '<span class="badge badge-' + (i === 0 ? 'success' : 'secondary') + ' mr-2">' + (i + 1) + '</span>' +
@@ -476,7 +494,10 @@
     document.getElementById('oto-hili').addEventListener('click', function () {
         var d = otoLista[otoIdx];
         // Kareta: hili kareta iha pájina detalle driver (hanesan lista ojek)
-        if (d.jenis === 'taksi') { location.href = d.url; return; }
+        if (d.jenis === 'taksi') {
+            $('#modal-otomatiku').one('hidden.bs.modal', function () { hatuduHiliKareta(d); }).modal('hide');
+            return;
+        }
         // Modal taka uluk, depois hahú bokin (modal konfirma bele loke se destinu iha ona)
         $('#modal-otomatiku').one('hidden.bs.modal', function () {
             mulaiBokin(d, true);
@@ -485,6 +506,35 @@
         }).modal('hide');
     });
     document.getElementById('btn-driver-besik').addEventListener('click', hatuduBesik);
+
+    // ---------- Hili Kareta (driver kareta): kartaun kareta ida-idak ho foto, kadeira, kór no folin 1 KM, 2 KM... ----------
+    function hatuduHiliKareta(d) {
+        document.getElementById('hk-driver').textContent = d.naran;
+        document.getElementById('hk-lista').innerHTML = (d.kareta || []).map(function (k) {
+            var tab = k.tarifa || TARIFA_TAKSI;
+            var folin = (tab.lista || []).slice(0, 4).map(function (r) {
+                return '<span class="kareta-folin"><small>' + esk(String(r[0])) + ' KM</small><b>$' + Number(r[1]).toFixed(2) + '</b></span>';
+            }).join('') + (tab.aumenta > 0 ? '<span class="kareta-folin aumenta"><small>+ km</small><b>$' + Number(tab.aumenta).toFixed(2) + '</b></span>' : '');
+            return '<div class="col-md-6 mb-3"><div class="kareta-kartaun h-100">' +
+                '<div class="kareta-foto">' + (k.foto ? '<img src="' + esk(k.foto) + '" alt="' + esk(k.plat) + '">' : '<i class="fa fa-car"></i>') +
+                '<span class="kareta-numeru">#' + k.numero + '</span></div>' +
+                '<div class="p-3"><div class="kareta-merek">' + esk(k.merek || '-') + '</div>' +
+                '<div class="text-muted small mb-2"><span class="badge badge-dark mr-1">' + esk(k.plat) + '</span>' +
+                (k.kadeira ? '<i class="fa fa-users"></i> ' + esk(txt.kadeira) + ' ' + esk(String(k.kadeira)) : '') +
+                (k.kor ? ' &middot; <i class="fa fa-tint"></i> ' + esk(k.kor) : '') + '</div>' +
+                '<div class="small font-weight-bold mb-1">' + esk(txt.tarifaBokin) + '</div>' +
+                '<div class="kareta-folin-lista mb-3">' + folin + '</div>' +
+                '<a href="' + esk(d.url) + '?kareta=' + k.numero + '" class="btn btn-success btn-block"><i class="fa fa-check"></i> ' + esk(txt.hiliKaretaNee) + '</a>' +
+                '</div></div></div>';
+        }).join('');
+        $('#modal-hili-kareta').modal('show');
+    }
+    listaBesik.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-hili-kareta]');
+        if (!b) { return; }
+        var d = ojekSira[b.getAttribute('data-hili-kareta')];
+        if (d) { listaBesik.hidden = true; hatuduHiliKareta(d); }
+    });
     // Hili kategoria (Motor Boot / Motor Kiik / Kareta): rai iha telemovel, atualiza lista no pontu kedas
     function hatuduKategoria() {
         Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (b) {
@@ -577,8 +627,8 @@
         var total = baFila ? km * 2 : km;
         var tarifa = folinTarifa(tarifaKategoria(bokinDriver && bokinDriver.kategoria), total);   // tabela KM tuir tipu motor
         infoBokin.innerHTML = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
-            (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') + ' &middot; ' +
-            esk(txt.tarifa) + ': <b>$' + tarifa.toFixed(2) + '</b>';
+            (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') +
+            '<div class="total-osan mt-1">' + esk(txt.totalSelu) + ': <span>$' + tarifa.toFixed(2) + '</span></div>';
         butaunBokin.disabled = false;
     }
 

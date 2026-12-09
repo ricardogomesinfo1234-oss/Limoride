@@ -1,0 +1,69 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-car"></i> {% t 'menu_tarifa_kareta' %}</h1>
+    <p class="text-muted mb-0">{% t 'tarifa_kareta_esplika' %}</p>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-list"></i> {% t 'menu_tarifa_kareta' %}</div>
+            <a href="{% url 'tarifa_kareta_tambah' %}" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> {% t 'tarifa_kareta_tambah' %}</a>
+        </div>
+        <div class="ibox-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th class="la-sorta">{% t 'nu_lista' %}</th>
+                        <th>{% t 'lbl_merek_modelu' %}</th>
+                        <th>{% t 'lbl_kor_umum' %}</th>
+                        <th class="text-center">{% t 'lbl_total_kadeira' %}</th>
+                        <th>{% t 'tarifa_bokin' %}</th>
+                        <th class="text-right">{% t 'aksaun' %}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% t 'tarifa_kareta_hamoos_konfirma' as t_hamoos %}
+                    {% for m in lista %}
+                        <tr>
+                            <td class="text-muted">{% numeru lista forloop.counter %}</td>
+                            <td><b><i class="fa fa-car text-primary"></i> {{ m.merek_modelu }}</b></td>
+                            <td>{{ m.kor_umum|default:"-" }}</td>
+                            <td class="text-center"><span class="badge badge-info">{{ m.total_kadeira }}</span></td>
+                            <td>
+                                {% for r in m.tarifa.all %}<span class="badge badge-light border mr-1 mb-1">{{ r.km }} KM <b>${{ r.folin }}</b></span>{% endfor %}
+                                {% if m.aumenta_kada_km %}<span class="badge badge-success mb-1">+${{ m.aumenta_kada_km }}/km</span>{% endif %}
+                            </td>
+                            <td class="text-right text-nowrap">
+                                <a href="{% url 'tarifa_kareta_edit' m.pk %}" class="btn btn-sm btn-outline-primary" title="{% t 'edit' %}"><i class="fa fa-pencil"></i></a>
+                                <form method="post" action="{% url 'tarifa_kareta_hamoos' m.pk %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos|escapejs }}');">
+                                    {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">{% t 'tarifa_kareta_mamuk' %}</td></tr>
+                    {% endfor %}
+                        {# Merek seluk: tarifa Kareta jerál (Tarifa KM) #}
+                        <tr class="table-light">
+                            <td></td>
+                            <td colspan="3" class="text-muted"><i class="fa fa-info-circle"></i> {% t 'tarifa_kareta_jeral' %}</td>
+                            <td class="small" id="tarifa-jeral"></td>
+                            <td class="text-right"><a href="{% url 'tarifa_km' %}" class="btn btn-sm btn-light"><i class="fa fa-tag"></i> {% t 'menu_tarifa_km' %}</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% load l10n %}{% localize off %}
+<script>
+    // Tarifa Kareta jerál (merek la iha lista): teks hanesan mapa kliente
+    document.getElementById('tarifa-jeral').textContent = teksTarifa({{ tarifa_jeral_json|safe }}, 3);
+</script>
+{% endlocalize %}
+{% endblock %}

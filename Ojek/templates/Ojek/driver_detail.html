@@ -47,17 +47,41 @@
                             {{ form.destinu_deskrisaun }}
                         </div>
                         {% if driver.jenis_kendaraan == 'taksi' and karetas %}
+                        {# Hili kareta: kartaun ho foto, kadeira, kór no folin bokin 1 KM, 2 KM... tuir merek kareta #}
                         <div class="form-group">
-                            <label class="d-block">Hili kareta</label>
+                            <label class="d-block h6 font-weight-bold"><i class="fa fa-car text-primary"></i> {% t 'hili_kareta' %}</label>
+                            <p class="small text-muted mb-2">{% t 'hili_kareta_esplika' %}</p>
+                            <div class="row">
                             {% for k in karetas %}
-                            <div class="custom-control custom-radio mb-2">
-                                <input type="radio" class="custom-control-input" id="kareta-{{ k.numero }}" name="kareta_numero" value="{{ k.numero }}" {% if k.numero == kareta_hili %}checked{% endif %}>
-                                <label class="custom-control-label d-flex align-items-center" for="kareta-{{ k.numero }}" style="gap:.6rem;">
-                                    {% if k.foto %}<img src="{{ k.foto }}" alt="" class="foto-utuh" style="width:120px;height:90px;">{% endif %}
-                                    <span><b>{{ k.merek|default:"-" }}</b> · {{ k.plat }}<br><small class="text-muted">Kadeira {{ k.kadeira|default:"-" }} · Kondutór {{ k.naran|default:"-" }}</small></span>
+                            <div class="col-md-6 col-xl-4 mb-3 kareta-hili">
+                                <input type="radio" id="kareta-{{ k.numero }}" name="kareta_numero" value="{{ k.numero }}" {% if k.numero == kareta_hili %}checked{% endif %}>
+                                <label for="kareta-{{ k.numero }}">
+                                    <div class="kareta-kartaun h-100">
+                                        <div class="kareta-foto">
+                                            {% if k.foto %}<img src="{{ k.foto }}" alt="{{ k.plat }}">{% else %}<i class="fa fa-car"></i>{% endif %}
+                                            <span class="kareta-numeru">#{{ k.numero }}</span>
+                                        </div>
+                                        <div class="p-3">
+                                            <div class="kareta-merek">{{ k.merek|default:"-" }}</div>
+                                            <div class="text-muted small mb-2">
+                                                <span class="badge badge-dark mr-1">{{ k.plat }}</span>
+                                                <i class="fa fa-users"></i> {% t 'lbl_kadeira' %} {{ k.kadeira|default:"-" }}
+                                                {% if k.kor %}&middot; <i class="fa fa-tint"></i> {{ k.kor }}{% endif %}
+                                                <br><i class="fa fa-id-card-o"></i> {% t 'kondutor' %}: {{ k.naran|default:"-" }}
+                                            </div>
+                                            <div class="small font-weight-bold mb-1">{% t 'tarifa_bokin' %}</div>
+                                            <div class="kareta-folin-lista mb-2">
+                                                {% for r in k.tarifa.lista|slice:":4" %}<span class="kareta-folin"><small>{{ r.0 }} KM</small><b>${{ r.1|floatformat:2 }}</b></span>{% endfor %}
+                                                {% if k.tarifa.aumenta %}<span class="kareta-folin aumenta"><small>+ km</small><b>${{ k.tarifa.aumenta|floatformat:2 }}</b></span>{% endif %}
+                                            </div>
+                                            <span class="btn btn-outline-success btn-sm btn-block kareta-hili-butaun"><i class="fa fa-hand-pointer-o"></i> {% t 'hili_kareta_nee' %}</span>
+                                            <span class="badge badge-success p-2 btn-block kareta-hili-ona"><i class="fa fa-check-circle"></i> {% t 'kareta_hili_ona' %}</span>
+                                        </div>
+                                    </div>
                                 </label>
                             </div>
                             {% endfor %}
+                            </div>
                         </div>
                         {% endif %}
                         <div class="form-group">
@@ -85,7 +109,7 @@
      data-hau="{% t 'lokasaun_hau' %}"
      data-destinu="{% t 'destinu' %}"
      data-distansia="{% t 'distansia' %}"
-     data-tarifa="{% t 'tarifa' %}"
+     data-tarifa="{% t 'tarifa' %}" data-total-selu="{% t 'total_selu' %}"
      data-hein="{% t 'hein_lokasaun' %}"
      data-hili="{% t 'hili_destinu' %}"
      data-erro="{% t 'lokasaun_la_hetan' %}" data-seguru="{% t 'gps_la_seguru' %}"></div>
@@ -96,6 +120,12 @@
 <script>
     var txt = document.getElementById('txt').dataset;
     var TARIFA = {{ tarifa_json|safe }};   // tarifa tuir KM ba jenis kendaraan ne'e (Admin hatama)
+    // Kareta: folin tuir merek kareta ne'ebé kliente hili (Tarifa Kareta)
+    var TARIFA_KARETA = {{ tarifa_kareta_json|safe }};
+    function tarifaAgora() {
+        var hili = document.querySelector('input[name=kareta_numero]:checked');
+        return (hili && TARIFA_KARETA[hili.value]) || TARIFA;
+    }
     // Pontu sama ho kartu iha mapa utama: GPS live; se seidauk iha GPS, fatin perkiraan husi alamat (area_mapa)
     var ojek = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}[{{ driver.area_mapa.0 }}, {{ driver.area_mapa.1 }}]{% endif %};
     var mapa = kriaMapa('mapa', ojek, 14);
@@ -105,7 +135,7 @@
 
     {% if group == 'Kliente' %}
     var BELE = {{ driver.bele_bokin|yesno:'true,false' }};   // driver disponivel?
-    document.getElementById('tarifa-teks').textContent = teksTarifa(TARIFA, 3);
+    document.getElementById('tarifa-teks').textContent = teksTarifa(tarifaAgora(), 3);
     var form = document.getElementById('form-bokin');
     var info = document.getElementById('info-tarifa');
     var butaun = document.getElementById('butaun-bokin');
@@ -134,10 +164,10 @@
             km = Math.round(km * 100) / 100;
             var baFila = tipu === 'ba_fila';
             var total = baFila ? km * 2 : km;
-            var tarifa = folinTarifa(TARIFA, total);   // tuir tabela KM (2.3 km = 3 km)
+            var tarifa = folinTarifa(tarifaAgora(), total);   // tuir tabela KM / merek kareta (2.3 km = 3 km)
             teks = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
-                (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') + ' &middot; ' +
-                esk(txt.tarifa) + ': <b>$' + tarifa.toFixed(2) + '</b>';
+                (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') +
+                '<div class="total-osan mt-1">' + esk(txt.totalSelu) + ': <span>$' + tarifa.toFixed(2) + '</span></div>';
         }
         // Saida mak sei falta
         // Enderesu HTTP (la'ós localhost/HTTPS): browser bloku GPS, nune'e rota husi ita-nia fatin la bele hatudu
@@ -152,6 +182,13 @@
     }
     Array.prototype.forEach.call(form.querySelectorAll('input[name=tipu_viajen]'), function (r) {
         r.addEventListener('change', kalkula);
+    });
+    // Troka kareta: folin troka tuir merek kareta foun
+    Array.prototype.forEach.call(form.querySelectorAll('input[name=kareta_numero]'), function (r) {
+        r.addEventListener('change', function () {
+            document.getElementById('tarifa-teks').textContent = teksTarifa(tarifaAgora(), 3);
+            kalkula();
+        });
     });
 
     var gpsErro = false;

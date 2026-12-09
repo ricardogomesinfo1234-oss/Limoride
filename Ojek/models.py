@@ -456,6 +456,45 @@ class tb_tarifa_km(models.Model):
         return f'{self.jenis_kendaraan} | {self.km} km | ${self.folin}'
 
 
+class tb_modelu_kareta(models.Model):
+    """Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM, 3 KM... ba kareta ida-idak.
+    Kareta driver ho merek hanesan (ex. 'Toyota Avanza') uza tarifa ne'e; la iha = tarifa Kareta jerál (Tarifa KM)."""
+    merek_modelu = models.CharField(max_length=60, unique=True, verbose_name='Merek / Modelu')
+    kor_umum = models.CharField(max_length=30, blank=True, verbose_name='Kór Umum')
+    total_kadeira = models.PositiveSmallIntegerField(verbose_name='Total Kadeira')
+    aumenta_kada_km = models.DecimalField(
+        max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')
+
+    class Meta:
+        ordering = ['merek_modelu']
+        verbose_name = 'Tarifa Kareta'
+
+    def __str__(self):
+        return self.merek_modelu
+
+    def tabela(self):
+        """Tabela tarifa (formatu hanesan tabela_tarifa): None se seidauk iha folin KM."""
+        lista = [[r.km, float(r.folin)] for r in self.tarifa.all()]
+        if not lista:
+            return None
+        return {'lista': lista, 'aumenta': float(self.aumenta_kada_km)}
+
+
+class tb_modelu_kareta_km(models.Model):
+    """Folin ba viajen 1 KM, 2 KM, 3 KM... ba merek / modelu kareta ida."""
+    modelu = models.ForeignKey(
+        tb_modelu_kareta, on_delete=models.CASCADE, related_name='tarifa', verbose_name='Merek / Modelu')
+    km = models.PositiveSmallIntegerField(verbose_name='KM')
+    folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Folin (USD)')
+
+    class Meta:
+        ordering = ['km']
+        unique_together = [('modelu', 'km')]
+
+    def __str__(self):
+        return f'{self.modelu} | {self.km} km | ${self.folin}'
+
+
 MODU_TARIFA = [
     ('otomatiku', 'Otomátiku'),   # folin 1 km + aumenta kada km (la presiza hatama km ida-idak)
     ('manual', 'Manuál'),         # hatama folin kada km (1 km, 2 km, 3 km...)

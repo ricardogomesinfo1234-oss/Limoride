@@ -214,7 +214,13 @@ class _MapaEkranState extends State<MapaEkran> {
         );
       }),
     );
-    if (hili != null) _hiliDriver(hili);
+    if (hili == null) return;
+    // Kareta: kliente haree kareta hotu uluk no hili ida
+    if (hili.taksi && hili.kareta.isNotEmpty) {
+      _hiliKareta(hili);
+    } else {
+      _hiliDriver(hili);
+    }
   }
 
   void _listaBesik() {
@@ -245,7 +251,11 @@ class _MapaEkranState extends State<MapaEkran> {
                 trailing: FilledButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    _hiliDriver(d);
+                    if (d.taksi && d.kareta.isNotEmpty) {
+                      _hiliKareta(d); // kareta: haree kareta hotu uluk
+                    } else {
+                      _hiliDriver(d);
+                    }
                   },
                   child: Text(d.taksi ? t('hili_kareta_besik') : t('bokin')),
                 ),
@@ -342,53 +352,137 @@ class _MapaEkranState extends State<MapaEkran> {
     );
   }
 
-  /// Kartaun kareta ida-idak (hanesan web): foto, merek, plat, kadeira + Bokin ba deit / ba no fila ho folin
-  List<Widget> _kartaunKareta(DriverMapa d, {VoidCallback? fecha}) {
-    final tabela = Tarifa.ba('taksi');
-    return d.kareta.map((k) {
-      Widget butaun(String tipu, String label, Color kor) => Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: kor, padding: const EdgeInsets.symmetric(vertical: 8)),
-                onPressed: () {
-                  fecha?.call();
-                  _hiliDriver(d, kareta: k.numero, tipu: tipu);
-                },
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  if (tabela != null) Text(tabela.teks(1), style: const TextStyle(fontSize: 11)),
-                ]),
-              ),
+  /// Hili Kareta (Driver Besik / Buka Otomátiku): kliente haree kareta hotu driver ne'e no hili ida
+  void _hiliKareta(DriverMapa d) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF4F6FB),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        maxChildSize: 0.95,
+        builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
+          Row(children: [
+            const Icon(Icons.local_taxi, color: Kor.navy, size: 28),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('${t('hili_kareta', 'Hili Kareta')} · ${d.naran}',
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Kor.navy)),
             ),
+          ]),
+          const SizedBox(height: 4),
+          Text(t('hili_kareta_esplika'), style: const TextStyle(color: Colors.black54)),
+          ..._kartaunKareta(d, fecha: () => Navigator.pop(ctx)),
+        ]),
+      ),
+    );
+  }
+
+  /// Kartaun kareta ida-idak (hanesan web): foto, merek, plat, kadeira, kór + folin bokin 1 KM, 2 KM... tuir merek
+  List<Widget> _kartaunKareta(DriverMapa d, {VoidCallback? fecha}) {
+    return d.kareta.map((k) {
+      final tabela = k.tarifa ?? Tarifa.ba('taksi');
+      Widget folinChip(String km, double nilai, {bool aumenta = false}) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: aumenta ? const Color(0xFFFFF7ED) : const Color(0xFFECFDF3),
+              border: Border.all(color: aumenta ? const Color(0xFFFED7AA) : const Color(0xFFBBF7D0)),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(km,
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: aumenta ? const Color(0xFF9A3412) : const Color(0xFF166534))),
+              Text(folin(nilai),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.black)),
+            ]),
           );
       return Container(
-        margin: const EdgeInsets.only(top: 8),
-        decoration:
-            BoxDecoration(border: Border.all(color: const Color(0xFFD5D8EA)), borderRadius: BorderRadius.circular(10)),
+        margin: const EdgeInsets.only(top: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFE3E6F3), width: 2),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [BoxShadow(color: Color(0x141C1C5E), blurRadius: 14, offset: Offset(0, 4))],
+        ),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          k.foto.isEmpty
-              ? const SizedBox(height: 70, child: Icon(Icons.local_taxi, size: 48, color: Colors.black38))
-              : Image.network(k.foto,
-                  headers: Api.i.headers,
-                  height: 120,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const SizedBox(height: 70, child: Icon(Icons.local_taxi, size: 48))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-            child: Text.rich(TextSpan(children: [
-              TextSpan(text: k.merek.isEmpty ? '-' : k.merek, style: const TextStyle(fontWeight: FontWeight.w800)),
-              TextSpan(text: '  ${k.plat}', style: const TextStyle(color: Colors.black54)),
-              if (k.kadeira > 0)
-                TextSpan(
-                    text: '  · ${t('lbl_kadeira', 'Kadeira')} ${k.kadeira}',
-                    style: const TextStyle(color: Colors.black54)),
-            ])),
-          ),
-          Row(children: [
-            butaun('ba_deit', t('ba_deit'), Kor.matak), // 'Ba no Fila' hasai ona: Ba de'it de'it
+          Stack(children: [
+            Container(
+              height: 150,
+              decoration: const BoxDecoration(
+                  gradient: LinearGradient(colors: [Color(0xFFEEF0FB), Color(0xFFF8F9FF)])),
+              child: k.foto.isEmpty
+                  ? const Center(child: Icon(Icons.local_taxi, size: 64, color: Color(0xFF9AA0C8)))
+                  : Image.network(k.foto,
+                      headers: Api.i.headers,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) =>
+                          const Center(child: Icon(Icons.local_taxi, size: 64, color: Color(0xFF9AA0C8)))),
+            ),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: Kor.navy, borderRadius: BorderRadius.circular(20)),
+                child: Text('#${k.numero}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              ),
+            ),
           ]),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(k.merek.isEmpty ? '-' : k.merek,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Kor.navy)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: const Color(0xFF343A40), borderRadius: BorderRadius.circular(4)),
+                  child: Text(k.plat, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                ),
+                if (k.kadeira > 0)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.event_seat, size: 16, color: Colors.black54),
+                    Text(' ${t('lbl_kadeira', 'Kadeira')} ${k.kadeira}', style: const TextStyle(color: Colors.black54)),
+                  ]),
+                if (k.kor.isNotEmpty)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.water_drop, size: 16, color: Colors.black54),
+                    Text(' ${k.kor}', style: const TextStyle(color: Colors.black54)),
+                  ]),
+              ]),
+              if (tabela != null && tabela.lista.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(t('tarifa_bokin', 'Folin bokin'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  ...tabela.lista.take(4).map((r) => folinChip('${r[0].toStringAsFixed(0)} KM', r[1])),
+                  if (tabela.aumenta > 0) folinChip('+ km', tabela.aumenta, aumenta: true),
+                ]),
+              ],
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: Kor.matak,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                icon: const Icon(Icons.check_circle),
+                label: Text(t('hili_kareta_nee', "Hili kareta ne'e"),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                onPressed: () {
+                  fecha?.call();
+                  _hiliDriver(d, kareta: k.numero);
+                },
+              ),
+            ]),
+          ),
         ]),
       );
     }).toList();
@@ -458,6 +552,7 @@ class _MapaEkranState extends State<MapaEkran> {
           'tipu_viajen': tipu,
           'jenis': d.kategoria,
           'driver': d.id,
+          if (kareta != null) 'kareta_numero': kareta, // folin tuir merek kareta
         });
         aman(() => est = j);
       } catch (e) {
@@ -516,7 +611,10 @@ class _MapaEkranState extends State<MapaEkran> {
                           value: k.numero,
                           child: Text('${k.merek} · ${k.plat} (${k.kadeira} ${t('lbl_kadeira', 'kadeira')})')))
                       .toList(),
-                  onChanged: (v) => setS(() => kareta = v),
+                  onChanged: (v) {
+                    setS(() => kareta = v);
+                    kalkula(setS); // folin troka tuir merek kareta foun
+                  },
                 ),
               ],
               if (multaDeve > 0)
@@ -539,11 +637,16 @@ class _MapaEkranState extends State<MapaEkran> {
                 child: est == null
                     ? const Center(
                         child: SizedBox(height: 26, width: 26, child: CircularProgressIndicator(strokeWidth: 3)))
-                    : Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text('${t('distansia')}: ${(est!['distansia_total_km'] as num).toStringAsFixed(2)} km',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                        Text(folin((est!['tarifa'] as num).toDouble()),
-                            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Kor.navy)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black)),
+                        const SizedBox(height: 6),
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          Text(t('total_selu', 'Total selu'),
+                              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.black)),
+                          Text(folin((est!['tarifa'] as num).toDouble()),
+                              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.black)),
+                        ]),
                       ]),
               ),
               const SizedBox(height: 14),

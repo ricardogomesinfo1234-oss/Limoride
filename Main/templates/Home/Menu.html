@@ -29,6 +29,7 @@
         <div class="sidebar-sek">{% t 'menu_sek_finansa' %}</div>
         <a href="{% url 'depozitu_lista' %}" class="{% if nama_url == 'depozitu_lista' or nama_url == 'depozitu_tambah' %}ativu{% endif %}"><i class="fa fa-money"></i><span>Depozitu Driver</span></a>
         <a href="{% url 'tarifa_km' %}" class="{% if nama_url == 'tarifa_km' %}ativu{% endif %}"><i class="fa fa-tag"></i><span>{% t 'menu_tarifa_km' %}</span></a>
+        <a href="{% url 'tarifa_kareta' %}" class="{% if nama_url == 'tarifa_kareta' or nama_url == 'tarifa_kareta_tambah' or nama_url == 'tarifa_kareta_edit' %}ativu{% endif %}"><i class="fa fa-car"></i><span>{% t 'menu_tarifa_kareta' %}</span></a>
         <a href="{% url 'multa_kansela' %}" class="{% if nama_url == 'multa_kansela' %}ativu{% endif %}"><i class="fa fa-ban"></i><span>{% t 'multa_kansela' %}</span></a>
         {% endif %}
 

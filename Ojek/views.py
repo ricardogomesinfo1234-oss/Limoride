@@ -27,7 +27,8 @@ from .chat import CHAT_ATIVU, CHAT_LALAIS, parte_chat
 from .mapa_driver import driver_online
 from .multa import (aplika_multa_kansela, liga_multa, multa_ba, multa_hein, muda_multa, selu_multa, solta_multa,
                     total_deve)
-from .distansia import kalkula_distansia_km, kalkula_distansia_dalan_km, kalkula_tarifa, tarifa_json
+from .distansia import (kalkula_distansia_km, kalkula_distansia_dalan_km, kalkula_tarifa, modelu_kareta,
+                        tabela_kareta, tarifa_json)
 from .diagnostiku import hamoos_erro, rai_erro, tanda_dashboard, teks_diag
 
 
@@ -50,7 +51,19 @@ def _karetas_driver(d):
             'numero': k.numero, 'merek': k.merek_kareta, 'kadeira': k.kadeira, 'plat': k.plat_kareta,
             'naran': k.naran_dono, 'foto': k.foto_kareta.url if k.foto_kareta else '',
         })
+    # Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM... no kór umum
+    for k in lista:
+        m = modelu_kareta(k['merek'])
+        k['modelu'] = m.merek_modelu if m else ''
+        k['kor'] = m.kor_umum if m else ''
+        k['tarifa'] = (m.tabela() if m else None) or tabela_kareta('')
     return lista
+
+
+def _tabela_kareta_hili(driver, numero):
+    """Tabela tarifa ba kareta ne'ebé kliente hili (numero) iha driver taksi ida."""
+    k = next((k for k in _karetas_driver(driver) if k['numero'] == numero), None)
+    return k['tarifa'] if k else None
 
 
 def _driver_json(d, diag=False):
@@ -80,7 +93,8 @@ def _driver_json(d, diag=False):
         'tipu_motor': d.tipu_motor if d.jenis_kendaraan == 'ojek' else '',
         'kategoria': d.kategoria,          # ojek_boot / ojek (motor kiik) / taksi
         # Taksi: foto no plat kada kareta, kliente hili iha mapa (naran dono la haruka)
-        'kareta': [{'numero': k['numero'], 'merek': k['merek'], 'plat': k['plat'], 'foto': k['foto']}
+        'kareta': [{'numero': k['numero'], 'merek': k['merek'], 'plat': k['plat'], 'foto': k['foto'],
+                    'kadeira': k['kadeira'], 'kor': k['kor'], 'tarifa': k['tarifa']}
                    for k in _karetas_driver(d)],
         # Taksi: foto kareta utama ba ikon mapa (ojek motor: ikon motor)
         'foto_kareta': d.foto_kareta.url if (d.jenis_kendaraan == 'taksi' and d.foto_kareta) else '',
@@ -145,6 +159,8 @@ def driver_detail(request, pk):
         'multa_deve': total_deve(request.user) if _grupu(request.user) == 'Kliente' else 0,
         'karetas': karetas,
         'kareta_hili': kareta_hili,
+        # JS: folin troka tuir kareta ne'ebé kliente hili (Tarifa Kareta tuir merek)
+        'tarifa_kareta_json': json.dumps({str(k['numero']): k['tarifa'] for k in karetas}),
     }
     return render(request, 'Ojek/driver_detail.html', context)
 
@@ -208,8 +224,10 @@ def bokin(request, pk):
         pedidu.kareta_numero = kareta_numero
         km = kalkula_distansia_dalan_km(pedidu.foti_lat, pedidu.foti_lng, pedidu.destinu_lat, pedidu.destinu_lng)
         pedidu.distansia_km = round(km, 2)
+        # Kareta: tarifa tuir merek / modelu kareta ne'ebé kliente hili (Tarifa Kareta)
         pedidu.distansia_total_km, pedidu.tarifa = kalkula_tarifa(
-            pedidu.distansia_km, pedidu.tipu_viajen, driver.kategoria)
+            pedidu.distansia_km, pedidu.tipu_viajen, driver.kategoria,
+            tabela=_tabela_kareta_hili(driver, kareta_numero) if kareta_numero else None)
         # Driver simu ka rejeita husi notifikasaun (bunyi to'o driver responde)
         pedidu.status = 'pendente'
         pedidu.save()

@@ -10,7 +10,7 @@ from django.db import transaction
 from Main.forms_tetun import ErroTetunMixin
 from Main.lian import tradus
 from account.seguransa import email_reservadu
-from .models import (KANSELA_RAZAUN, tb_komisaun, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
+from .models import (KANSELA_RAZAUN, tb_komisaun, tb_modelu_kareta, tb_modelu_kareta_km, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
                      tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta,
                      tb_tarifa_km)
 
@@ -493,3 +493,68 @@ class MultaKanselaForm(ErroTetunMixin, forms.ModelForm):
             if dadus.get(naran) is not None and dadus[naran] < 0:
                 self.add_error(naran, tradus('erro_folin_negativu'))
         return dadus
+
+
+class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
+    """Tarifa Kareta (Admin): merek / modelu, kór umum, total kadeira no folin 1 KM, 2 KM, 3 KM...
+    Lista folin husi input 'folin' (JS aumenta / hamoos liña)."""
+
+    class Meta:
+        model = tb_modelu_kareta
+        fields = ['merek_modelu', 'kor_umum', 'total_kadeira', 'aumenta_kada_km']
+        widgets = {
+            'merek_modelu': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Toyota Avanza, Toyota Hilux...'}),
+            'kor_umum': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Mutin, Metan, Mean...'}),
+            'total_kadeira': forms.NumberInput(attrs={'class': 'form-control', 'min': '2', 'max': '30'}),
+            'aumenta_kada_km': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for naran, xave in (('merek_modelu', 'lbl_merek_modelu'), ('kor_umum', 'lbl_kor_umum'),
+                            ('total_kadeira', 'lbl_total_kadeira'), ('aumenta_kada_km', 'lbl_tarifa_aumenta')):
+            self.fields[naran].label = tradus(xave)
+
+    def folin_lista(self):
+        """Folin ba km 1, 2, 3... (teks) ba template: husi POST karik erru, husi database karik edit."""
+        if self.is_bound:
+            return self.data.getlist('folin')
+        if self.instance.pk:
+            return [str(r.folin) for r in self.instance.tarifa.all()]
+        return ['', '', '']
+
+    def clean_merek_modelu(self):
+        naran = ' '.join(self.cleaned_data['merek_modelu'].split())
+        if tb_modelu_kareta.objects.filter(merek_modelu__iexact=naran).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(tradus('erro_merek_modelu_uza'))
+        return naran
+
+    def clean_total_kadeira(self):
+        n = self.cleaned_data.get('total_kadeira')
+        if not n or not 2 <= n <= 30:
+            raise forms.ValidationError(tradus('erro_invalidu'))
+        return n
+
+    def clean(self):
+        dadus = super().clean()
+        lista = []
+        for valor in self.data.getlist('folin'):
+            try:
+                folin = Decimal(valor.strip().replace(',', '.')).quantize(Decimal('0.01'))
+            except InvalidOperation:
+                raise forms.ValidationError(tradus('erro_tarifa_km'))
+            if folin <= 0:
+                raise forms.ValidationError(tradus('erro_tarifa_km'))
+            lista.append(folin)
+        if not 1 <= len(lista) <= MAKS_KM_TARIFA:
+            raise forms.ValidationError(tradus('erro_tarifa_km'))
+        self.lista_folin = lista
+        return dadus
+
+    @transaction.atomic
+    def save(self, commit=True):
+        modelu = super().save()
+        modelu.tarifa.all().delete()
+        tb_modelu_kareta_km.objects.bulk_create([
+            tb_modelu_kareta_km(modelu=modelu, km=i, folin=folin) for i, folin in enumerate(self.lista_folin, 1)])
+        return modelu

@@ -2851,3 +2851,87 @@ class IstorikuLunasTest(DepozituDriverTest):
             'loron': timezone.localtime(timezone.now() - timedelta(days=1)).date().isoformat(), 'montante': '0.25'})
         lista = {t.pk: t.lunas for t in marka_lunas(dep, dep.transasaun.all())}
         self.assertEqual((lista[ontem.pk], lista[ohin.pk]), (True, False))   # ontem matak, ohin sei mean
+
+
+@override_settings(ZONA_PISAH=False)
+class TarifaKaretaTest(TestCase):
+    """Tarifa Kareta tuir merek / modelu: Admin hatama folin 1 KM, 2 KM...; bokin kareta uza folin ne'e."""
+
+    def setUp(self):
+        KarTaksiPilihTest.setUp(self)
+        Group.objects.get_or_create(name='Admin')
+        self.admin = User.objects.create_user('adm-tk', password='x-Adm-12345')
+        self.admin.groups.add(Group.objects.get(name='Admin'))
+
+    def _tambah(self, naran='Toyota', folin=('2.00', '3.00', '4.00'), aumenta='1.00'):
+        self.client.force_login(self.admin)
+        return self.client.post(reverse('tarifa_kareta_tambah'), {
+            'merek_modelu': naran, 'kor_umum': 'Mutin', 'total_kadeira': 7, 'aumenta_kada_km': aumenta,
+            'folin': list(folin)})
+
+    def test_admin_tambah_edit_hamoos(self):
+        from .models import tb_modelu_kareta
+        r = self._tambah()
+        self.assertRedirects(r, reverse('tarifa_kareta'), fetch_redirect_response=False)
+        m = tb_modelu_kareta.objects.get()
+        self.assertEqual([(t.km, str(t.folin)) for t in m.tarifa.all()], [(1, '2.00'), (2, '3.00'), (3, '4.00')])
+        lista = self.client.get(reverse('tarifa_kareta'))
+        self.assertContains(lista, 'Toyota')
+        self.assertContains(lista, '$3.00')
+        self._tambah()                                          # naran hanesan: la aseita
+        self.assertEqual(tb_modelu_kareta.objects.count(), 1)
+        self.client.post(reverse('tarifa_kareta_edit', args=[m.pk]), {
+            'merek_modelu': 'Toyota', 'kor_umum': 'Metan', 'total_kadeira': 7, 'aumenta_kada_km': '0', 'folin': ['5']})
+        self.assertEqual([str(t.folin) for t in m.tarifa.all()], ['5.00'])
+        self.client.post(reverse('tarifa_kareta_hamoos', args=[m.pk]))
+        self.assertFalse(tb_modelu_kareta.objects.exists())
+
+    def test_kliente_la_bele_loke_tarifa_kareta(self):
+        self.client.force_login(self.kliente)
+        self.assertNotEqual(self.client.get(reverse('tarifa_kareta')).status_code, 200)
+
+    def test_modelu_tuir_merek(self):
+        from .distansia import modelu_kareta
+        self._tambah('Avanza')
+        self._tambah('Toyota Avanza Veloz')
+        self.assertEqual(modelu_kareta('toyota  avanza veloz').merek_modelu, 'Toyota Avanza Veloz')
+        self.assertEqual(modelu_kareta('Toyota Avanza 2019').merek_modelu, 'Avanza')
+        self.assertIsNone(modelu_kareta('Honda'))
+
+    def test_bokin_kareta_uza_tarifa_merek(self):
+        from unittest import mock
+        self._tambah('Toyota', folin=('2.00', '3.00', '4.00'), aumenta='1.00')
+        with mock.patch('Ojek.views.kalkula_distansia_dalan_km', return_value=2.4):
+            KarTaksiPilihTest._post(self, kareta_numero=1)     # Toyota: 2.4 km -> 3 km = $4.00
+        self.assertEqual(str(tb_pedidu.objects.get().tarifa), '4.00')
+        tb_pedidu.objects.all().delete()
+        with mock.patch('Ojek.views.kalkula_distansia_dalan_km', return_value=5):
+            KarTaksiPilihTest._post(self, kareta_numero=1)     # liu km ikus: 4.00 + 2 x 1.00
+        self.assertEqual(str(tb_pedidu.objects.get().tarifa), '6.00')
+
+    def test_detalle_hatudu_kartaun_kareta_no_folin(self):
+        self._tambah('Toyota', folin=('2.50',))
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('driver_detail', args=[self.driver.pk]) + '?kareta=2')
+        self.assertContains(r, 'kareta-kartaun')
+        self.assertContains(r, '$2.50')
+        self.assertContains(r, 'id="kareta-2" name="kareta_numero" value="2" checked')
+
+    def test_api_estimasaun_tuir_kareta(self):
+        from unittest import mock
+        from rest_framework.test import APIClient
+        self._tambah('Honda', folin=('9.00',))
+        api = APIClient()
+        api.force_authenticate(self.kliente)
+        dadus = {'foti_lat': -8.55, 'foti_lng': 125.57, 'destinu_lat': -8.56, 'destinu_lng': 125.58,
+                 'jenis': 'taksi', 'driver': self.driver.pk, 'kareta_numero': 2}
+        with mock.patch('api.Kviews.kalkula_distansia_dalan_km', return_value=1):
+            j = api.post(reverse('api_estimasaun'), dadus, format='json').json()
+        self.assertEqual(j['tarifa'], 9.0)
+
+    def test_rejistu_hatudu_tarifa_iha_sorin_kareta(self):
+        self._tambah('Toyota Hilux')
+        r = self.client.get(reverse('driver_foun'))
+        self.assertContains(r, 'id="lista-modelu"')
+        self.assertContains(r, '<option value="Toyota Hilux">')
+        self.assertContains(r, 'id="tarifa-motor"')

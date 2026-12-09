@@ -76,12 +76,53 @@ def folin_tuir_tabela(km, tabela):
     return Decimal(str(folin_ikus)) + Decimal(str(tabela['aumenta'])) * (n - km_ikus)
 
 
-def kalkula_tarifa(km, tipu_viajen='ba_deit', jenis_kendaraan='ojek'):
+def _normal(teks):
+    return ' '.join((teks or '').lower().split())
+
+
+def modelu_kareta(merek):
+    """Tarifa Kareta (merek / modelu) ne'ebé tuir merek kareta driver: hanesan loos uluk,
+    depois naran modelu iha merek (ex. 'Avanza' iha 'Toyota Avanza 2019'), naran naruk liu mak manan."""
+    from .models import tb_modelu_kareta
+    merek = _normal(merek)
+    if not merek:
+        return None
+    lista = list(tb_modelu_kareta.objects.prefetch_related('tarifa'))
+    for m in lista:
+        if _normal(m.merek_modelu) == merek:
+            return m
+    tuir = [m for m in lista if _normal(m.merek_modelu) and _normal(m.merek_modelu) in merek]
+    return max(tuir, key=lambda m: len(m.merek_modelu)) if tuir else None
+
+
+def tabela_kareta(merek):
+    """Tabela tarifa ba kareta ida tuir nia merek: Tarifa Kareta (merek / modelu) karik iha,
+    la iha = tarifa Kareta jerál (Tarifa KM). Sempre fila dict (ba JS / app)."""
+    m = modelu_kareta(merek)
+    tabela = m.tabela() if m else None
+    return tabela or json.loads(tarifa_json('taksi'))
+
+
+def dadus_tarifa_rejistu():
+    """Rejistu driver: Tarifa Kareta (merek / modelu) + tarifa jerál Motor Boot / Motor Kiik / Kareta,
+    ba hatudu folin 1 KM, 2 KM... iha sorin kareta no motor (JS)."""
+    from .models import tb_modelu_kareta
+    return {
+        'modelu': [{'naran': m.merek_modelu, 'kor': m.kor_umum, 'kadeira': m.total_kadeira, 'tarifa': m.tabela()}
+                   for m in tb_modelu_kareta.objects.prefetch_related('tarifa')],
+        'taksi': json.loads(tarifa_json('taksi')),
+        'ojek': json.loads(tarifa_json('ojek')),
+        'ojek_boot': json.loads(tarifa_json('ojek_boot')),
+    }
+
+
+def kalkula_tarifa(km, tipu_viajen='ba_deit', jenis_kendaraan='ojek', tabela=None):
     """Return (distansia_total_km, tarifa). Ba no fila = distansia 2x.
-    Tarifa tuir tabela KM (Admin hatama kada jenis kendaraan); se seidauk iha tabela: folin kada km husi settings."""
+    Tarifa tuir tabela KM (Admin hatama kada jenis kendaraan); se seidauk iha tabela: folin kada km husi settings.
+    tabela = tabela kareta ne'ebé kliente hili (Tarifa Kareta tuir merek)."""
     km = Decimal(str(km))
     total = km * 2 if tipu_viajen == 'ba_fila' else km
-    tabela = tabela_tarifa(jenis_kendaraan)
+    tabela = tabela or tabela_tarifa(jenis_kendaraan)
     if tabela:
         tarifa = folin_tuir_tabela(total, tabela)
     else:

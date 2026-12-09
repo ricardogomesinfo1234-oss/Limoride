@@ -1,0 +1,83 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-car"></i> {% if instance %}{% t 'tarifa_kareta_edit' %}{% else %}{% t 'tarifa_kareta_tambah' %}{% endif %}</h1>
+    <p class="text-muted mb-0">{% t 'tarifa_kareta_esplika' %}</p>
+</div>
+<div class="page-content">
+    <form method="post" id="form-tarifa-kareta">
+        {% csrf_token %}
+        {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+        <div class="row">
+            {# Dadus kareta: merek / modelu, kór umum, total kadeira #}
+            <div class="col-lg-5">
+                <div class="ibox">
+                    <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> {% t 'lbl_merek_modelu' %}</div></div>
+                    <div class="ibox-body">
+                        {% for campo in form %}
+                        {% if campo.name != 'aumenta_kada_km' %}
+                        <div class="form-group">
+                            <label>{{ campo.label }}</label>
+                            {{ campo }}
+                            {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {# Folin bokin: 1 KM, 2 KM, 3 KM... + aumenta kada km tan #}
+            <div class="col-lg-7">
+                <div class="ibox">
+                    <div class="ibox-head"><div class="ibox-title"><i class="fa fa-tag"></i> {% t 'tarifa_bokin' %}</div></div>
+                    <div class="ibox-body">
+                        <table class="table table-sm mb-2">
+                            <thead><tr><th style="width:35%">{% t 'distansia' %}</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
+                            <tbody id="tarifa-lista">
+                                {% for folin in form.folin_lista %}
+                                <tr><td class="align-middle"><b>{{ forloop.counter }}</b> KM</td>
+                                    <td><input type="number" name="folin" value="{{ folin }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="aumenta-km"><i class="fa fa-plus"></i> {% t 'aumenta_km' %}</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="hamoos-km"><i class="fa fa-minus"></i> {% t 'hamoos_km_ikus' %}</button>
+                        <div class="form-group mt-3 mb-2">
+                            <label>{{ form.aumenta_kada_km.label }}</label>
+                            {{ form.aumenta_kada_km }}
+                            {% for e in form.aumenta_kada_km.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+        <a href="{% url 'tarifa_kareta' %}" class="btn btn-light">{% t 'fila' %}</a>
+    </form>
+</div>
+<div id="txt-tarifa" hidden data-maks="{{ maks_km }}"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Aumenta / hamoos liña KM (1 KM, 2 KM, 3 KM...)
+    (function () {
+        var lista = document.getElementById('tarifa-lista');
+        var maks = parseInt(document.getElementById('txt-tarifa').dataset.maks, 10);
+        document.getElementById('aumenta-km').addEventListener('click', function () {
+            var n = lista.rows.length + 1;
+            if (n > maks) { return; }
+            var tr = document.createElement('tr');
+            tr.innerHTML = '<td class="align-middle"><b>' + n + '</b> KM</td>' +
+                '<td><input type="number" name="folin" class="form-control form-control-sm" step="0.01" min="0.01" required></td>';
+            lista.appendChild(tr);
+            tr.querySelector('input').focus();
+        });
+        document.getElementById('hamoos-km').addEventListener('click', function () {
+            if (lista.rows.length > 1) { lista.deleteRow(lista.rows.length - 1); }
+        });
+    })();
+</script>
+{% endblock %}

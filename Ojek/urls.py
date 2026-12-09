@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta
 
 urlpatterns = [
     # Mapa no bokin
@@ -40,6 +40,10 @@ urlpatterns = [
     # Admin
     path('mapa-admin/', Lviews.mapa_admin, name='mapa_admin'),
     path('tarifa-km/', Fviews.tarifa_km, name='tarifa_km'),
+    path('tarifa-kareta/', tarifa_kareta.tarifa_kareta, name='tarifa_kareta'),
+    path('tarifa-kareta/tambah/', tarifa_kareta.tarifa_kareta_tambah, name='tarifa_kareta_tambah'),
+    path('tarifa-kareta/<int:pk>/edit/', tarifa_kareta.tarifa_kareta_edit, name='tarifa_kareta_edit'),
+    path('tarifa-kareta/<int:pk>/hamoos/', tarifa_kareta.tarifa_kareta_hamoos, name='tarifa_kareta_hamoos'),
     path('tarifa-km/kurangu/tambah/', Fviews.komisaun_tambah, name='komisaun_tambah'),
     path('tarifa-km/kurangu/<int:pk>/edit/', Fviews.komisaun_edit, name='komisaun_edit'),
     path('tarifa-km/kurangu/<int:pk>/hamoos/', Fviews.komisaun_hamoos, name='komisaun_hamoos'),

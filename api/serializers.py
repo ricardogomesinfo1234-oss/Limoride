@@ -54,11 +54,12 @@ class EstimasaunSerializer(serializers.Serializer):
     jenis = serializers.ChoiceField(choices=[k for k, _ in KATEGORIA_TARIFA], default='ojek')
     # Driver hili ona: tarifa tuir kategoria driver ne'e
     driver = serializers.IntegerField(required=False, allow_null=True)
+    # Kareta ne'ebé kliente hili: tarifa tuir merek / modelu kareta (Tarifa Kareta)
+    kareta_numero = serializers.IntegerField(required=False, allow_null=True, min_value=1)
 
 
 class BokinSerializer(EstimasaunSerializer):
     # driver mamuk = sistema hili driver besik liu automatiku (tuir kategoria 'jenis')
-    kareta_numero = serializers.IntegerField(required=False, allow_null=True, min_value=1)
     destinu_deskrisaun = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
 
 
@@ -125,6 +126,7 @@ def driver_dict(request, d, km=None, viajen=None, live=True):
         from Ojek.views import _karetas_driver
         dadus['kareta'] = [{
             'numero': k['numero'], 'merek': k['merek'], 'plat': k['plat'], 'kadeira': k['kadeira'],
+            'kor': k['kor'], 'tarifa': k['tarifa'],
             'foto': url_abs(request, 'api_foto_driver', d.pk, query=f"?kareta={k['numero']}") if k['foto'] else '',
         } for k in _karetas_driver(d)]
     return dadus

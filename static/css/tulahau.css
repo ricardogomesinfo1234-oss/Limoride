@@ -664,3 +664,33 @@ body.iha-sidebar .content-wrapper { padding-bottom: 0; }
     body.sidebar-loke .sidebar-kotuk { opacity: 1; pointer-events: auto; z-index: 1022; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar-admin, .sidebar-kotuk { transition: none; } }
+
+/* ---------- Total osan (distansia + tarifa): boot, metan, tebal ---------- */
+.total-osan { font-size: 1.15rem; font-weight: 700; color: #111827; }
+.total-osan span { font-size: 1.6rem; font-weight: 900; color: #000; letter-spacing: .3px; }
+
+/* ---------- Hili Kareta: kartaun kareta ho foto, kadeira, kór no folin kada KM ---------- */
+.kareta-kartaun { border: 2px solid #e3e6f3; border-radius: 16px; overflow: hidden; background: #fff;
+    box-shadow: 0 4px 14px rgba(28, 28, 94, .08); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.kareta-kartaun:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(28, 28, 94, .15); border-color: #b9bff0; }
+.kareta-foto { position: relative; height: 150px; background: linear-gradient(135deg, #eef0fb, #f8f9ff);
+    display: flex; align-items: center; justify-content: center; }
+.kareta-foto img { width: 100%; height: 100%; object-fit: contain; }
+.kareta-foto > .fa { font-size: 64px; color: #9aa0c8; }
+.kareta-numeru { position: absolute; top: 8px; left: 8px; background: #1c1c5e; color: #fff; border-radius: 20px;
+    padding: 2px 10px; font-weight: 700; font-size: 13px; }
+.kareta-merek { font-size: 1.15rem; font-weight: 800; color: #1c1c5e; }
+.kareta-folin-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.kareta-folin { display: inline-flex; flex-direction: column; align-items: center; min-width: 62px; padding: 4px 8px;
+    border-radius: 10px; background: #ecfdf3; border: 1px solid #bbf7d0; line-height: 1.15; }
+.kareta-folin small { color: #166534; font-weight: 600; }
+.kareta-folin b { color: #111827; font-size: 1rem; }
+.kareta-folin.aumenta { background: #fff7ed; border-color: #fed7aa; }
+.kareta-folin.aumenta small { color: #9a3412; }
+/* Pájina detalle: kartaun kareta hanesan radio (hili ida) */
+.kareta-hili input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+.kareta-hili label { display: block; cursor: pointer; margin: 0; }
+.kareta-hili input:checked + label .kareta-kartaun { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .25); }
+.kareta-hili .kareta-hili-ona { display: none; }
+.kareta-hili input:checked + label .kareta-hili-ona { display: inline-block; }
+.kareta-hili input:checked + label .kareta-hili-butaun { display: none; }

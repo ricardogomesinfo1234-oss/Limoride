@@ -20,7 +20,7 @@ from Ojek.forms import KanselaForm, MensajemForm, PediduForm
 from Ojek.models import (KANSELA_RAZAUN, PEDIDU_LA_O, RAZAUN_DRIVER, RAZAUN_KLIENTE, tb_driver, tb_mensajem,
                          tb_notifikasaun, tb_pedidu)
 from Ojek.multa import liga_multa
-from Ojek.views import _haruka_notifikasaun, _kansela, _karetas_driver, liu_tempu
+from Ojek.views import _haruka_notifikasaun, _kansela, _karetas_driver, _tabela_kareta_hili, liu_tempu
 from Ojek.signals import toka_fali
 from .erro import erro, erro_form
 from .permisaun import EhKliente, EhKlienteKaDriver
@@ -83,7 +83,10 @@ def estimasaun(request):
     km = round(kalkula_distansia_dalan_km(v['foti_lat'], v['foti_lng'], v['destinu_lat'], v['destinu_lng']), 2)
     # Tarifa tuir kategoria driver hili (Motor Boot / Motor Kiik / Kareta), ka kategoria ne'ebé kliente hili
     driver = tb_driver.objects.filter(pk=v.get('driver')).first() if v.get('driver') else None
-    total, tarifa = kalkula_tarifa(km, v['tipu_viajen'], driver.kategoria if driver else v['jenis'])
+    tabela = None
+    if driver and driver.jenis_kendaraan == 'taksi':
+        tabela = _tabela_kareta_hili(driver, v.get('kareta_numero') or 1)   # tarifa tuir merek kareta
+    total, tarifa = kalkula_tarifa(km, v['tipu_viajen'], driver.kategoria if driver else v['jenis'], tabela=tabela)
     return Response({'distansia_km': km, 'distansia_total_km': float(total), 'tarifa': float(tarifa),
                      'tipu_viajen': v['tipu_viajen'], 'jenis': v['jenis']})
 
@@ -125,7 +128,8 @@ def bokin(request):
         km = kalkula_distansia_dalan_km(pedidu.foti_lat, pedidu.foti_lng, pedidu.destinu_lat, pedidu.destinu_lng)
         pedidu.distansia_km = round(km, 2)
         pedidu.distansia_total_km, pedidu.tarifa = kalkula_tarifa(
-            pedidu.distansia_km, pedidu.tipu_viajen, driver.kategoria)
+            pedidu.distansia_km, pedidu.tipu_viajen, driver.kategoria,
+            tabela=_tabela_kareta_hili(driver, kareta_numero) if kareta_numero else None)
         pedidu.status = 'pendente'
         pedidu.save()
         liga_multa(pedidu)
