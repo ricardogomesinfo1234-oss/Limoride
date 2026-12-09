@@ -138,9 +138,13 @@ class ZonaTest(TestCase):
     # ---- Hak akses per peran ----
     def test_staff_tidak_bisa_kelola(self):
         self._masuk(self.staff)
-        for nama in ('relatoriu', 'lista_konta', 'lista_log', 'konta_foun'):
+        for nama in ('lista_konta', 'lista_log', 'konta_foun', 'tarifa_km', 'tarifa_kareta'):
             self.assertEqual(self.client.get(reverse(nama), **PAINEL).status_code, 403, nama)
-        for nama in ('mapa_admin', 'lista_driver', 'lista_kliente', 'lista_pedidu', 'driver_foun'):
+        # Staff ho munisípiu: relatoriu, depozitu no rejistu driver (munisípiu nian de'it)
+        from Ojek.models import tb_munisipiu, tb_staff_munisipiu
+        tb_staff_munisipiu.objects.create(user=self.staff, munisipiu=tb_munisipiu.objects.get_or_create(nome='Dili')[0])
+        for nama in ('mapa_admin', 'lista_driver', 'lista_kliente', 'lista_pedidu', 'driver_foun', 'relatoriu',
+                     'depozitu_lista', 'online_dashboard', 'online_relatoriu'):
             self.assertEqual(self.client.get(reverse(nama), **PAINEL).status_code, 200, nama)
         r = self.client.post(reverse('kliente_bloku', args=[self.kliente.pk]), **PAINEL)
         self.assertEqual(r.status_code, 403)
@@ -152,17 +156,24 @@ class ZonaTest(TestCase):
         r = self.client.post(reverse('konta_foun'), {'naran_kompletu': 'X', 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000000', 'email': 'x@x.com', 'grupu': 'Admin', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
         self.assertEqual(r.status_code, 200)  # Admin la bele kria Admin
         self.assertFalse(User.objects.filter(email='x@x.com').exists())
-        r = self.client.post(reverse('konta_foun'), {'naran_kompletu': 'X', 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000000', 'email': 'x@x.com', 'grupu': 'Staff', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        r = self.client.post(reverse('konta_foun'), {'naran_kompletu': 'X', 'email': 'x@x.com', 'grupu': 'Staff', 'password': 'Rahasia-Kuat-123'}, **PAINEL)
+        self.assertEqual(r.status_code, 200)  # Staff tenke iha munisípiu
+        from Ojek.models import tb_munisipiu
+        dili = tb_munisipiu.objects.get_or_create(nome='Dili')[0]
+        r = self.client.post(reverse('konta_foun'), {'naran_kompletu': 'X', 'nasaun': 'Timor-Leste', 'numeru_telefone': '77000000', 'email': 'x@x.com', 'grupu': 'Staff', 'munisipiu': dili.pk, 'password': 'Rahasia-Kuat-123'}, **PAINEL)
         self.assertEqual(r.status_code, 302)
+        self.assertEqual(User.objects.get(email='x@x.com').staff_munisipiu.munisipiu, dili)
         self.assertEqual(self.client.post(reverse('konta_toggle', args=[self.staff.pk]), **PAINEL).status_code, 302)
         self.assertEqual(self.client.post(reverse('konta_toggle', args=[self.super.pk]), **PAINEL).status_code, 404)
         self.assertEqual(self.client.get(reverse('lista_log'), **PAINEL).status_code, 403)
         self.assertEqual(self.client.get('/admin/', **PAINEL).status_code, 302)  # ke login painel
 
     def test_superadmin_kelola_konta(self):
+        from Ojek.models import tb_munisipiu
         self._masuk(self.super)
         r = self.client.post(reverse('konta_foun'), {
             'naran_kompletu': 'Ana Staff', 'email': 'ana@x.com', 'grupu': 'Staff',
+            'munisipiu': tb_munisipiu.objects.get_or_create(nome='Dili')[0].pk,
             'password': 'Rahasia-Kuat-123'}, **PAINEL)
         self.assertRedirects(r, reverse('lista_konta'), fetch_redirect_response=False)
         ana = User.objects.get(email='ana@x.com')

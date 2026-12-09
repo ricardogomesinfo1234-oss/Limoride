@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from account.decorators import GRUPU_INTERNU, allowed_users
 from .models import tb_driver
+from .munisipiu_staff import filtra_driver
 
 # Driver online = status Aktivu + GPS atualiza iha minutu 3 ikus
 MINUTU_ONLINE = 3
@@ -22,7 +23,7 @@ def online_dashboard(request, tipu='hotu'):
     if tipu not in TIPU_DASHBOARD:
         tipu = 'hotu'
     limite = timezone.now() - timedelta(minutes=MINUTU_ONLINE)
-    aktivu = tb_driver.objects.filter(status='aktivu')
+    aktivu = filtra_driver(tb_driver.objects.filter(status='aktivu'), request.user)
     online = (aktivu.filter(lokasaun_data__gte=limite)
               .select_related('municipiu', 'postu', 'suku', 'aldeia')
               .prefetch_related('kareta_tambahan')
@@ -105,8 +106,9 @@ def online_relatoriu(request):
         periodu = 'loron'
 
     hoje = timezone.localdate()
-    dados = list(tb_driver.objects.values('data_registu', 'sexu', 'jenis_kendaraan'))
-    primeiru = tb_driver.objects.aggregate(m=Min('data_registu'))['m']
+    drivers = filtra_driver(tb_driver.objects.all(), request.user)   # Staff: munisípiu nian de'it
+    dados = list(drivers.values('data_registu', 'sexu', 'jenis_kendaraan'))
+    primeiru = drivers.aggregate(m=Min('data_registu'))['m']
     primeiru_ano = primeiru.year if primeiru else hoje.year
 
     lista, kontu = _relatoriu(periodu, dados, hoje, primeiru_ano)

@@ -132,7 +132,8 @@ def mapa_json(request):
         qs = qs.filter(user__is_active=True)
     internu = _grupu(request.user) in GRUPU_INTERNU
     if internu:
-        qs = qs.select_related('user')
+        from .munisipiu_staff import filtra_driver
+        qs = filtra_driver(qs.select_related('user'), request.user)   # Staff: driver munisípiu nian de'it
     lista = [_driver_json(d, diag=internu) for d in qs]
     if not internu:
         # Driver ne'ebe kliente bokin ona / antar hela: koordenada la haruka (la hatudu iha mapa), lista de'it

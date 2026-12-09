@@ -473,6 +473,13 @@ DATA = [
     # ---- Painel: Superadmin / Staff, kliente, konta, log ----
     ('menu_superadmin', 'Superadmin', 'Superadmin', 'Superadmin', 'Superadmin'),
     ('menu_staff', 'Staff', 'Staf', 'Staff', 'Staff'),
+    ('lbl_munisipiu', 'Munisípiu (Staff)', 'Munisípiu (Staf)', 'Municipality (Staff)', 'Município (Staff)'),
+    ('hili_munisipiu', '-- Hili munisípiu --', '-- Pilih munisípiu --', '-- Choose municipality --', '-- Escolha o município --'),
+    ('munisipiu_hotu', 'Munisípiu hotu', 'Semua munisípiu', 'All municipalities', 'Todos os municípios'),
+    ('erro_staff_munisipiu', 'Staff tenke iha munisípiu. Hili munisípiu ida.', 'Staf harus punya munisípiu. Pilih satu munisípiu.', 'Staff must have a municipality. Choose one.', 'O Staff deve ter um município. Escolha um.'),
+    ('konta_munisipiu_ok', 'Munisípiu rai ona ba', 'Munisípiu disimpan untuk', 'Municipality saved for', 'Município guardado para'),
+    ('staff_seidauk_munisipiu', 'Ita nia konta Staff seidauk iha munisípiu. Husu Admin hili munisípiu ba ita iha menu Konta.', 'Akun Staf Anda belum punya munisípiu. Minta Admin memilih munisípiu untuk Anda di menu Konta.', 'Your Staff account has no municipality yet. Ask an Admin to set one in the Accounts menu.', 'A sua conta Staff ainda não tem município. Peça a um Admin para definir um no menu Contas.'),
+    ('staff_seidauk_munisipiu_badge', 'Seidauk iha munisípiu', 'Belum ada munisípiu', 'No municipality yet', 'Sem município'),
     ('menu_sistema', 'Sistema', 'Sistem', 'System', 'Sistema'),
     ('menu_konta', 'Konta Admin / Staff', 'Akun Admin / Staf', 'Admin / Staff Accounts', 'Contas Admin / Staff'),
     ('menu_log', 'Log Aktividade', 'Log Aktivitas', 'Activity Log', 'Registo de Atividade'),

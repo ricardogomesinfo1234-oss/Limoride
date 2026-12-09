@@ -20,3 +20,17 @@
     </div>
 </div>
 {% endblock %}
+
+{% block scripts %}
+<script>
+// Munisípiu: Staff de'it (Admin haree munisípiu hotu)
+(function () {
+    var grupu = document.getElementById('id_grupu'), mun = document.getElementById('id_munisipiu');
+    if (!grupu || !mun) { return; }
+    var kaixa = mun.closest('.form-group') || mun.parentNode;
+    function atualiza() { var staff = grupu.value === 'Staff'; kaixa.hidden = !staff; mun.required = staff; }
+    grupu.addEventListener('change', atualiza);
+    atualiza();
+})();
+</script>
+{% endblock %}

@@ -36,6 +36,11 @@ def versi_aset():
     return _versi_cache['nilai']
 
 
+def _staff_munisipiu(user):
+    from Ojek.munisipiu_staff import munisipiu_staff
+    return munisipiu_staff(user)
+
+
 def _nada(user, group):
     """Nada notifikasaun ne'ebé kliente/driver hili (default klasiku/sinu). Layout tau iha <body data-nada-...>."""
     if group not in ('Kliente', 'Driver'):
@@ -75,6 +80,8 @@ def lian(request):
         'zona': getattr(request, 'zona', 'klien'),
         'internu': group in GRUPU_INTERNU,       # Superadmin / Admin / Staff
         'bele_kelola': group in GRUPU_KELOLA,    # Superadmin / Admin
+        # Staff: munisípiu ne'ebé nia kaer (driver, depozitu, mapa no relatoriu munisípiu ne'e de'it)
+        'staff_munisipiu': _staff_munisipiu(request.user) if group == 'Staff' else None,
         'superadmin': group == SUPERADMIN,
         'owner': group == OWNER,
         **_nada(request.user, group),

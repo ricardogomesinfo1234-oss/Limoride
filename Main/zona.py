@@ -37,7 +37,7 @@ BELE_PAINEL = {
     'driver_edit', 'driver_aprova', 'driver_hapus', 'driver_reset_password', 'relatoriu',
     'lista_kliente', 'kliente_bloku', 'kliente_detail', 'kliente_haruka_kodigu',
     'notifikasaun_staff_json', 'notifikasaun_staff_lee',
-    'lista_konta', 'konta_foun', 'konta_toggle', 'konta_reset_password', 'lista_log',
+    'lista_konta', 'konta_foun', 'konta_toggle', 'konta_reset_password', 'konta_munisipiu', 'lista_log',
     # Lokasaun administrativu & dashboard driver online (Superadmin, Admin, Staff)
     'lokasaun_lista', 'lokasaun_aumenta', 'lokasaun_hasai',
     'online_dashboard', 'online_tipu', 'online_relatoriu', 'rankin', 'owner_dashboard',

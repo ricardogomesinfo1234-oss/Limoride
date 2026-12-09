@@ -127,6 +127,7 @@
 
     // Kondisaun inisiál (edit ka form ho erro)
     var m0 = mun.dataset.nilai, p0 = pos.dataset.nilai, s0 = suk.dataset.nilai, a0 = ald.dataset.nilai;
+    if (!m0 && dadus.length === 1) { m0 = dadus[0].id; }   // Staff: munisípiu ida de'it -> hili kedas
     prense(mun, dadus, m0);
     prense(pos, postuSira(m0), p0);
     prense(suk, sukuSira(m0, p0), s0);

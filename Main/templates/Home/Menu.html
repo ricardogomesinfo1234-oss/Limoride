@@ -8,7 +8,7 @@
         <span class="sidebar-avatar"><i class="fa fa-user"></i></span>
         <div class="sidebar-naran">
             <b>{{ user.first_name|default:user.username }}</b>
-            <small>{% if superadmin %}{% t 'menu_superadmin' %}{% elif owner %}Owner{% elif group == 'Staff' %}{% t 'menu_staff' %}{% else %}{% t 'menu_admin' %}{% endif %}</small>
+            <small>{% if superadmin %}{% t 'menu_superadmin' %}{% elif owner %}Owner{% elif group == 'Staff' %}{% t 'menu_staff' %} &middot; {% if staff_munisipiu %}{{ staff_munisipiu }}{% else %}<span class="text-warning">{% t 'staff_seidauk_munisipiu_badge' %}</span>{% endif %}{% else %}{% t 'menu_admin' %}{% endif %}</small>
         </div>
     </div>
     <nav class="sidebar-menu">
@@ -25,9 +25,9 @@
         <a href="{% url 'online_dashboard' %}" class="{% if nama_url == 'online_dashboard' or nama_url == 'online_tipu' %}ativu{% endif %}"><i class="fa fa-signal"></i><span>Driver Online</span></a>
         <a href="{% url 'online_relatoriu' %}" class="{% if nama_url == 'online_relatoriu' %}ativu{% endif %}"><i class="fa fa-bar-chart"></i><span>Relatoriu Driver</span></a>
 
-        {% if bele_kelola %}
         <div class="sidebar-sek">{% t 'menu_sek_finansa' %}</div>
         <a href="{% url 'depozitu_lista' %}" class="{% if nama_url == 'depozitu_lista' or nama_url == 'depozitu_tambah' %}ativu{% endif %}"><i class="fa fa-money"></i><span>Depozitu Driver</span></a>
+        {% if bele_kelola %}
         <a href="{% url 'tarifa_km' %}" class="{% if nama_url == 'tarifa_km' %}ativu{% endif %}"><i class="fa fa-motorcycle"></i><span>{% t 'menu_tarifa_km' %}</span></a>
         <a href="{% url 'tarifa_kareta' %}" class="{% if nama_url == 'tarifa_kareta' or nama_url == 'tarifa_kareta_tambah' or nama_url == 'tarifa_kareta_edit' %}ativu{% endif %}"><i class="fa fa-car"></i><span>{% t 'menu_tarifa_kareta' %}</span></a>
         <a href="{% url 'multa_kansela' %}" class="{% if nama_url == 'multa_kansela' %}ativu{% endif %}"><i class="fa fa-ban"></i><span>{% t 'multa_kansela' %}</span></a>
@@ -40,9 +40,7 @@
         <a href="{% url 'lista_kliente' %}" class="{% if nama_url == 'lista_kliente' %}ativu{% endif %}"><i class="fa fa-users"></i><span>{% t 'menu_lista_kliente' %}</span>{% if kliente_foun %}<b class="badge badge-danger">{{ kliente_foun }}</b>{% endif %}</a>
         <a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
         <a href="{% url 'rankin' %}" class="{% if nama_url == 'rankin' %}ativu{% endif %}"><i class="fa fa-star"></i><span>{% t 'menu_rankin' %}</span></a>
-        {% if bele_kelola %}
         <a href="{% url 'relatoriu' %}" class="{% if nama_url == 'relatoriu' %}ativu{% endif %}"><i class="fa fa-line-chart"></i><span>{% t 'menu_relatoriu' %}</span></a>
-        {% endif %}
 
         {% if superadmin %}
         <div class="sidebar-sek">{% t 'menu_sistema' %}</div>

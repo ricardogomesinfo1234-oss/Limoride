@@ -256,6 +256,18 @@ class tb_munisipiu(models.Model):
         return self.nome
 
 
+class tb_staff_munisipiu(models.Model):
+    """Staff ida kaer munisípiu ida: login haree / jere driver, depozitu, mapa no relatoriu munisípiu ne'e de'it.
+    Superadmin / Admin / Owner: la iha limite (haree hotu)."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='staff_munisipiu',
+                                verbose_name="Uza-na'in")
+    munisipiu = models.ForeignKey(tb_munisipiu, on_delete=models.CASCADE, related_name='staff',
+                                  verbose_name='Munisípiu')
+
+    def __str__(self):
+        return f'{self.user} - {self.munisipiu}'
+
+
 class tb_postu(models.Model):
     munisipiu = models.ForeignKey(tb_munisipiu, on_delete=models.CASCADE, related_name='postu')
     nome = models.CharField(max_length=60, verbose_name='Postu Administrativu')

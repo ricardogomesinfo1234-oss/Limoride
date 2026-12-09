@@ -28,6 +28,7 @@ urlpatterns = [
     path('konta/foun/', Lviews.konta_foun, name='konta_foun'),
     path('konta/<int:pk>/toggle/', Lviews.konta_toggle, name='konta_toggle'),
     path('konta/<int:pk>/reset-password/', Lviews.konta_reset_password, name='konta_reset_password'),
+    path('konta/<int:pk>/munisipiu/', Lviews.konta_munisipiu, name='konta_munisipiu'),
     path('log/', Lviews.lista_log, name='lista_log'),
 ]
 

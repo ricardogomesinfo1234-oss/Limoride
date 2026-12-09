@@ -14,7 +14,7 @@
             <table class="table table-hover tabela-dadus">
                 <thead>
                     <tr><th class="la-sorta">{% t 'nu_lista' %}</th>
-                        <th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'lbl_grupu' %}</th>
+                        <th>{% t 'lbl_naran_kompletu' %}</th><th>{% t 'lbl_email' %}</th><th>{% t 'lbl_grupu' %}</th><th>{% t 'lbl_municipiu' %}</th>
                         <th>{% t 'status' %}</th><th>{% t 'login_ikus' %}</th><th></th>
                     </tr>
                 </thead>
@@ -24,6 +24,19 @@
                         <td>{{ k.first_name|default:k.username }}</td>
                         <td>{{ k.email|default:k.username }}</td>
                         <td>{% for g in k.groups.all %}{{ g.name }}{% endfor %}</td>
+                        <td>
+                            {% if k.groups.all.0.name == 'Staff' %}
+                            {# Staff: munisípiu ne'ebé nia kaer (troka iha ne'e) #}
+                            <form method="post" action="{% url 'konta_munisipiu' k.pk %}" class="form-inline flex-nowrap">
+                                {% csrf_token %}
+                                <select name="munisipiu" class="form-control form-control-sm mr-1{% if not k.staff_munisipiu %} is-invalid{% endif %}" required>
+                                    <option value="">{% t 'hili_munisipiu' %}</option>
+                                    {% for m in munisipiu_lista %}<option value="{{ m.pk }}"{% if k.staff_munisipiu.munisipiu_id == m.pk %} selected{% endif %}>{{ m.nome }}</option>{% endfor %}
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" title="{% t 'rai' %}"><i class="fa fa-save"></i></button>
+                            </form>
+                            {% else %}<span class="text-muted small">{% t 'munisipiu_hotu' %}</span>{% endif %}
+                        </td>
                         <td>
                             {% if k.is_active %}<span class="badge badge-success">{% t 'ativu' %}</span>
                             {% else %}<span class="badge badge-danger">{% t 'la_ativu' %}</span>{% endif %}
@@ -47,7 +60,7 @@
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="7" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
+                    <tr><td colspan="8" class="text-muted">{% t 'la_iha_dadus' %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

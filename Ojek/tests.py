@@ -60,6 +60,9 @@ class AlurOjekTest(TestCase):
         self.admin.groups.add(Group.objects.get(name='Admin'))
         self.staff = User.objects.create_user('stf', password='x-Stf-12345')
         self.staff.groups.add(Group.objects.get(name='Staff'))
+        # Staff kaer munisípiu Dili (driver tes hotu iha Dili)
+        from .models import tb_staff_munisipiu
+        tb_staff_munisipiu.objects.create(user=self.staff, munisipiu_id=_lokasaun_ids()['municipiu'])
         self.super = User.objects.create_user('sup', password='x-Sup-12345', is_superuser=True, is_staff=True)
         self.super.groups.add(Group.objects.get(name='Superadmin'))
         self.kliente = User.objects.create_user('ana', password='x-Kli-12345', first_name='Ana')
@@ -68,7 +71,7 @@ class AlurOjekTest(TestCase):
     def _driver(self, username='budi', plat='DILI 1', sim='S1', lat=-8.55, lng=125.57, status='aktivu'):
         user = User.objects.create_user(username, password='x-Drv-12345')
         user.groups.add(Group.objects.get(name='Driver'))
-        return tb_driver.objects.create(troka_password=False,
+        return tb_driver.objects.create(troka_password=False, municipiu_id=_lokasaun_ids()['municipiu'],
             user=user, naran_kompletu=username.title(), data_moris='1990-01-01', hela_fatin='Dili',
             email=f'{username}@example.com', numeru_telefone='1', merek_motor='Honda', naran_motor='Beat',
             plat_motor=plat, tipu_sim='A1', numeru_sim=sim, foto_driver='driver/foto/x.png',
@@ -88,14 +91,14 @@ class AlurOjekTest(TestCase):
 
     # ---- Registrasi & kor ----
     def test_daftar_driver_hanya_admin_dan_warna_beda(self):
-        # Pendaftaran publik sudah dihapus; staff boleh mendaftar tapi menunggu persetujuan Admin
+        # Pendaftaran publik sudah dihapus; Staff (munisípiu Dili) rejistu driver ativu kedas
         self.client.logout()
         self.assertEqual(self.client.post(reverse('driver_foun'), dadus_driver()).status_code, 302)  # ke login
         self.assertFalse(tb_driver.objects.exists())
         self.client.force_login(self.staff)
         self.assertEqual(self.client.post(reverse('driver_foun'), dadus_driver(username='stf', email='s@example.com', plat_motor='S 1', numeru_sim='S-1')).status_code, 302)
         d0 = tb_driver.objects.get()
-        self.assertFalse(d0.user.is_active)
+        self.assertTrue(d0.user.is_active)
         self.assertEqual(d0.lokasaun_nomes + (d0.aldeia.nome,), ('Dili', 'Dom Aleixo', 'Comoro', 'Becora'))
         d0.delete()
         self.client.logout()
@@ -114,12 +117,21 @@ class AlurOjekTest(TestCase):
         self.assertEqual(len(set(kor)), 2)
 
     def test_notifikasaun_driver_hein_aprova_ba_superadmin_no_admin(self):
-        # Staff rejistu driver -> notifikasaun automátiku ba Superadmin no Admin (la ba Staff rasik)
+        # Driver hein aprova (antigu) -> notifikasaun ba Superadmin, Admin no Staff munisípiu ne'e
+        from account.models import tb_notifikasaun_staff
+        from .models import tb_munisipiu
+        driver = self._driver(username='drvx')
+        driver.user.is_active = False
+        driver.user.save()
+        tb_notifikasaun_staff.objects.create(jenis='driver', driver_id=driver.pk, naran='Stf', email='s@example.com')
+        baucau = self._driver(username='bcu', plat='BCU 1', sim='B1')
+        baucau.municipiu = tb_munisipiu.objects.get_or_create(nome='Baucau')[0]
+        baucau.save()
+        tb_notifikasaun_staff.objects.create(jenis='driver', driver_id=baucau.pk, naran='Bcu', email='b@example.com')
         self.client.force_login(self.staff)
-        self.client.post(reverse('driver_foun'), dadus_driver(
-            username='stf', email='s@example.com', plat_motor='S 1', numeru_sim='S-1'))
-        driver = tb_driver.objects.get()
-        self.assertEqual(self.client.get(reverse('notifikasaun_staff_json')).json()['n'], 0)
+        j = self.client.get(reverse('notifikasaun_staff_json')).json()
+        self.assertEqual((j['n'], j['lista'][0]['email']), (1, 's@example.com'))     # Baucau la mosu
+        tb_notifikasaun_staff.objects.filter(driver_id=baucau.pk).delete()
         for user in (self.super, self.admin):
             self.client.force_login(user)
             j = self.client.get(reverse('notifikasaun_staff_json')).json()
@@ -137,12 +149,15 @@ class AlurOjekTest(TestCase):
         self.assertEqual(self.client.get(reverse('notifikasaun_staff_json')).json()['n'], 0)
 
     def test_aprova_status_aktivu_otomatis_dan_warna_hijau_kuning_di_peta(self):
-        # Staff rejistu: la ativu. Admin aprova -> status Aktivu automátiku
+        # Driver hein aprova (la ativu). Admin aprova -> status Aktivu automátiku
         self.client.force_login(self.staff)
         self.client.post(reverse('driver_foun'), dadus_driver(
             username='stf', email='s@example.com', plat_motor='S 1', numeru_sim='S-1'))
         driver = tb_driver.objects.get()
-        self.assertEqual((driver.user.is_active, driver.status), (False, 'la_aktivu'))
+        driver.user.is_active = False
+        driver.user.save()
+        driver.status = 'la_aktivu'
+        driver.save()
         self.client.force_login(self.admin)
         self.client.post(reverse('driver_aprova', args=[driver.pk]))
         driver.refresh_from_db()
@@ -221,11 +236,18 @@ class AlurOjekTest(TestCase):
         self._bokin(driver)                      # iha pedidu ida
         self.assertEqual(tb_pedidu.objects.count(), 1)
         user_id = driver.user_id
-        # Staff la bele hamoos, la hatudu butaun
-        self.client.force_login(self.staff)
-        self.client.post(reverse('driver_hapus', args=[driver.pk]))
+        # Staff munisípiu seluk (Baucau) la bele hamoos no la haree driver Dili
+        from .models import tb_munisipiu, tb_staff_munisipiu
+        staff_bcu = User.objects.create_user('stf-bcu', password='x-Stf-12345')
+        staff_bcu.groups.add(Group.objects.get(name='Staff'))
+        tb_staff_munisipiu.objects.create(user=staff_bcu, munisipiu=tb_munisipiu.objects.get_or_create(nome='Baucau')[0])
+        self.client.force_login(staff_bcu)
+        self.assertEqual(self.client.post(reverse('driver_hapus', args=[driver.pk])).status_code, 404)
         self.assertTrue(tb_driver.objects.filter(pk=driver.pk).exists())
         self.assertNotContains(self.client.get(reverse('lista_driver')), reverse('driver_hapus', args=[driver.pk]))
+        # Staff Dili: haree butaun hamoos
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse('lista_driver')), reverse('driver_hapus', args=[driver.pk]))
         # Admin: butaun iha lista no detalle (ho edit), GET la hamoos, POST hamoos
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse('lista_driver')), reverse('driver_hapus', args=[driver.pk]))
@@ -1557,6 +1579,8 @@ class DriverOnlineDashboardTest(TestCase):
             Group.objects.get_or_create(name=naran)
         self.staff = User.objects.create_user('stf-onl', password='x-Stf-12345')
         self.staff.groups.add(Group.objects.get(name='Staff'))
+        from .models import tb_staff_munisipiu
+        tb_staff_munisipiu.objects.create(user=self.staff, munisipiu_id=_lokasaun_ids()['municipiu'])   # Staff Dili
 
     def _driver(self, username, jenis, minutu_lalu, plat):
         from datetime import timedelta
@@ -1569,6 +1593,7 @@ class DriverOnlineDashboardTest(TestCase):
             plat_motor=plat, tipu_sim='A1', foto_driver='driver/foto/x.png', status='aktivu',
             jenis_kendaraan=jenis, merek_kareta='Toyota' if jenis == 'taksi' else '', kadeira_kareta=7 if jenis == 'taksi' else None,
             lokasaun_data=timezone.now() - timedelta(minutes=minutu_lalu), kor='#e6194b',
+            municipiu_id=_lokasaun_ids()['municipiu'],
         )
 
     def test_dashboard_separa_motor_no_kareta_online(self):
@@ -3079,3 +3104,93 @@ class TarifaKaretaCsvTest(TestCase):
     def test_kliente_la_bele_eksporta(self):
         self.client.force_login(self.kliente)
         self.assertNotEqual(self.client.get(reverse('tarifa_kareta_eksporta')).status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TEST, ZONA_PISAH=False)
+class StaffMunisipiuTest(TestCase):
+    """Staff kaer munisípiu ida: haree / jere driver, depozitu, mapa no relatoriu munisípiu ne'e de'it."""
+
+    def setUp(self):
+        from .models import tb_munisipiu, tb_staff_munisipiu
+        for naran in ('Admin', 'Staff', 'Driver', 'Kliente', 'Superadmin'):
+            Group.objects.get_or_create(name=naran)
+        self.dili = tb_munisipiu.objects.get(pk=_lokasaun_ids()['municipiu'])
+        self.baucau = tb_munisipiu.objects.get_or_create(nome='Baucau')[0]
+        self.staff = User.objects.create_user('stf-dili', password='x-Stf-12345')
+        self.staff.groups.add(Group.objects.get(name='Staff'))
+        tb_staff_munisipiu.objects.create(user=self.staff, munisipiu=self.dili)
+        self.admin = User.objects.create_user('adm-mun', password='x-Adm-12345')
+        self.admin.groups.add(Group.objects.get(name='Admin'))
+        self.d_dili = self._driver('dili-drv', self.dili, 'DL 1')
+        self.d_bcu = self._driver('bcu-drv', self.baucau, 'BC 1')
+
+    def _driver(self, username, mun, plat):
+        from django.utils import timezone
+        user = User.objects.create_user(username, password='x-Drv-12345')
+        user.groups.add(Group.objects.get(name='Driver'))
+        return tb_driver.objects.create(
+            troka_password=False, user=user, naran_kompletu=username.title(), data_moris='1990-01-01',
+            hela_fatin='X', email=f'{username}@example.com', numeru_telefone='1', merek_motor='Honda',
+            naran_motor='Beat', plat_motor=plat, tipu_sim='A1', foto_driver='driver/foto/x.png', status='aktivu',
+            latitude=-8.55, longitude=125.57, lokasaun_data=timezone.now(), kor='#e6194b', municipiu=mun)
+
+    def test_staff_haree_munisipiu_nian_de_it(self):
+        self.client.force_login(self.staff)
+        lista = self.client.get(reverse('lista_driver'))
+        self.assertContains(lista, 'Dili-Drv')
+        self.assertNotContains(lista, 'Bcu-Drv')
+        naran = [d['naran'] for d in self.client.get(reverse('mapa_json')).json()['driver']]
+        self.assertEqual(naran, ['Dili-Drv'])
+        for url in ('depozitu_lista', 'relatoriu', 'online_dashboard'):
+            r = self.client.get(reverse(url))
+            self.assertEqual(r.status_code, 200, url)
+            self.assertNotContains(r, 'Bcu-Drv', msg_prefix=url)
+        # Driver munisípiu seluk: 404 (detalle, edit, depozitu, hamoos)
+        for url in ('driver_admin_detail', 'driver_edit', 'depozitu_tambah'):
+            self.assertEqual(self.client.get(reverse(url, args=[self.d_bcu.pk])).status_code, 404, url)
+            self.assertEqual(self.client.get(reverse(url, args=[self.d_dili.pk])).status_code, 200, url)
+        self.assertEqual(self.client.post(reverse('driver_hapus', args=[self.d_bcu.pk])).status_code, 404)
+        self.assertTrue(tb_driver.objects.filter(pk=self.d_bcu.pk).exists())
+
+    def test_staff_aumenta_depozitu_driver_munisipiu(self):
+        self.client.force_login(self.staff)
+        r = self.client.post(reverse('depozitu_tambah', args=[self.d_dili.pk]), {'montante': '5.00'})
+        self.assertEqual(r.status_code, 302)
+        self.d_dili.depozitu.refresh_from_db()
+        self.assertEqual(self.d_dili.depozitu.saldo, Decimal('5.00'))
+        self.assertEqual(self.client.post(reverse('depozitu_tambah', args=[self.d_bcu.pk]), {'montante': '5'}).status_code, 404)
+
+    def test_staff_rejistu_driver_iha_munisipiu_rasik_ativu_kedas(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse('driver_foun'))
+        self.assertEqual([m['nome'] for m in r.context['form'].lokasaun], ['Dili'])
+        # Munisípiu seluk (Baucau): la aseita
+        r = self.client.post(reverse('driver_foun'), dadus_driver(municipiu=self.baucau.pk))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(tb_driver.objects.filter(email='budi@example.com').exists())
+        r = self.client.post(reverse('driver_foun'), dadus_driver())
+        self.assertEqual(r.status_code, 302)
+        foun = tb_driver.objects.get(email='budi@example.com')
+        self.assertEqual((foun.municipiu, foun.user.is_active, foun.status), (self.dili, True, 'aktivu'))
+
+    def test_staff_seidauk_iha_munisipiu_la_haree_buat_ida(self):
+        self.staff.staff_munisipiu.delete()
+        self.staff = User.objects.get(pk=self.staff.pk)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('mapa_json')).json()['driver'], [])
+        self.assertNotContains(self.client.get(reverse('lista_driver')), 'Dili-Drv')
+        self.assertRedirects(self.client.get(reverse('driver_foun')), reverse('lista_driver'), fetch_redirect_response=False)
+
+    def test_admin_haree_hotu_no_troka_munisipiu_staff(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(len(self.client.get(reverse('mapa_json')).json()['driver']), 2)
+        self.assertContains(self.client.get(reverse('lista_konta')), 'name="munisipiu"')
+        r = self.client.post(reverse('konta_munisipiu', args=[self.staff.pk]), {'munisipiu': self.baucau.pk})
+        self.assertRedirects(r, reverse('lista_konta'), fetch_redirect_response=False)
+        self.staff.staff_munisipiu.refresh_from_db()
+        self.assertEqual(self.staff.staff_munisipiu.munisipiu, self.baucau)
+        self.client.force_login(self.staff)
+        naran = [d['naran'] for d in self.client.get(reverse('mapa_json')).json()['driver']]
+        self.assertEqual(naran, ['Bcu-Drv'])
+        # Staff la bele troka munisípiu rasik
+        self.assertEqual(self.client.post(reverse('konta_munisipiu', args=[self.staff.pk]), {'munisipiu': self.dili.pk}).status_code, 403)

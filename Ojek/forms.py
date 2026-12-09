@@ -58,9 +58,9 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
             'dokumentu_kareta': forms.ClearableFileInput(attrs={'class': 'form-control-file'}),
         }
 
-    def __init__(self, *args, bele_tipu_motor=True, **kwargs):
+    def __init__(self, *args, bele_tipu_motor=True, munisipiu=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # Tipu motor (Motor Boot / Motor Kiik): Superadmin no Admin mak hili; Staff haree de'it (default Motor Kiik)
+        # Tipu motor (Motor Boot / Motor Kiik): Superadmin, Admin no Staff hili (default Motor Kiik)
         self.fields['tipu_motor'].required = False
         self.fields['tipu_motor'].disabled = not bele_tipu_motor
         self.fields['tipu_motor'].choices = [('boot', tradus('motor_boot')), ('kiik', tradus('motor_kiik'))]
@@ -87,6 +87,13 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
         # Seksu: Mane (por defeitu) ka Feto, tradús tuir lian ne'ebé hili
         self.fields['sexu'].choices = [('Mane', tradus('sexu_Mane')), ('Feto', tradus('sexu_Feto'))]
         self.lokasaun = lokasaun_dadus()
+        if munisipiu is not None:
+            # Staff: driver iha nia munisípiu de'it (opsaun seluk la iha, server mós la aseita)
+            self.fields['municipiu'].queryset = self.fields['municipiu'].queryset.filter(pk=munisipiu.pk)
+            self.fields['municipiu'].required = True
+            self.fields['municipiu'].empty_label = None
+            self.initial['municipiu'] = munisipiu.pk
+            self.lokasaun = [m for m in self.lokasaun if m['id'] == munisipiu.pk]
         self.fields['email'].widget.attrs['placeholder'] = 'nama@email.com'
         # Model blank=True (ba driver antigu), maibé rejistu/edit foun tenke prense
         for naran in ('municipiu', 'postu', 'suku', 'aldeia'):

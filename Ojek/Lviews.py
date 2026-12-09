@@ -12,6 +12,7 @@ from account.decorators import allowed_users, GRUPU_INTERNU, GRUPU_KELOLA
 from account.models import tb_notifikasaun_staff
 from .diagnostiku import teks_diag
 from .multa import total_deve
+from .munisipiu_staff import driver_ka_404, filtra_driver
 from .rankin import BINTANG_LIMITE, rankin_driver, rankin_kliente, tinan_ne
 from .models import *
 
@@ -19,14 +20,14 @@ from .models import *
 @login_required
 @allowed_users(allowed_roles=GRUPU_INTERNU)
 def mapa_admin(request):
-    return render(request, 'Ojek/mapa_admin.html', {'driver': tb_driver.objects.all()})
+    return render(request, 'Ojek/mapa_admin.html', {'driver': filtra_driver(tb_driver.objects.all(), request.user)})
 
 
 @login_required
 @allowed_users(allowed_roles=GRUPU_INTERNU)
 def lista_driver(request):
     status = request.GET.get('status', '')
-    driver = tb_driver.objects.select_related('user').order_by('-id')
+    driver = filtra_driver(tb_driver.objects.select_related('user').order_by('-id'), request.user)
     if status == 'hein_aprova':
         driver = driver.filter(user__is_active=False)
     elif status:
@@ -42,9 +43,8 @@ def lista_driver(request):
 @allowed_users(allowed_roles=GRUPU_INTERNU)
 def driver_admin_detail(request, pk):
     """Detalle driver: dadus, pendapatan, no fatin hotu ne'ebé nia antar kliente ba."""
-    driver = get_object_or_404(
-        tb_driver.objects.select_related('user', 'municipiu', 'postu', 'suku', 'aldeia', 'depozitu')
-        .prefetch_related('kareta_tambahan'), pk=pk)
+    driver = driver_ka_404(request.user, pk, tb_driver.objects.select_related(
+        'user', 'municipiu', 'postu', 'suku', 'aldeia', 'depozitu').prefetch_related('kareta_tambahan'))
     for n in tb_notifikasaun_staff.objects.filter(jenis='driver', driver_id=driver.pk).exclude(lee_husi=request.user):
         n.lee_husi.add(request.user)   # loke detalle = notifikasaun lee ona
     remata = driver.pedidu.filter(status='remata')
@@ -66,6 +66,8 @@ def lista_pedidu(request):
         pedidu = pedidu.filter(kliente=request.user)
     elif grupu == 'Driver':
         pedidu = pedidu.filter(driver__user=request.user)
+    else:
+        pedidu = filtra_driver(pedidu, request.user, 'driver__')   # Staff: viajen driver munisípiu nian de'it
     context = {
         'pedidu': pedidu[:1000],      # tabela: buka + paginator iha pájina (DataTables)
         'grupu': grupu,
@@ -128,16 +130,18 @@ def _bucket(periodu, ohin, primeiru):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 def relatoriu(request):
+    """Relatoriu pendapatan. Staff: driver iha nia munisípiu de'it."""
     ohin = timezone.localdate()
     periodu = request.GET.get('periodu', 'fulan')
     if periodu not in PERIODU:
         periodu = 'fulan'
     driver_id = request.GET.get('driver', '')
-    driver_hili = tb_driver.objects.filter(pk=driver_id).first() if driver_id.isdigit() else None
+    driver_bele = filtra_driver(tb_driver.objects.all(), request.user)
+    driver_hili = driver_bele.filter(pk=driver_id).first() if driver_id.isdigit() else None
 
-    remata = tb_pedidu.objects.filter(status='remata', data_remata__isnull=False)
+    remata = filtra_driver(tb_pedidu.objects.filter(status='remata', data_remata__isnull=False), request.user, 'driver__')
     if driver_hili:
         remata = remata.filter(driver=driver_hili)
 
@@ -174,7 +178,7 @@ def relatoriu(request):
     filtru = Q(pedidu__status='remata')
     if hahu:
         filtru &= Q(pedidu__data_remata__gte=_tama_loron(hahu))
-    drivers = tb_driver.objects.annotate(
+    drivers = driver_bele.annotate(
         n=Count('pedidu', filter=filtru),
         km=Sum('pedidu__distansia_total_km', filter=filtru),
         osan=Sum('pedidu__tarifa', filter=filtru),
@@ -189,7 +193,7 @@ def relatoriu(request):
         'periodu': periodu,
         'periodu_lista': PERIODU,
         'driver_hili': driver_hili,
-        'driver_hotu': tb_driver.objects.order_by('naran_kompletu'),
+        'driver_hotu': driver_bele.order_by('naran_kompletu'),
         'kartaun': kartaun,
         'seri': seri,
         'drivers': drivers,

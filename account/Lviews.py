@@ -17,6 +17,7 @@ from .decorators import allowed_users, grupu_user, GRUPU_INTERNU, GRUPU_KELOLA, 
 from .forms import KontaForm
 from .models import tb_kodigu, tb_log, tb_notifikasaun_staff
 from .views import _haruka_kodigu
+from Main.lian import tradus
 
 GRUPU_KONTA = [SUPERADMIN, 'Admin', 'Staff', 'Owner']
 
@@ -51,10 +52,15 @@ def _telefone(user):
 
 
 def _notif_seidauk_lee(user):
-    """Notifikasaun ne'ebé uza-na'in seidauk lee. Driver hein aprovasaun = Superadmin no Admin de'it."""
+    """Notifikasaun ne'ebé uza-na'in seidauk lee. Driver hein aprovasaun: Superadmin / Admin hotu;
+    Staff = driver iha nia munisípiu de'it."""
     qs = tb_notifikasaun_staff.objects.exclude(lee_husi=user).select_related('kliente')
     if grupu_user(user) not in GRUPU_KELOLA:
-        qs = qs.filter(jenis__in=['kliente', 'kodigu'])
+        from django.db.models import Q
+        from Ojek.models import tb_driver
+        from Ojek.munisipiu_staff import filtra_driver
+        driver_ids = filtra_driver(tb_driver.objects.all(), user).values('pk')
+        qs = qs.filter(Q(jenis__in=['kliente', 'kodigu']) | Q(jenis='driver', driver_id__in=driver_ids))
     return qs
 
 
@@ -140,9 +146,10 @@ def kliente_bloku(request, pk):
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def lista_konta(request):
     grupu = GRUPU_KONTA if grupu_user(request.user) == SUPERADMIN else ['Staff']
-    konta = (User.objects.filter(groups__name__in=grupu)
+    from Ojek.models import tb_munisipiu
+    konta = (User.objects.filter(groups__name__in=grupu).select_related('staff_munisipiu__munisipiu')
              .prefetch_related('groups').order_by('groups__name', 'first_name'))
-    return render(request, 'Konta/lista_konta.html', {'konta': konta})
+    return render(request, 'Konta/lista_konta.html', {'konta': konta, 'munisipiu_lista': tb_munisipiu.objects.all()})
 
 
 @login_required
@@ -157,6 +164,9 @@ def konta_foun(request):
                     password=form.cleaned_data['password'],
                     first_name=form.cleaned_data['naran_kompletu'][:150])
                 user.groups.add(Group.objects.get_or_create(name=form.cleaned_data['grupu'])[0])
+                if form.cleaned_data['grupu'] == 'Staff':
+                    from Ojek.models import tb_staff_munisipiu
+                    tb_staff_munisipiu.objects.create(user=user, munisipiu=form.cleaned_data['munisipiu'])
             tb_log.rai(request, 'konta_foun', f'Konta foun {form.cleaned_data["grupu"]}: {user.email}')
             messages.success(request, 'konta_foun_ok')
             return redirect('lista_konta')
@@ -195,6 +205,22 @@ def konta_reset_password(request, pk):
     user.save(update_fields=['password'])
     tb_log.rai(request, 'konta_reset_pw', f'Reset password konta: {user.email}')
     messages.success(request, f'Password foun ba {user.email}: {password}')
+    return redirect('lista_konta')
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+@require_POST
+def konta_munisipiu(request, pk):
+    """Troka munisípiu Staff ida (Staff haree / jere driver iha munisípiu ne'e de'it)."""
+    from Ojek.models import tb_munisipiu, tb_staff_munisipiu
+    user = _konta_alvu(request, pk)
+    if grupu_user(user) != 'Staff':
+        return redirect('lista_konta')
+    mun = get_object_or_404(tb_munisipiu, pk=request.POST.get('munisipiu') or 0)
+    tb_staff_munisipiu.objects.update_or_create(user=user, defaults={'munisipiu': mun})
+    tb_log.rai(request, 'konta_munisipiu', f'Munisípiu Staff {user.email}: {mun}')
+    messages.success(request, f"{tradus('konta_munisipiu_ok')} {user.email}: {mun}")
     return redirect('lista_konta')
 
 

@@ -83,11 +83,23 @@ class KontaForm(ErroTetunMixin, forms.Form):
         widget=forms.Select(attrs={'class': 'form-control'}))
     password = forms.CharField(
         label='Password Inisiál', widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password'}))
+    # Staff: munisípiu ne'ebé nia kaer (haree / jere driver iha munisípiu ne'e de'it). Admin: la presiza (haree hotu)
+    munisipiu = forms.ModelChoiceField(
+        label='Munisípiu (Staff)', queryset=None, required=False,
+        widget=forms.Select(attrs={'class': 'form-control'}))
 
     def __init__(self, *args, grupu_bele=('Admin', 'Staff'), **kwargs):
+        from Ojek.models import tb_munisipiu
         super().__init__(*args, **kwargs)
         # Superadmin bele kria Admin no Staff; Admin bele kria Staff de'it
         self.fields['grupu'].choices = [(g, g) for g in grupu_bele]
+        self.fields['munisipiu'].queryset = tb_munisipiu.objects.all()
+
+    def clean(self):
+        dadus = super().clean()
+        if dadus.get('grupu') == 'Staff' and not dadus.get('munisipiu'):
+            self.add_error('munisipiu', tradus('erro_staff_munisipiu'))
+        return dadus
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()

@@ -15,6 +15,7 @@ from Main.lian import tradus
 from .models import *
 from .forms import *
 from .depozitu import garante_depozitu
+from .munisipiu_staff import driver_ka_404, limita, munisipiu_staff
 from .distansia import dadus_tarifa_rejistu, kor_foun
 from django.urls import reverse
 
@@ -75,24 +76,24 @@ def _gurda_kareta_taksi(driver, lista):
 @login_required
 @allowed_users(allowed_roles=GRUPU_INTERNU)
 def driver_foun(request):
-    """Superadmin/Admin rejistu driver (ativu). Staff mós bele rejistu, maibé konta hein aprovasaun Admin."""
+    """Superadmin/Admin/Staff rejistu driver (ativu kedas). Staff: driver iha nia munisípiu de'it."""
+    mun = munisipiu_staff(request.user)
+    if limita(request.user) and mun is None:
+        messages.error(request, tradus('staff_seidauk_munisipiu'))
+        return redirect('lista_driver')
     if request.method == 'POST':
-        form = DriverForm(request.POST, request.FILES, bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
+        form = DriverForm(request.POST, request.FILES, munisipiu=mun)
         if form.is_valid():
-            ativu = grupu_user(request.user) in GRUPU_KELOLA
-            driver = _rai_driver(form, ativu=ativu)
-            tb_log.rai(request, 'driver_foun', f'Driver foun: {driver.email}' + ('' if ativu else ' (hein aprova)'))
+            # Staff mós rejistu ativu kedas (driver iha nia munisípiu de'it, form la aseita munisípiu seluk)
+            driver = _rai_driver(form, ativu=True)
+            tb_log.rai(request, 'driver_foun', f'Driver foun: {driver.email}')
             # Password aleatóriu: hatudu dala ida de'it ba admin/staff atu fó ba driver
             messages.warning(request, f"{tradus('password_driver_foun')} {driver.email}: {driver.password_inisial}")
-            if not ativu:
-                # Staff rejistu driver: notifikasaun ba Superadmin/Admin atu aprova (JS iha painel hatudu kedas)
-                tb_notifikasaun_staff.objects.create(
-                    jenis='driver', driver_id=driver.pk, naran=driver.naran_kompletu, email=driver.email)
-            messages.success(request, 'driver_rejistu_ok' if ativu else 'driver_hein_aprova')
+            messages.success(request, 'driver_rejistu_ok')
             # Registu tenki hatama deposito uluk, depois ba lista Driver
             return redirect(reverse('depozitu_tambah', args=[driver.pk]) + '?ba=registu')
     else:
-        form = DriverForm(bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
+        form = DriverForm(munisipiu=mun)
     return render(request, 'Ojek/driver_form.html', {
         'form': form, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
         'tarifa_rejistu': dadus_tarifa_rejistu(),
@@ -100,12 +101,12 @@ def driver_foun(request):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 def driver_edit(request, pk):
-    instance = get_object_or_404(tb_driver, pk=pk)
+    instance = driver_ka_404(request.user, pk)      # Staff: driver munisípiu nian de'it
+    mun = munisipiu_staff(request.user)
     if request.method == 'POST':
-        form = DriverForm(request.POST, request.FILES, instance=instance,
-                          bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
+        form = DriverForm(request.POST, request.FILES, instance=instance, munisipiu=mun)
         if form.is_valid():
             with transaction.atomic():
                 driver = form.save()
@@ -117,7 +118,7 @@ def driver_edit(request, pk):
                 user.save(update_fields=['username', 'email', 'first_name'])
             return redirect('driver_admin_detail', pk=pk)
     else:
-        form = DriverForm(instance=instance, bele_tipu_motor=grupu_user(request.user) in GRUPU_KELOLA)
+        form = DriverForm(instance=instance, munisipiu=mun)
     return render(request, 'Ojek/driver_form.html', {
         'form': form, 'instance': instance, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
         'tarifa_rejistu': dadus_tarifa_rejistu(),
@@ -125,10 +126,10 @@ def driver_edit(request, pk):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 @require_POST
 def driver_aprova(request, pk):
-    driver = get_object_or_404(tb_driver, pk=pk)
+    driver = driver_ka_404(request.user, pk)
     hein_aprova = not driver.user.is_active
     driver.user.is_active = True
     driver.user.save(update_fields=['is_active'])
@@ -144,11 +145,11 @@ def driver_aprova(request, pk):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 @require_POST
 def driver_hapus(request, pk):
-    """Hamoos driver ho nia konta (login), pedidu/viajen no foto/dokumentu. Superadmin no Admin de'it."""
-    driver = get_object_or_404(tb_driver, pk=pk)
+    """Hamoos driver ho nia konta (login), pedidu/viajen no foto/dokumentu. Staff: munisípiu nian de'it."""
+    driver = driver_ka_404(request.user, pk)
     email = driver.email
     arkivu = [f.name for f in (
         driver.foto_driver, driver.foto_motor, driver.foto_sim, driver.dokumentu_motor,
@@ -168,10 +169,10 @@ def driver_hapus(request, pk):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 @require_POST
 def driver_reset_password(request, pk):
-    driver = get_object_or_404(tb_driver, pk=pk)
+    driver = driver_ka_404(request.user, pk)
     password = password_foun()
     driver.user.set_password(password)
     driver.user.save(update_fields=['password'])
@@ -189,7 +190,7 @@ def driver_status(request, pk=None):
     """Driver ubah status sendiri; Superadmin/Admin/Staff bisa ubah status driver mana pun."""
     internu = grupu_user(request.user) != DRIVER
     if internu:
-        instance = get_object_or_404(tb_driver, pk=pk)
+        instance = driver_ka_404(request.user, pk)
     else:
         instance = request.user.driver
     if request.method == 'POST':

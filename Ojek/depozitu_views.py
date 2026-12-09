@@ -5,11 +5,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
-from account.decorators import GRUPU_KELOLA, allowed_users
+from account.decorators import GRUPU_INTERNU, allowed_users
 from Main.lian import tradus
 from .depozitu import folin_kada_viajen, marka_lunas, rekap_loron
 from .depozitu import aumenta_depozitu, driver_bloku as estadu_bloku, edit_transasaun, garante_depozitu, hamoos_transasaun
 from .models import tb_depozitu, tb_driver, tb_pedidu, tb_transasaun
+from .munisipiu_staff import driver_ka_404, filtra_driver
 
 
 class DepozituForm(forms.Form):
@@ -20,11 +21,11 @@ class DepozituForm(forms.Form):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 def depozitu_lista(request):
     """Lista driver ho saldo depozitu no estadu bloku/ativu."""
     cari = request.GET.get('cari', '').strip()
-    drivers = tb_driver.objects.select_related('depozitu').order_by('naran_kompletu')
+    drivers = filtra_driver(tb_driver.objects.select_related('depozitu').order_by('naran_kompletu'), request.user)
     if cari:
         drivers = drivers.filter(Q(naran_kompletu__icontains=cari) | Q(plat_motor__icontains=cari))
     # select_related('depozitu') sudah muat data; la iha query foun ba driver ida-idak
@@ -37,10 +38,10 @@ def depozitu_lista(request):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 def depozitu_tambah(request, pk):
     """Hatama deposito ba driver. Husi registu: depois tama lista Driver; husi menu: fila ba lista depozitu."""
-    driver = get_object_or_404(tb_driver, pk=pk)
+    driver = driver_ka_404(request.user, pk)
     ba_registu = request.GET.get('ba') == 'registu' or request.POST.get('ba') == 'registu'
     if request.method == 'POST' and request.POST.get('modu_selu') in ('depozitu', 'setor'):
         # Admin hili modu selu ba driver ne'e: Depozitu (selu uluk) ka Setor (selu depois viajen)
@@ -73,10 +74,11 @@ def depozitu_tambah(request, pk):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 def transasaun_edit(request, pk):
     """Edit montante transasaun (deposito / setor / tarifa / multa). Saldo no 'saldo depois' sura fali."""
-    transasaun = get_object_or_404(tb_transasaun.objects.select_related('depozitu__driver'), pk=pk)
+    transasaun = get_object_or_404(filtra_driver(
+        tb_transasaun.objects.select_related('depozitu__driver'), request.user, 'depozitu__driver__'), pk=pk)
     driver = transasaun.depozitu.driver
     if request.method == 'POST':
         form = DepozituForm(request.POST)
@@ -92,12 +94,12 @@ def transasaun_edit(request, pk):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 def rekap_selu(request, pk):
     """Rekap kada loron: Admin rejista setor ba deve loron ida (POST). Montante padraun = deve tomak loron ne'e
     -> restu loron ne'e sai $0 (Lunas, matak). Montante ki'ik liu: restu sei mean (deve). Edit/hamoos iha Istóriku."""
     from datetime import date
-    driver = get_object_or_404(tb_driver, pk=pk)
+    driver = driver_ka_404(request.user, pk)
     if request.method == 'POST':
         try:
             loron = date.fromisoformat(request.POST.get('loron', ''))
@@ -114,10 +116,11 @@ def rekap_selu(request, pk):
 
 
 @login_required
-@allowed_users(allowed_roles=GRUPU_KELOLA)
+@allowed_users(allowed_roles=GRUPU_INTERNU)
 def transasaun_hamoos(request, pk):
     """Hamoos transasaun ne'ebé hatama sala (POST de'it). Saldo sura fali."""
-    transasaun = get_object_or_404(tb_transasaun.objects.select_related('depozitu__driver'), pk=pk)
+    transasaun = get_object_or_404(filtra_driver(
+        tb_transasaun.objects.select_related('depozitu__driver'), request.user, 'depozitu__driver__'), pk=pk)
     driver = transasaun.depozitu.driver
     if request.method == 'POST':
         dep = hamoos_transasaun(transasaun)

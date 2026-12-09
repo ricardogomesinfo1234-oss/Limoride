@@ -27,8 +27,9 @@ def qr_svg(teks):
             f'<rect x="-2" y="-2" width="{n + 4}" height="{n + 4}" fill="#fff"/><path d="{dalan}" fill="#000"/></svg>')
 
 
-def _driver_aprovadu():
-    return tb_driver.objects.filter(user__is_active=True).prefetch_related('kareta_tambahan')
+def _driver_aprovadu(user):
+    from Ojek.munisipiu_staff import filtra_driver   # Staff: driver munisípiu nian de'it
+    return filtra_driver(tb_driver.objects.filter(user__is_active=True).prefetch_related('kareta_tambahan'), user)
 
 
 def _dadus_kartaun(driver):
@@ -44,7 +45,7 @@ def _dadus_kartaun(driver):
 def kartaun_lista(request):
     jenis = request.GET.get('jenis', '')
     buka = request.GET.get('buka', '').strip()
-    driver = _driver_aprovadu().order_by('naran_kompletu')
+    driver = _driver_aprovadu(request.user).order_by('naran_kompletu')
     if jenis:
         driver = driver.filter(jenis_kendaraan=jenis)
     if buka:
@@ -59,7 +60,7 @@ def kartaun_lista(request):
 @allowed_users(allowed_roles=GRUPU_INTERNU)
 def kartaun_imprime(request):
     ids = [i for i in request.GET.getlist('id') if i.isdigit()]
-    driver = list(_driver_aprovadu().filter(pk__in=ids).order_by('naran_kompletu'))
+    driver = list(_driver_aprovadu(request.user).filter(pk__in=ids).order_by('naran_kompletu'))
     if not driver:
         return redirect('kartaun_lista')
     modu = request.GET.get('modu') if request.GET.get('modu') in MODU else 'lipat'
