@@ -136,6 +136,17 @@ def rekap_loron(dep, loron=30):
     return lista
 
 
+def marka_lunas(dep, transasaun):
+    """Istóriku: marka transasaun ida-idak t.lunas = True bainhira loron (24 oras) ne'e selu ona hotu
+    (Rekap restu >= 0). Loron lunas: tarifa/multa no saldo hatudu matak; seidauk selu: mean."""
+    from django.utils import timezone
+    lista = list(transasaun)
+    loron_lunas = {r['data'] for r in rekap_loron(dep, loron=400) if r['restu'] >= 0} if dep else set()
+    for t in lista:
+        t.lunas = (t.loron_selu or timezone.localtime(t.data).date()) in loron_lunas
+    return lista
+
+
 def driver_bloku(driver):
     """Depozitu: True bainhira saldo hotu (<= 0). Setor: True bainhira deve husi loron uluk seidauk setor."""
     if driver is None:

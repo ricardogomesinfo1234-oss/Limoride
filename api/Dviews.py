@@ -8,7 +8,7 @@ from rest_framework.response import Response
 
 from account.seguransa import konta_tentativa
 from Main.lian import tradus
-from Ojek.depozitu import driver_bloku, folin_kada_viajen, rekap_loron
+from Ojek.depozitu import driver_bloku, folin_kada_viajen, marka_lunas, rekap_loron
 from Ojek.diagnostiku import hamoos_erro, tanda_dashboard
 from Ojek.distansia import kalkula_distansia_km
 from Ojek.forms import StatusDriverForm
@@ -185,7 +185,7 @@ def depozitu(request):
     """Saldo depozitu + transasaun 30 ikus (deposito +, kurangu aplikasi -, multa -)."""
     from django.db.models import Sum
     dep = tb_depozitu.objects.filter(driver=request.user.driver).first()
-    transasaun = dep.transasaun.order_by('-pk')[:100] if dep else []
+    transasaun = marka_lunas(dep, dep.transasaun.order_by('-pk')[:100]) if dep else []
     viajen = tb_pedidu.objects.filter(driver=request.user.driver, status='remata')
     total = viajen.aggregate(km=Sum('distansia_total_km'), tarifa=Sum('tarifa'))
     return Response({
@@ -206,7 +206,7 @@ def depozitu(request):
         'tenke_setor': float(dep.tenke_setor) if dep else 0.0,
         'transasaun': [{
             'id': t.pk, 'tipu': t.tipu, 'tipu_teks': t.get_tipu_display(), 'montante': float(t.montante),
-            'saldo_depois': float(t.saldo_depois), 'pedidu': t.pedidu_id,
+            'saldo_depois': float(t.saldo_depois), 'pedidu': t.pedidu_id, 'lunas': t.lunas,
             'data': timezone.localtime(t.data).strftime('%d/%m/%Y %H:%M'),
         } for t in transasaun],
     })

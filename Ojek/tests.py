@@ -2830,3 +2830,24 @@ class KuranguFixuTest(DepozituDriverTest):
         dep.refresh_from_db()
         self.assertEqual(dep.saldo, Decimal('-0.75'))          # 3 kliente x $0.25
         self.assertEqual(set(dep.transasaun.values_list('montante', flat=True)), {Decimal('-0.25')})
+
+
+class IstorikuLunasTest(DepozituDriverTest):
+    """Istóriku: loron (24 oras) selu ona -> tarifa/saldo matak; loron seidauk selu -> mean."""
+
+    def test_istoriku_matak_bainhira_loron_selu_ona(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .depozitu import garante_depozitu, marka_lunas
+        driver = self._driver_ho_depozitu(0)
+        dep = garante_depozitu(driver)
+        ontem = dep.transasaun.create(tipu='tarifa', montante=Decimal('-0.25'), saldo_depois=Decimal('-0.25'))
+        dep.transasaun.filter(pk=ontem.pk).update(data=timezone.now() - timedelta(days=1))
+        ohin = dep.transasaun.create(tipu='tarifa', montante=Decimal('-0.25'), saldo_depois=Decimal('-0.50'))
+        lista = {t.pk: t.lunas for t in marka_lunas(dep, dep.transasaun.all())}
+        self.assertEqual((lista[ontem.pk], lista[ohin.pk]), (False, False))
+        self.client.force_login(self.admin)
+        self.client.post(reverse('rekap_selu', args=[driver.pk]), {
+            'loron': timezone.localtime(timezone.now() - timedelta(days=1)).date().isoformat(), 'montante': '0.25'})
+        lista = {t.pk: t.lunas for t in marka_lunas(dep, dep.transasaun.all())}
+        self.assertEqual((lista[ontem.pk], lista[ohin.pk]), (True, False))   # ontem matak, ohin sei mean

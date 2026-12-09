@@ -175,19 +175,23 @@ class _DepozituEkranState extends State<DepozituEkran> {
               ...lista.map((tr) {
                 final montante = (tr['montante'] as num).toDouble();
                 final tama = montante >= 0;
+                // Loron (24 oras) selu ona hotu: kurangu no saldo sai matak (la mean ona)
+                final lunas = tr['lunas'] == true;
+                final matak = tama || lunas;
                 return Card(
                   margin: const EdgeInsets.symmetric(vertical: 4),
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: (tama ? Kor.matak : Kor.mean).withOpacity(0.12),
-                      child: Icon(tama ? Icons.south_west : Icons.north_east, color: tama ? Kor.matak : Kor.mean),
+                      backgroundColor: (matak ? Kor.matak : Kor.mean).withOpacity(0.12),
+                      child: Icon(tama ? Icons.south_west : (lunas ? Icons.check : Icons.north_east),
+                          color: matak ? Kor.matak : Kor.mean),
                     ),
                     title: Text('${tr['tipu_teks']}${tr['pedidu'] != null ? ' · #${tr['pedidu']}' : ''}'),
                     subtitle: Text('${tr['data']} · ${t('app_saldo_depois', 'Saldo depois')} '
                         '${folin((tr['saldo_depois'] as num).toDouble())}',
-                        style: TextStyle(color: (tr['saldo_depois'] as num) < 0 ? Kor.mean : null)),
+                        style: TextStyle(color: lunas ? Kor.matak : ((tr['saldo_depois'] as num) < 0 ? Kor.mean : null))),
                     trailing: Text('${tama ? '+' : '-'}${folin(montante.abs())}',
-                        style: TextStyle(fontWeight: FontWeight.w800, color: tama ? Kor.matak : Kor.mean)),
+                        style: TextStyle(fontWeight: FontWeight.w800, color: matak ? Kor.matak : Kor.mean)),
                   ),
                 );
               }),

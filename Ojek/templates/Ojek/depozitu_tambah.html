@@ -71,8 +71,8 @@
                             <tr><td class="text-muted">{% numeru historiku forloop.counter %}</td>
                                 <td>{{ t.data|date:"d/m/Y H:i" }}</td>
                                 <td>{{ t.get_tipu_display }}{% if t.pedidu_id %} <span class="text-muted small">#{{ t.pedidu_id }}</span>{% endif %}{% if t.loron_selu %}<div class="small text-success">{% t 'rekap_selu_loron' %} {{ t.loron_selu|date:"d/m/Y" }}</div>{% endif %}</td>
-                                <td class="{% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}</td>
-                                <td class="{% if t.saldo_depois < 0 %}text-danger fw-bold{% endif %}">{{ t.saldo_depois|dolar }}</td>
+                                <td class="{% if t.montante < 0 and not t.lunas %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}{% if t.montante < 0 and t.lunas %} <i class="fa fa-check-circle" title="{% t 'rekap_lunas' %}"></i>{% endif %}</td>
+                                <td class="{% if t.saldo_depois < 0 and not t.lunas %}text-danger fw-bold{% elif t.lunas %}text-success{% endif %}">{{ t.saldo_depois|dolar }}</td>
                                 <td class="text-end text-nowrap">
                                     <a class="btn btn-sm btn-outline-primary" href="{% url 'transasaun_edit' t.pk %}" title="{% t 'transasaun_edit' %}"><i class="fa fa-pencil"></i></a>
                                     <form method="post" action="{% url 'transasaun_hamoos' t.pk %}" class="d-inline" onsubmit="return confirm('{% t 'transasaun_hamoos_konfirma' %}');">

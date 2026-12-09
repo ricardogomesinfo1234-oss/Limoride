@@ -65,8 +65,8 @@
                         <td>{{ t.data|date:"d/m/Y H:i" }}</td>
                         <td>{% if t.tipu == 'deposito' %}<i class="fa fa-plus-circle text-success"></i> Deposito{% else %}<i class="fa fa-car text-primary"></i> Tarifa viajen{% endif %}</td>
                         <td>{% if t.pedidu_id %}#{{ t.pedidu_id }}{% else %}-{% endif %}</td>
-                        <td class="text-right {% if t.montante < 0 %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}</td>
-                        <td class="text-right {% if t.saldo_depois < 0 %}text-danger fw-bold{% endif %}">{{ t.saldo_depois|dolar }}</td>
+                        <td class="text-right {% if t.montante < 0 and not t.lunas %}text-danger{% else %}text-success{% endif %}">{{ t.montante|dolar }}{% if t.montante < 0 and t.lunas %} <i class="fa fa-check-circle" title="{% t 'rekap_lunas' %}"></i>{% endif %}</td>
+                        <td class="text-right {% if t.saldo_depois < 0 and not t.lunas %}text-danger fw-bold{% elif t.lunas %}text-success{% endif %}">{{ t.saldo_depois|dolar }}</td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="6" class="text-center text-muted py-4">Seidauk iha transasaun.</td></tr>
