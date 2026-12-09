@@ -5,6 +5,7 @@
     <div class="hasp" id="hasp" data-state="{% if form.errors %}error{% else %}idle{% endif %}">
         <h1 class="hasp-titulu">{% t 'haree_email' %}</h1>
         <p class="hasp-sub">{% t 'kodigu_haruka_ba' %} <b>{{ email }}</b></p>
+        <p class="small text-warning-emphasis alert alert-warning py-2 px-3"><i class="fa fa-exclamation-triangle"></i> {% t 'kodigu_haree_spam' %}</p>
 
         <form method="post" id="hasp-form" autocomplete="off">
             {% csrf_token %}

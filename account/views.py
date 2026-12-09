@@ -42,7 +42,9 @@ def _haruka_kodigu(user):
         'saudasaun': linha[0] if linha else '',
         'testu_kodigu': linha[1].replace(kodigu, '').strip() if len(linha) > 1 else '',
         'testu_validu': ' '.join(linha[2:]),
+        'rodape': tradus('email_kodigu_rodape'),
     })
+    isi = f"{isi}\n\n{tradus('email_kodigu_rodape')}\n\nLIMORIDE - Timor-Leste"
     try:
         send_mail(
             subject=f"{kodigu} - {tradus('email_kodigu_assuntu')}",

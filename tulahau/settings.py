@@ -263,7 +263,8 @@ DRIVER_PASSWORD_TUAN = 'tulahau2026'
 MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 
 # Kodigu konfirmasaun kliente nian
-KODIGU_VALIDU_MINUTU = 3
+# 10 minutu: email bele tarde ka tama iha Spam; kliente presiza tempu atu buka
+KODIGU_VALIDU_MINUTU = 10
 KODIGU_TENTATIVA_MAKS = 5
 KODIGU_ESPERA_SEGUNDU = 60
 # Hatudu kodigu klaru iha Lista Kliente (painel) durante development/teste.

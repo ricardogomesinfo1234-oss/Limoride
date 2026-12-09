@@ -93,6 +93,18 @@ class _KodiguEkranState extends State<KodiguEkran> {
           const SizedBox(height: 6),
           Text('${t('kodigu_validu_ba')} ${minutuSegundu(_validu)}',
               textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10)),
+            child: Row(children: [
+              const Icon(Icons.warning_amber_rounded, color: Color(0xFF856404)),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(t('kodigu_haree_spam'),
+                      style: const TextStyle(color: Color(0xFF856404), fontSize: 13))),
+            ]),
+          ),
           const SizedBox(height: 22),
           TextField(
             controller: _kodigu,

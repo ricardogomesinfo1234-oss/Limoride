@@ -255,12 +255,16 @@ class KodigguKlienteTest(TestCase):
         self.client.cookies['tl_perangkat'] = 'xyz:palsu'
         self.assertRedirects(self.client.get(reverse('home'), **KLIEN), reverse('rejistu_kliente'),
                              fetch_redirect_response=False)
-    def test_kodigu_validu_3_minutu_no_haruka_email(self):
+    def test_kodigu_validu_10_minutu_no_haruka_email(self):
         kliente = self._rejistu()
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(tb_kodigu.objects.filter(user=kliente).count(), 1)
         sei = tb_kodigu.segundu_sei(kliente)
-        self.assertTrue(170 < sei <= 180, sei)
+        self.assertTrue(590 < sei <= 600, sei)                 # 10 minutu (email bele tama iha Spam / tarde)
+        # Email: rodapé esplika tanba sa simu (ajuda filtru spam) + avizu Spam iha pájina kodigu
+        self.assertIn('LIMORIDE', mail.outbox[0].body)
+        self.assertIn('Timor-Leste', mail.outbox[0].alternatives[0][0])
+        self.assertContains(self.client.get(reverse('konfirma_kodigu'), **KLIEN), 'Spam')
 
     def test_kodigu_hotu_haruka_foun_automatiku(self):
         kliente = self._rejistu()
