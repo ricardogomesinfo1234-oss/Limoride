@@ -1,5 +1,6 @@
 """Diagnóstiku OTP ba email ida (la troka dadus, la hatudu kodigu):
     python manage.py cek_otp email@gmail.com
+    python manage.py cek_otp email@gmail.com --haruka   (haruka email teste no hatudu resposta Google + kuota)
 Hatudu: konta iha ka lae, grupu, ativu, kodigu ikus (oras kria / hotu / uza ona) no konfigurasaun email."""
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -14,9 +15,12 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('email')
+        parser.add_argument('--haruka', action='store_true', help='Haruka email teste agora')
 
     def handle(self, *args, **opts):
         email = opts['email'].strip().lower()
+        if opts['haruka']:
+            self._haruka_teste(email)
         agora = timezone.localtime()
         self.stdout.write(f'Oras server agora : {agora:%d/%m/%Y %H:%M:%S}')
         self.stdout.write(f'EMAIL_BACKEND     : {settings.EMAIL_BACKEND}')
@@ -37,3 +41,18 @@ class Command(BaseCommand):
         for k in kodigu:
             self.stdout.write(f'Kodigu kria {timezone.localtime(k.data_kria):%d/%m %H:%M:%S}'
                               f' | hotu {timezone.localtime(k.data_hotu):%H:%M:%S} | uza_ona={k.uza_ona}')
+
+    def _haruka_teste(self, email):
+        """Haruka email teste liu husi backend email server nian; hatudu resposta Google Script (ok / erro / kuota)."""
+        from django.core.mail import EmailMultiAlternatives, get_connection
+        konexaun = get_connection(fail_silently=False)
+        msg = EmailMultiAlternatives('LIMORIDE - Tes email', 'Tes email husi server LIMORIDE.',
+                                     settings.DEFAULT_FROM_EMAIL, [email], connection=konexaun)
+        try:
+            n = konexaun.send_messages([msg])
+            self.stdout.write(self.style.SUCCESS(f'HARUKA ONA ({n}) -> {email}'))
+        except Exception as e:
+            self.stdout.write(self.style.ERROR(f'FALLA: {e}'))
+        rez = getattr(konexaun, 'rezultadu_ikus', None)
+        if rez is not None:
+            self.stdout.write(f'Resposta Google  : {rez}  (resta = kuota email ohin nian)')

@@ -55,6 +55,7 @@ class GoogleScriptBackend(BaseEmailBackend):
         except ValueError:
             raise RuntimeError('Google Script la fó JSON: verifika Deploy > Web app > "Who has access: Anyone" '
                                f'no URL remata ho /exec. Resposta: {testu[:200]}')
+        self.rezultadu_ikus = rezultadu        # ex. {'ok': True, 'resta': 87} (resta = kuota email ohin)
         if not rezultadu.get('ok'):
             raise RuntimeError(f'Google Script erro: {rezultadu.get("erro", rezultadu)}')
         return True
