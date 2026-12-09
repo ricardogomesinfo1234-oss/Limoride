@@ -208,10 +208,11 @@ def driver_status(request, pk=None):
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def tarifa_km(request):
-    """Admin hatama tarifa tuir KM kada jenis kendaraan (Motor no Kareta). Modu otomátiku (folin 1 km + aumenta)
-    ka manuál (folin 1 km, 2 km... + aumenta kada km tan depois km ikus)."""
+    """Tarifa Motor: Admin hatama tarifa tuir KM ba Motor Boot no Motor Kiik. Modu otomátiku (folin 1 km + aumenta)
+    ka manuál (folin 1 km, 2 km... + aumenta kada km tan depois km ikus). Kareta: menu Tarifa Kareta (tuir merek)."""
+    kategoria_motor = [(jenis, naran) for jenis, naran in KATEGORIA_TARIFA if jenis != 'taksi']
     if request.method == 'POST':
-        formularius = [TarifaKmForm(request.POST, jenis=jenis) for jenis, _ in KATEGORIA_TARIFA
+        formularius = [TarifaKmForm(request.POST, jenis=jenis) for jenis, _ in kategoria_motor
                        if f'{jenis}-modu' in request.POST]
         if all(form.is_valid() for form in formularius):
             for form in formularius:
@@ -220,7 +221,7 @@ def tarifa_km(request):
             return redirect('tarifa_km')
     else:
         formularius = []
-        for jenis, _ in KATEGORIA_TARIFA:
+        for jenis, _ in kategoria_motor:
             aumenta = tb_tarifa_aumenta.objects.filter(jenis_kendaraan=jenis).first()
             km1 = tb_tarifa_km.objects.filter(jenis_kendaraan=jenis, km=1).first()
             formularius.append(TarifaKmForm(jenis=jenis, initial={

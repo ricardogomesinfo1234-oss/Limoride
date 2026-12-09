@@ -1000,8 +1000,9 @@ class AlurOjekTest(TestCase):
         from .models import tb_tarifa_km
         self.client.force_login(self.admin)
         r = self.client.get(reverse('tarifa_km'))
-        for jenis in ('ojek_boot', 'ojek', 'taksi'):
+        for jenis in ('ojek_boot', 'ojek'):
             self.assertContains(r, f'data-jenis="{jenis}"')
+        self.assertNotContains(r, 'data-jenis="taksi"')     # Kareta: menu Tarifa Kareta
         r = self.client.post(reverse('tarifa_km'), {
             'ojek_boot-modu': 'manual', 'ojek_boot-folin': ['1.00', '1.50', '2.00'], 'ojek_boot-aumenta': '0.50',
             'ojek-modu': 'manual', 'ojek-folin': ['0.50', '0.75'], 'ojek-aumenta': '0.25',
@@ -2144,7 +2145,8 @@ class TarifaKmTest(TestCase):
         self.client.force_login(admin)
         r = self.client.get(reverse('tarifa_km'))
         self.assertContains(r, 'name="ojek-folin" value="1.50"')
-        self.assertContains(r, 'name="taksi-folin" value="4.50"')
+        self.assertNotContains(r, 'name="taksi-folin"')     # Tarifa Motor de'it
+        kareta_uluk = kalkula_tarifa(3, 'ba_deit', 'taksi')[1]
         r = self.client.post(reverse('tarifa_km'), {
             'ojek-modu': 'manual', 'ojek-folin': ['1.00', '1.80'], 'ojek-aumenta': '0.70',
             'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1.25',
@@ -2152,7 +2154,7 @@ class TarifaKmTest(TestCase):
         self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
         self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('1.80'))
         self.assertEqual(kalkula_tarifa(4, 'ba_deit', 'ojek')[1], Decimal('3.20'))     # 1.80 + 0.70 x 2
-        self.assertEqual(kalkula_tarifa(3, 'ba_deit', 'taksi')[1], Decimal('5.00'))    # 2.50 + 1.25 x 2
+        self.assertEqual(kalkula_tarifa(3, 'ba_deit', 'taksi')[1], kareta_uluk)    # kareta la troka husi ne'e
         # Folin la válidu: la rai
         self.client.post(reverse('tarifa_km'), {'ojek-modu': 'manual', 'ojek-folin': ['0', 'abc'], 'ojek-aumenta': '1',
                                                  'taksi-modu': 'manual', 'taksi-folin': ['2.50'], 'taksi-aumenta': '1'})
@@ -2181,7 +2183,6 @@ class TarifaKmTest(TestCase):
         self.assertEqual(tb_tarifa_aumenta.objects.get(jenis_kendaraan='ojek').modu, 'otomatiku')
         for km, folin in {1: '1.50', 2: '2.00', 5: '3.50', 8: '5.00'}.items():
             self.assertEqual(kalkula_tarifa(km, 'ba_deit', 'ojek')[1], Decimal(folin), km)
-        self.assertEqual(kalkula_tarifa(5, 'ba_deit', 'taksi')[1], Decimal('9.50'))     # 5.50 + 2 x 2
         # Formuláriu loke fali ho modu otomátiku hili ona
         r = self.client.get(reverse('tarifa_km'))
         self.assertContains(r, 'id="ojek-modu-oto" name="ojek-modu" value="otomatiku" checked')
