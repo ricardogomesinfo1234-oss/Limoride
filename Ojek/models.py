@@ -479,7 +479,7 @@ class tb_tarifa_aumenta(models.Model):
 
 class tb_komisaun(models.Model):
     """Aplikasi kurangu husi depozitu driver kada viajen remata: folin fixu kada viajen (la depende ba km).
-    Ex. Motor $0.25, Kareta $1.00. La iha regra = kurangu tarifa tomak."""
+    Ex. Motor $0.25, Kareta $1.00. La iha regra = padraun (Motor $0.25, Kareta $1.00)."""
     jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, unique=True, verbose_name='Jenis Kendaraan')
     folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Kurangu kada Viajen (USD)')
 

@@ -8,21 +8,23 @@ from django.shortcuts import redirect
 from .models import tb_depozitu, tb_komisaun, tb_transasaun
 
 
-def folin_kurangu(pedidu):
-    """Folin ne'ebé aplikasi kurangu husi depozitu driver ba viajen ida (Admin hatama iha Tarifa KM):
-    folin fixu kada viajen tuir jenis kendaraan (ex. Motor $0.25, Kareta $1.00), la depende ba km.
-    La liu tarifa. La iha regra ba jenis kendaraan ne'e: tarifa tomak."""
-    konfig = tb_komisaun.objects.filter(jenis_kendaraan=pedidu.driver.jenis_kendaraan).first()
-    if konfig is None:
-        return pedidu.tarifa
-    return min(konfig.folin, pedidu.tarifa)
+# Padraun bainhira Admin seidauk hatama regra iha Tarifa KM
+KURANGU_PADRAUN = {'ojek': Decimal('0.25'), 'taksi': Decimal('1.00')}
 
 
 def folin_kada_viajen(driver):
-    """Folin ne'ebé aplikasi kurangu kada viajen ba driver ne'e (Tarifa KM: Motor $0.25, Kareta $1.00).
-    None = seidauk iha regra ba jenis kendaraan ne'e."""
+    """Osan aplikasaun nian kada viajen (Tarifa KM: Motor $0.25, Kareta $1.00).
+    Setor = kliente hira x osan ne'e; LA sura husi tarifa ne'ebé kliente selu (tuir distánsia)."""
     konfig = tb_komisaun.objects.filter(jenis_kendaraan=driver.jenis_kendaraan).first()
-    return konfig.folin if konfig else None
+    if konfig is not None:
+        return konfig.folin
+    return KURANGU_PADRAUN.get(driver.jenis_kendaraan, KURANGU_PADRAUN['ojek'])
+
+
+def folin_kurangu(pedidu):
+    """Folin ne'ebé aplikasi kurangu husi depozitu driver ba viajen ida: folin fixu tuir jenis kendaraan
+    (Motor $0.25, Kareta $1.00). La depende ba km no la depende ba tarifa kliente."""
+    return folin_kada_viajen(pedidu.driver)
 
 
 def garante_depozitu(driver):

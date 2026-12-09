@@ -1803,11 +1803,12 @@ class DepozituDriverTest(TestCase):
         # Admin edit: kurangu tuir folin foun ne'ebé hatama
         tb_komisaun.objects.filter(jenis_kendaraan='taksi').update(folin=Decimal('0.75'))
         self.assertEqual(folin_kurangu(pedidu('4', '9.00')), Decimal('0.75'))
-        # La liu tarifa; la iha regra = tarifa tomak (hanesan uluk)
-        tb_komisaun.objects.filter(jenis_kendaraan='taksi').update(folin=Decimal('5'))
-        self.assertEqual(folin_kurangu(pedidu('1', '3.00')), Decimal('3.00'))
+        # La sura husi tarifa kliente: la iha regra = padraun (Kareta $1.00, Motor $0.25)
         tb_komisaun.objects.filter(jenis_kendaraan='taksi').delete()
-        self.assertEqual(folin_kurangu(pedidu('4', '9.00')), Decimal('9.00'))
+        self.assertEqual(folin_kurangu(pedidu('4', '9.00')), Decimal('1.00'))
+        driver.jenis_kendaraan = 'ojek'
+        tb_komisaun.objects.filter(jenis_kendaraan='ojek').delete()
+        self.assertEqual(folin_kurangu(pedidu('5', '4.75')), Decimal('0.25'))
 
     def test_admin_tambah_edit_hamoos_kurangu_aplikasi(self):
         admin = User.objects.create_user('adm-k', password='x-Adm-12345')
@@ -2808,3 +2809,24 @@ class RekapSeluLoronTest(DepozituDriverTest):
         self.client.post(reverse('rekap_selu', args=[driver.pk]), {'loron': '2026-01-01', 'montante': '9'})
         driver.depozitu.refresh_from_db()
         self.assertEqual(driver.depozitu.saldo, Decimal('5'))
+
+
+class KuranguFixuTest(DepozituDriverTest):
+    """Setor bazeia ba osan aplikasaun nian (Motor $0.25 kada viajen), la'ós tarifa kliente tuir distánsia."""
+
+    def test_komandu_hadia_kurangu_antigu(self):
+        from django.core.management import call_command
+        from .depozitu import garante_depozitu
+        driver = self._driver_ho_depozitu(0)
+        dep = garante_depozitu(driver)
+        for montante in ('-1.50', '-3.25', '-0.25'):        # uluk kurangu tarifa kliente
+            dep.transasaun.create(tipu='tarifa', montante=Decimal(montante), saldo_depois=0)
+        dep.saldo = Decimal('-5.00')
+        dep.save(update_fields=['saldo'])
+        call_command('hadia_kurangu_viajen', '--haree', stdout=io.StringIO())
+        dep.refresh_from_db()
+        self.assertEqual(dep.saldo, Decimal('-5.00'))          # --haree: la muda
+        call_command('hadia_kurangu_viajen', stdout=io.StringIO())
+        dep.refresh_from_db()
+        self.assertEqual(dep.saldo, Decimal('-0.75'))          # 3 kliente x $0.25
+        self.assertEqual(set(dep.transasaun.values_list('montante', flat=True)), {Decimal('-0.25')})
