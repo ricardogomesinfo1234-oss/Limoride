@@ -26,6 +26,7 @@ Future<void> main() async {
   if (Api.i.tamaOna) {
     Nada.karrega();
     Tarifa.karrega();
+    TipuMapa.karrega(); // Mapa / Satelite ne'ebé kliente hili ikus
   }
   runApp(const KlienteApp());
 }

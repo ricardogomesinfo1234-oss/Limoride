@@ -20,11 +20,36 @@ var LIMITE_TL = [[-9.55, 124.0], [-8.10, 127.40]];
 function kriaMapa(id, sentru, zoom) {
     var mapa = L.map(id, { minZoom: 8, maxBounds: LIMITE_TL, maxBoundsViscosity: 1.0 })
         .setView(sentru || SENTRU_DILI, zoom || 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    mapa._osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap'
     }).addTo(mapa);
     return mapa;
+}
+
+// Mapa kliente: butaun troka Mapa (OpenStreetMap) / Satelite (Esri World Imagery + naran fatin).
+// Hili ikus rai iha browser (localStorage), nune'e loke fali ho tipu hanesan.
+function tauSatelite(mapa, naranMapa, naranSatelite) {
+    var esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+    var satelite = L.layerGroup([
+        L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery &copy; Esri'
+        }),
+        L.tileLayer(esri + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19, maxNativeZoom: 18
+        })
+    ]);
+    var base = {};
+    base['<i class="fa fa-map"></i> ' + esk(naranMapa)] = mapa._osm;
+    base['<i class="fa fa-globe"></i> ' + esk(naranSatelite)] = satelite;
+    L.control.layers(base, null, { position: 'bottomleft', collapsed: false }).addTo(mapa);
+    try {
+        if (localStorage.getItem('mapa_tipu') === 'satelite') { mapa.removeLayer(mapa._osm); satelite.addTo(mapa); }
+    } catch (e) {}
+    mapa.on('baselayerchange', function (e) {
+        try { localStorage.setItem('mapa_tipu', e.layer === satelite ? 'satelite' : 'mapa'); } catch (x) {}
+    });
+    return satelite;
 }
 
 // Pontu ojek: kór tuir estadu (server fó 'warna'): bebas = hijau kedip, order = kuning kedip, seluk = estátiku.

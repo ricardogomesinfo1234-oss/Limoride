@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'konfig.dart';
 import 'lian.dart';
@@ -15,6 +16,82 @@ TileLayer tileOsm() => TileLayer(
       userAgentPackageName: Konfig.userAgent,
       maxZoom: 19,
     );
+
+/// Tipu mapa kliente: Mapa (OpenStreetMap) ka Satelite (Esri). Hili ikus rai iha telemovel.
+class TipuMapa {
+  static final satelite = ValueNotifier<bool>(false);
+
+  static Future<void> karrega() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      satelite.value = p.getBool('mapa_satelite') ?? false;
+    } catch (_) {}
+  }
+
+  static Future<void> troka() async {
+    satelite.value = !satelite.value;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool('mapa_satelite', satelite.value);
+    } catch (_) {}
+  }
+}
+
+/// Layer mapa tuir TipuMapa: Mapa (OSM) ka Satelite + naran fatin. Uza iha FlutterMap children (troka tileOsm()).
+class TileMapa extends StatelessWidget {
+  const TileMapa({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: TipuMapa.satelite,
+        builder: (_, sat, __) => sat
+            ? TileLayer(
+                key: const ValueKey('satelite'),
+                urlTemplate: Konfig.tileSatelite,
+                userAgentPackageName: Konfig.userAgent,
+                maxNativeZoom: 18,
+                maxZoom: 19,
+              )
+            : tileOsm(),
+      );
+}
+
+/// Naran fatin iha leten mapa satelite (mapa normal: la hatudu)
+class TileNaranSatelite extends StatelessWidget {
+  const TileNaranSatelite({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: TipuMapa.satelite,
+        builder: (_, sat, __) => sat
+            ? TileLayer(
+                key: const ValueKey('naran'),
+                urlTemplate: Konfig.tileNaranFatin,
+                userAgentPackageName: Konfig.userAgent,
+                maxNativeZoom: 18,
+                maxZoom: 19,
+              )
+            : const SizedBox.shrink(),
+      );
+}
+
+/// Butaun troka Mapa / Satelite (ikon globu = satelite, ikon mapa = fila ba mapa normal)
+class ButaunSatelite extends StatelessWidget {
+  final String heroTag;
+  const ButaunSatelite({super.key, this.heroTag = 'satelite'});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: TipuMapa.satelite,
+        builder: (_, sat, __) => FloatingActionButton.small(
+          heroTag: heroTag,
+          backgroundColor: sat ? Kor.navy : Colors.white,
+          tooltip: sat ? t('mapa_normal', 'Mapa') : t('mapa_satelite', 'Satelite'),
+          onPressed: TipuMapa.troka,
+          child: Icon(sat ? Icons.map : Icons.satellite_alt, color: sat ? Colors.white : Kor.navy),
+        ),
+      );
+}
 
 /// Distansia liña-lurus (km)
 double distansiaKm(LatLng a, LatLng b) => const Distance().as(LengthUnit.Meter, a, b) / 1000;

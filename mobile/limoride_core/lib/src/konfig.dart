@@ -13,6 +13,11 @@ class Konfig {
 
   /// Mapa OpenStreetMap (grátis, la presiza API key)
   static const String tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  // Mapa satelite (Esri World Imagery) + naran fatin
+  static const String tileSatelite =
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  static const String tileNaranFatin =
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
   static const String userAgent = 'tl.limoride.app';
 
   /// Sentru mapa (Dili) bainhira GPS seidauk iha

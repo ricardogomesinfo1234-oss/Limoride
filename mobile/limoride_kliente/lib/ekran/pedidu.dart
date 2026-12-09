@@ -157,7 +157,8 @@ class _PediduEkranState extends State<PediduEkran> {
         },
       ),
       children: [
-        tileOsm(),
+        const TileMapa(), // Mapa ka Satelite (hili iha Mapa Ojek)
+        const TileNaranSatelite(),
         if (_rota.rota != null)
           PolylineLayer(polylines: [
             Polyline(

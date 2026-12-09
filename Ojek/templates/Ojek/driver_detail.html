@@ -129,6 +129,7 @@
     // Pontu sama ho kartu iha mapa utama: GPS live; se seidauk iha GPS, fatin perkiraan husi alamat (area_mapa)
     var ojek = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}[{{ driver.area_mapa.0 }}, {{ driver.area_mapa.1 }}]{% endif %};
     var mapa = kriaMapa('mapa', ojek, 14);
+    tauSatelite(mapa, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");   // Mapa / Satelite
     mapaLayarTomak(mapa, 'mapa-kaixa');
 
     var markaOjek = L.marker(ojek, { icon: ikonaOjek('{{ driver.warna_mapa }}', '{{ driver.estadu_mapa }}', false, false, '{{ driver.jenis_kendaraan }}') }).addTo(mapa);

@@ -779,7 +779,8 @@ class _MapaEkranState extends State<MapaEkran> {
             onTap: (_, p) => _tauDestinu(p),
           ),
           children: [
-            tileOsm(),
+            const TileMapa(), // Mapa ka Satelite (butaun iha sorin)
+            const TileNaranSatelite(),
             PolylineLayer(polylines: [
               if (_rotaDestinu.rota != null && _destinu != null)
                 Polyline(points: _rotaDestinu.rota!.pontu, strokeWidth: 5, color: const Color(0xFF111827)),
@@ -804,6 +805,12 @@ class _MapaEkranState extends State<MapaEkran> {
             onPressed: () => _hau == null ? null : _mapa.move(_hau!, 16),
             child: const Icon(Icons.my_location, color: Kor.navy),
           ),
+        ),
+        // Troka Mapa / Satelite
+        Positioned(
+          right: 12,
+          bottom: MediaQuery.of(context).size.height * 0.36 + 52,
+          child: const ButaunSatelite(),
         ),
         DraggableScrollableSheet(
           initialChildSize: 0.34,

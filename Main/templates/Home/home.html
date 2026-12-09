@@ -216,6 +216,7 @@
     document.getElementById('tarifa-teks').textContent = teksTarifa(TARIFA_OJEK, 3);
     var URL_BOKIN = "{% url 'bokin' 0 %}";      // '/ojek/0/bokin/' -> troka 0 ho id ojek
     var mapa = kriaMapa('mapa');
+    tauSatelite(mapa, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");   // Mapa / Satelite
     var mapaPenuh = mapaLayarTomak(mapa, 'mapa-kaixa');
     var marka = {};
     var pozisaun = null;          // lokasaun kliente (GPS)
