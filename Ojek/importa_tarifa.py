@@ -59,8 +59,15 @@ def importa_csv(arkivu):
     liña_sira = _lee_xlsx(dadus) if dadus[:2] == b'PK' else _lee_csv(dadus)
     if liña_sira is None:
         return 0, 0, [tradus('importa_erro_arkivu')]
+    # Liña mamuk iha leten: hasai
+    while liña_sira and not any(str(c).strip() for c in liña_sira[0]):
+        liña_sira.pop(0)
     if len(liña_sira) < 2:
         return 0, 0, [tradus('importa_erro_mamuk')]
+    # Header tenke hanesan Eksporta (KM iha kolom 5, Folin iha kolom 6). Seluk = arkivu la loos (ex. lista naran kareta de'it)
+    header = [str(c).strip().lower() for c in (liña_sira[0] + [''] * 6)[:6]]
+    if not header[4].startswith('km') or not any(x in header[5] for x in ('folin', 'tarifa', 'harga', 'price', 'preço')):
+        return 0, 0, [tradus('importa_erro_kolom')]
 
     merek = {}       # naran (lower) -> dadus
     erros = []

@@ -3057,6 +3057,25 @@ class TarifaKaretaCsvTest(TestCase):
                          {'arkivu': SimpleUploadedFile('t.xlsx', b'PK la loos', content_type='application/zip')})
         self.assertFalse(tb_modelu_kareta.objects.exists())
 
+    def test_importa_lista_naran_de_it_hatudu_erru_kolom(self):
+        # Arkivu lista kareta (No, Merek / Model) la iha KM / Folin: erru kolom ida de'it, la rai buat ida
+        import io
+        from openpyxl import Workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .importa_tarifa import importa_csv
+        from .models import tb_modelu_kareta
+        livru = Workbook()
+        f = livru.active
+        for liña in (['DAFTAR MOBIL', None], ['No', 'Merek / Model'], ['MOBIL KECIL', None], [1, 'Daihatsu Ayla']):
+            f.append(liña)
+        dadus = io.BytesIO()
+        livru.save(dadus)
+        dadus.seek(0)
+        foun, atualiza, erros = importa_csv(SimpleUploadedFile('d.xlsx', dadus.read()))
+        self.assertEqual(len(erros), 1)
+        self.assertIn('Folin', erros[0])
+        self.assertFalse(tb_modelu_kareta.objects.exists())
+
     def test_kliente_la_bele_eksporta(self):
         self.client.force_login(self.kliente)
         self.assertNotEqual(self.client.get(reverse('tarifa_kareta_eksporta')).status_code, 200)
