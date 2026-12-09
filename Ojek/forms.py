@@ -496,7 +496,7 @@ class MultaKanselaForm(ErroTetunMixin, forms.ModelForm):
 
 
 class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
-    """Tarifa Kareta (Admin): merek / modelu, kór umum, total kadeira no folin bokin. Modu rua (hanesan Tarifa KM):
+    """Tarifa Kareta (Admin): merek / modelu no folin bokin. Modu rua (hanesan Tarifa KM):
     - otomátiku: folin ba distansia dahuluk (ex. 1.50 km = $2.00) + aumenta kada km tan;
     - manuál: liña ida-idak ho KM (bele desimál, ex. 1.50 km) no folin + aumenta kada km tan depois liña ikus."""
     folin_hahu = forms.DecimalField(
@@ -505,11 +505,9 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
 
     class Meta:
         model = tb_modelu_kareta
-        fields = ['merek_modelu', 'kor_umum', 'total_kadeira', 'modu', 'km_hahu', 'aumenta_kada_km']
+        fields = ['merek_modelu', 'modu', 'km_hahu', 'aumenta_kada_km']
         widgets = {
             'merek_modelu': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Toyota Avanza, Toyota Hilux...'}),
-            'kor_umum': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Mutin, Metan, Mean...'}),
-            'total_kadeira': forms.NumberInput(attrs={'class': 'form-control', 'min': '2', 'max': '30'}),
             'modu': forms.RadioSelect(),
             'km_hahu': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'aumenta_kada_km': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
@@ -517,8 +515,7 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for naran, xave in (('merek_modelu', 'lbl_merek_modelu'), ('kor_umum', 'lbl_kor_umum'),
-                            ('total_kadeira', 'lbl_total_kadeira'), ('aumenta_kada_km', 'lbl_tarifa_aumenta'),
+        for naran, xave in (('merek_modelu', 'lbl_merek_modelu'), ('aumenta_kada_km', 'lbl_tarifa_aumenta'),
                             ('km_hahu', 'lbl_km_hahu'), ('folin_hahu', 'lbl_tarifa_hahu')):
             self.fields[naran].label = tradus(xave)
         self.fields['modu'].choices = [('otomatiku', tradus('modu_otomatiku')), ('manual', tradus('modu_manual'))]
@@ -541,12 +538,6 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         if tb_modelu_kareta.objects.filter(merek_modelu__iexact=naran).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError(tradus('erro_merek_modelu_uza'))
         return naran
-
-    def clean_total_kadeira(self):
-        n = self.cleaned_data.get('total_kadeira')
-        if not n or not 2 <= n <= 30:
-            raise forms.ValidationError(tradus('erro_invalidu'))
-        return n
 
     @staticmethod
     def _desimal(valor):

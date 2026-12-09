@@ -2865,7 +2865,7 @@ class TarifaKaretaTest(TestCase):
 
     def _tambah(self, naran='Toyota', folin=('2.00', '3.00', '4.00'), aumenta='1.00', km=None, **extra):
         self.client.force_login(self.admin)
-        dadus = {'merek_modelu': naran, 'kor_umum': 'Mutin', 'total_kadeira': 7, 'aumenta_kada_km': aumenta,
+        dadus = {'merek_modelu': naran, 'aumenta_kada_km': aumenta,
                  'modu': 'manual', 'folin': list(folin), 'km': list(km or [str(i) for i in range(1, len(folin) + 1)])}
         dadus.update(extra)
         return self.client.post(reverse('tarifa_kareta_tambah'), dadus)
@@ -2882,7 +2882,7 @@ class TarifaKaretaTest(TestCase):
         self._tambah()                                          # naran hanesan: la aseita
         self.assertEqual(tb_modelu_kareta.objects.count(), 1)
         self.client.post(reverse('tarifa_kareta_edit', args=[m.pk]), {
-            'merek_modelu': 'Toyota', 'kor_umum': 'Metan', 'total_kadeira': 7, 'aumenta_kada_km': '0',
+            'merek_modelu': 'Toyota', 'aumenta_kada_km': '0',
             'modu': 'manual', 'km': ['1'], 'folin': ['5']})
         self.assertEqual([str(t.folin) for t in m.tarifa.all()], ['5.00'])
         self.client.post(reverse('tarifa_kareta_hamoos', args=[m.pk]))
@@ -2978,3 +2978,47 @@ class TarifaKaretaModuTest(TestCase):
         tab = {'lista': [[1, 1.0], [2, 1.5], [3, 2.0]], 'aumenta': 0.5}
         self.assertEqual([folin_tuir_tabela(k, tab) for k in (0.3, 1, 2.3, 3, 3.1, 5)],
                          [Decimal(x) for x in ('1', '1', '2', '2', '2.5', '3')])
+
+
+@override_settings(ZONA_PISAH=False)
+class TarifaKaretaCsvTest(TestCase):
+    """Tarifa Kareta: Eksporta CSV no Importa fali (edit iha Excel)."""
+
+    def setUp(self):
+        TarifaKaretaTest.setUp(self)
+
+    def test_eksporta_no_importa(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import tb_modelu_kareta
+        TarifaKaretaTest._tambah(self, 'Toyota', folin=('2.00', '3.50'), km=('1.5', '4'), aumenta='0.50')
+        r = self.client.get(reverse('tarifa_kareta_eksporta'))
+        teks = r.content.decode('utf-8-sig')
+        self.assertIn('Merek / Modelu,Modu', teks)
+        self.assertIn('Toyota,manual,1.00,0.50,1.50,2.00', teks)
+        # Edit iha Excel (separador ';'): Toyota folin foun + merek foun otomátiku
+        csv_foun = '\n'.join([
+            'Merek / Modelu;Modu;Distansia Dahuluk (km);Aumenta kada KM ($);KM;Folin ($)',
+            'Toyota;manual;1;0.50;1.5;2.50',
+            'Toyota;manual;1;0.50;4;$4.00',
+            'Hilux;Otomátiku;1.5;0,75;1.5;3']).encode('utf-8-sig')
+        r = self.client.post(reverse('tarifa_kareta_importa'),
+                             {'arkivu': SimpleUploadedFile('t.csv', csv_foun, content_type='text/csv')})
+        self.assertRedirects(r, reverse('tarifa_kareta'), fetch_redirect_response=False)
+        toyota = tb_modelu_kareta.objects.get(merek_modelu='Toyota')
+        self.assertEqual([str(x.folin) for x in toyota.tarifa.all()], ['2.50', '4.00'])
+        hilux = tb_modelu_kareta.objects.get(merek_modelu='Hilux')
+        self.assertEqual((hilux.modu, str(hilux.km_hahu), str(hilux.aumenta_kada_km)), ('otomatiku', '1.50', '0.75'))
+
+    def test_importa_erru_la_rai_buat_ida(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import tb_modelu_kareta
+        self.client.force_login(self.admin)
+        csv_sala = '\n'.join(['Merek / Modelu,Modu,a,b,KM,Folin',
+                              'Avanza,manual,1,0,2,3', 'Avanza,manual,1,0,1,2']).encode()   # KM tun: sala
+        self.client.post(reverse('tarifa_kareta_importa'),
+                         {'arkivu': SimpleUploadedFile('t.csv', csv_sala, content_type='text/csv')})
+        self.assertFalse(tb_modelu_kareta.objects.exists())
+
+    def test_kliente_la_bele_eksporta(self):
+        self.client.force_login(self.kliente)
+        self.assertNotEqual(self.client.get(reverse('tarifa_kareta_eksporta')).status_code, 200)

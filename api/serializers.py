@@ -126,7 +126,7 @@ def driver_dict(request, d, km=None, viajen=None, live=True):
         from Ojek.views import _karetas_driver
         dadus['kareta'] = [{
             'numero': k['numero'], 'merek': k['merek'], 'plat': k['plat'], 'kadeira': k['kadeira'],
-            'kor': k['kor'], 'tarifa': k['tarifa'],
+            'tarifa': k['tarifa'],
             'foto': url_abs(request, 'api_foto_driver', d.pk, query=f"?kareta={k['numero']}") if k['foto'] else '',
         } for k in _karetas_driver(d)]
     return dadus

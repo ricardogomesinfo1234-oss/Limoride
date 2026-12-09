@@ -16,7 +16,7 @@
                     <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> {% t 'lbl_merek_modelu' %}</div></div>
                     <div class="ibox-body">
                         {% for campo in form %}
-                        {% if campo.name == 'merek_modelu' or campo.name == 'kor_umum' or campo.name == 'total_kadeira' %}
+                        {% if campo.name == 'merek_modelu' %}
                         <div class="form-group">
                             <label>{{ campo.label }}</label>
                             {{ campo }}

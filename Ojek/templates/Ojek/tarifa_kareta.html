@@ -9,7 +9,22 @@
     <div class="ibox">
         <div class="ibox-head">
             <div class="ibox-title"><i class="fa fa-list"></i> {% t 'menu_tarifa_kareta' %}</div>
-            <a href="{% url 'tarifa_kareta_tambah' %}" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> {% t 'tarifa_kareta_tambah' %}</a>
+            <div class="text-nowrap">
+                <a href="{% url 'tarifa_kareta_eksporta' %}" class="btn btn-success btn-sm"><i class="fa fa-download"></i> {% t 'eksporta' %}</a>
+                <button type="button" class="btn btn-info btn-sm" data-toggle="collapse" data-target="#kaixa-importa"><i class="fa fa-upload"></i> {% t 'importa' %}</button>
+                <a href="{% url 'tarifa_kareta_tambah' %}" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> {% t 'tarifa_kareta_tambah' %}</a>
+            </div>
+        </div>
+        {# Importa: upload arkivu CSV (formatu hanesan Eksporta, edit iha Excel) #}
+        <div class="collapse border-bottom" id="kaixa-importa">
+            <form method="post" action="{% url 'tarifa_kareta_importa' %}" enctype="multipart/form-data" class="p-3 bg-light">
+                {% csrf_token %}
+                <p class="small text-muted mb-2"><i class="fa fa-info-circle"></i> {% t 'importa_esplika' %}</p>
+                <div class="form-row align-items-center">
+                    <div class="col-sm-8 mb-2"><input type="file" name="arkivu" accept=".csv,text/csv" class="form-control-file" required></div>
+                    <div class="col-sm-4 mb-2"><button type="submit" class="btn btn-info btn-block"><i class="fa fa-upload"></i> {% t 'importa' %}</button></div>
+                </div>
+            </form>
         </div>
         <div class="ibox-body p-0">
             <div class="table-responsive">
@@ -17,8 +32,6 @@
                     <thead><tr>
                         <th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>{% t 'lbl_merek_modelu' %}</th>
-                        <th>{% t 'lbl_kor_umum' %}</th>
-                        <th class="text-center">{% t 'lbl_total_kadeira' %}</th>
                         <th>{% t 'tarifa_bokin' %}</th>
                         <th class="text-right">{% t 'aksaun' %}</th>
                     </tr></thead>
@@ -28,8 +41,6 @@
                         <tr>
                             <td class="text-muted">{% numeru lista forloop.counter %}</td>
                             <td><b><i class="fa fa-car text-primary"></i> {{ m.merek_modelu }}</b></td>
-                            <td>{{ m.kor_umum|default:"-" }}</td>
-                            <td class="text-center"><span class="badge badge-info">{{ m.total_kadeira }}</span></td>
                             <td>
                                 {% if m.modu == 'otomatiku' %}<span class="badge badge-primary mr-1 mb-1">{% t 'modu_otomatiku' %}</span>{% endif %}
                                 {% for r in m.tarifa.all %}<span class="badge badge-light border mr-1 mb-1">{{ r.km|floatformat:"-2" }} KM <b>${{ r.folin }}</b></span>{% endfor %}
@@ -43,12 +54,12 @@
                             </td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="6" class="text-center text-muted py-4">{% t 'tarifa_kareta_mamuk' %}</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-4">{% t 'tarifa_kareta_mamuk' %}</td></tr>
                     {% endfor %}
                         {# Merek seluk: tarifa Kareta jerál (Tarifa KM) #}
                         <tr class="table-light">
                             <td></td>
-                            <td colspan="3" class="text-muted"><i class="fa fa-info-circle"></i> {% t 'tarifa_kareta_jeral' %}</td>
+                            <td class="text-muted"><i class="fa fa-info-circle"></i> {% t 'tarifa_kareta_jeral' %}</td>
                             <td class="small" id="tarifa-jeral"></td>
                             <td class="text-right"><a href="{% url 'tarifa_km' %}" class="btn btn-sm btn-light"><i class="fa fa-tag"></i> {% t 'menu_tarifa_km' %}</a></td>
                         </tr>

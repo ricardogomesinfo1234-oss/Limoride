@@ -110,7 +110,7 @@ def dadus_tarifa_rejistu():
     ba hatudu folin 1 KM, 2 KM... iha sorin kareta no motor (JS)."""
     from .models import tb_modelu_kareta
     return {
-        'modelu': [{'naran': m.merek_modelu, 'kor': m.kor_umum, 'kadeira': m.total_kadeira, 'tarifa': m.tabela()}
+        'modelu': [{'naran': m.merek_modelu, 'tarifa': m.tabela()}
                    for m in tb_modelu_kareta.objects.prefetch_related('tarifa')],
         'taksi': json.loads(tarifa_json('taksi')),
         'ojek': json.loads(tarifa_json('ojek')),

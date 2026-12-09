@@ -197,7 +197,7 @@
      data-teks-hamoos="{% t 'hamoos_destinu' %}"
      data-oto-minutu="{% t 'otomatiku_minutu' %}" data-oto-info="{% t 'otomatiku_info' %}"
      data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}" data-tarifa-hotu="{% t 'tarifa_tuir_driver' %}"
-     data-hili-kareta-nee="{% t 'hili_kareta_nee' %}" data-kadeira="{% t 'lbl_kadeira' %}" data-kor="{% t 'lbl_kor_umum' %}"
+     data-hili-kareta-nee="{% t 'hili_kareta_nee' %}" data-kadeira="{% t 'lbl_kadeira' %}"
      data-tarifa-bokin="{% t 'tarifa_bokin' %}" data-total-selu="{% t 'total_selu' %}"></div>
 {% endblock %}
 
@@ -522,7 +522,7 @@
                 '<div class="p-3"><div class="kareta-merek">' + esk(k.merek || '-') + '</div>' +
                 '<div class="text-muted small mb-2"><span class="badge badge-dark mr-1">' + esk(k.plat) + '</span>' +
                 (k.kadeira ? '<i class="fa fa-users"></i> ' + esk(txt.kadeira) + ' ' + esk(String(k.kadeira)) : '') +
-                (k.kor ? ' &middot; <i class="fa fa-tint"></i> ' + esk(k.kor) : '') + '</div>' +
+                '</div>' +
                 '<div class="small font-weight-bold mb-1">' + esk(txt.tarifaBokin) + '</div>' +
                 '<div class="kareta-folin-lista mb-3">' + folin + '</div>' +
                 '<a href="' + esk(d.url) + '?kareta=' + k.numero + '" class="btn btn-success btn-block"><i class="fa fa-check"></i> ' + esk(txt.hiliKaretaNee) + '</a>' +

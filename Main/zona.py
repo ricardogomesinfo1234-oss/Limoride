@@ -41,7 +41,7 @@ BELE_PAINEL = {
     # Lokasaun administrativu & dashboard driver online (Superadmin, Admin, Staff)
     'lokasaun_lista', 'lokasaun_aumenta', 'lokasaun_hasai',
     'online_dashboard', 'online_tipu', 'online_relatoriu', 'rankin', 'owner_dashboard',
-    'depozitu_lista', 'depozitu_tambah', 'transasaun_edit', 'rekap_selu', 'transasaun_hamoos', 'tarifa_km', 'tarifa_kareta', 'tarifa_kareta_tambah', 'tarifa_kareta_edit', 'tarifa_kareta_hamoos', 'multa_kansela',
+    'depozitu_lista', 'depozitu_tambah', 'transasaun_edit', 'rekap_selu', 'transasaun_hamoos', 'tarifa_km', 'tarifa_kareta', 'tarifa_kareta_tambah', 'tarifa_kareta_edit', 'tarifa_kareta_hamoos', 'tarifa_kareta_eksporta', 'tarifa_kareta_importa', 'multa_kansela',
     'komisaun_tambah', 'komisaun_edit', 'komisaun_hamoos',
     'kartaun_lista', 'kartaun_imprime',
 }

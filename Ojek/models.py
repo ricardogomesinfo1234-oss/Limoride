@@ -466,8 +466,6 @@ class tb_modelu_kareta(models.Model):
     """Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM, 3 KM... ba kareta ida-idak.
     Kareta driver ho merek hanesan (ex. 'Toyota Avanza') uza tarifa ne'e; la iha = tarifa Kareta jerál (Tarifa KM)."""
     merek_modelu = models.CharField(max_length=60, unique=True, verbose_name='Merek / Modelu')
-    kor_umum = models.CharField(max_length=30, blank=True, verbose_name='Kór Umum')
-    total_kadeira = models.PositiveSmallIntegerField(verbose_name='Total Kadeira')
     aumenta_kada_km = models.DecimalField(
         max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')
     # Otomátiku: folin ba distansia dahuluk (ex. 1.50 km), depois aumenta kada km; Manuál: folin kada liña KM

@@ -51,11 +51,10 @@ def _karetas_driver(d):
             'numero': k.numero, 'merek': k.merek_kareta, 'kadeira': k.kadeira, 'plat': k.plat_kareta,
             'naran': k.naran_dono, 'foto': k.foto_kareta.url if k.foto_kareta else '',
         })
-    # Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM... no kór umum
+    # Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM...
     for k in lista:
         m = modelu_kareta(k['merek'])
         k['modelu'] = m.merek_modelu if m else ''
-        k['kor'] = m.kor_umum if m else ''
         k['tarifa'] = (m.tabela() if m else None) or tabela_kareta('')
     return lista
 
@@ -94,7 +93,7 @@ def _driver_json(d, diag=False):
         'kategoria': d.kategoria,          # ojek_boot / ojek (motor kiik) / taksi
         # Taksi: foto no plat kada kareta, kliente hili iha mapa (naran dono la haruka)
         'kareta': [{'numero': k['numero'], 'merek': k['merek'], 'plat': k['plat'], 'foto': k['foto'],
-                    'kadeira': k['kadeira'], 'kor': k['kor'], 'tarifa': k['tarifa']}
+                    'kadeira': k['kadeira'], 'tarifa': k['tarifa']}
                    for k in _karetas_driver(d)],
         # Taksi: foto kareta utama ba ikon mapa (ojek motor: ikon motor)
         'foto_kareta': d.foto_kareta.url if (d.jenis_kendaraan == 'taksi' and d.foto_kareta) else '',
