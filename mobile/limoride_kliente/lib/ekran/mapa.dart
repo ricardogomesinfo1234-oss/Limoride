@@ -60,7 +60,7 @@ class _MapaEkranState extends State<MapaEkran> {
   bool _kategoriaLoos(String k) => _jenis == 'hotu' || k == _jenis;
   DriverMapa? _hili;
   int? _karetaHili;
-  String _tipuHili = 'ba_deit';
+  final String _tipuHili = 'ba_deit'; // Ba de'it de'it
   LatLng? _destinu;
   String _destinuNaran = '';
   final _rotaDestinu = RotaCache(), _rotaOjek = RotaCache();
@@ -260,7 +260,6 @@ class _MapaEkranState extends State<MapaEkran> {
     setState(() {
       _hili = d;
       _karetaHili = kareta ?? (d.kareta.isNotEmpty ? d.kareta.first.numero : null);
-      if (tipu != null) _tipuHili = tipu;
     });
     if (d.pozisaun != null && _hau != null) {
       await _rotaOjek.atualiza(d.pozisaun!, _hau!);
@@ -388,8 +387,7 @@ class _MapaEkranState extends State<MapaEkran> {
             ])),
           ),
           Row(children: [
-            butaun('ba_deit', t('ba_deit'), Kor.matak),
-            butaun('ba_fila', t('ba_fila'), Kor.navy),
+            butaun('ba_deit', t('ba_deit'), Kor.matak), // 'Ba no Fila' hasai ona: Ba de'it de'it
           ]),
         ]),
       );
@@ -502,18 +500,12 @@ class _MapaEkranState extends State<MapaEkran> {
               const SizedBox(height: 10),
               Text(t('tipu_viajen'), style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              SegmentedButton<String>(
-                segments: [
-                  ButtonSegment(value: 'ba_deit', label: Text(t('ba_deit')), icon: const Icon(Icons.arrow_forward)),
-                  ButtonSegment(
-                      value: 'ba_fila', label: Text('${t('ba_fila')} (km × 2)'), icon: const Icon(Icons.sync_alt)),
-                ],
-                selected: {tipu},
-                onSelectionChanged: (s) {
-                  tipu = s.first;
-                  kalkula(setS);
-                },
-              ),
+              // Viajen 'Ba de'it' de'it (otomátiku); 'Ba no Fila' hasai ona
+              Row(children: [
+                const Icon(Icons.arrow_forward, color: Kor.matak, size: 20),
+                const SizedBox(width: 6),
+                Expanded(child: Text(t('ba_deit'))),
+              ]),
               if (d.kareta.length > 1) ...[
                 const SizedBox(height: 10),
                 DropdownButtonFormField<int>(

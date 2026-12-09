@@ -47,6 +47,9 @@ class EstimasaunSerializer(serializers.Serializer):
     destinu_lat = serializers.FloatField(min_value=-90, max_value=90)
     destinu_lng = serializers.FloatField(min_value=-180, max_value=180)
     tipu_viajen = serializers.ChoiceField(choices=[k for k, _ in TIPU_VIAJEN], default='ba_deit')
+
+    def validate_tipu_viajen(self, valor):
+        return 'ba_deit'   # Kliente: viajen 'Ba de'it' de'it ('Ba no Fila' hasai ona; app tuan mos)
     # Kategoria: ojek_boot (Motor Boot) / ojek (Motor Kiik) / taksi (Kareta)
     jenis = serializers.ChoiceField(choices=[k for k, _ in KATEGORIA_TARIFA], default='ojek')
     # Driver hili ona: tarifa tuir kategoria driver ne'e

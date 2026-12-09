@@ -62,14 +62,9 @@
                         {% endif %}
                         <div class="form-group">
                             <label class="d-block">{% t 'tipu_viajen' %}</label>
-                            <div class="custom-control custom-radio">
-                                <input type="radio" class="custom-control-input" id="tv-deit" name="tipu_viajen" value="ba_deit" checked>
-                                <label class="custom-control-label" for="tv-deit">{% t 'ba_deit' %}</label>
-                            </div>
-                            <div class="custom-control custom-radio">
-                                <input type="radio" class="custom-control-input" id="tv-fila" name="tipu_viajen" value="ba_fila">
-                                <label class="custom-control-label" for="tv-fila">{% t 'ba_fila' %} <small class="text-muted">(km &times; 2)</small></label>
-                            </div>
+                            {# Kliente: viajen "Ba de'it" de'it (otomátiku); "Ba no Fila" hasai ona #}
+                            <input type="hidden" name="tipu_viajen" value="ba_deit">
+                            <div class="small"><i class="fa fa-arrow-right text-success"></i> {% t 'ba_deit' %}</div>
                             {# Tarifa tuir KM (Admin hatama): hakerek husi JS (teksTarifa) #}
                             <small class="text-muted d-block mt-1"><i class="fa fa-tag"></i> {% t 'tarifa' %}: <span id="tarifa-teks"></span></small>
                         </div>

@@ -214,7 +214,7 @@ class AlurOjekTest(TestCase):
             'destinu_deskrisaun': 'Pasar', 'tipu_viajen': 'ba_fila'})
         pedidu = tb_pedidu.objects.get()
         self.assertRedirects(r, reverse('pedidu_detail', args=[pedidu.pk]), fetch_redirect_response=False)
-        self.assertEqual(pedidu.tipu_viajen, 'ba_fila')
+        self.assertEqual(pedidu.tipu_viajen, 'ba_deit')   # 'Ba no Fila' hasai ona: sempre Ba de'it
 
     def test_hapus_driver_hanya_superadmin_admin_ho_konta_no_viajen(self):
         driver = self._driver()
@@ -1900,8 +1900,8 @@ class KarTaksiPilihTest(TestCase):
     def test_bokin_la_iha_opsaun_aluga(self):
         self.client.force_login(self.kliente)
         r = self.client.get(reverse('driver_detail', args=[self.driver.pk]) + '?kareta=1')
-        self.assertContains(r, 'id="tv-deit"')
-        self.assertContains(r, 'id="tv-fila"')
+        self.assertContains(r, '<input type="hidden" name="tipu_viajen" value="ba_deit">')
+        self.assertNotContains(r, 'id="tv-fila"')
         self.assertNotContains(r, 'tv-aluga')
         self.assertNotContains(r, 'loron_aluga')
         # Tipu 'aluga' la aseita ona

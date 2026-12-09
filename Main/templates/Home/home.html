@@ -84,14 +84,9 @@
                             <input type="text" name="destinu_deskrisaun" class="form-control" maxlength="100">
                         </div>
                         <div class="form-group">
-                            <div class="custom-control custom-radio">
-                                <input type="radio" class="custom-control-input" id="bm-deit" name="tipu_viajen" value="ba_deit" checked>
-                                <label class="custom-control-label" for="bm-deit">{% t 'ba_deit' %}</label>
-                            </div>
-                            <div class="custom-control custom-radio">
-                                <input type="radio" class="custom-control-input" id="bm-fila" name="tipu_viajen" value="ba_fila">
-                                <label class="custom-control-label" for="bm-fila">{% t 'ba_fila' %} <small class="text-muted">(km &times; 2)</small></label>
-                            </div>
+                            {# Kliente: viajen "Ba de'it" de'it (otomátiku); "Ba no Fila" hasai ona #}
+                            <input type="hidden" name="tipu_viajen" value="ba_deit">
+                            <div class="small"><i class="fa fa-arrow-right text-success"></i> {% t 'ba_deit' %}</div>
                             <small class="text-muted d-block mt-1"><i class="fa fa-tag"></i> {% t 'tarifa' %}: <span id="tarifa-teks"></span></small>
                         </div>
                         {% if multa_deve %}<div class="alert alert-danger py-2 multa-deve"><i class="fa fa-exclamation-triangle"></i> {% t 'multa_deve_bokin' %} <b>${{ multa_deve }}</b></div>{% endif %}

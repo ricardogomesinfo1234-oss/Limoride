@@ -277,6 +277,9 @@ class PediduForm(ErroTetunMixin, forms.ModelForm):
             'destinu_deskrisaun': forms.TextInput(attrs={'class': 'form-control'}),
         }
 
+    def clean_tipu_viajen(self):
+        return 'ba_deit'   # Kliente: viajen 'Ba de'it' de'it ('Ba no Fila' hasai ona)
+
     def clean(self):
         dadus = super().clean()
         for naran, limite in (('foti_lat', 90), ('destinu_lat', 90), ('foti_lng', 180), ('destinu_lng', 180)):
