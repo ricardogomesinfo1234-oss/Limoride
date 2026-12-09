@@ -209,3 +209,11 @@ def depozitu(request):
             'data': timezone.localtime(t.data).strftime('%d/%m/%Y %H:%M'),
         } for t in transasaun],
     })
+
+
+@api_view(['GET'])
+@permission_classes([EhDriver])
+def mapa_hotu(request):
+    """Mapa Driver (app): driver online hotu ho sira-nia fatin (hanesan pájina web Mapa Driver)."""
+    from Ojek.mapa_driver import driver_online
+    return Response({'driver': driver_online(request.user.driver)})

@@ -1,0 +1,85 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags l10n %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'mapa_driver_hotu' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-users"></i> {% t 'driver_online_agora' %}: <b id="total-online">0</b></div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-ba-ita"><i class="fa fa-location-arrow"></i> {% t 'menu_lokasaun_ita' %}</button>
+        </div>
+        <div class="ibox-body p-2">
+            {# Filtru: Hotu / Motor Boot / Motor Kiik / Kareta #}
+            <div class="btn-group btn-group-sm d-flex mb-2" role="group" id="kategoria-hili">
+                <button type="button" class="btn btn-primary flex-fill" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %}</button>
+                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'motor_boot' %}</button>
+                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
+                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
+            </div>
+            <div id="mapa" class="mapa mapa-boot"></div>
+            <p class="small text-muted mt-2 mb-0">
+                <span class="badge" style="background:#22c55e;color:#fff">&nbsp;</span> {% t 'bele_bokin' %}
+                &nbsp; <span class="badge" style="background:#facc15">&nbsp;</span> {% t 'estadu_order' %}
+                &nbsp; <span class="badge" style="background:#f59e0b;color:#fff">&nbsp;</span> {% t 'ita_rasik' %}
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    {% localize off %}
+    var awal = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}null{% endif %};
+    {% endlocalize %}
+    var mapa = kriaMapa('mapa', awal, awal ? 15 : 13);
+    var marka = {}, kategoria = 'hotu', dadus = [];
+
+    function hatudu() {
+        var iha = {}, n = 0;
+        dadus.forEach(function (d) {
+            if (kategoria !== 'hotu' && d.kategoria !== kategoria) { return; }
+            iha[d.id] = true; n++;
+            var kor = d.eu ? '#f59e0b' : d.warna;
+            if (marka[d.id]) {
+                marka[d.id].setLatLng([d.lat, d.lng]).setIcon(ikonaOjek(kor, d.estadu, false, false, d.jenis));
+            } else {
+                marka[d.id] = L.marker([d.lat, d.lng], { icon: ikonaOjek(kor, d.estadu, false, false, d.jenis) }).addTo(mapa);
+            }
+            marka[d.id].bindPopup('<b>' + esk(d.naran) + '</b><br>' + esk(d.plat));
+            tauNaran(marka[d.id], d.eu ? '{% t "ita_rasik" %}' : d.naran);
+        });
+        Object.keys(marka).forEach(function (id) {
+            if (!iha[id]) { mapa.removeLayer(marka[id]); delete marka[id]; }
+        });
+        document.getElementById('total-online').textContent = n;
+    }
+
+    function atualiza() {
+        fetch("{% url 'driver_mapa_hotu_json' %}", { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { dadus = j.driver || []; hatudu(); })
+            .catch(function () {});
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (b) {
+        b.addEventListener('click', function () {
+            kategoria = b.getAttribute('data-kategoria');
+            Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (x) {
+                x.className = 'btn flex-fill ' + (x === b ? 'btn-primary' : 'btn-outline-primary');
+            });
+            hatudu();
+        });
+    });
+    document.getElementById('btn-ba-ita').addEventListener('click', function () {
+        var eu = dadus.filter(function (d) { return d.eu; })[0];
+        if (eu) { mapa.setView([eu.lat, eu.lng], 16); } else if (awal) { mapa.setView(awal, 16); }
+    });
+    atualiza();
+    setInterval(function () { if (!document.hidden) { atualiza(); } }, 10000);
+})();
+</script>
+{% endblock %}

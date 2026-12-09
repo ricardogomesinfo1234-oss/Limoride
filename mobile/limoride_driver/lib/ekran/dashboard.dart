@@ -8,6 +8,7 @@ import 'package:limoride_core/limoride_core.dart';
 import '../gps.dart';
 import 'depozitu.dart';
 import 'login.dart';
+import 'mapa_hotu.dart';
 import 'notifikasaun.dart';
 import 'pedidu_foun.dart';
 import 'troka_password.dart';
@@ -278,6 +279,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       bottomNavigationBar: MenuOkos(
         items: [
           MenuOkosItem(Icons.dashboard, t('menu_dashboard')),
+          MenuOkosItem(Icons.groups, t('mapa_driver_hotu', 'Mapa Driver'), () => _loke(const MapaHotuEkran())),
           MenuOkosItem(Icons.notifications, t('notifikasaun'), () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotifikasaunEkran()));
             _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);

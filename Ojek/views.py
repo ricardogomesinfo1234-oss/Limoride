@@ -24,6 +24,7 @@ from .models import *
 from .forms import *
 from .depozitu import driver_bele_servisu, driver_bloku, kurangu_tarifa
 from .chat import CHAT_ATIVU, CHAT_LALAIS, parte_chat
+from .mapa_driver import driver_online
 from .multa import (aplika_multa_kansela, liga_multa, multa_ba, multa_hein, muda_multa, selu_multa, solta_multa,
                     total_deve)
 from .distansia import kalkula_distansia_km, kalkula_distansia_dalan_km, kalkula_tarifa, tarifa_json
@@ -306,6 +307,21 @@ def driver_notifikasaun(request):
     driver = request.user.driver
     notifikasaun = Paginator(driver.notifikasaun.select_related('pedidu__kliente'), 10).get_page(request.GET.get('pajina'))
     return render(request, 'Ojek/driver_notifikasaun.html', {'driver': driver, 'notifikasaun': notifikasaun})
+
+
+@login_required
+@allowed_users(allowed_roles=['Driver'])
+@driver_bele_servisu
+def driver_mapa_hotu(request):
+    """Mapa Driver: driver haree driver hotu ne'ebé online agora tuir sira-nia fatin (Hotu / Motor / Kareta)."""
+    return render(request, 'Ojek/driver_mapa_hotu.html', {'driver': request.user.driver})
+
+
+@login_required
+@allowed_users(allowed_roles=['Driver'])
+def driver_mapa_hotu_json(request):
+    """JSON ba Mapa Driver: driver online hotu (status Aktivu + GPS ikus liu minutu 3)."""
+    return JsonResponse({'driver': driver_online(request.user.driver)})
 
 
 @login_required

@@ -36,6 +36,7 @@
                             {# Hili driver besik liu (lista) ka sistema buka otomátiku driver besik liu #}
                             {# Kliente hili kategoria: Motor Boot / Motor Kiik / Kareta (tarifa la hanesan) #}
                             <div class="btn-group btn-group-sm d-flex mb-2" role="group" id="kategoria-hili">
+                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %}</button>
                                 <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'motor_boot' %}</button>
                                 <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
                                 <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
@@ -184,7 +185,7 @@
      data-la-iha-besik="{% t 'la_iha_driver_besik' %}" data-hili-kareta="{% t 'hili_kareta_besik' %}"
      data-teks-hamoos="{% t 'hamoos_destinu' %}"
      data-oto-minutu="{% t 'otomatiku_minutu' %}" data-oto-info="{% t 'otomatiku_info' %}"
-     data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}"></div>
+     data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}" data-tarifa-hotu="{% t 'tarifa_tuir_driver' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -196,7 +197,8 @@
     var TARIFA_BOOT = {{ tarifa_boot_json|safe }};        // Motor Boot
     function tarifaKategoria(kat) { return kat === 'ojek_boot' ? TARIFA_BOOT : (kat === 'taksi' ? TARIFA_TAKSI : TARIFA_OJEK); }
     // Kategoria ne'ebé kliente hili (Motor Boot / Motor Kiik / Kareta): lista besik, buka otomátiku no pontu mapa
-    var KATEGORIA = localStorage.getItem('kategoria') || 'ojek';
+    var KATEGORIA = 'hotu';   // Mapa loke ho 'Hotu' uluk: kliente haree driver online hotu (Motor Boot, Motor Kiik, Kareta)
+    function kategoriaLoos(kat) { return KATEGORIA === 'hotu' || (kat || 'ojek') === KATEGORIA; }
     var TARIFA_TAKSI = {{ tarifa_taksi_json|safe }};
     document.getElementById('tarifa-teks').textContent = teksTarifa(TARIFA_OJEK, 3);
     var URL_BOKIN = "{% url 'bokin' 0 %}";      // '/ojek/0/bokin/' -> troka 0 ho id ojek
@@ -299,7 +301,7 @@
             });
             ojekBesik = j.driver.filter(function (d) {
                 return d.bele && d.iha_gps && !(d.umur > 180) && d.estadu !== 'order' && d.km !== null &&
-                    (d.kategoria || (d.jenis === 'taksi' ? 'taksi' : 'ojek')) === KATEGORIA;
+                    kategoriaLoos(d.kategoria || (d.jenis === 'taksi' ? 'taksi' : 'ojek'));
             });
             var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps && !(d.umur > 180); })[0] : null;
 
@@ -342,7 +344,7 @@
                 // Pontu iha mapa: driver online de'it (GPS haruka iha minutu 3 ikus). Offline / seidauk GPS: pontu la mosu
                 var online = d.iha_gps && !offline;
                 // Pontu mosu de'it ba driver online no bele bokin (status Aktivu, seidauk tula ema / la iha order)
-                if (online && d.bele && estadu !== 'order' && (d.kategoria || 'ojek') === KATEGORIA) {
+                if (online && d.bele && estadu !== 'order' && kategoriaLoos(d.kategoria)) {
                     iha[d.id] = true;      // driver hetan order: pontu hamoos husi mapa iha polling tuir mai
                     // Icon troka de'it se estadu muda (la troka tuir polling: nune'e pontu la'o mulus no kedip la reinisia)
                     var kead = estadu + (offline ? 'x' : '') + (d.perkiraan ? 'p' : '');
@@ -494,14 +496,14 @@
             var hili = b.getAttribute('data-kategoria') === KATEGORIA;
             b.className = 'btn flex-fill ' + (hili ? 'btn-primary' : 'btn-outline-primary');
         });
-        document.getElementById('tarifa-teks').textContent = teksTarifa(tarifaKategoria(KATEGORIA), 3);
+        document.getElementById('tarifa-teks').textContent = KATEGORIA === 'hotu' ? txt.tarifaHotu : teksTarifa(tarifaKategoria(KATEGORIA), 3);
     }
     Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (b) {
         b.addEventListener('click', function () {
             KATEGORIA = b.getAttribute('data-kategoria');
             try { localStorage.setItem('kategoria', KATEGORIA); } catch (e) {}
             listaBesik.hidden = true;
-            if (bokinDriver && (bokinDriver.kategoria || 'ojek') !== KATEGORIA) { tutupBokin(); }
+            if (bokinDriver && !kategoriaLoos(bokinDriver.kategoria)) { tutupBokin(); }
             hatuduKategoria();
             atualiza();
         });

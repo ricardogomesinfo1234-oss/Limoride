@@ -1181,7 +1181,7 @@ class AlurOjekTest(TestCase):
         # Ojek iha koordenada hanesan: pontu fahe iha sirkulu (separaMarka), fahe fali bainhira zoom
         self.client.force_login(self.kliente)
         r = self.client.get(reverse('home'))
-        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos', "if (online && d.bele && estadu !== 'order' && (d.kategoria || 'ojek') === KATEGORIA)"):
+        for xave in ('separaMarka(mapa,', "mapa.on('zoomend'", '._posLoos = d.pos', "if (online && d.bele && estadu !== 'order' && kategoriaLoos(d.kategoria))"):
             self.assertContains(r, xave)
 
     def test_mapa_kliente_lista_status_driver(self):
@@ -2722,3 +2722,46 @@ class MultaKanselaTest(TestCase):
         self.assertEqual(multa_ba('ojek', 'kliente'), Decimal('0.75'))
         self.client.force_login(self.kliente)
         self.assertNotEqual(self.client.get(reverse('multa_kansela')).status_code, 200)
+
+
+@override_settings(ZONA_PISAH=False)
+class MapaDriverHotuTest(DriverOnlineDashboardTest):
+    """Mapa Driver: driver haree driver online hotu (web + API app); kliente mapa loke ho 'Hotu' uluk."""
+
+    def _koordenada(self, d, lat=-8.55, lng=125.57):
+        tb_driver.objects.filter(pk=d.pk).update(latitude=lat, longitude=lng)
+
+    def test_mapa_driver_hatudu_driver_online_hotu(self):
+        eu = self._driver('eu-drv', 'ojek', 1, 'DL 21')
+        kareta = self._driver('kareta-drv', 'taksi', 2, 'DL 22')
+        off = self._driver('off-drv', 'ojek', 30, 'DL 23')        # GPS tuan: la mosu
+        for d in (eu, kareta, off):
+            self._koordenada(d)
+        self.client.force_login(eu.user)
+        self.assertEqual(self.client.get(reverse('driver_mapa_hotu')).status_code, 200)
+        j = self.client.get(reverse('driver_mapa_hotu_json')).json()
+        naran = {d['naran']: d for d in j['driver']}
+        self.assertEqual(set(naran), {'Eu-Drv', 'Kareta-Drv'})
+        self.assertTrue(naran['Eu-Drv']['eu'])
+        self.assertFalse(naran['Kareta-Drv']['eu'])
+        self.assertEqual(naran['Kareta-Drv']['kategoria'], 'taksi')
+
+    def test_kliente_la_bele_loke_mapa_driver(self):
+        user = User.objects.create_user('kli-map', password='x-Kli-12345')
+        user.groups.add(Group.objects.get(name='Kliente'))
+        self.client.force_login(user)
+        self.assertNotEqual(self.client.get(reverse('driver_mapa_hotu_json')).status_code, 200)
+
+    def test_api_mapa_hotu_ba_app_driver(self):
+        from rest_framework.test import APIClient
+        eu = self._driver('api-drv', 'ojek', 1, 'DL 31')
+        self._koordenada(eu)
+        api = APIClient()
+        api.force_authenticate(eu.user)
+        j = api.get(reverse('api_driver_mapa_hotu')).json()
+        self.assertEqual([d['naran'] for d in j['driver']], ['Api-Drv'])
+
+    def test_mapa_kliente_iha_kategoria_hotu(self):
+        conteudo = open('Main/templates/Home/home.html', encoding='utf-8').read()
+        self.assertIn('data-kategoria="hotu"', conteudo)
+        self.assertIn("var KATEGORIA = 'hotu';", conteudo)

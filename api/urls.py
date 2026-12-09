@@ -43,6 +43,7 @@ urlpatterns = [
     path('driver/notifikasaun/', Dviews.notifikasaun, name='api_driver_notifikasaun'),
 
     # Hanesan web: driver hotu ho status, lista chat, nada, disionáriu lian
+    path('driver/mapa-hotu/', Dviews.mapa_hotu, name='api_driver_mapa_hotu'),
     path('kliente/driver/hotu/', Xviews.driver_hotu, name='api_driver_hotu'),
     path('chat/', Xviews.chat_lista, name='api_chat_lista'),
     path('chat/foun/', Xviews.chat_foun, name='api_chat_foun'),

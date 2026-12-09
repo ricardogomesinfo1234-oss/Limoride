@@ -22,6 +22,8 @@ urlpatterns = [
     # Driver
     path('driver/', views.driver_dashboard, name='driver_dashboard'),
     path('driver/mapa/', views.driver_mapa, name='driver_mapa'),
+    path('driver/mapa-hotu/', views.driver_mapa_hotu, name='driver_mapa_hotu'),
+    path('driver/mapa-hotu/json/', views.driver_mapa_hotu_json, name='driver_mapa_hotu_json'),
     path('driver/notifikasaun/', views.driver_notifikasaun, name='driver_notifikasaun'),
     path('driver/lokasaun/', views.driver_lokasaun, name='driver_lokasaun'),
     path('driver/gps-erro/', views.driver_gps_erro, name='driver_gps_erro'),

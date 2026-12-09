@@ -29,7 +29,7 @@ BELE_PAINEL = {
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
     'nada_konfigurasaun',
     # Driver
-    'driver_dashboard', 'driver_mapa', 'driver_notifikasaun', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'driver_status', 'notifikasaun_loke',
+    'driver_dashboard', 'driver_mapa', 'driver_mapa_hotu', 'driver_mapa_hotu_json', 'driver_notifikasaun', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'driver_status', 'notifikasaun_loke',
     'driver_bloku', 'driver_depozitu',
     'pedidu_simu', 'pedidu_rejeita', 'pedidu_kaer', 'pedidu_remata', 'pedidu_kansela_driver', 'pedidu_multa_lunas',
     # Superadmin, Admin, Staff

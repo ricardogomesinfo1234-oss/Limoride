@@ -56,7 +56,8 @@ class _MapaEkranState extends State<MapaEkran> {
   StreamSubscription<LatLng>? _gps;
   Timer? _timer;
   List<DriverHotu> _hotu = [];
-  String _jenis = 'ojek';
+  String _jenis = 'hotu'; // mapa loke ho 'Hotu' uluk: driver online hotu (Motor Boot, Motor Kiik, Kareta)
+  bool _kategoriaLoos(String k) => _jenis == 'hotu' || k == _jenis;
   DriverMapa? _hili;
   int? _karetaHili;
   String _tipuHili = 'ba_deit';
@@ -70,7 +71,7 @@ class _MapaEkranState extends State<MapaEkran> {
 
   /// Driver bele bokin agora (online, aktivu, la iha order) tuir jenis hili; besik liu uluk
   List<DriverMapa> get _disponivel =>
-      _hotu.where((h) => h.bele && h.d.kategoria == _jenis && h.d.pozisaun != null).map((h) => h.d).toList();
+      _hotu.where((h) => h.bele && _kategoriaLoos(h.d.kategoria) && h.d.pozisaun != null).map((h) => h.d).toList();
 
   @override
   void initState() {
@@ -601,7 +602,7 @@ class _MapaEkranState extends State<MapaEkran> {
   /// Pontu driver iha mapa: online no bele bokin de'it (hanesan web). Fatin hanesan: fahe pontu.
   List<Marker> _markaDriver() {
     final grupu = <String, int>{};
-    return _hotu.where((h) => h.bele && h.d.pozisaun != null && h.d.kategoria == _jenis).map((h) {
+    return _hotu.where((h) => h.bele && h.d.pozisaun != null && _kategoriaLoos(h.d.kategoria)).map((h) {
       final d = h.d;
       final xave = '${d.lat!.toStringAsFixed(4)},${d.lng!.toStringAsFixed(4)}';
       final n = grupu[xave] = (grupu[xave] ?? -1) + 1;
@@ -801,7 +802,7 @@ class _MapaEkranState extends State<MapaEkran> {
 
   List<Widget> _panel() {
     final multaDeve = _ime?.multaDeve ?? 0;
-    final tabela = Tarifa.ba(_jenis);
+    final tabela = _jenis == 'hotu' ? null : Tarifa.ba(_jenis);
     return [
       Center(
         child: Container(
@@ -813,10 +814,15 @@ class _MapaEkranState extends State<MapaEkran> {
       // Kliente hili kategoria (hanesan web): Motor Boot / Motor Kiik / Kareta (tarifa la hanesan)
       SegmentedButton<String>(
         showSelectedIcon: false,
+        style: const ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
+        ),
         segments: [
-          ButtonSegment(value: 'ojek_boot', label: Text(t('motor_boot')), icon: const Icon(Icons.two_wheeler)),
-          ButtonSegment(value: 'ojek', label: Text(t('motor_kiik')), icon: const Icon(Icons.moped)),
-          ButtonSegment(value: 'taksi', label: Text(t('jenis_taksi', 'Kareta')), icon: const Icon(Icons.local_taxi)),
+          ButtonSegment(value: 'hotu', label: Text(t('kategoria_hotu', 'Hotu'), style: const TextStyle(fontSize: 12.5))),
+          ButtonSegment(value: 'ojek_boot', label: Text(t('motor_boot'), style: const TextStyle(fontSize: 12.5))),
+          ButtonSegment(value: 'ojek', label: Text(t('motor_kiik'), style: const TextStyle(fontSize: 12.5))),
+          ButtonSegment(value: 'taksi', label: Text(t('jenis_taksi', 'Kareta'), style: const TextStyle(fontSize: 12.5))),
         ],
         selected: {_jenis},
         onSelectionChanged: (s) {
@@ -827,6 +833,12 @@ class _MapaEkranState extends State<MapaEkran> {
           _rotaOjek.hamoos();
         },
       ),
+      if (_jenis == 'hotu')
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(t('tarifa_tuir_driver'),
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+        ),
       if (tabela != null && tabela.teks().isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 6),
