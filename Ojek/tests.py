@@ -2942,7 +2942,9 @@ class TarifaKaretaTest(TestCase):
         self.client.force_login(self.kliente)
         r = self.client.get(reverse('driver_detail', args=[self.driver.pk]) + '?kareta=2')
         self.assertContains(r, 'kareta-kartaun')
-        self.assertContains(r, '$2.50')
+        self.assertNotContains(r, 'kareta-folin')            # folin 1 KM, 2 KM la hatudu ona (total husi rute)
+        self.assertContains(r, 'fa-users')                    # kadeira hatudu nafatin
+        self.assertContains(r, '2.5')                         # tarifa merek nafatin ba kalkula total (JS)
         self.assertContains(r, 'id="kareta-2" name="kareta_numero" value="2" checked')
 
     def test_api_estimasaun_tuir_kareta(self):

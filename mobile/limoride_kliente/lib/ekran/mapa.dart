@@ -380,27 +380,9 @@ class _MapaEkranState extends State<MapaEkran> {
     );
   }
 
-  /// Kartaun kareta ida-idak (hanesan web): foto, merek, plat, kadeira, kór + folin bokin 1 KM, 2 KM... tuir merek
+  /// Kartaun kareta ida-idak (hanesan web): foto, merek, plat no kadeira (folin total sura husi rute)
   List<Widget> _kartaunKareta(DriverMapa d, {VoidCallback? fecha}) {
     return d.kareta.map((k) {
-      final tabela = k.tarifa ?? Tarifa.ba('taksi');
-      Widget folinChip(String km, double nilai, {bool aumenta = false}) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: aumenta ? const Color(0xFFFFF7ED) : const Color(0xFFECFDF3),
-              border: Border.all(color: aumenta ? const Color(0xFFFED7AA) : const Color(0xFFBBF7D0)),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(km,
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: aumenta ? const Color(0xFF9A3412) : const Color(0xFF166534))),
-              Text(folin(nilai),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.black)),
-            ]),
-          );
       return Container(
         margin: const EdgeInsets.only(top: 12),
         decoration: BoxDecoration(
@@ -458,15 +440,6 @@ class _MapaEkranState extends State<MapaEkran> {
                     Text(' ${k.kor}', style: const TextStyle(color: Colors.black54)),
                   ]),
               ]),
-              if (tabela != null && tabela.lista.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(t('tarifa_bokin', 'Folin bokin'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  ...tabela.lista.take(4).map((r) => folinChip('${TabelaTarifa.km(r[0])} KM', r[1])),
-                  if (tabela.aumenta > 0) folinChip('+ km', tabela.aumenta, aumenta: true),
-                ]),
-              ],
               const SizedBox(height: 12),
               FilledButton.icon(
                 style: FilledButton.styleFrom(

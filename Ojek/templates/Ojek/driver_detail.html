@@ -47,7 +47,7 @@
                             {{ form.destinu_deskrisaun }}
                         </div>
                         {% if driver.jenis_kendaraan == 'taksi' and karetas %}
-                        {# Hili kareta: kartaun ho foto, kadeira, kór no folin bokin 1 KM, 2 KM... tuir merek kareta #}
+                        {# Hili kareta: kartaun ho foto, merek, plat no kadeira (folin total sura husi rute iha leten) #}
                         <div class="form-group">
                             <label class="d-block h6 font-weight-bold"><i class="fa fa-car text-primary"></i> {% t 'hili_kareta' %}</label>
                             <p class="small text-muted mb-2">{% t 'hili_kareta_esplika' %}</p>
@@ -68,11 +68,6 @@
                                                 <i class="fa fa-users"></i> {% t 'lbl_kadeira' %} {{ k.kadeira|default:"-" }}
                                                 <br><i class="fa fa-id-card-o"></i> {% t 'kondutor' %}: {{ k.naran|default:"-" }}
                                             </div>
-                                            <div class="small font-weight-bold mb-1">{% t 'tarifa_bokin' %}</div>
-                                            <div class="kareta-folin-lista mb-2">
-                                                {% for r in k.tarifa.lista|slice:":4" %}<span class="kareta-folin"><small>{{ r.0|floatformat:"-2" }} KM</small><b>${{ r.1|floatformat:2 }}</b></span>{% endfor %}
-                                                {% if k.tarifa.aumenta %}<span class="kareta-folin aumenta"><small>+ km</small><b>${{ k.tarifa.aumenta|floatformat:2 }}</b></span>{% endif %}
-                                            </div>
                                             <span class="btn btn-outline-success btn-sm btn-block kareta-hili-butaun"><i class="fa fa-hand-pointer-o"></i> {% t 'hili_kareta_nee' %}</span>
                                             <span class="badge badge-success p-2 btn-block kareta-hili-ona"><i class="fa fa-check-circle"></i> {% t 'kareta_hili_ona' %}</span>
                                         </div>
@@ -89,7 +84,7 @@
                             <input type="hidden" name="tipu_viajen" value="ba_deit">
                             <div class="small"><i class="fa fa-arrow-right text-success"></i> {% t 'ba_deit' %}</div>
                             {# Tarifa tuir KM (Admin hatama): hakerek husi JS (teksTarifa) #}
-                            <small class="text-muted d-block mt-1"><i class="fa fa-tag"></i> {% t 'tarifa' %}: <span id="tarifa-teks"></span></small>
+                            <small class="text-muted d-block mt-1"{% if driver.jenis_kendaraan == 'taksi' %} hidden{% endif %}><i class="fa fa-tag"></i> {% t 'tarifa' %}: <span id="tarifa-teks"></span></small>
                         </div>
                         {% if multa_deve %}<div class="alert alert-danger py-2 multa-deve"><i class="fa fa-exclamation-triangle"></i> {% t 'multa_deve_bokin' %} <b>${{ multa_deve }}</b></div>{% endif %}
                         <div class="alert alert-success" id="info-tarifa">{% t 'hili_destinu' %}</div>
