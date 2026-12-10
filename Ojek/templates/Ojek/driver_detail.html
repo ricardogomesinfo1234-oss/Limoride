@@ -53,23 +53,23 @@
                             <p class="small text-muted mb-2">{% t 'hili_kareta_esplika' %}</p>
                             <div class="row">
                             {% for k in karetas %}
-                            <div class="col-md-6 col-xl-4 mb-3 kareta-hili">
+                            <div class="col-lg-6 mb-2 kareta-hili">
                                 <input type="radio" id="kareta-{{ k.numero }}" name="kareta_numero" value="{{ k.numero }}" {% if k.numero == kareta_hili %}checked{% endif %}>
                                 <label for="kareta-{{ k.numero }}">
-                                    <div class="kareta-kartaun h-100">
+                                    <div class="kareta-kartaun kareta-baris h-100">
                                         <div class="kareta-foto">
                                             {% if k.foto %}<img src="{{ k.foto }}" alt="{{ k.plat }}">{% else %}<i class="fa fa-car"></i>{% endif %}
                                             <span class="kareta-numeru">#{{ k.numero }}</span>
                                         </div>
-                                        <div class="p-3">
+                                        <div class="kareta-teks">
                                             <div class="kareta-merek">{{ k.merek|default:"-" }}</div>
-                                            <div class="text-muted small mb-2">
+                                            <div class="text-muted small mb-1">
                                                 <span class="badge badge-dark mr-1">{{ k.plat }}</span>
                                                 <i class="fa fa-users"></i> {% t 'lbl_kadeira' %} {{ k.kadeira|default:"-" }}
                                                 <br><i class="fa fa-id-card-o"></i> {% t 'kondutor' %}: {{ k.naran|default:"-" }}
                                             </div>
-                                            <span class="btn btn-outline-success btn-sm btn-block kareta-hili-butaun"><i class="fa fa-hand-pointer-o"></i> {% t 'hili_kareta_nee' %}</span>
-                                            <span class="badge badge-success p-2 btn-block kareta-hili-ona"><i class="fa fa-check-circle"></i> {% t 'kareta_hili_ona' %}</span>
+                                            <span class="btn btn-outline-success btn-sm kareta-hili-butaun"><i class="fa fa-hand-pointer-o"></i> {% t 'hili_kareta_nee' %}</span>
+                                            <span class="badge badge-success p-2 kareta-hili-ona"><i class="fa fa-check-circle"></i> {% t 'kareta_hili_ona' %}</span>
                                         </div>
                                     </div>
                                 </label>

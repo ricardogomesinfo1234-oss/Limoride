@@ -295,7 +295,10 @@ class _MapaEkranState extends State<MapaEkran> {
         expand: false,
         initialChildSize: d.taksi ? 0.75 : 0.5,
         maxChildSize: 0.92,
-        builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.all(18), children: [
+        builder: (ctx, scroll) => ListView(
+            controller: scroll,
+            padding: EdgeInsets.fromLTRB(18, 18, 18, 24 + MediaQuery.of(ctx).padding.bottom),
+            children: [
           Text(t('detail_ojek'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           // Motor: foto motor rejistu (kareta: foto iha kartaun kareta okos)
@@ -363,7 +366,10 @@ class _MapaEkranState extends State<MapaEkran> {
         expand: false,
         initialChildSize: 0.8,
         maxChildSize: 0.95,
-        builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
+        builder: (ctx, scroll) => ListView(
+            controller: scroll,
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.of(ctx).padding.bottom),
+            children: [
           Row(children: [
             const Icon(Icons.local_taxi, color: Kor.navy, size: 28),
             const SizedBox(width: 8),
@@ -380,83 +386,101 @@ class _MapaEkranState extends State<MapaEkran> {
     );
   }
 
-  /// Kartaun kareta ida-idak (hanesan web): foto, merek, plat no kadeira (folin total sura husi rute)
+  /// Kartaun kareta ida-idak (hanesan web): liña ida = foto iha karuk, merek / plat / kadeira + butaun iha loos.
+  /// Kompaktu: kareta barak bele haree no scroll. Toka kartaun tomak = hili kareta ne'e.
   List<Widget> _kartaunKareta(DriverMapa d, {VoidCallback? fecha}) {
+    const ikonKareta = Center(child: Icon(Icons.local_taxi, size: 40, color: Color(0xFF9AA0C8)));
     return d.kareta.map((k) {
+      void hili() {
+        fecha?.call();
+        _hiliDriver(d, kareta: k.numero);
+      }
+
       return Container(
-        margin: const EdgeInsets.only(top: 12),
+        margin: const EdgeInsets.only(top: 10),
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: const Color(0xFFE3E6F3), width: 2),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [BoxShadow(color: Color(0x141C1C5E), blurRadius: 14, offset: Offset(0, 4))],
+          border: Border.all(color: const Color(0xFFE3E6F3), width: 1.5),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [BoxShadow(color: Color(0x101C1C5E), blurRadius: 10, offset: Offset(0, 3))],
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Stack(children: [
-            Container(
-              height: 150,
-              decoration: const BoxDecoration(
-                  gradient: LinearGradient(colors: [Color(0xFFEEF0FB), Color(0xFFF8F9FF)])),
-              child: k.foto.isEmpty
-                  ? const Center(child: Icon(Icons.local_taxi, size: 64, color: Color(0xFF9AA0C8)))
-                  : Image.network(k.foto,
-                      headers: Api.i.headers,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) =>
-                          const Center(child: Icon(Icons.local_taxi, size: 64, color: Color(0xFF9AA0C8)))),
-            ),
-            Positioned(
-              top: 8,
-              left: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(color: Kor.navy, borderRadius: BorderRadius.circular(20)),
-                child: Text('#${k.numero}',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-              ),
-            ),
-          ]),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(k.merek.isEmpty ? '-' : k.merek,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Kor.navy)),
-              const SizedBox(height: 4),
-              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: const Color(0xFF343A40), borderRadius: BorderRadius.circular(4)),
-                  child: Text(k.plat, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: hili,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(children: [
+                // Foto kareta (karuk) ho numeru
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Stack(children: [
+                    Container(
+                      width: 112,
+                      height: 84,
+                      color: const Color(0xFFEEF0FB),
+                      child: k.foto.isEmpty
+                          ? ikonKareta
+                          : Image.network(k.foto,
+                              headers: Api.i.headers, fit: BoxFit.cover, errorBuilder: (_, __, ___) => ikonKareta),
+                    ),
+                    Positioned(
+                      top: 4,
+                      left: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                        decoration: BoxDecoration(color: Kor.navy, borderRadius: BorderRadius.circular(20)),
+                        child: Text('#${k.numero}',
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ]),
                 ),
-                if (k.kadeira > 0)
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.event_seat, size: 16, color: Colors.black54),
-                    Text(' ${t('lbl_kadeira', 'Kadeira')} ${k.kadeira}', style: const TextStyle(color: Colors.black54)),
+                const SizedBox(width: 12),
+                // Teks (loos): merek, plat, kadeira + butaun hili
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(k.merek.isEmpty ? '-' : k.merek,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Kor.navy)),
+                    const SizedBox(height: 4),
+                    Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration:
+                            BoxDecoration(color: const Color(0xFF343A40), borderRadius: BorderRadius.circular(4)),
+                        child: Text(k.plat,
+                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      ),
+                      if (k.kadeira > 0)
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.event_seat, size: 15, color: Colors.black54),
+                          Text(' ${k.kadeira} ${t('lbl_kadeira', 'Kadeira')}',
+                              style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                        ]),
+                    ]),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 34,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                            backgroundColor: Kor.matak,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                        icon: const Icon(Icons.check_circle, size: 18),
+                        label: Text(t('hili_kareta_nee', "Hili kareta ne'e"),
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                        onPressed: hili,
+                      ),
+                    ),
                   ]),
-                if (k.kor.isNotEmpty)
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.water_drop, size: 16, color: Colors.black54),
-                    Text(' ${k.kor}', style: const TextStyle(color: Colors.black54)),
-                  ]),
+                ),
               ]),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                    backgroundColor: Kor.matak,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                icon: const Icon(Icons.check_circle),
-                label: Text(t('hili_kareta_nee', "Hili kareta ne'e"),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                onPressed: () {
-                  fecha?.call();
-                  _hiliDriver(d, kareta: k.numero);
-                },
-              ),
-            ]),
+            ),
           ),
-        ]),
+        ),
       );
     }).toList();
   }

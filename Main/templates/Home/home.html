@@ -512,14 +512,14 @@
     function hatuduHiliKareta(d) {
         document.getElementById('hk-driver').textContent = d.naran;
         document.getElementById('hk-lista').innerHTML = (d.kareta || []).map(function (k) {
-            return '<div class="col-md-6 mb-3"><div class="kareta-kartaun h-100">' +
+            return '<div class="col-12 mb-2"><div class="kareta-kartaun kareta-baris">' +
                 '<div class="kareta-foto">' + (k.foto ? '<img src="' + esk(k.foto) + '" alt="' + esk(k.plat) + '">' : '<i class="fa fa-car"></i>') +
                 '<span class="kareta-numeru">#' + k.numero + '</span></div>' +
-                '<div class="p-3"><div class="kareta-merek">' + esk(k.merek || '-') + '</div>' +
-                '<div class="text-muted small mb-2"><span class="badge badge-dark mr-1">' + esk(k.plat) + '</span>' +
+                '<div class="kareta-teks"><div class="kareta-merek">' + esk(k.merek || '-') + '</div>' +
+                '<div class="text-muted small mb-1"><span class="badge badge-dark mr-1">' + esk(k.plat) + '</span>' +
                 (k.kadeira ? '<i class="fa fa-users"></i> ' + esk(txt.kadeira) + ' ' + esk(String(k.kadeira)) : '') +
                 '</div>' +
-                '<a href="' + esk(d.url) + '?kareta=' + k.numero + '" class="btn btn-success btn-block"><i class="fa fa-check"></i> ' + esk(txt.hiliKaretaNee) + '</a>' +
+                '<a href="' + esk(d.url) + '?kareta=' + k.numero + '" class="btn btn-success btn-sm"><i class="fa fa-check"></i> ' + esk(txt.hiliKaretaNee) + '</a>' +
                 '</div></div></div>';
         }).join('');
         $('#modal-hili-kareta').modal('show');
