@@ -98,6 +98,25 @@ class MenuOkos extends StatelessWidget {
   }
 }
 
+/// Pájina ne'ebé loke husi menu okos: menu okos hatudu nafatin iha okos (hanesan web).
+/// [menu] = MenuOkos ho item ne'ebé ativu (pájina ne'e).
+class EkranHoMenu extends StatelessWidget {
+  final Widget ekran;
+  final Widget menu;
+  const EkranHoMenu({super.key, required this.ekran, required this.menu});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(body: ekran, bottomNavigationBar: menu);
+}
+
+/// Loke pájina husi menu okos. Pájina menu seluk ne'ebé loke hela (iha leten [rotaPrinsipal]) taka uluk,
+/// nune'e pájina la tumpuk. Fila Future bainhira pájina ne'e taka.
+Future<void> lokeHusiMenu(BuildContext context, Route<dynamic>? rotaPrinsipal, Widget ekran, Widget menu) {
+  final nav = Navigator.of(context);
+  if (rotaPrinsipal != null) nav.popUntil((r) => r == rotaPrinsipal);
+  return nav.push(MaterialPageRoute(builder: (_) => EkranHoMenu(ekran: ekran, menu: menu)));
+}
+
 /// Bintang rankin (0-5, viajen iha tinan ida)
 class Bintang extends StatelessWidget {
   final int n;

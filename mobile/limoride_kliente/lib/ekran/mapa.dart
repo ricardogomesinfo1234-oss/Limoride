@@ -752,16 +752,7 @@ class _MapaEkranState extends State<MapaEkran> {
         actions: const [ChatIkonButaun(lalais: lalaisKliente), TrokaLianButaun()],
       ),
       // Menu okos (footer, hanesan web): menu hotu hanesan ikon + naran
-      bottomNavigationBar: MenuOkos(
-        items: [
-          MenuOkosItem(Icons.map, t('menu_mapa')),
-          MenuOkosItem(Icons.receipt_long, t('menu_pedidu_hau'), () => _loke(_istoria())),
-          MenuOkosItem(Icons.forum, t('chat'), () => _loke(const ChatListaEkran(lalais: lalaisKliente))),
-          MenuOkosItem(Icons.music_note, t('menu_nada'), () => _loke(const NadaEkran())),
-          MenuOkosItem(Icons.person, t('menu_akun'), () => _loke(const PerfilEkran())),
-          MenuOkosItem(Icons.power_settings_new, t('menu_sai'), _sai),
-        ],
-      ),
+      bottomNavigationBar: MenuOkos(items: _menu(), ativu: 0),
       body: Stack(children: [
         FlutterMap(
           mapController: _mapa,
@@ -1083,7 +1074,26 @@ class _MapaEkranState extends State<MapaEkran> {
     }).toList();
   }
 
-  void _loke(Widget ekran) => Navigator.push(context, MaterialPageRoute(builder: (_) => ekran));
+
+  /// Item menu okos. Pájina ne'ebé loke husi menu hetan menu okos hanesan (la lakon).
+  List<MenuOkosItem> _menu() => [
+        MenuOkosItem(Icons.map, t('menu_mapa'), _baMapa),
+        MenuOkosItem(Icons.receipt_long, t('menu_pedidu_hau'), () => _baMenu(1, _istoria())),
+        MenuOkosItem(Icons.forum, t('chat'), () => _baMenu(2, const ChatListaEkran(lalais: lalaisKliente))),
+        MenuOkosItem(Icons.music_note, t('menu_nada'), () => _baMenu(3, const NadaEkran())),
+        MenuOkosItem(Icons.person, t('menu_akun'), () => _baMenu(4, const PerfilEkran())),
+        MenuOkosItem(Icons.power_settings_new, t('menu_sai'), _sai),
+      ];
+
+  /// Loke pájina husi menu okos (menu hatudu nafatin iha okos, item [ativu] hili)
+  Future<void> _baMenu(int ativu, Widget ekran) =>
+      lokeHusiMenu(context, ModalRoute.of(context), ekran, MenuOkos(items: _menu(), ativu: ativu));
+
+  /// Item Mapa: taka pájina menu ne'ebé loke hela, fila ba mapa
+  void _baMapa() {
+    final rota = ModalRoute.of(context);
+    if (rota != null) Navigator.of(context).popUntil((r) => r == rota);
+  }
 
   Widget _istoria() => IstoriaEkran(
         multaDeve: _ime?.multaDeve ?? 0,

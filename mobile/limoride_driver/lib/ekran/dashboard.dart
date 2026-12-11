@@ -276,24 +276,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         ],
       ),
       // Menu okos (footer): menu hotu hanesan ikon + naran (scroll ba karuk/loos)
-      bottomNavigationBar: MenuOkos(
-        items: [
-          MenuOkosItem(Icons.dashboard, t('menu_dashboard')),
-          MenuOkosItem(Icons.groups, t('mapa_driver_hotu', 'Mapa Driver'), () => _loke(const MapaHotuEkran())),
-          MenuOkosItem(Icons.notifications, t('notifikasaun'), () async {
-            await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotifikasaunEkran()));
-            _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
-            _karregaNotif();
-          }, _notifFoun),
-          MenuOkosItem(Icons.history, t('menu_pedidu'), () => _loke(_istoria())),
-          MenuOkosItem(Icons.account_balance_wallet, t('app_depozitu', 'Depozitu'), () => _loke(const DepozituEkran())),
-          MenuOkosItem(Icons.forum, t('chat'), () => _loke(const ChatListaEkran(lalais: lalaisDriver))),
-          MenuOkosItem(Icons.music_note, t('menu_nada'), () => _loke(const NadaEkran())),
-          MenuOkosItem(Icons.monitor_heart, t('menu_status'), _statusOjek),
-          MenuOkosItem(Icons.lock, t('troka_password'), () => _loke(const TrokaPasswordEkran())),
-          MenuOkosItem(Icons.logout, t('menu_sai'), _sai),
-        ],
-      ),
+      bottomNavigationBar: MenuOkos(items: _menu(), ativu: 0),
       body: RefreshIndicator(
         onRefresh: () async {
           _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
@@ -658,7 +641,34 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     );
   }
 
-  void _loke(Widget ekran) => Navigator.push(context, MaterialPageRoute(builder: (_) => ekran));
+
+  /// Item menu okos. Pájina ne'ebé loke husi menu hetan menu okos hanesan (la lakon).
+  List<MenuOkosItem> _menu() => [
+        MenuOkosItem(Icons.dashboard, t('menu_dashboard'), _baDashboard),
+        MenuOkosItem(Icons.groups, t('mapa_driver_hotu', 'Mapa Driver'), () => _baMenu(1, const MapaHotuEkran())),
+        MenuOkosItem(Icons.notifications, t('notifikasaun'), () async {
+          await _baMenu(2, const NotifikasaunEkran());
+          _notifIkus = DateTime.fromMillisecondsSinceEpoch(0);
+          _karregaNotif();
+        }, _notifFoun),
+        MenuOkosItem(Icons.history, t('menu_pedidu'), () => _baMenu(3, _istoria())),
+        MenuOkosItem(Icons.account_balance_wallet, t('app_depozitu', 'Depozitu'), () => _baMenu(4, const DepozituEkran())),
+        MenuOkosItem(Icons.forum, t('chat'), () => _baMenu(5, const ChatListaEkran(lalais: lalaisDriver))),
+        MenuOkosItem(Icons.music_note, t('menu_nada'), () => _baMenu(6, const NadaEkran())),
+        MenuOkosItem(Icons.monitor_heart, t('menu_status'), _statusOjek),
+        MenuOkosItem(Icons.lock, t('troka_password'), () => _baMenu(8, const TrokaPasswordEkran())),
+        MenuOkosItem(Icons.logout, t('menu_sai'), _sai),
+      ];
+
+  /// Loke pájina husi menu okos (menu hatudu nafatin iha okos, item [ativu] hili)
+  Future<void> _baMenu(int ativu, Widget ekran) =>
+      lokeHusiMenu(context, ModalRoute.of(context), ekran, MenuOkos(items: _menu(), ativu: ativu));
+
+  /// Item Dashboard: taka pájina menu ne'ebé loke hela, fila ba dashboard
+  void _baDashboard() {
+    final rota = ModalRoute.of(context);
+    if (rota != null) Navigator.of(context).popUntil((r) => r == rota);
+  }
 
   Widget _istoria() => IstoriaEkran(
         driver: true,
