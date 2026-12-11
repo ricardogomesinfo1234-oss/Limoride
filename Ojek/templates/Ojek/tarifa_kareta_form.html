@@ -10,20 +10,32 @@
         {% csrf_token %}
         {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
         <div class="row">
-            {# Dadus kareta: merek / modelu, kór umum, total kadeira #}
+            {# Tarifa tuir: Total Kadeira (ex. 5, 7 - 9, 11 - 15 kadeira) ka Merek / Modelu #}
             <div class="col-lg-5">
                 <div class="ibox">
-                    <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> {% t 'lbl_merek_modelu' %}</div></div>
+                    <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> {% t 'lbl_tarifa_tuir' %}</div></div>
                     <div class="ibox-body">
-                        {% for campo in form %}
-                        {% if campo.name == 'merek_modelu' %}
                         <div class="form-group">
-                            <label>{{ campo.label }}</label>
-                            {{ campo }}
-                            {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                            {% for r in form.tipu %}
+                            <div class="custom-control custom-radio custom-control-inline">
+                                <input type="radio" class="custom-control-input tipu" id="tipu-{{ r.data.value }}" name="tipu" value="{{ r.data.value }}" {% if r.data.selected %}checked{% endif %}>
+                                <label class="custom-control-label" for="tipu-{{ r.data.value }}"><b>{{ r.choice_label }}</b></label>
+                            </div>
+                            {% endfor %}
                         </div>
-                        {% endif %}
-                        {% endfor %}
+                        <div class="form-group">
+                            <label id="lbl-naran" data-merek="{% t 'lbl_merek_modelu' %}" data-kadeira="{% t 'lbl_naran_kategoria' %}">{{ form.merek_modelu.label }}</label>
+                            {{ form.merek_modelu }}
+                            {% for e in form.merek_modelu.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        {# Total kadeira: husi / to'o (ex. 7 to'o 9). Kadeira ida de'it: hatama iha 'husi' #}
+                        <div id="bloku-kadeira">
+                            <p class="small text-muted mb-2">{% t 'tarifa_kadeira_esplika' %}</p>
+                            <div class="form-row">
+                                <div class="form-group col-6 mb-2"><label>{{ form.kadeira_hahu.label }}</label>{{ form.kadeira_hahu }}</div>
+                                <div class="form-group col-6 mb-2"><label>{{ form.kadeira_to.label }}</label>{{ form.kadeira_to }}</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -102,6 +114,18 @@
         var otoBloku = document.getElementById('bloku-otomatiku'), manBloku = document.getElementById('bloku-manual');
 
         function modu() { var r = form.querySelector('input[name=modu]:checked'); return r ? r.value : 'manual'; }
+        // Tipu: Total Kadeira (hatudu kadeira husi / to'o) ka Merek / Modelu
+        var lblNaran = document.getElementById('lbl-naran'), kaixaKadeira = document.getElementById('bloku-kadeira');
+        function hatuduTipu() {
+            var r = form.querySelector('input[name=tipu]:checked');
+            var kadeira = r && r.value === 'kadeira';
+            kaixaKadeira.style.display = kadeira ? '' : 'none';
+            form.elements['kadeira_hahu'].required = kadeira;
+            lblNaran.textContent = kadeira ? lblNaran.dataset.kadeira : lblNaran.dataset.merek;
+            form.elements['merek_modelu'].placeholder = kadeira ? 'Kareta Kiik (5 kadeira)' : 'Toyota Avanza, Toyota Hilux...';
+        }
+        Array.prototype.forEach.call(form.querySelectorAll('input[name=tipu]'), function (r) { r.addEventListener('change', hatuduTipu); });
+        hatuduTipu();
         // Hatudu bloku tuir modu; input bloku subar la obrigatóriu (nune'e form bele haruka)
         function hatuduModu() {
             var oto = modu() === 'otomatiku';

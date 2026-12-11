@@ -14,8 +14,8 @@ from .models import tb_modelu_kareta
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def tarifa_kareta(request):
-    """Lista Tarifa Kareta: merek / modelu, kór umum, total kadeira no folin 1 KM, 2 KM, 3 KM..."""
-    lista = tb_modelu_kareta.objects.prefetch_related('tarifa')
+    """Lista Tarifa Kareta: tuir total kadeira (uluk) no tuir merek / modelu, ho folin 1 KM, 2 KM, 3 KM..."""
+    lista = tb_modelu_kareta.objects.prefetch_related('tarifa').order_by('tipu', 'kadeira_hahu', 'merek_modelu')
     return render(request, 'Ojek/tarifa_kareta.html', {
         'lista': lista, 'tarifa_jeral_json': tarifa_json('taksi')})
 
@@ -59,7 +59,9 @@ def tarifa_kareta_hamoos(request, pk):
 
 
 # ---------- Eksporta / Importa (Excel .xlsx ka CSV) ----------
-KOLUNA_CSV = ['Merek / Modelu', 'Modu', 'Distansia Dahuluk (km)', 'Aumenta kada KM ($)', 'KM', 'Folin ($)']
+# Kadeira husi / to'o: prense = tarifa tuir total kadeira (ex. 7 / 9); mamuk = tarifa tuir merek / modelu
+KOLUNA_CSV = ['Merek / Modelu', 'Modu', 'Distansia Dahuluk (km)', 'Aumenta kada KM ($)', 'KM', 'Folin ($)',
+              'Kadeira husi', "Kadeira to'o"]
 
 
 @login_required
@@ -68,8 +70,10 @@ def tarifa_kareta_eksporta(request):
     """Download Tarifa Kareta hotu hanesan Excel .xlsx (liña ida = merek ida + KM ida).
     Lista mamuk = modelu (header de'it). ?formatu=csv = download CSV."""
     from django.http import HttpResponse
-    liña_sira = [[m.merek_modelu, m.modu, m.km_hahu, m.aumenta_kada_km, r.km, r.folin]
-                 for m in tb_modelu_kareta.objects.prefetch_related('tarifa') for r in m.tarifa.all()]
+    liña_sira = [[m.merek_modelu, m.modu, m.km_hahu, m.aumenta_kada_km, r.km, r.folin,
+                  m.kadeira_hahu or '', m.kadeira_to or '']
+                 for m in tb_modelu_kareta.objects.prefetch_related('tarifa').order_by('tipu', 'kadeira_hahu', 'merek_modelu')
+                 for r in m.tarifa.all()]
 
     if request.GET.get('formatu') == 'csv':
         import csv
@@ -91,8 +95,8 @@ def tarifa_kareta_eksporta(request):
         selula.font = Font(bold=True, color='FFFFFF')
         selula.fill = PatternFill('solid', fgColor='1F4E79')
     for liña in liña_sira:
-        folha.append([liña[0], liña[1]] + [float(x) for x in liña[2:]])
-    for kol, largura in zip('ABCDEF', [28, 12, 22, 20, 10, 12]):
+        folha.append([liña[0], liña[1]] + [float(x) for x in liña[2:6]] + [x or None for x in liña[6:]])
+    for kol, largura in zip('ABCDEFGH', [28, 12, 22, 20, 10, 12, 13, 13]):
         folha.column_dimensions[kol].width = largura
     for liña in folha.iter_rows(min_row=2, min_col=3, max_col=6):
         for selula in liña:

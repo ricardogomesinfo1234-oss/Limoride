@@ -95,7 +95,7 @@ def driver_foun(request):
     else:
         form = DriverForm(munisipiu=mun)
     return render(request, 'Ojek/driver_form.html', {
-        'form': form, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
+        'form': form, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA, 'maks_kadeira': MAKS_KADEIRA,
         'tarifa_rejistu': dadus_tarifa_rejistu(),
     })
 
@@ -121,6 +121,7 @@ def driver_edit(request, pk):
         form = DriverForm(instance=instance, munisipiu=mun)
     return render(request, 'Ojek/driver_form.html', {
         'form': form, 'instance': instance, 'kareta_initial': form.kareta_initial(), 'maks_kareta': MAKS_KARETA,
+        'maks_kadeira': MAKS_KADEIRA,
         'tarifa_rejistu': dadus_tarifa_rejistu(),
     })
 

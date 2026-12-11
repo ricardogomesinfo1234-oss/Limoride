@@ -474,10 +474,21 @@ MODU_TARIFA = [
 ]
 
 
+TIPU_TARIFA_KARETA = [
+    ('kadeira', 'Total Kadeira'),     # tuir kadeira kareta (ex. 5 kadeira, 7 - 9 kadeira, 11 - 15 kadeira)
+    ('merek', 'Merek / Modelu'),      # tuir merek kareta (ex. Toyota Avanza)
+]
+
+
 class tb_modelu_kareta(models.Model):
-    """Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM, 3 KM... ba kareta ida-idak.
-    Kareta driver ho merek hanesan (ex. 'Toyota Avanza') uza tarifa ne'e; la iha = tarifa Kareta jerál (Tarifa KM)."""
+    """Tarifa Kareta (Admin hatama): folin 1 KM, 2 KM, 3 KM... Tipu rua:
+    - kadeira: kareta ho total kadeira iha laran [kadeira_hahu, kadeira_to] (ex. 7 - 9) -> uza tarifa ne'e (uluk liu);
+    - merek: kareta ho merek hanesan (ex. 'Toyota Avanza').
+    La iha = tarifa Kareta jerál."""
     merek_modelu = models.CharField(max_length=60, unique=True, verbose_name='Merek / Modelu')
+    tipu = models.CharField(max_length=7, choices=TIPU_TARIFA_KARETA, default='merek', verbose_name='Tarifa tuir')
+    kadeira_hahu = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Kadeira husi')
+    kadeira_to = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Kadeira to'o")
     aumenta_kada_km = models.DecimalField(
         max_digits=8, decimal_places=2, default=0, verbose_name='Aumenta kada KM tan (USD)')
     # Otomátiku: folin ba distansia dahuluk (ex. 1.50 km), depois aumenta kada km; Manuál: folin kada liña KM
@@ -491,6 +502,14 @@ class tb_modelu_kareta(models.Model):
 
     def __str__(self):
         return self.merek_modelu
+
+    def kadeira_teks(self):
+        """'5' ka '7 - 9' (tipu kadeira); '' (tipu merek)."""
+        if self.tipu != 'kadeira' or not self.kadeira_hahu:
+            return ''
+        if self.kadeira_to and self.kadeira_to != self.kadeira_hahu:
+            return f'{self.kadeira_hahu} - {self.kadeira_to}'
+        return str(self.kadeira_hahu)
 
     def tabela(self):
         """Tabela tarifa (formatu hanesan tabela_tarifa): None se seidauk iha folin KM."""

@@ -28,7 +28,7 @@ from .mapa_driver import driver_online
 from .multa import (aplika_multa_kansela, liga_multa, multa_ba, multa_hein, muda_multa, selu_multa, solta_multa,
                     total_deve)
 from .distansia import (kalkula_distansia_km, kalkula_distansia_dalan_km, kalkula_tarifa, modelu_kareta,
-                        tabela_kareta, tarifa_json)
+                        tabela_kareta, tarifa_json, tarifa_kareta_ba)
 from .diagnostiku import hamoos_erro, rai_erro, tanda_dashboard, teks_diag
 
 
@@ -51,11 +51,9 @@ def _karetas_driver(d):
             'numero': k.numero, 'merek': k.merek_kareta, 'kadeira': k.kadeira, 'plat': k.plat_kareta,
             'naran': k.naran_dono, 'foto': k.foto_kareta.url if k.foto_kareta else '',
         })
-    # Tarifa Kareta tuir merek / modelu (Admin hatama): folin 1 KM, 2 KM...
+    # Tarifa Kareta (Admin hatama): tuir total kadeira, depois merek / modelu, depois jerál
     for k in lista:
-        m = modelu_kareta(k['merek'])
-        k['modelu'] = m.merek_modelu if m else ''
-        k['tarifa'] = (m.tabela() if m else None) or tabela_kareta('')
+        k['modelu'], k['tarifa'] = tarifa_kareta_ba(k['merek'], k['kadeira'])
     return lista
 
 

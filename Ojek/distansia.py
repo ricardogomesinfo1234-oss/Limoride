@@ -89,7 +89,7 @@ def modelu_kareta(merek):
     merek = _normal(merek)
     if not merek:
         return None
-    lista = list(tb_modelu_kareta.objects.prefetch_related('tarifa'))
+    lista = list(tb_modelu_kareta.objects.filter(tipu='merek').prefetch_related('tarifa'))
     for m in lista:
         if _normal(m.merek_modelu) == merek:
             return m
@@ -97,21 +97,46 @@ def modelu_kareta(merek):
     return max(tuir, key=lambda m: len(m.merek_modelu)) if tuir else None
 
 
-def tabela_kareta(merek):
-    """Tabela tarifa ba kareta ida tuir nia merek: Tarifa Kareta (merek / modelu) karik iha,
-    la iha = tarifa Kareta jerál (Tarifa KM). Sempre fila dict (ba JS / app)."""
-    m = modelu_kareta(merek)
-    tabela = m.tabela() if m else None
-    return tabela or json.loads(tarifa_json('taksi'))
+def kategoria_kadeira(kadeira):
+    """Tarifa Kareta tipu kadeira ne'ebé kadeira kareta tama (ex. 8 kadeira -> '7 - 9 kadeira'). None se la iha."""
+    from .models import tb_modelu_kareta
+    try:
+        kadeira = int(kadeira or 0)
+    except (TypeError, ValueError):
+        return None
+    if kadeira <= 0:
+        return None
+    for m in tb_modelu_kareta.objects.filter(tipu='kadeira').prefetch_related('tarifa').order_by('kadeira_hahu'):
+        if (m.kadeira_hahu or 0) <= kadeira <= (m.kadeira_to or m.kadeira_hahu or 0):
+            return m
+    return None
+
+
+def tarifa_kareta_ba(merek, kadeira=None):
+    """Tarifa ba kareta ida: (naran tarifa, tabela).
+    Orden: 1) total kadeira (ex. 7 - 9 kadeira)  2) merek / modelu  3) tarifa Kareta jerál."""
+    for m in (kategoria_kadeira(kadeira), modelu_kareta(merek)):
+        tabela = m.tabela() if m else None
+        if tabela:
+            return m.merek_modelu, tabela
+    return '', json.loads(tarifa_json('taksi'))
+
+
+def tabela_kareta(merek, kadeira=None):
+    """Tabela tarifa ba kareta ida (kadeira -> merek -> jerál). Sempre fila dict (ba JS / app)."""
+    return tarifa_kareta_ba(merek, kadeira)[1]
 
 
 def dadus_tarifa_rejistu():
     """Rejistu driver: Tarifa Kareta (merek / modelu) + tarifa jerál Motor Boot / Motor Kiik / Kareta,
     ba hatudu folin 1 KM, 2 KM... iha sorin kareta no motor (JS)."""
     from .models import tb_modelu_kareta
+    lista = list(tb_modelu_kareta.objects.prefetch_related('tarifa'))
     return {
-        'modelu': [{'naran': m.merek_modelu, 'tarifa': m.tabela()}
-                   for m in tb_modelu_kareta.objects.prefetch_related('tarifa')],
+        'modelu': [{'naran': m.merek_modelu, 'tarifa': m.tabela()} for m in lista if m.tipu == 'merek'],
+        # Tarifa tuir total kadeira (uluk liu merek)
+        'kadeira': [{'naran': m.merek_modelu, 'hahu': m.kadeira_hahu, 'to': m.kadeira_to or m.kadeira_hahu,
+                     'tarifa': m.tabela()} for m in lista if m.tipu == 'kadeira' and m.kadeira_hahu],
         'taksi': json.loads(tarifa_json('taksi')),
         'ojek': json.loads(tarifa_json('ojek')),
         'ojek_boot': json.loads(tarifa_json('ojek_boot')),

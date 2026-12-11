@@ -52,6 +52,21 @@ def _lee_csv(dadus):
     return list(csv.reader(io.StringIO(teks), dialeto))
 
 
+def _kadeira_kona(dadus):
+    """Kategoria kadeira (husi / to'o) la bele kona malu, mós ho kategoria iha database (naran seluk)."""
+    naran_foun = {d['naran'].lower() for d in dadus}
+    kategoria = [(d['naran'], d['kadeira']) for d in dadus if d['kadeira']]
+    kategoria += [(m.merek_modelu, (m.kadeira_hahu, m.kadeira_to or m.kadeira_hahu))
+                  for m in tb_modelu_kareta.objects.filter(tipu='kadeira', kadeira_hahu__isnull=False)
+                  if m.merek_modelu.lower() not in naran_foun]
+    erros = []
+    for i, (a, (a1, a2)) in enumerate(kategoria):
+        for b, (b1, b2) in kategoria[i + 1:]:
+            if a1 <= b2 and b1 <= a2:
+                erros.append(f"{tradus('erro_kadeira_kona')}: {a} ({a1}-{a2}) / {b} ({b1}-{b2})")
+    return erros
+
+
 def importa_csv(arkivu):
     """Arkivu Excel (.xlsx) ka CSV. Fila (merek foun, merek atualiza, lista erru). Erru ruma = la rai buat ida."""
     dadus = arkivu.read()
@@ -74,8 +89,18 @@ def importa_csv(arkivu):
     for n, liña in enumerate(liña_sira[1:], start=2):
         if not any(c.strip() for c in liña):
             continue
-        liña = (liña + [''] * 6)[:6]
+        liña = (liña + [''] * 8)[:8]
         naran = ' '.join(liña[0].split())
+        # Kolom 7-8 (opsionál): kadeira husi / to'o -> tarifa tuir total kadeira
+        try:
+            kad_hahu = int(float(liña[6])) if liña[6].strip() else None
+            kad_to = int(float(liña[7])) if liña[7].strip() else kad_hahu
+        except ValueError:
+            erros.append(f"{tradus('importa_erro_liña')} {n}: {tradus('erro_kadeira_kategoria')}")
+            continue
+        if kad_hahu is not None and not (1 <= kad_hahu <= (kad_to or 0) <= 30):
+            erros.append(f"{tradus('importa_erro_liña')} {n}: {tradus('erro_kadeira_kategoria')}")
+            continue
         modu = MODU_TEKS.get(liña[1].strip().lower(), '') if liña[1].strip() else 'manual'
         try:
             km_hahu, aumenta, km, folin = (_desimal(x) for x in liña[2:6])
@@ -86,11 +111,14 @@ def importa_csv(arkivu):
             erros.append(f"{tradus('importa_erro_liña')} {n}: {tradus('erro_tarifa_km')}")
             continue
         d = merek.setdefault(naran.lower(), {'naran': naran, 'modu': modu, 'km_hahu': km_hahu or Decimal('1'),
-                                             'aumenta': aumenta or Decimal('0'), 'lista': []})
+                                             'aumenta': aumenta or Decimal('0'), 'lista': [],
+                                             'kadeira': (kad_hahu, kad_to) if kad_hahu else None})
         if d['lista'] and km <= d['lista'][-1][0]:
             erros.append(f"{tradus('importa_erro_liña')} {n}: {tradus('erro_tarifa_km_kareta')}")
             continue
         d['lista'].append((km, folin))
+    if not erros:
+        erros = _kadeira_kona(merek.values())
     if erros:
         return 0, 0, erros
     if not merek:
@@ -107,6 +135,8 @@ def importa_csv(arkivu):
                 foun += 1
             lista = d['lista'][:1] if d['modu'] == 'otomatiku' else d['lista']
             m.modu = d['modu']
+            m.tipu = 'kadeira' if d['kadeira'] else 'merek'
+            m.kadeira_hahu, m.kadeira_to = d['kadeira'] or (None, None)
             m.km_hahu = lista[0][0] if d['modu'] == 'otomatiku' else d['km_hahu']
             m.aumenta_kada_km = d['aumenta']
             m.save()

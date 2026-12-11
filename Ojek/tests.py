@@ -3058,7 +3058,7 @@ class TarifaKaretaCsvTest(TestCase):
         folha = load_workbook(io.BytesIO(r.content)).active
         liña = [list(x) for x in folha.iter_rows(values_only=True)]
         self.assertEqual(liña[0][:2], ['Merek / Modelu', 'Modu'])
-        self.assertEqual(liña[1], ['Toyota', 'manual', 1.0, 0.5, 1.5, 2.0])
+        self.assertEqual(liña[1][:6], ['Toyota', 'manual', 1.0, 0.5, 1.5, 2.0])
         # Edit iha Excel: Toyota folin foun + merek foun otomátiku
         livru = Workbook()
         f = livru.active
@@ -3196,3 +3196,97 @@ class StaffMunisipiuTest(TestCase):
         self.assertEqual(naran, ['Bcu-Drv'])
         # Staff la bele troka munisípiu rasik
         self.assertEqual(self.client.post(reverse('konta_munisipiu', args=[self.staff.pk]), {'munisipiu': self.dili.pk}).status_code, 403)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TEST, ZONA_PISAH=False)
+class TarifaKadeiraTest(TestCase):
+    """Tarifa Kareta tuir total kadeira (ex. 4 - 5 kadeira, 7 - 9 kadeira): uluk liu merek, depois tarifa jerál."""
+
+    def setUp(self):
+        TarifaKaretaTest.setUp(self)     # kareta #1 Toyota 4 kadeira, kareta #2 Honda 2 kadeira
+
+    def _kategoria(self, naran, hahu, to='', **extra):
+        self.client.force_login(self.admin)
+        dadus = {'tipu': 'kadeira', 'merek_modelu': naran, 'kadeira_hahu': hahu, 'kadeira_to': to,
+                 'modu': 'otomatiku', 'km_hahu': '1', 'folin_hahu': '3.00', 'aumenta_kada_km': '3.00'}
+        dadus.update(extra)
+        return self.client.post(reverse('tarifa_kareta_tambah'), dadus)
+
+    def test_kategoria_kadeira_otomatiku_no_manual(self):
+        from .distansia import folin_tuir_tabela, tabela_kareta
+        from .models import tb_modelu_kareta
+        r = self._kategoria('Kareta Kiik', 4, 5)                                       # 1 KM $3 + $3 kada km
+        self.assertRedirects(r, reverse('tarifa_kareta'), fetch_redirect_response=False)
+        self._kategoria('Kareta Klaran', 7, 9, modu='manual', km=['1', '2'], folin=['5.00', '9.00'],
+                        aumenta_kada_km='5.00')
+        self.assertEqual(tb_modelu_kareta.objects.filter(tipu='kadeira').count(), 2)
+        kiik = tabela_kareta('Merek seluk', 5)
+        self.assertEqual([folin_tuir_tabela(km, kiik) for km in (1, 2, 3)],
+                         [Decimal('3.00'), Decimal('6.00'), Decimal('9.00')])
+        klaran = tabela_kareta('', 8)
+        self.assertEqual([folin_tuir_tabela(km, klaran) for km in (1, 2, 3)],
+                         [Decimal('5.00'), Decimal('9.00'), Decimal('14.00')])
+        lista = self.client.get(reverse('tarifa_kareta'))
+        self.assertContains(lista, '4 - 5')
+        self.assertContains(lista, '7 - 9')
+
+    def test_kadeira_uluk_liu_merek_no_jeral(self):
+        from .views import _karetas_driver
+        TarifaKaretaTest._tambah(self, 'Toyota', folin=('9.00',))          # merek Toyota (kareta #1)
+        self._kategoria('Kareta Kiik', 3, 5)                                # kareta #1 = 4 kadeira
+        karetas = {k['numero']: k for k in _karetas_driver(self.driver)}
+        self.assertEqual((karetas[1]['modelu'], karetas[1]['tarifa']['lista'][0][1]), ('Kareta Kiik', 3.0))
+        # Kareta #2 Honda 2 kadeira: la iha kategoria, la iha merek -> tarifa jerál
+        self.assertEqual(karetas[2]['modelu'], '')
+        # Bokin kareta #1: tarifa tuir kadeira
+        self.client.force_login(self.kliente)
+        from unittest import mock
+        with mock.patch('Ojek.views.kalkula_distansia_dalan_km', return_value=2):
+            KarTaksiPilihTest._post(self, kareta_numero=1)
+        self.assertEqual(tb_pedidu.objects.get().tarifa, Decimal('6.00'))
+
+    def test_kadeira_kona_la_aseita(self):
+        from .models import tb_modelu_kareta
+        self._kategoria('Kareta Klaran', 7, 9)
+        self._kategoria('Kareta Seluk', 9, 12)                        # 9 kona ho 7 - 9
+        self._kategoria('Kareta Sala', 8, 5)                          # husi boot liu to'o
+        self.assertEqual(list(tb_modelu_kareta.objects.values_list('merek_modelu', flat=True)), ['Kareta Klaran'])
+        self._kategoria('Van', 11, 15)
+        self.assertTrue(tb_modelu_kareta.objects.filter(merek_modelu='Van', kadeira_hahu=11, kadeira_to=15).exists())
+
+    def test_eksporta_importa_ho_kadeira(self):
+        import io
+        from openpyxl import Workbook, load_workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import tb_modelu_kareta
+        self._kategoria('Kareta Kiik', 5)
+        folha = load_workbook(io.BytesIO(self.client.get(reverse('tarifa_kareta_eksporta')).content)).active
+        liña = [list(x) for x in folha.iter_rows(values_only=True)]
+        self.assertEqual(liña[0][6:], ['Kadeira husi', "Kadeira to'o"])
+        self.assertEqual(liña[1], ['Kareta Kiik', 'otomatiku', 1.0, 3.0, 1.0, 3.0, 5, 5])
+        livru = Workbook()
+        f = livru.active
+        f.append(liña[0])
+        f.append(['Kareta Klaran', 'otomatiku', 1, 5, 1, 5, 7, 9])
+        f.append(['Van / Hiace', 'otomatiku', 1, 8, 1, 8, 11, 15])
+        f.append(['Toyota', 'manual', 1, 1, 1, 4])                        # merek (kolom kadeira mamuk)
+        dadus = io.BytesIO()
+        livru.save(dadus)
+        self.client.post(reverse('tarifa_kareta_importa'), {'arkivu': SimpleUploadedFile('t.xlsx', dadus.getvalue())})
+        van = tb_modelu_kareta.objects.get(merek_modelu='Van / Hiace')
+        self.assertEqual((van.tipu, van.kadeira_hahu, van.kadeira_to), ('kadeira', 11, 15))
+        self.assertEqual(tb_modelu_kareta.objects.get(merek_modelu='Toyota').tipu, 'merek')
+        # Kona ho kategoria iha ona (Kareta Kiik 5): la rai buat ida
+        f.append(['Sala', 'otomatiku', 1, 1, 1, 1, 4, 6])
+        dadus = io.BytesIO()
+        livru.save(dadus)
+        n = tb_modelu_kareta.objects.count()
+        self.client.post(reverse('tarifa_kareta_importa'), {'arkivu': SimpleUploadedFile('t.xlsx', dadus.getvalue())})
+        self.assertEqual(tb_modelu_kareta.objects.count(), n)
+        self.assertFalse(tb_modelu_kareta.objects.filter(merek_modelu='Sala').exists())
+
+    def test_rejistu_driver_kadeira_to_o_30(self):
+        from .forms import DriverForm
+        valores = [c[0] for c in DriverForm().fields['kadeira_kareta'].choices]
+        self.assertIn(15, valores)
+        self.assertIn(30, valores)

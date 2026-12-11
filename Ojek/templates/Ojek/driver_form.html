@@ -85,7 +85,7 @@
 {{ tarifa_rejistu|json_script:"tarifa-rejistu" }}
 <datalist id="lista-modelu">{% for m in tarifa_rejistu.modelu %}<option value="{{ m.naran }}">{% endfor %}</datalist>
 <div id="txt-tarifa-rejistu" hidden data-tarifa="{% t 'tarifa_bokin' %}" data-jeral="{% t 'tarifa_kareta_jeral' %}"></div>
-<div id="txt-kareta" hidden data-n="{% t 'lbl_kareta_numero' %}" data-merek="{% t 'lbl_merek_kareta' %}" data-kadeira="{% t 'lbl_kadeira' %}" data-plat="{% t 'lbl_plat_kareta' %}" data-dono="{% t 'lbl_naran_dono_kareta' %}" data-foto="{% t 'lbl_foto_kareta' %}" data-dok="{% t 'lbl_dokumentu_kareta' %}" data-hamoos="{% t 'hamoos_kareta' %}" data-maks="{{ maks_kareta }}"></div>
+<div id="txt-kareta" hidden data-n="{% t 'lbl_kareta_numero' %}" data-merek="{% t 'lbl_merek_kareta' %}" data-kadeira="{% t 'lbl_kadeira' %}" data-plat="{% t 'lbl_plat_kareta' %}" data-dono="{% t 'lbl_naran_dono_kareta' %}" data-foto="{% t 'lbl_foto_kareta' %}" data-dok="{% t 'lbl_dokumentu_kareta' %}" data-hamoos="{% t 'hamoos_kareta' %}" data-maks="{{ maks_kareta }}" data-maks-kadeira="{{ maks_kadeira }}"></div>
 <script>
 (function () {
     // dadus = [{id, nome, postu: [{id, nome, suku: [{id, nome, aldeia: [{id, nome}]}]}]}] husi database
@@ -175,8 +175,15 @@
         if (tab.aumenta > 0) { p.push('+$' + Number(tab.aumenta).toFixed(2) + '/km'); }
         return p.join(' · ');
     }
+    // Tarifa tuir total kadeira (ex. 7 - 9 kadeira): uluk liu merek
+    function kadeiraBa(sel) {
+        var n = parseInt(sel && sel.value, 10), hetan = null;
+        if (!n) { return null; }
+        (TR.kadeira || []).forEach(function (x) { if (!hetan && x.tarifa && n >= x.hahu && n <= x.to) { hetan = x; } });
+        return hetan;
+    }
     function hatuduTarifa(caixa, merek, selKadeira) {
-        var m = modeluBa(merek);
+        var m = kadeiraBa(selKadeira) || modeluBa(merek);
         var tab = m && m.tarifa ? m.tarifa : TR.taksi;
         caixa.innerHTML = '<i class="fa fa-tag"></i> <b>' + esk(txtT.tarifa) + '</b> ' +
             (m ? '(' + esk(m.naran) + ')' : '(' + esk(txtT.jeral) + ')') +
@@ -199,8 +206,10 @@
         if (!inp || !caixa) { return; }
         inp.setAttribute('list', 'lista-modelu');
         inp.setAttribute('autocomplete', 'off');
-        function muda() { hatuduTarifa(caixa, inp.value, document.getElementById('id_kadeira_kareta')); }
+        var selK1 = document.getElementById('id_kadeira_kareta');
+        function muda() { hatuduTarifa(caixa, inp.value, selK1); }
         inp.addEventListener('input', muda);
+        if (selK1) { selK1.addEventListener('change', muda); }
         muda();
     })();
     // Motor: Motor Boot / Motor Kiik -> folin tuir Tarifa KM
@@ -271,7 +280,8 @@
             selK.className = 'form-select';
             var v0 = document.createElement('option'); v0.value = ''; v0.textContent = '---';
             selK.appendChild(v0);
-            for (var k = 2; k <= 8; k++) {
+            selK.addEventListener('change', function () { inpMerek.dispatchEvent(new Event('input')); });   // folin tuir kadeira
+            for (var k = 2; k <= (parseInt(txt.maksKadeira, 10) || 30); k++) {
                 var o = document.createElement('option');
                 o.value = k; o.textContent = k;
                 if (String(init.kadeira) === String(k)) o.selected = true;

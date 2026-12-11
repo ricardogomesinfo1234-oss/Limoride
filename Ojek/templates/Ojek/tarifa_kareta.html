@@ -31,7 +31,7 @@
                 <table class="table table-hover mb-0">
                     <thead><tr>
                         <th class="la-sorta">{% t 'nu_lista' %}</th>
-                        <th>{% t 'lbl_merek_modelu' %}</th>
+                        <th>{% t 'lbl_merek_modelu' %} / {% t 'lbl_kadeira' %}</th>
                         <th>{% t 'tarifa_bokin' %}</th>
                         <th class="text-right">{% t 'aksaun' %}</th>
                     </tr></thead>
@@ -40,7 +40,15 @@
                     {% for m in lista %}
                         <tr>
                             <td class="text-muted">{% numeru lista forloop.counter %}</td>
-                            <td><b><i class="fa fa-car text-primary"></i> {{ m.merek_modelu }}</b></td>
+                            <td>
+                                {% if m.tipu == 'kadeira' %}
+                                <b><i class="fa fa-users text-success"></i> {{ m.merek_modelu }}</b>
+                                <br><span class="badge badge-success">{{ m.kadeira_teks }} {% t 'lbl_kadeira' %}</span>
+                                {% else %}
+                                <b><i class="fa fa-car text-primary"></i> {{ m.merek_modelu }}</b>
+                                <br><span class="badge badge-light border">{% t 'tipu_tarifa_merek' %}</span>
+                                {% endif %}
+                            </td>
                             <td>
                                 {% if m.modu == 'otomatiku' %}<span class="badge badge-primary mr-1 mb-1">{% t 'modu_otomatiku' %}</span>{% endif %}
                                 {% for r in m.tarifa.all %}<span class="badge badge-light border mr-1 mb-1">{{ r.km|floatformat:"-2" }} KM <b>${{ r.folin }}</b></span>{% endfor %}

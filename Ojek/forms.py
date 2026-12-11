@@ -16,6 +16,7 @@ from .models import (KANSELA_RAZAUN, tb_komisaun, tb_modelu_kareta, tb_modelu_ka
 
 TAMANU_MAKS = 5 * 1024 * 1024
 MAKS_KARETA = 10   # kareta hira maksimu kada driver taksi (kareta utama + tambahan)
+MAKS_KADEIRA = 30  # kadeira maksimu kada kareta (Hiace, Elf, Coaster bus)
 
 
 class DriverForm(ErroTetunMixin, forms.ModelForm):
@@ -73,7 +74,7 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
             self.fields[naran].required = False
         # Kareta: kadeira kareta ida-idak & jumlah kareta hira mak registu (taksi de'it)
         self.fields['kadeira_kareta'] = forms.TypedChoiceField(
-            choices=[('', '---')] + [(n, str(n)) for n in range(2, 9)], coerce=int, empty_value=None,
+            choices=[('', '---')] + [(n, str(n)) for n in range(2, MAKS_KADEIRA + 1)], coerce=int, empty_value=None,
             required=False, label='Kadeira',
         )
         # Kareta hira: la hili numeru; butaun "Aumenta transporte" (JS) mak atualiza kampu subar ne'e
@@ -208,7 +209,7 @@ class DriverForm(ErroTetunMixin, forms.ModelForm):
                 foto = self.files.get(f'kareta_{i}_foto') or (old.foto_kareta.name if old and old.foto_kareta else None)
                 dok = self.files.get(f'kareta_{i}_dokumentu') or (old.dokumentu_kareta.name if old else None)
 
-                falta = not (merek and kadeira_i in [str(k) for k in range(2, 9)] and plat and dono and dok)
+                falta = not (merek and kadeira_i in [str(k) for k in range(2, MAKS_KADEIRA + 1)] and plat and dono and dok)
                 if falta:
                     erros.append(tradus('erro_kareta_falta') % {'n': i})
                     continue
@@ -512,9 +513,12 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
 
     class Meta:
         model = tb_modelu_kareta
-        fields = ['merek_modelu', 'modu', 'km_hahu', 'aumenta_kada_km']
+        fields = ['tipu', 'merek_modelu', 'kadeira_hahu', 'kadeira_to', 'modu', 'km_hahu', 'aumenta_kada_km']
         widgets = {
+            'tipu': forms.RadioSelect(),
             'merek_modelu': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Toyota Avanza, Toyota Hilux...'}),
+            'kadeira_hahu': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': str(MAKS_KADEIRA)}),
+            'kadeira_to': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': str(MAKS_KADEIRA)}),
             'modu': forms.RadioSelect(),
             'km_hahu': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'aumenta_kada_km': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
@@ -523,8 +527,14 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for naran, xave in (('merek_modelu', 'lbl_merek_modelu'), ('aumenta_kada_km', 'lbl_tarifa_aumenta'),
-                            ('km_hahu', 'lbl_km_hahu'), ('folin_hahu', 'lbl_tarifa_hahu')):
+                            ('km_hahu', 'lbl_km_hahu'), ('folin_hahu', 'lbl_tarifa_hahu'), ('tipu', 'lbl_tarifa_tuir'),
+                            ('kadeira_hahu', 'lbl_kadeira_husi'), ('kadeira_to', 'lbl_kadeira_too')):
             self.fields[naran].label = tradus(xave)
+        self.fields['tipu'].choices = [('kadeira', tradus('tipu_tarifa_kadeira')), ('merek', tradus('tipu_tarifa_merek'))]
+        self.fields['kadeira_to'].required = False
+        self.fields['tipu'].required = False          # la haruka = merek (formuláriu / app tuan)
+        if not self.instance.pk and not self.is_bound:
+            self.fields['tipu'].initial = 'kadeira'
         self.fields['modu'].choices = [('otomatiku', tradus('modu_otomatiku')), ('manual', tradus('modu_manual'))]
         self.fields['km_hahu'].required = False
         self.fields['aumenta_kada_km'].required = False
@@ -553,9 +563,25 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         except InvalidOperation:
             raise forms.ValidationError(tradus('erro_tarifa_km'))
 
+    def _clean_kadeira(self, dadus):
+        """Tipu kadeira: kadeira husi / to'o (ex. 7 - 9) la bele kona ho kategoria kadeira seluk."""
+        if dadus.get('tipu') != 'kadeira':
+            dadus['kadeira_hahu'] = dadus['kadeira_to'] = None
+            return
+        hahu, to = dadus.get('kadeira_hahu'), dadus.get('kadeira_to') or dadus.get('kadeira_hahu')
+        if not hahu or not (1 <= hahu <= to <= MAKS_KADEIRA):
+            raise forms.ValidationError(tradus('erro_kadeira_kategoria'))
+        dadus['kadeira_to'] = to
+        kona = tb_modelu_kareta.objects.filter(tipu='kadeira', kadeira_hahu__lte=to, kadeira_to__gte=hahu)
+        seluk = kona.exclude(pk=self.instance.pk).first()
+        if seluk:
+            raise forms.ValidationError(f"{tradus('erro_kadeira_kona')}: {seluk.merek_modelu} ({seluk.kadeira_teks()})")
+
     def clean(self):
         dadus = super().clean()
         dadus['aumenta_kada_km'] = dadus.get('aumenta_kada_km') or Decimal('0')
+        dadus['tipu'] = dadus.get('tipu') or 'merek'
+        self._clean_kadeira(dadus)
         if dadus.get('modu') == 'otomatiku':
             folin = dadus.get('folin_hahu')
             km = dadus.get('km_hahu') or Decimal('1')
