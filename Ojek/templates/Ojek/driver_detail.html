@@ -68,6 +68,8 @@
                                                 <i class="fa fa-users"></i> {% t 'lbl_kadeira' %} {{ k.kadeira|default:"-" }}
                                                 <br><i class="fa fa-id-card-o"></i> {% t 'kondutor' %}: {{ k.naran|default:"-" }}
                                             </div>
+                                            {# Total selu kareta ne'e tuir distansia rota (JS), folin tuir kadeira / merek #}
+                                            <div class="kareta-total mb-1" data-numero="{{ k.numero }}" hidden></div>
                                             <span class="btn btn-outline-success btn-sm kareta-hili-butaun"><i class="fa fa-hand-pointer-o"></i> {% t 'hili_kareta_nee' %}</span>
                                             <span class="badge badge-success p-2 kareta-hili-ona"><i class="fa fa-check-circle"></i> {% t 'kareta_hili_ona' %}</span>
                                         </div>
@@ -160,6 +162,12 @@
             var baFila = tipu === 'ba_fila';
             var total = baFila ? km * 2 : km;
             var tarifa = folinTarifa(tarifaAgora(), total);   // tuir tabela KM / merek kareta (2.3 km = 3 km)
+            // Kartaun kareta ida-idak: total selu ba distansia ne'e (kareta kiik / boot folin la hanesan)
+            Array.prototype.forEach.call(document.querySelectorAll('.kareta-total'), function (el) {
+                var tab = TARIFA_KARETA[el.dataset.numero] || TARIFA;
+                el.innerHTML = esk(txt.totalSelu) + ' (' + total.toFixed(2) + ' km): <b>$' + folinTarifa(tab, total).toFixed(2) + '</b>';
+                el.hidden = false;
+            });
             teks = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
                 (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') +
                 '<div class="total-osan mt-1">' + esk(txt.totalSelu) + ': <span>$' + tarifa.toFixed(2) + '</span></div>';

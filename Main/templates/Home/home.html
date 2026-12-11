@@ -511,6 +511,9 @@
     // ---------- Hili Kareta (driver kareta): kartaun kareta ida-idak ho foto, merek, plat no kadeira ----------
     function hatuduHiliKareta(d) {
         document.getElementById('hk-driver').textContent = d.naran;
+        // Destinu iha ona: total selu kada kareta (distansia kliente -> destinu, folin tuir kadeira / merek)
+        var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
+        var kmD = (pozisaun && tlat) ? Math.round(distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng)) * 100) / 100 : null;
         document.getElementById('hk-lista').innerHTML = (d.kareta || []).map(function (k) {
             return '<div class="col-12 mb-2"><div class="kareta-kartaun kareta-baris">' +
                 '<div class="kareta-foto">' + (k.foto ? '<img src="' + esk(k.foto) + '" alt="' + esk(k.plat) + '">' : '<i class="fa fa-car"></i>') +
@@ -519,6 +522,8 @@
                 '<div class="text-muted small mb-1"><span class="badge badge-dark mr-1">' + esk(k.plat) + '</span>' +
                 (k.kadeira ? '<i class="fa fa-users"></i> ' + esk(txt.kadeira) + ' ' + esk(String(k.kadeira)) : '') +
                 '</div>' +
+                (kmD !== null ? '<div class="kareta-total mb-1">' + esk(txt.totalSelu) + ' (' + kmD.toFixed(2) + ' km): <b>$' +
+                    folinTarifa(k.tarifa || TARIFA_TAKSI, kmD).toFixed(2) + '</b></div>' : '') +
                 '<a href="' + esk(d.url) + '?kareta=' + k.numero + '" class="btn btn-success btn-sm"><i class="fa fa-check"></i> ' + esk(txt.hiliKaretaNee) + '</a>' +
                 '</div></div></div>';
         }).join('');

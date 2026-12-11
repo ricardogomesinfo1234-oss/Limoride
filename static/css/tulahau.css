@@ -700,6 +700,8 @@ body.iha-sidebar .content-wrapper { padding-bottom: 0; }
 .kareta-baris .kareta-teks { flex: 1 1 auto; min-width: 0; }
 .kareta-baris .kareta-merek { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kareta-baris .btn-block, .kareta-baris .badge.btn-block { display: inline-block; width: auto; }
+.kareta-total { font-size: .95rem; color: #111827; }
+.kareta-total b { font-size: 1.15rem; font-weight: 900; color: #000; }
 .kareta-hili input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
 .kareta-hili label { display: block; cursor: pointer; margin: 0; }
 .kareta-hili input:checked + label .kareta-kartaun { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .25); }

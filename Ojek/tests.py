@@ -2944,6 +2944,7 @@ class TarifaKaretaTest(TestCase):
         self.assertContains(r, 'kareta-kartaun')
         self.assertNotContains(r, 'kareta-folin')            # folin 1 KM, 2 KM la hatudu ona (total husi rute)
         self.assertContains(r, 'fa-users')                    # kadeira hatudu nafatin
+        self.assertContains(r, 'class="kareta-total mb-1" data-numero="2"')   # total selu kada kareta (JS)
         self.assertContains(r, '2.5')                         # tarifa merek nafatin ba kalkula total (JS)
         self.assertContains(r, 'id="kareta-2" name="kareta_numero" value="2" checked')
 

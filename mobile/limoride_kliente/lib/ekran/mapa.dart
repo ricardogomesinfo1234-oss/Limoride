@@ -390,7 +390,11 @@ class _MapaEkranState extends State<MapaEkran> {
   /// Kompaktu: kareta barak bele haree no scroll. Toka kartaun tomak = hili kareta ne'e.
   List<Widget> _kartaunKareta(DriverMapa d, {VoidCallback? fecha}) {
     const ikonKareta = Center(child: Icon(Icons.local_taxi, size: 40, color: Color(0xFF9AA0C8)));
+    final kmD = _kmDestinu();
     return d.kareta.map((k) {
+      // Total selu kareta ne'e ba distansia destinu (folin tuir kadeira / merek: kareta kiik no boot la hanesan)
+      final tabela = k.tarifa ?? Tarifa.ba('taksi');
+      final total = (kmD != null && tabela != null) ? tabela.folin(kmD) : null;
       void hili() {
         fecha?.call();
         _hiliDriver(d, kareta: k.numero);
@@ -461,6 +465,17 @@ class _MapaEkranState extends State<MapaEkran> {
                               style: const TextStyle(color: Colors.black54, fontSize: 13)),
                         ]),
                     ]),
+                    if (total != null) ...[
+                      const SizedBox(height: 4),
+                      Text.rich(TextSpan(children: [
+                        TextSpan(
+                            text: '${t('total_selu')} (${kmD!.toStringAsFixed(2)} km): ',
+                            style: const TextStyle(fontSize: 13, color: Colors.black87)),
+                        TextSpan(
+                            text: folin(total),
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.black)),
+                      ])),
+                    ],
                     const SizedBox(height: 6),
                     SizedBox(
                       height: 34,
@@ -486,6 +501,13 @@ class _MapaEkranState extends State<MapaEkran> {
   }
 
   // ---------- Destinu ----------
+
+  /// Distansia kliente -> destinu (km tuir dalan; rota seidauk iha = liña-lurus). null = seidauk tandai destinu.
+  double? _kmDestinu() {
+    if (_destinu == null || _hau == null) return null;
+    final km = _rotaDestinu.rota?.km ?? const Distance().as(LengthUnit.Meter, _hau!, _destinu!) / 1000;
+    return (km * 100).round() / 100;
+  }
 
   Future<void> _tauDestinu(LatLng p, {String naran = ''}) async {
     setState(() {
