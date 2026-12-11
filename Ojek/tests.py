@@ -3291,3 +3291,19 @@ class TarifaKadeiraTest(TestCase):
         valores = [c[0] for c in DriverForm().fields['kadeira_kareta'].choices]
         self.assertIn(15, valores)
         self.assertIn(30, valores)
+
+
+class DriverKaretaTestCommandTest(TestCase):
+    """Komandu kria_driver_kareta_test: driver taksi ho kareta 3 (5, 7, 15 kadeira), bele halai dala barak."""
+
+    def test_kria_no_hamoos(self):
+        from django.core.management import call_command
+        call_command('kria_driver_kareta_test', stdout=io.StringIO())
+        call_command('kria_driver_kareta_test', stdout=io.StringIO())   # dala rua: la duplika
+        d = tb_driver.objects.get(email='driver.kareta.test@limoride.tl')
+        self.assertEqual(d.jenis_kendaraan, 'taksi')
+        self.assertEqual(d.status, 'aktivu')
+        self.assertEqual(sorted([d.kadeira_kareta] + [k.kadeira for k in d.kareta_tambahan.all()]), [5, 7, 15])
+        self.assertEqual(d.depozitu.saldo, Decimal('50'))
+        call_command('kria_driver_kareta_test', '--hamoos', stdout=io.StringIO())
+        self.assertFalse(tb_driver.objects.filter(email='driver.kareta.test@limoride.tl').exists())
