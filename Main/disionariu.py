@@ -733,6 +733,11 @@ DATA = [
     ('dadus_test_pedidu', 'Pedidu', 'Pesanan', 'Orders', 'Pedidos'),
     ('erro_aumenta_zero', "Aumenta kada KM tenke liu $0, nune'e folin sa'e tuir distánsia (ex. 1 KM $3, 2 KM $6).", 'Tambahan per KM harus lebih dari $0 agar harga naik sesuai jarak (mis. 1 KM $3, 2 KM $6).', 'Increase per KM must be more than $0 so the price rises with distance (e.g. 1 KM $3, 2 KM $6).', 'O aumento por KM tem de ser maior que $0 para o preço subir com a distância (ex. 1 KM $3, 2 KM $6).'),
     ('tarifa_la_sae', "Folin la sa'e tuir KM", 'Harga tidak naik per KM', 'Price does not rise per KM', 'Preço não sobe por KM'),
+    # Driver Online (kliente)
+    ('menu_driver_online', 'Driver Online', 'Driver Online', 'Online Drivers', 'Motoristas Online'),
+    ('driver_online_esplika', "Driver ne'ebé online agora (Motor Boot, Motor Kiik no Kareta) ho distánsia, kareta, kadeira no tarifa. Hili ida atu bokin.", 'Driver yang sedang online (Motor Besar, Motor Kecil dan Mobil) dengan jarak, mobil, kursi dan tarif. Pilih satu untuk memesan.', 'Drivers online now (Big Motorbike, Small Motorbike and Car) with distance, car, seats and fare. Choose one to book.', 'Motoristas online agora (Mota Grande, Mota Pequena e Carro) com distância, carro, lugares e tarifa. Escolha um para reservar.'),
+    ('driver_online_mamuk', "La iha driver online agora. Koko fali minutu balun tan.", 'Tidak ada driver online sekarang. Coba lagi beberapa menit lagi.', 'No drivers online right now. Try again in a few minutes.', 'Nenhum motorista online agora. Tente novamente daqui a alguns minutos.'),
+    ('driver_online_atualiza', 'Lista atualiza automátiku kada segundu 30.', 'Daftar diperbarui otomatis setiap 30 detik.', 'The list updates automatically every 30 seconds.', 'A lista atualiza automaticamente a cada 30 segundos.'),
     ('tarifa_jeral_kareta', 'Tarifa jerál Kareta', 'Tarif umum Mobil', 'General car fare', 'Tarifa geral de carro'),
 ]
 

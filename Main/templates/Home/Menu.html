@@ -55,6 +55,7 @@
 <nav class="menu-okos" id="menu-okos" aria-label="Menu">
     {% if group == 'Kliente' %}
     <a href="{% url 'home' %}" class="menu-okos-item{% if nama_url == 'home' %} ativu{% endif %}"><i class="fa fa-map"></i><span>{% t 'menu_mapa' %}</span></a>
+    <a href="{% url 'driver_online_kliente' %}" class="menu-okos-item{% if nama_url == 'driver_online_kliente' %} ativu{% endif %}"><i class="fa fa-signal"></i><span>{% t 'menu_driver_online' %}</span></a>
     <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu_hau' %}</span></a>
     {% if menu_chat %}
     <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>

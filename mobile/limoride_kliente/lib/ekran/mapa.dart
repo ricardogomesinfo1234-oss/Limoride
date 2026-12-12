@@ -8,6 +8,7 @@ import 'package:limoride_core/limoride_core.dart';
 
 import '../fatin.dart';
 import '../konstante.dart';
+import 'online.dart';
 import 'pedidu.dart';
 import 'perfil.dart';
 import 'tama.dart';
@@ -1100,10 +1101,11 @@ class _MapaEkranState extends State<MapaEkran> {
   /// Item menu okos. Pájina ne'ebé loke husi menu hetan menu okos hanesan (la lakon).
   List<MenuOkosItem> _menu() => [
         MenuOkosItem(Icons.map, t('menu_mapa'), _baMapa),
-        MenuOkosItem(Icons.receipt_long, t('menu_pedidu_hau'), () => _baMenu(1, _istoria())),
-        MenuOkosItem(Icons.forum, t('chat'), () => _baMenu(2, const ChatListaEkran(lalais: lalaisKliente))),
-        MenuOkosItem(Icons.music_note, t('menu_nada'), () => _baMenu(3, const NadaEkran())),
-        MenuOkosItem(Icons.person, t('menu_akun'), () => _baMenu(4, const PerfilEkran())),
+        MenuOkosItem(Icons.signal_cellular_alt, t('menu_driver_online'), () => _baMenu(1, _online())),
+        MenuOkosItem(Icons.receipt_long, t('menu_pedidu_hau'), () => _baMenu(2, _istoria())),
+        MenuOkosItem(Icons.forum, t('chat'), () => _baMenu(3, const ChatListaEkran(lalais: lalaisKliente))),
+        MenuOkosItem(Icons.music_note, t('menu_nada'), () => _baMenu(4, const NadaEkran())),
+        MenuOkosItem(Icons.person, t('menu_akun'), () => _baMenu(5, const PerfilEkran())),
         MenuOkosItem(Icons.power_settings_new, t('menu_sai'), _sai),
       ];
 
@@ -1116,6 +1118,15 @@ class _MapaEkranState extends State<MapaEkran> {
     final rota = ModalRoute.of(context);
     if (rota != null) Navigator.of(context).popUntil((r) => r == rota);
   }
+
+  /// Driver Online: hili driver / kareta -> fila ba mapa ho driver ne'e hili (tandai destinu ka konfirma bokin)
+  Widget _online() => DriverOnlineEkran(
+        hau: _hau,
+        onHili: (d, kareta) {
+          _baMapa();
+          _hiliDriver(d, kareta: kareta);
+        },
+      );
 
   Widget _istoria() => IstoriaEkran(
         multaDeve: _ime?.multaDeve ?? 0,

@@ -1,0 +1,117 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-signal text-success"></i> {% t 'menu_driver_online' %}</h1>
+    <p class="text-muted mb-0">{% t 'driver_online_esplika' %}</p>
+</div>
+<div class="page-content">
+    {# Kategoria: Hotu / Motor Boot / Motor Kiik / Kareta (filtru iha browser, hili ikus rai) #}
+    <div class="btn-group d-flex mb-3" id="online-kategoria">
+        <button type="button" class="btn btn-primary flex-fill" data-kategoria="hotu">{% t 'kategoria_hotu' %} <b>{{ lista|length }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek_boot">{% t 'kategoria_ojek_boot' %} <b>{{ total.ojek_boot }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek">{% t 'kategoria_ojek' %} <b>{{ total.ojek }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi">{% t 'kategoria_taksi' %} <b>{{ total.taksi }}</b></button>
+    </div>
+
+    <div id="online-lista">
+    {% for x in lista %}
+        {% with d=x.d %}
+        <div class="ibox mb-2 online-driver" data-kategoria="{{ d.kategoria }}" data-lat="{{ d.latitude|stringformat:'f' }}" data-lng="{{ d.longitude|stringformat:'f' }}" data-bele="{{ x.bele|yesno:'1,0' }}">
+            <div class="ibox-body py-2">
+                <div class="d-flex align-items-center">
+                    <div class="mr-3 text-center" style="width:56px;">
+                        {% if d.foto_driver %}<img src="{{ d.foto_driver.url }}" alt="" class="rounded-circle" style="width:52px;height:52px;object-fit:cover;">
+                        {% else %}<i class="fa fa-user-circle fa-3x text-muted"></i>{% endif %}
+                    </div>
+                    <div class="flex-grow-1" style="min-width:0;">
+                        <b>{{ d.naran_kompletu }}</b>
+                        {% if x.bele %}<span class="badge badge-success"><i class="fa fa-circle"></i> {% t 'bele_bokin' %}</span>
+                        {% elif d.iha_order %}<span class="badge badge-warning">{% t 'estadu_order' %}</span>
+                        {% else %}<span class="badge badge-secondary">{% tr d.status 'status_' d.get_status_display %}</span>{% endif %}
+                        <div class="small text-muted">
+                            <i class="fa {% if d.kategoria == 'taksi' %}fa-car{% else %}fa-motorcycle{% endif %}"></i>
+                            {% tr d.kategoria 'kategoria_' %}
+                            {% if not x.karetas %} · {{ d.merek_motor }} {{ d.naran_motor }} · <span class="badge badge-light border">{{ d.plat_motor }}</span>{% endif %}
+                            · <i class="fa fa-map-marker"></i> <span class="online-km">...</span>
+                        </div>
+                        {% if x.tarifa_teks %}<div class="small"><i class="fa fa-tag text-success"></i> {{ x.tarifa_teks }}</div>{% endif %}
+                    </div>
+                    {% if x.bele and not x.karetas %}
+                    <a href="{% url 'driver_detail' d.pk %}" class="btn btn-success btn-sm ml-2"><i class="fa fa-paper-plane"></i> {% t 'bokin' %}</a>
+                    {% endif %}
+                </div>
+                {% for k in x.karetas %}
+                <div class="d-flex align-items-center border-top mt-2 pt-2">
+                    <div class="mr-3 text-center" style="width:56px;">
+                        {% if k.foto %}<img src="{{ k.foto }}" alt="{{ k.plat }}" style="width:56px;height:42px;object-fit:contain;">
+                        {% else %}<i class="fa fa-car fa-2x text-muted"></i>{% endif %}
+                    </div>
+                    <div class="flex-grow-1 small" style="min-width:0;">
+                        <b>#{{ k.numero }} {{ k.merek|default:'-' }}</b> <span class="badge badge-dark">{{ k.plat }}</span>
+                        {% if k.kadeira %}<i class="fa fa-users text-muted"></i> {{ k.kadeira }} {% t 'lbl_kadeira' %}{% endif %}
+                        <div><i class="fa fa-tag text-success"></i> {{ k.tarifa_teks }}</div>
+                    </div>
+                    {% if x.bele %}
+                    <a href="{% url 'driver_detail' d.pk %}?kareta={{ k.numero }}" class="btn btn-success btn-sm ml-2"><i class="fa fa-check"></i> {% t 'hili_kareta_nee' %}</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endwith %}
+    {% endfor %}
+    </div>
+    <div class="alert alert-light border text-center text-muted" id="online-mamuk"{% if lista %} hidden{% endif %}>
+        <i class="fa fa-info-circle"></i> {% t 'driver_online_mamuk' %}
+    </div>
+    <p class="small text-muted text-center"><i class="fa fa-refresh"></i> {% t 'driver_online_atualiza' %}</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var lista = document.getElementById('online-lista');
+        var kartaun = Array.prototype.slice.call(lista.querySelectorAll('.online-driver'));
+        var kategoria = localStorage.getItem('online_kategoria') || 'hotu';
+
+        function filtra() {
+            var iha = 0;
+            kartaun.forEach(function (c) {
+                var hatudu = kategoria === 'hotu' || c.dataset.kategoria === kategoria;
+                c.hidden = !hatudu;
+                if (hatudu) { iha++; }
+            });
+            document.getElementById('online-mamuk').hidden = iha > 0;
+            Array.prototype.forEach.call(document.querySelectorAll('#online-kategoria [data-kategoria]'), function (b) {
+                b.className = 'btn flex-fill ' + (b.dataset.kategoria === kategoria ? 'btn-primary' : 'btn-outline-primary');
+            });
+        }
+        document.getElementById('online-kategoria').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-kategoria]');
+            if (!b) { return; }
+            kategoria = b.dataset.kategoria;
+            localStorage.setItem('online_kategoria', kategoria);
+            filtra();
+        });
+        filtra();
+
+        // Distánsia husi kliente (GPS) ba driver ida-idak; bele bokin uluk, depois besik liu
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function (p) {
+                kartaun.forEach(function (c) {
+                    c._km = distansiaKm(p.coords.latitude, p.coords.longitude, parseFloat(c.dataset.lat), parseFloat(c.dataset.lng));
+                    c.querySelector('.online-km').textContent = c._km < 1 ? Math.round(c._km * 1000) + ' m' : c._km.toFixed(1) + ' km';
+                });
+                kartaun.sort(function (a, b) { return (b.dataset.bele - a.dataset.bele) || (a._km - b._km); });
+                kartaun.forEach(function (c) { lista.appendChild(c); });
+            }, function () {
+                kartaun.forEach(function (c) { c.querySelector('.online-km').textContent = '-'; });
+            }, { enableHighAccuracy: true, timeout: 15000 });
+        }
+        // Atualiza lista kada segundu 30 (driver online / offline troka)
+        setTimeout(function () { window.location.reload(); }, 30000);
+    })();
+</script>
+{% endblock %}

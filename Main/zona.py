@@ -21,6 +21,7 @@ BELE_KLIEN = {
     'lista_pedidu', 'pedidu_detail', 'pedidu_json', 'pedidu_kansela', 'pedidu_kliente_json',
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
     'nada_konfigurasaun',
+    'driver_online_kliente',
     'dadus_test_tama',      # Admin loke pájina kliente ho konta kliente test (Ojek/dadus_test.py)
 }
 BELE_PAINEL = {

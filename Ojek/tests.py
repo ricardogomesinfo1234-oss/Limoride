@@ -3413,3 +3413,29 @@ class TarifaKaretaAumentaTest(TestCase):
         tb_modelu_kareta.objects.create(merek_modelu='Toyota Avanza', aumenta_kada_km=0)
         self.client.force_login(admin)
         self.assertContains(self.client.get(reverse('tarifa_kareta')), 'badge-danger')
+
+
+@override_settings(ZONA_PISAH=False)
+class DriverOnlineKlienteTest(TestCase):
+    """Pájina Driver Online (kliente): driver ho GPS minutu 3 nia laran de'it, ho kareta / kadeira / tarifa."""
+
+    def test_lista_online_de_it(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from Ojek.dadus_test import kria_driver_test, kria_kliente_test
+        kareta, _ = kria_driver_test('kareta')
+        motor, _ = kria_driver_test('motor_kiik')
+        tb_driver.objects.filter(pk=motor.pk).update(lokasaun_data=timezone.now() - timedelta(minutes=10))  # offline
+        self.client.force_login(kria_kliente_test())
+        r = self.client.get(reverse('driver_online_kliente'))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Driver Kareta Test')
+        self.assertContains(r, 'Toyota Hiace')
+        self.assertContains(r, '?kareta=3')
+        self.assertNotContains(r, 'Driver Motor Kiik Test')
+
+    def test_admin_la_bele(self):
+        admin = User.objects.create_user('adm-onl', password='x')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        self.assertNotEqual(self.client.get(reverse('driver_online_kliente')).status_code, 200)

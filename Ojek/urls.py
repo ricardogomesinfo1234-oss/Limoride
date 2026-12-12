@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente
 
 urlpatterns = [
     # Mapa no bokin
@@ -47,6 +47,7 @@ urlpatterns = [
     path('tarifa-kareta/<int:pk>/edit/', tarifa_kareta.tarifa_kareta_edit, name='tarifa_kareta_edit'),
     path('tarifa-kareta/<int:pk>/hamoos/', tarifa_kareta.tarifa_kareta_hamoos, name='tarifa_kareta_hamoos'),
     path('dadus-test/', dadus_test.dadus_test, name='dadus_test'),
+    path('online/', online_kliente.driver_online_kliente, name='driver_online_kliente'),
     path('dadus-test/<str:tipu>/kria/', dadus_test.dadus_test_kria, name='dadus_test_kria'),
     path('dadus-test/<str:tipu>/hamoos/', dadus_test.dadus_test_hamoos, name='dadus_test_hamoos'),
     path('dadus-test/<str:tipu>/online/', dadus_test.dadus_test_online, name='dadus_test_online'),
