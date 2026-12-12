@@ -237,6 +237,12 @@
     }
     mapa.on('click', function (e) { hiliDestinu(e.latlng); });
     kaixaBukaFatin('buka-destinu', function (f) { hiliDestinu(L.latLng(f.lat, f.lng), f.naran); });
+    // Destinu husi mapa utama (Hili kareta ne'e): tandai kedas, distansia no total selu sura automátiku
+    (function () {
+        var q = new URLSearchParams(window.location.search);
+        var dlat = parseFloat(q.get('dlat')), dlng = parseFloat(q.get('dlng'));
+        if (!isNaN(dlat) && !isNaN(dlng)) { hiliDestinu(L.latLng(dlat, dlng), q.get('dnaran') || ''); }
+    })();
     // Kliente hakerek naran rasik: label iha mapa tuir, naran automátiku la troka tan
     form.elements['destinu_deskrisaun'].addEventListener('input', function () {
         delete this.dataset.auto;

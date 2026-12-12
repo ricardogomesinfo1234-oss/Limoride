@@ -3370,3 +3370,17 @@ class DadusTestPajinaTest(TestCase):
                          User.objects.get(username='kliente.test@limoride.tl').pk)
         self.assertEqual(self.client_class().get(url).status_code, 404)          # dala rua: la bele
         self.assertEqual(self.client_class().get(url[:-3] + 'xx/').status_code, 404)  # token sala
+
+
+@override_settings(ZONA_PISAH=False)
+class DestinuLoriBaKaretaTest(TestCase):
+    """Destinu husi mapa utama lori ba pájina kareta (dlat/dlng/dnaran): folin sura automátiku."""
+
+    def test_pajina_kareta_simu_destinu(self):
+        from Ojek.dadus_test import kria_driver_test, kria_kliente_test
+        driver, _ = kria_driver_test('kareta')
+        self.client.force_login(kria_kliente_test())
+        r = self.client.get(reverse('driver_detail', args=[driver.pk]) + '?kareta=2&dlat=-8.56&dlng=125.58&dnaran=Colmera')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "q.get('dlat')")
+        self.assertContains(self.client.get(reverse('home')), 'a[href*="?kareta="]')

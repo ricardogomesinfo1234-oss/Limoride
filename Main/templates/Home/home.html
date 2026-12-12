@@ -402,6 +402,7 @@
     var butaunBokin = document.getElementById('bokin-butaun');
 
     var rotaOjek = null, rotaTujuan = null;   // rota iha dalan (Leaflet Routing Machine + OSRM)
+    var kmTujuan = null;   // km tuir dalan ita -> destinu (OSRM), hanesan server sura; null = seidauk hetan rota
     var etaTeks = document.getElementById('bokin-eta'), rotaTeksEl = document.getElementById('bokin-rota');
 
     var bukaRota = document.getElementById('buka-rota');
@@ -426,6 +427,7 @@
         if (bukaRota) { bukaRota.querySelector('span').textContent = txt.tandai; }
         if (markaDestinu) { mapa.removeLayer(markaDestinu); markaDestinu = null; }
         if (rotaTujuan) { rotaTujuan.hamoos(); rotaTujuan = null; }
+        kmTujuan = null;
         rotaTeksEl.hidden = true;
         infoBokin.className = 'alert alert-success';
         infoBokin.textContent = txt.hili;
@@ -513,7 +515,8 @@
         document.getElementById('hk-driver').textContent = d.naran;
         // Destinu iha ona: total selu kada kareta (distansia kliente -> destinu, folin tuir kadeira / merek)
         var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
-        var kmD = (pozisaun && tlat) ? Math.round(distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng)) * 100) / 100 : null;
+        // km tuir dalan (rota) bainhira hetan ona; seidauk: liña-lurus
+        var kmD = (pozisaun && tlat) ? Math.round((kmTujuan !== null ? kmTujuan : distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng))) * 100) / 100 : null;
         document.getElementById('hk-lista').innerHTML = (d.kareta || []).map(function (k) {
             return '<div class="col-12 mb-2"><div class="kareta-kartaun kareta-baris">' +
                 '<div class="kareta-foto">' + (k.foto ? '<img src="' + esk(k.foto) + '" alt="' + esk(k.plat) + '">' : '<i class="fa fa-car"></i>') +
@@ -529,6 +532,15 @@
         }).join('');
         $('#modal-hili-kareta').modal('show');
     }
+    // Link ba pájina kareta (modal Hili Kareta / popup mapa): lori destinu ne'ebé tandai ona, nune'e kliente
+    // la presiza tandai fali no distansia + total selu sura automátiku iha pájina kareta
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href*="?kareta="]');
+        var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
+        if (!a || !tlat) { return; }
+        a.href = a.href.split('&dlat=')[0] + '&dlat=' + encodeURIComponent(tlat) + '&dlng=' + encodeURIComponent(tlng) +
+            (desk.value ? '&dnaran=' + encodeURIComponent(desk.value) : '');
+    }, true);
     listaBesik.addEventListener('click', function (e) {
         var b = e.target.closest('[data-hili-kareta]');
         if (!b) { return; }
@@ -653,12 +665,14 @@
         if (pozisaun) {
             if (!rotaTujuan) {
                 rotaTujuan = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) {
+                    kmTujuan = r.loos ? r.km : null;
                     var teks = txt.rotaDestinu + ': ' + rotaTeks(r);
                     rotaTeksEl.hidden = false;
                     rotaTeksEl.querySelector('span').textContent = teks;
                     if (bukaRota) { bukaRota.querySelector('span').textContent = teks + (bokinDriver ? '' : ' \u00b7 ' + txt.hiliOjek); }
                 } });
             }
+            kmTujuan = null;
             rotaTujuan.tau(pozisaun, [latlng.lat, latlng.lng]);
         }
         if (naranBuka) {
