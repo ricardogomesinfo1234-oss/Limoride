@@ -1,0 +1,121 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-gift"></i> {% t 'menu_koin_premiu' %}</h1>
+    <p class="text-muted mb-0">{% t 'koin_admin_esplika' %}</p>
+</div>
+<div class="page-content">
+    <div class="row">
+        {# Konfigurasaun: ativa menu Koin + koin kada viajen #}
+        <div class="col-lg-5">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-cog"></i> {% t 'koin_konfig' %}</div></div>
+                <div class="ibox-body">
+                    <form method="post" action="{% url 'koin_konfig' %}">
+                        {% csrf_token %}
+                        <div class="custom-control custom-switch mb-2">
+                            {{ form.ativu }}
+                            <label class="custom-control-label font-weight-bold" for="{{ form.ativu.id_for_label }}">{% t 'koin_menu_ativu' %}</label>
+                        </div>
+                        <p class="small mb-3">
+                            {% if konfig.ativu %}<span class="badge badge-success"><i class="fa fa-eye"></i> {% t 'koin_status_ativu' %}</span>
+                            {% else %}<span class="badge badge-secondary"><i class="fa fa-eye-slash"></i> {% t 'koin_status_la_ativu' %}</span>{% endif %}
+                        </p>
+                        <div class="form-group">
+                            <label for="{{ form.koin_kada_pedidu.id_for_label }}">{% t 'lbl_koin_kada_pedidu' %}</label>
+                            <div class="input-group">
+                                {{ form.koin_kada_pedidu }}
+                                <div class="input-group-append"><span class="input-group-text"><i class="fa fa-circle text-warning mr-1"></i> {% t 'koin' %}</span></div>
+                            </div>
+                            <small class="text-muted">{% t 'koin_kada_pedidu_esplika' %}</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {# Pedidu troka hein aprovasaun #}
+        <div class="col-lg-7">
+            <div class="ibox">
+                <div class="ibox-head">
+                    <div class="ibox-title"><i class="fa fa-hourglass-half"></i> {% t 'koin_troka_pendente' %}
+                        {% if troka_pendente %}<span class="badge badge-danger">{{ troka_pendente|length }}</span>{% endif %}</div>
+                </div>
+                <div class="ibox-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr>
+                                <th>{% t 'koin_uza_nain' %}</th>
+                                <th>{% t 'koin_premiu' %}</th>
+                                <th class="text-right">{% t 'koin' %}</th>
+                                <th class="text-right">{% t 'aksaun' %}</th>
+                            </tr></thead>
+                            <tbody>
+                            {% t 'koin_aprova_konfirma' as t_aprova %}
+                            {% for tr in troka_pendente %}
+                                <tr>
+                                    <td><b>{{ tr.user.get_full_name|default:tr.user.username }}</b>
+                                        <br><small class="text-muted">ID {{ tr.user.pk }} · {{ tr.user.email }} · {{ tr.data|date:"d/m/Y H:i" }}</small></td>
+                                    <td>{% if tr.premiu and tr.premiu.foto %}<img src="{{ tr.premiu.foto.url }}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:6px" class="mr-1">{% endif %}{{ tr.naran_premiu }}</td>
+                                    <td class="text-right"><b>{{ tr.koin|floatformat:"-2" }}</b></td>
+                                    <td class="text-right text-nowrap">
+                                        <form method="post" action="{% url 'koin_troka_responde' tr.pk 'aprova' %}" class="d-inline" onsubmit="return confirm('{{ t_aprova|escapejs }}');">
+                                            {% csrf_token %}<button type="submit" class="btn btn-sm btn-success"><i class="fa fa-check"></i> {% t 'koin_entrega' %}</button>
+                                        </form>
+                                        <form method="post" action="{% url 'koin_troka_responde' tr.pk 'rejeita' %}" class="d-inline">
+                                            {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-times"></i> {% t 'koin_rejeita' %}</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">{% t 'koin_troka_mamuk' %}</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Lista premiu: Kliente no Driver #}
+    <div class="row">
+        {% include "Ojek/_premiu_lista.html" with ba='kliente' lista=premiu_kliente ikon='fa-user' %}
+        {% include "Ojek/_premiu_lista.html" with ba='driver' lista=premiu_driver ikon='fa-motorcycle' %}
+    </div>
+
+    {# Rankin koin #}
+    <div class="row">
+        {% include "Ojek/_koin_rankin.html" with titulu='koin_rankin_kliente' lista=rankin_kliente %}
+        {% include "Ojek/_koin_rankin.html" with titulu='koin_rankin_driver' lista=rankin_driver %}
+    </div>
+
+    {# Istóriku troka #}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-history"></i> {% t 'koin_troka_istoria' %}</div></div>
+        <div class="ibox-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>{% t 'data' %}</th><th>{% t 'koin_uza_nain' %}</th><th>{% t 'koin_premiu' %}</th><th class="text-right">{% t 'koin' %}</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for tr in troka_ikus %}
+                        <tr>
+                            <td class="text-nowrap">{{ tr.data_responde|date:"d/m/Y H:i" }}</td>
+                            <td>{{ tr.user.get_full_name|default:tr.user.username }} <small class="text-muted">ID {{ tr.user.pk }}</small></td>
+                            <td>{{ tr.naran_premiu }}</td>
+                            <td class="text-right">{{ tr.koin|floatformat:"-2" }}</td>
+                            <td>{% if tr.status == 'aprova' %}<span class="badge badge-success">{% t 'koin_status_aprova' %}</span>{% else %}<span class="badge badge-danger">{% t 'koin_status_rejeita' %}</span>{% endif %}
+                                <small class="text-muted">{{ tr.responde_husi.username }}</small></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

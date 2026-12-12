@@ -1,0 +1,31 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-gift"></i> {% if premiu %}{% t 'premiu_edit' %}{% else %}{% t 'premiu_tambah' %}{% endif %}</h1>
+    <p class="text-muted mb-0">{% t 'premiu_form_esplika' %}</p>
+</div>
+<div class="page-content">
+    <div class="ibox" style="max-width:720px">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-gift"></i> {% t 'koin_premiu' %}</div></div>
+        <div class="ibox-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{% tr field.name 'lbl_premiu_' field.label %}</label>
+                    {% if field.name == 'koin' %}
+                    <div class="input-group">{{ field }}<div class="input-group-append"><span class="input-group-text"><i class="fa fa-circle text-warning mr-1"></i> {% t 'koin' %}</span></div></div>
+                    <small class="text-muted">{% t 'premiu_koin_esplika' %}</small>
+                    {% else %}{{ field }}{% endif %}
+                    {% if field.name == 'foto' and premiu.foto %}<div class="mt-2"><img src="{{ premiu.foto.url }}" alt="" style="max-width:160px;border-radius:8px"></div>{% endif %}
+                    {% for erro in field.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+                <a href="{% url 'koin_admin' %}" class="btn btn-light">{% t 'fila' %}</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -208,8 +208,10 @@ def troka_password(request):
 
 def _ime_dict(request, user):
     grupu = grupu_user(user)
+    from Ojek.koin import koin_ativu
     dadus = {'id': user.pk, 'naran': naran_user(user), 'email': user.email,
-             'rola': 'driver' if grupu == DRIVER else 'kliente'}
+             'rola': 'driver' if grupu == DRIVER else 'kliente',
+             'koin_ativu': koin_ativu()}      # menu Koin mosu de'it se admin ativa
     if grupu == DRIVER:
         d = user.driver
         n = total_driver(d)

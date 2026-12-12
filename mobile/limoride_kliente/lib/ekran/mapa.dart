@@ -1110,6 +1110,10 @@ class _MapaEkranState extends State<MapaEkran> {
         // Dadus Test: konta Kliente Test de'it (folin tuir kadeira, driver test)
         if (_ime?.email == emailKlienteTest)
           MenuOkosItem(Icons.science, t('menu_dadus_test'), () => _baMenu(6, const DadusTestEkran())),
+        // Koin: mosu de'it se admin ativa (ime.koin_ativu); iha okos liu atu menu seluk nia numeru la muda
+        if (_ime?.koinAtivu == true)
+          MenuOkosItem(Icons.card_giftcard, t('menu_koin'),
+              () => _baMenu(_ime?.email == emailKlienteTest ? 7 : 6, const KoinEkran())),
         MenuOkosItem(Icons.power_settings_new, t('menu_sai'), _sai),
       ];
 

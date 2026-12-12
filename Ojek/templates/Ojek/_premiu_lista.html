@@ -1,0 +1,37 @@
+{% load lian_tags %}
+{# Lista premiu ba kliente ka driver (koin ki'ik ba boot). Bintang = nivel premiu #}
+<div class="col-lg-6">
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa {{ ikon }}"></i> {% if ba == 'kliente' %}{% t 'koin_premiu_kliente' %}{% else %}{% t 'koin_premiu_driver' %}{% endif %}</div>
+            <a href="{% url 'premiu_tambah' %}?ba={{ ba }}" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> {% t 'premiu_tambah' %}</a>
+        </div>
+        <div class="ibox-body p-0">
+            <table class="table table-hover mb-0">
+                <tbody>
+                {% t 'premiu_hamoos_konfirma' as t_hamoos %}
+                {% for p in lista %}
+                    <tr class="{% if p.status == 'taka' %}text-muted{% endif %}">
+                        <td style="width:64px">{% if p.foto %}<img src="{{ p.foto.url }}" alt="{{ p.naran }}" style="width:56px;height:56px;object-fit:cover;border-radius:8px">{% endif %}</td>
+                        <td>
+                            <b>{{ p.naran }}</b>
+                            {% if p.status == 'taka' %}<span class="badge badge-secondary">{% t 'premiu_taka' %}</span>{% endif %}
+                            <br><span class="text-warning">{% for _ in ''|center:forloop.counter %}<i class="fa fa-star"></i>{% endfor %}</span>
+                            {% if p.deskrisaun %}<br><small class="text-muted">{{ p.deskrisaun }}</small>{% endif %}
+                        </td>
+                        <td class="text-right text-nowrap"><span class="badge badge-warning p-2"><i class="fa fa-circle"></i> {{ p.koin|floatformat:"-2" }} {% t 'koin' %}</span></td>
+                        <td class="text-right text-nowrap">
+                            <a href="{% url 'premiu_edit' p.pk %}" class="btn btn-sm btn-outline-primary" title="{% t 'edit' %}"><i class="fa fa-pencil"></i></a>
+                            <form method="post" action="{% url 'premiu_hamoos' p.pk %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos|escapejs }}');">
+                                {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="text-center text-muted py-3">{% t 'premiu_mamuk' %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

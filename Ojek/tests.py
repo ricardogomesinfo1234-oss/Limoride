@@ -3511,3 +3511,119 @@ class TarifaAumentaZeroTest(TestCase):
         self.assertEqual([f'{f(km, normal):.2f}' for km in (1, 2, 5.56)], ['3.00', '6.00', '18.00'])
         manual = {'lista': [[1, 2.0], [2, 3.0], [3, 4.0]], 'aumenta': 0.0}
         self.assertEqual([f'{f(km, manual):.2f}' for km in (1, 3, 5)], ['2.00', '4.00', '6.67'])
+
+
+@override_settings(ZONA_PISAH=False, MEDIA_ROOT=MEDIA_TEST)
+class KoinPremiuTest(TestCase):
+    """Koin: 1.5 koin kada viajen remata (kliente no driver), premiu tuir nivel, troka -> admin entrega -> koin 0;
+    menu Koin mosu de'it se admin ativa."""
+
+    def setUp(self):
+        from .dadus_test import kria_driver_test, kria_kliente_test
+        from .models import tb_koin_konfig
+        for naran in ('Admin', 'Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        self.admin = User.objects.create_user('adm-koin', password='x-Adm-12345')
+        self.admin.groups.add(Group.objects.get(name='Admin'))
+        self.driver, _ = kria_driver_test('motor_kiik')
+        self.kliente = kria_kliente_test()
+        self.konfig = tb_koin_konfig.atual()
+
+    def _remata(self):
+        from .views import _remata
+        p = tb_pedidu.objects.create(kliente=self.kliente, driver=self.driver, foti_lat=-8.55, foti_lng=125.57,
+                                     destinu_lat=-8.56, destinu_lng=125.58, distansia_km=Decimal('2'),
+                                     distansia_total_km=Decimal('2'), tarifa=Decimal('2'), status='kaer')
+        _remata(p)
+        return p
+
+    def _premiu(self, naran, koin, ba='kliente'):
+        from .models import tb_premiu
+        return tb_premiu.objects.create(naran=naran, koin=Decimal(koin), ba=ba, foto=foto())
+
+    def test_koin_kada_viajen_no_menu(self):
+        from .koin import aumenta_koin_pedidu, saldo_koin
+        self._remata()                                     # menu la ativu: la hetan koin
+        self.assertEqual(saldo_koin(self.kliente), 0)
+        self.client.force_login(self.kliente)
+        self.assertEqual(self.client.get(reverse('koin_hau')).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('lista_pedidu')), reverse('koin_hau'))
+        self.konfig.ativu = True
+        self.konfig.save()
+        p = self._remata()
+        self._remata()
+        aumenta_koin_pedidu(p)                             # viajen ida = koin dala ida de'it
+        self.assertEqual(saldo_koin(self.kliente), Decimal('3.00'))
+        self.assertEqual(saldo_koin(self.driver.user), Decimal('3.00'))
+        self.assertContains(self.client.get(reverse('lista_pedidu')), reverse('koin_hau'))
+        self.assertContains(self.client.get(reverse('koin_hau')), '3')
+
+    def test_troka_premiu_admin_entrega_koin_fila_zero(self):
+        from .koin import saldo_koin
+        from .models import tb_troka_koin
+        self.konfig.ativu = True
+        self.konfig.save()
+        kaos = self._premiu('Kaos', '3')
+        topi = self._premiu('Topi', '10')
+        self._premiu('Kaos Driver', '1', ba='driver')
+        self._remata()
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('koin_hau'))
+        self.assertContains(r, 'Kaos')
+        self.assertNotContains(r, 'Kaos Driver')           # premiu driver la mosu ba kliente
+        self.client.post(reverse('koin_troka', args=[kaos.pk]))      # 1.5 < 3: la bele
+        self.assertFalse(tb_troka_koin.objects.exists())
+        self._remata()
+        self.client.post(reverse('koin_troka', args=[topi.pk]))      # 3 < 10: la bele
+        self.client.post(reverse('koin_troka', args=[kaos.pk]))
+        troka = tb_troka_koin.objects.get()
+        self.assertEqual((troka.naran_premiu, troka.status), ('Kaos', 'pendente'))
+        self.client.post(reverse('koin_troka', args=[kaos.pk]))      # pedidu ida de'it hein
+        self.assertEqual(tb_troka_koin.objects.count(), 1)
+        # Admin: haree pedidu, entrega -> koin fila 0
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse('koin_admin'))
+        self.assertContains(r, 'Kliente Test')
+        self.client.post(reverse('koin_troka_responde', args=[troka.pk, 'aprova']))
+        troka.refresh_from_db()
+        self.assertEqual(troka.status, 'aprova')
+        self.assertEqual(saldo_koin(self.kliente), 0)
+        self.assertEqual(saldo_koin(self.driver.user), Decimal('3.00'))   # driver la mudansa
+
+    def test_admin_konfig_premiu_no_staff_la_bele(self):
+        from .models import tb_premiu
+        self.client.force_login(self.admin)
+        self.client.post(reverse('koin_konfig'), {'ativu': 'on', 'koin_kada_pedidu': '1.5'})
+        self.konfig.refresh_from_db()
+        self.assertTrue(self.konfig.ativu)
+        r = self.client.post(reverse('premiu_tambah'), {'ba': 'driver', 'naran': 'Kaos LIMORIDE', 'deskrisaun': '',
+                                                      'koin': '30', 'status': 'loke', 'foto': foto()})
+        self.assertRedirects(r, reverse('koin_admin'), fetch_redirect_response=False)
+        p = tb_premiu.objects.get()
+        self.assertTrue(p.foto.name.startswith('premiu/'))
+        self.client.post(reverse('premiu_hamoos', args=[p.pk]))
+        self.assertFalse(tb_premiu.objects.exists())
+        staff = User.objects.create_user('staff-koin', password='x-Stf-12345')
+        staff.groups.add(Group.objects.get_or_create(name='Staff')[0])
+        self.client.force_login(staff)
+        self.assertNotEqual(self.client.get(reverse('koin_admin')).status_code, 200)
+
+    def test_api_koin_driver(self):
+        from rest_framework.authtoken.models import Token
+        from rest_framework.test import APIClient
+        api = APIClient()
+        api.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.get_or_create(user=self.driver.user)[0].key)
+        self.assertFalse(api.get('/api/v1/ime/').json()['koin_ativu'])
+        self.assertEqual(api.get('/api/v1/koin/').json(), {'ativu': False})
+        self.konfig.ativu = True
+        self.konfig.save()
+        kaos = self._premiu('Kaos Driver', '1.5', ba='driver')
+        self._remata()
+        self.assertTrue(api.get('/api/v1/ime/').json()['koin_ativu'])
+        j = api.get('/api/v1/koin/').json()
+        self.assertEqual((j['saldo'], j['premiu'][0]['naran'], j['premiu'][0]['bele']), (1.5, 'Kaos Driver', True))
+        self.assertEqual(api.get(j['premiu'][0]['foto']).status_code, 200)
+        r = api.post('/api/v1/koin/troka/', {'premiu': kaos.pk}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['pendente'], 'Kaos Driver')
+        self.assertEqual(api.post('/api/v1/koin/troka/', {'premiu': kaos.pk}, format='json').status_code, 400)

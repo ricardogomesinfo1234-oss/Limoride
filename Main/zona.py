@@ -22,6 +22,7 @@ BELE_KLIEN = {
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
     'nada_konfigurasaun',
     'driver_online_kliente',
+    'koin_hau', 'koin_troka',     # Koin no Premiu (kliente)
     'dadus_test_tama',      # Admin loke pájina kliente ho konta kliente test (Ojek/dadus_test.py)
 }
 BELE_PAINEL = {
@@ -47,6 +48,9 @@ BELE_PAINEL = {
     'komisaun_tambah', 'komisaun_edit', 'komisaun_hamoos',
     'kartaun_lista', 'kartaun_imprime',
     'dadus_test', 'dadus_test_kria', 'dadus_test_hamoos', 'dadus_test_online', 'dadus_test_kliente',
+    # Koin no Premiu: admin + pájina Koin driver
+    'koin_admin', 'koin_konfig', 'premiu_tambah', 'premiu_edit', 'premiu_hamoos', 'koin_troka_responde',
+    'koin_hau', 'koin_troka',
 }
 # Ema la login bele asesu (halo la presiza login)
 PUBLIKU_KLIEN = {'home', 'troka_lian',
@@ -58,7 +62,7 @@ NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun
              'chat_json', 'chat_haruka'}
 
 # Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
-MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/')
+MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/', 'premiu/')   # premiu/: foto premiu koin
 
 
 def bele_haree_media(user, relativu):

@@ -1,0 +1,99 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-gift"></i> {% t 'menu_koin' %}</h1>
+</div>
+<div class="page-content">
+    {# Saldo koin #}
+    <div class="ibox text-center" style="background:linear-gradient(135deg,#1c1c5e,#2b2b8a);color:#fff">
+        <div class="ibox-body py-4">
+            <div style="font-size:14px;opacity:.85">{% t 'koin_saldo_hau' %}</div>
+            <div style="font-size:44px;font-weight:800;line-height:1.1"><i class="fa fa-circle" style="color:#f6a53a"></i> {{ saldo|floatformat:"-2" }}</div>
+            <div class="small mt-1" style="opacity:.85">{% t 'koin_oinsa_hetan' %} <b>+{{ konfig.koin_kada_pedidu|floatformat:"-2" }} {% t 'koin' %}</b></div>
+        </div>
+    </div>
+
+    {% if pendente %}
+    <div class="alert alert-warning"><i class="fa fa-hourglass-half"></i> {% t 'koin_troka_hein_admin' %} <b>{{ pendente.naran_premiu }}</b></div>
+    {% endif %}
+
+    {# Premiu: bintang = nivel, progresu tuir saldo #}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-trophy text-warning"></i> {% t 'koin_premiu_lista' %}</div></div>
+        <div class="ibox-body">
+            {% t 'koin_troka_konfirma' as t_troka %}
+            {% for item in lista %}{% with p=item.premiu %}
+            <div class="d-flex align-items-center border rounded p-2 mb-2{% if item.bele %} border-success{% endif %}">
+                <img src="{{ p.foto.url }}" alt="{{ p.naran }}" style="width:72px;height:72px;object-fit:cover;border-radius:10px" class="mr-3">
+                <div class="flex-grow-1">
+                    <div class="text-warning small">{% for _ in ''|center:item.nivel %}<i class="fa fa-star"></i>{% endfor %}</div>
+                    <b>{{ p.naran }}</b>
+                    {% if p.deskrisaun %}<div class="small text-muted">{{ p.deskrisaun }}</div>{% endif %}
+                    <div class="progress my-1" style="height:8px">
+                        <div class="progress-bar {% if item.bele %}bg-success{% else %}bg-warning{% endif %}" style="width:{{ item.persentu }}%"></div>
+                    </div>
+                    <div class="small">
+                        <b>{{ p.koin|floatformat:"-2" }} {% t 'koin' %}</b>
+                        {% if not item.bele %}<span class="text-muted">· {% t 'koin_falta' %} {{ item.falta|floatformat:"-2" }}</span>{% endif %}
+                    </div>
+                </div>
+                <div class="ml-2">
+                    {% if item.bele and not pendente %}
+                    <form method="post" action="{% url 'koin_troka' p.pk %}" onsubmit="return confirm('{{ t_troka|escapejs }}');">
+                        {% csrf_token %}<button type="submit" class="btn btn-success btn-sm"><i class="fa fa-exchange"></i> {% t 'koin_troka' %}</button>
+                    </form>
+                    {% elif item.bele %}
+                    <span class="badge badge-warning">{% t 'koin_hein' %}</span>
+                    {% else %}
+                    <i class="fa fa-lock text-muted fa-lg"></i>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}{% empty %}
+            <p class="text-center text-muted mb-0">{% t 'premiu_mamuk' %}</p>
+            {% endfor %}
+            <p class="small text-muted mb-0 mt-2"><i class="fa fa-info-circle"></i> {% t 'koin_troka_esplika' %}</p>
+        </div>
+    </div>
+
+    {# Pedidu troka no istóriku koin #}
+    {% if troka %}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-exchange"></i> {% t 'koin_troka_hau' %}</div></div>
+        <div class="ibox-body p-0">
+            <table class="table table-sm mb-0">
+                {% for tr in troka %}
+                <tr>
+                    <td>{{ tr.data|date:"d/m/Y" }}</td>
+                    <td>{{ tr.naran_premiu }}</td>
+                    <td class="text-right">
+                        {% if tr.status == 'pendente' %}<span class="badge badge-warning">{% t 'koin_hein' %}</span>
+                        {% elif tr.status == 'aprova' %}<span class="badge badge-success">{% t 'koin_status_aprova' %}</span>
+                        {% else %}<span class="badge badge-danger">{% t 'koin_status_rejeita' %}</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-history"></i> {% t 'koin_istoria' %}</div></div>
+        <div class="ibox-body p-0">
+            <table class="table table-sm mb-0">
+                {% for i in istoria %}
+                <tr>
+                    <td class="text-nowrap">{{ i.data|date:"d/m/Y H:i" }}</td>
+                    <td>{% if i.tipu == 'pedidu' %}{% t 'koin_hetan_viajen' %}{% if i.pedidu_id %} #{{ i.pedidu_id }}{% endif %}{% else %}{% t 'koin_uza_troka' %}{% endif %}</td>
+                    <td class="text-right {% if i.montante >= 0 %}text-success{% else %}text-danger{% endif %}"><b>{% if i.montante >= 0 %}+{% endif %}{{ i.montante|floatformat:"-2" }}</b></td>
+                </tr>
+                {% empty %}
+                <tr><td class="text-center text-muted py-3">{% t 'koin_istoria_mamuk' %}</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

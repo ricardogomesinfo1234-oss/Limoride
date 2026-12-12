@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente, koin_views
 
 urlpatterns = [
     # Mapa no bokin
@@ -53,6 +53,15 @@ urlpatterns = [
     path('dadus-test/<str:tipu>/online/', dadus_test.dadus_test_online, name='dadus_test_online'),
     path('dadus-test-tama/<str:token>/', dadus_test.dadus_test_tama, name='dadus_test_tama'),
     path('dadus-test-kliente/<str:aksaun>/', dadus_test.dadus_test_kliente, name='dadus_test_kliente'),
+    # Koin no Premiu: admin (painel) + pájina Koin kliente / driver
+    path('koin/', koin_views.koin_admin, name='koin_admin'),
+    path('koin/konfig/', koin_views.koin_konfig, name='koin_konfig'),
+    path('koin/premiu/tambah/', koin_views.premiu_tambah, name='premiu_tambah'),
+    path('koin/premiu/<int:pk>/edit/', koin_views.premiu_edit, name='premiu_edit'),
+    path('koin/premiu/<int:pk>/hamoos/', koin_views.premiu_hamoos, name='premiu_hamoos'),
+    path('koin/troka/<int:pk>/<str:aksaun>/', koin_views.koin_troka_responde, name='koin_troka_responde'),
+    path('koin-hau/', koin_views.koin_hau, name='koin_hau'),
+    path('koin-hau/troka/<int:pk>/', koin_views.koin_troka, name='koin_troka'),
     path('tarifa-km/kurangu/tambah/', Fviews.komisaun_tambah, name='komisaun_tambah'),
     path('tarifa-km/kurangu/<int:pk>/edit/', Fviews.komisaun_edit, name='komisaun_edit'),
     path('tarifa-km/kurangu/<int:pk>/hamoos/', Fviews.komisaun_hamoos, name='komisaun_hamoos'),

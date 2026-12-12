@@ -1,0 +1,24 @@
+{% load lian_tags %}
+{# Koin barak liu (saldo agora) #}
+<div class="col-lg-6">
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-trophy text-warning"></i> {% t titulu %}</div></div>
+        <div class="ibox-body p-0">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>#</th><th>{% t 'koin_uza_nain' %}</th><th class="text-right">{% t 'koin_saldo' %}</th><th class="text-right">{% t 'koin_total_hetan' %}</th></tr></thead>
+                <tbody>
+                {% for k in lista %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ k.user.get_full_name|default:k.user.username }} <small class="text-muted">ID {{ k.user.pk }}</small></td>
+                        <td class="text-right"><b>{{ k.saldo|floatformat:"-2" }}</b></td>
+                        <td class="text-right text-muted">{{ k.total_hetan|floatformat:"-2" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

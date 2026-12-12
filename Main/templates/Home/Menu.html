@@ -41,6 +41,9 @@
         <a href="{% url 'lista_kliente' %}" class="{% if nama_url == 'lista_kliente' %}ativu{% endif %}"><i class="fa fa-users"></i><span>{% t 'menu_lista_kliente' %}</span>{% if kliente_foun %}<b class="badge badge-danger">{{ kliente_foun }}</b>{% endif %}</a>
         <a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
         <a href="{% url 'rankin' %}" class="{% if nama_url == 'rankin' %}ativu{% endif %}"><i class="fa fa-star"></i><span>{% t 'menu_rankin' %}</span></a>
+        {% if bele_kelola %}
+        <a href="{% url 'koin_admin' %}" class="{% if nama_url == 'koin_admin' or nama_url == 'premiu_tambah' or nama_url == 'premiu_edit' %}ativu{% endif %}"><i class="fa fa-gift"></i><span>{% t 'menu_koin_premiu' %}</span>{% if koin_troka_foun %}<b class="badge badge-danger">{{ koin_troka_foun }}</b>{% endif %}</a>
+        {% endif %}
         <a href="{% url 'relatoriu' %}" class="{% if nama_url == 'relatoriu' %}ativu{% endif %}"><i class="fa fa-line-chart"></i><span>{% t 'menu_relatoriu' %}</span></a>
 
         {% if superadmin %}
@@ -57,6 +60,9 @@
     <a href="{% url 'home' %}" class="menu-okos-item{% if nama_url == 'home' %} ativu{% endif %}"><i class="fa fa-map"></i><span>{% t 'menu_mapa' %}</span></a>
     <a href="{% url 'driver_online_kliente' %}" class="menu-okos-item{% if nama_url == 'driver_online_kliente' %} ativu{% endif %}"><i class="fa fa-signal"></i><span>{% t 'menu_driver_online' %}</span></a>
     <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu_hau' %}</span></a>
+    {% if koin_ativu %}
+    <a href="{% url 'koin_hau' %}" class="menu-okos-item{% if nama_url == 'koin_hau' %} ativu{% endif %}"><i class="fa fa-gift"></i><span>{% t 'menu_koin' %}</span></a>
+    {% endif %}
     {% if menu_chat %}
     <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>
     {% endif %}
@@ -69,6 +75,9 @@
     <a href="{% url 'driver_notifikasaun' %}" class="menu-okos-item{% if nama_url == 'driver_notifikasaun' %} ativu{% endif %}"><i class="fa fa-bell"></i><span>{% t 'notifikasaun' %}</span>{% if notif_driver_foun %}<b class="badge badge-danger">{{ notif_driver_foun }}</b>{% endif %}</a>
     <a href="{% url 'lista_pedidu' %}" class="menu-okos-item{% if nama_url == 'lista_pedidu' %} ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>
     <a href="{% url 'driver_depozitu' %}" class="menu-okos-item{% if nama_url == 'driver_depozitu' %} ativu{% endif %}"><i class="fa fa-money"></i><span>Depozitu</span></a>
+    {% if koin_ativu %}
+    <a href="{% url 'koin_hau' %}" class="menu-okos-item{% if nama_url == 'koin_hau' %} ativu{% endif %}"><i class="fa fa-gift"></i><span>{% t 'menu_koin' %}</span></a>
+    {% endif %}
     <a href="{% url 'driver_status' %}" class="menu-okos-item{% if nama_url == 'driver_status' %} ativu{% endif %}"><i class="fa fa-heartbeat"></i><span>{% t 'menu_status' %}</span></a>
     {% if menu_chat %}
     <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>

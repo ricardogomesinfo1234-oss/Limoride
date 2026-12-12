@@ -665,6 +665,9 @@ def _remata(pedidu):
     pedidu.save(update_fields=['status', 'data_remata'])
     kurangu_tarifa(pedidu)
     _libre_driver(pedidu.driver)
+    # Koin: kliente no driver hetan koin kada viajen remata (se menu Koin ativu)
+    from .koin import aumenta_koin_pedidu
+    aumenta_koin_pedidu(pedidu)
 
 
 # ---------- Aksi kliente ----------

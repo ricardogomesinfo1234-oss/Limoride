@@ -17,6 +17,7 @@ class Ime {
   final double? saldo;
   final bool bloku, trokaPassword;
   final double multaDeve; // kliente: multa kansela seidauk selu
+  final bool koinAtivu; // menu Koin mosu de'it se admin ativa
 
   Ime.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
@@ -35,7 +36,8 @@ class Ime {
         saldo = _dn(j['saldo']),
         bloku = j['bloku'] == true,
         trokaPassword = j['troka_password'] == true,
-        multaDeve = _d(j['multa_deve']);
+        multaDeve = _d(j['multa_deve']),
+        koinAtivu = j['koin_ativu'] == true;
 }
 
 class Kareta {
