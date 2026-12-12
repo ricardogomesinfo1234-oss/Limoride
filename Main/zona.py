@@ -44,6 +44,7 @@ BELE_PAINEL = {
     'depozitu_lista', 'depozitu_tambah', 'transasaun_edit', 'rekap_selu', 'transasaun_hamoos', 'tarifa_km', 'tarifa_kareta', 'tarifa_kareta_tambah', 'tarifa_kareta_edit', 'tarifa_kareta_hamoos', 'tarifa_kareta_eksporta', 'tarifa_kareta_importa', 'multa_kansela',
     'komisaun_tambah', 'komisaun_edit', 'komisaun_hamoos',
     'kartaun_lista', 'kartaun_imprime',
+    'dadus_test', 'dadus_test_kria', 'dadus_test_hamoos', 'dadus_test_online',
 }
 # Ema la login bele asesu (halo la presiza login)
 PUBLIKU_KLIEN = {'home', 'troka_lian',

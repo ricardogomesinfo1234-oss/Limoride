@@ -1,0 +1,77 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-flask"></i> {% t 'menu_dadus_test' %}</h1>
+    <p class="text-muted mb-0">{% t 'dadus_test_esplika' %}</p>
+</div>
+<div class="page-content">
+    {% t 'dadus_test_hamoos_konfirma' as t_hamoos %}
+    {% for x in lista %}
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title">
+                <i class="fa {% if x.dadus.jenis == 'taksi' %}fa-car{% else %}fa-motorcycle{% endif %}"></i> {{ x.dadus.naran }}
+                {% if x.driver %}
+                    {% if x.online %}<span class="badge badge-success ml-1"><i class="fa fa-circle"></i> Online</span>
+                    {% else %}<span class="badge badge-secondary ml-1">Offline</span>{% endif %}
+                {% else %}
+                    <span class="badge badge-light border ml-1">{% t 'dadus_test_seidauk' %}</span>
+                {% endif %}
+            </div>
+            <div class="text-nowrap">
+                <form method="post" action="{% url 'dadus_test_kria' x.tipu %}" class="d-inline">
+                    {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-magic"></i> {% t 'dadus_test_kria' %}</button>
+                </form>
+                {% if x.driver %}
+                <form method="post" action="{% url 'dadus_test_online' x.tipu %}" class="d-inline">
+                    {% csrf_token %}<button type="submit" class="btn btn-success btn-sm" title="{% t 'dadus_test_online_esplika' %}"><i class="fa fa-signal"></i> {% t 'dadus_test_online' %}</button>
+                </form>
+                <a href="{% url 'driver_admin_detail' x.driver.pk %}" class="btn btn-light btn-sm border"><i class="fa fa-eye"></i></a>
+                <form method="post" action="{% url 'dadus_test_hamoos' x.tipu %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos|escapejs }}');">
+                    {% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm"><i class="fa fa-trash"></i></button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        <div class="ibox-body">
+            <p class="mb-2 small">
+                <i class="fa fa-envelope text-muted"></i> <b>{{ x.dadus.email }}</b>
+                {% if x.driver %}
+                    &nbsp;·&nbsp; <i class="fa fa-money text-muted"></i> Depozitu: <b>${{ x.saldo|default:"0.00" }}</b>
+                {% endif %}
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="thead-light"><tr>
+                        <th>#</th>
+                        <th>{% if x.dadus.jenis == 'taksi' %}{% t 'kategoria_taksi' %}{% else %}Motor{% endif %}</th>
+                        <th>Plat</th>
+                        {% if x.dadus.jenis == 'taksi' %}<th class="text-center">{% t 'lbl_kadeira' %}</th>{% endif %}
+                        <th>{% t 'dadus_test_tarifa' %}</th>
+                        {% for km in km_test %}<th class="text-right">{{ km }} km</th>{% endfor %}
+                    </tr></thead>
+                    <tbody>
+                    {% for v in x.veikulu %}
+                        <tr>
+                            <td class="text-muted">{{ v.numero }}</td>
+                            <td><b>{{ v.merek }}</b></td>
+                            <td><span class="badge badge-light border">{{ v.plat }}</span></td>
+                            {% if x.dadus.jenis == 'taksi' %}<td class="text-center"><i class="fa fa-users text-muted"></i> {{ v.kadeira }}</td>{% endif %}
+                            <td class="small">{{ v.tarifa }}</td>
+                            {% for f in v.folin %}<td class="text-right"><b>${{ f|floatformat:2 }}</b></td>{% endfor %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if x.dadus.jenis == 'taksi' %}
+            <p class="small text-muted mt-2 mb-0"><i class="fa fa-info-circle"></i> {% t 'tarifa_kareta_esplika' %}
+                <a href="{% url 'tarifa_kareta' %}">{% t 'menu_tarifa_kareta' %} <i class="fa fa-arrow-right"></i></a></p>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    <p class="small text-muted"><i class="fa fa-info-circle"></i> {% t 'dadus_test_online_esplika' %}</p>
+</div>
+{% endblock %}

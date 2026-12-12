@@ -36,6 +36,7 @@
         <div class="sidebar-sek">{% t 'menu_sek_operasaun' %}</div>
         {% if bele_kelola %}
         <a href="{% url 'lista_konta' %}" class="{% if nama_url == 'lista_konta' or nama_url == 'konta_foun' %}ativu{% endif %}"><i class="fa fa-id-badge"></i><span>{% t 'menu_konta' %}</span></a>
+        <a href="{% url 'dadus_test' %}" class="{% if nama_url == 'dadus_test' %}ativu{% endif %}"><i class="fa fa-flask"></i><span>{% t 'menu_dadus_test' %}</span></a>
         {% endif %}
         <a href="{% url 'lista_kliente' %}" class="{% if nama_url == 'lista_kliente' %}ativu{% endif %}"><i class="fa fa-users"></i><span>{% t 'menu_lista_kliente' %}</span>{% if kliente_foun %}<b class="badge badge-danger">{{ kliente_foun }}</b>{% endif %}</a>
         <a href="{% url 'lista_pedidu' %}" class="{% if nama_url == 'lista_pedidu' %}ativu{% endif %}"><i class="fa fa-file-text-o"></i><span>{% t 'menu_pedidu' %}</span></a>

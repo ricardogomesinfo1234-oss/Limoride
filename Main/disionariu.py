@@ -711,6 +711,20 @@ DATA = [
     ('kategoria_ojek_boot', 'Motor Boot', 'Motor Besar', 'Big Motorbike', 'Mota Grande'),
     ('kategoria_ojek', 'Motor Kiik', 'Motor Kecil', 'Small Motorbike', 'Mota Pequena'),
     ('kategoria_taksi', 'Kareta', 'Mobil', 'Car', 'Carro'),
+    # Dadus Test (Admin)
+    ('menu_dadus_test', 'Dadus Test', 'Data Testing', 'Test Data', 'Dados de Teste'),
+    ('dadus_test_esplika', "Kria driver test ho butaun ida atu test aplikasaun (kliente bokin, tarifa tuir kadeira, total selu). Hamoos depois test.", 'Buat driver uji coba dengan satu tombol untuk menguji aplikasi (kliente pesan, tarif per kursi, total bayar). Hapus setelah selesai.', 'Create test drivers with one button to test the app (client booking, seat-based fares, total price). Delete them after testing.', 'Crie motoristas de teste com um botão para testar a aplicação (reserva do cliente, tarifa por lugares, total a pagar). Apague depois do teste.'),
+    ('dadus_test_kria', 'Kria / Reset', 'Buat / Reset', 'Create / Reset', 'Criar / Repor'),
+    ('dadus_test_online', 'Online agora', 'Online sekarang', 'Online now', 'Online agora'),
+    ('dadus_test_online_esplika', "Driver test sei hatudu iha mapa kliente minutu 3 nia laran (ka login iha app Driver ho GPS atu online nafatin).", 'Driver uji tampil di peta kliente selama 3 menit (atau login di app Driver dengan GPS agar tetap online).', 'The test driver shows on the client map for 3 minutes (or log in to the Driver app with GPS to stay online).', 'O motorista de teste aparece no mapa do cliente durante 3 minutos (ou inicie sessão na app Motorista com GPS para ficar online).'),
+    ('dadus_test_seidauk', 'Seidauk kria', 'Belum dibuat', 'Not created yet', 'Ainda não criado'),
+    ('dadus_test_login', 'Login driver test:', 'Login driver uji:', 'Test driver login:', 'Login do motorista de teste:'),
+    ('dadus_test_kria_ok', "Driver test prontu ona. Password foun hatudu iha leten (dala ida de'it).", 'Driver uji siap. Password baru tampil di atas (hanya sekali).', 'Test driver ready. The new password is shown above (only once).', 'Motorista de teste pronto. A nova palavra-passe aparece acima (só uma vez).'),
+    ('dadus_test_hamoos_ok', 'Driver test hamoos ona.', 'Driver uji dihapus.', 'Test driver deleted.', 'Motorista de teste apagado.'),
+    ('dadus_test_hamoos_konfirma', "Hamoos driver test ne'e no nia pedidu hotu?", 'Hapus driver uji ini beserta semua pesanannya?', 'Delete this test driver and all its orders?', 'Apagar este motorista de teste e todos os pedidos?'),
+    ('dadus_test_online_ok', 'Driver test online ona (minutu 3).', 'Driver uji online (3 menit).', 'Test driver online (3 minutes).', 'Motorista de teste online (3 minutos).'),
+    ('dadus_test_tarifa', "Tarifa ne'ebé sistema uza", 'Tarif yang dipakai sistem', 'Fare used by the system', 'Tarifa usada pelo sistema'),
+    ('tarifa_jeral_kareta', 'Tarifa jerál Kareta', 'Tarif umum Mobil', 'General car fare', 'Tarifa geral de carro'),
 ]
 
 

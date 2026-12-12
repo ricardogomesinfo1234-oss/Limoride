@@ -3307,3 +3307,36 @@ class DriverKaretaTestCommandTest(TestCase):
         self.assertEqual(d.depozitu.saldo, Decimal('50'))
         call_command('kria_driver_kareta_test', '--hamoos', stdout=io.StringIO())
         self.assertFalse(tb_driver.objects.filter(email='driver.kareta.test@limoride.tl').exists())
+
+
+@override_settings(ZONA_PISAH=False)
+class DadusTestPajinaTest(TestCase):
+    """Pájina Dadus Test: Admin kria / online / hamoos driver test; Staff la bele."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('admintest', password='x')
+        self.admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(self.admin)
+
+    def test_kria_online_hamoos(self):
+        self.assertEqual(self.client.get(reverse('dadus_test')).status_code, 200)
+        for tipu in ('kareta', 'motor_kiik', 'motor_boot'):
+            r = self.client.post(reverse('dadus_test_kria', args=[tipu]), follow=True)
+            self.assertContains(r, 'Password:')
+        kareta = tb_driver.objects.get(email='driver.kareta.test@limoride.tl')
+        self.assertEqual(kareta.kareta_tambahan.count(), 2)
+        self.assertEqual(tb_driver.objects.get(email='driver.motor.boot.test@limoride.tl').tipu_motor, 'boot')
+        r = self.client.get(reverse('dadus_test'))
+        self.assertContains(r, 'Toyota Hiace')
+        self.assertContains(r, 'TEST-M2')
+        self.client.post(reverse('dadus_test_online', args=['kareta']))
+        self.client.post(reverse('dadus_test_hamoos', args=['kareta']))
+        self.assertFalse(tb_driver.objects.filter(email='driver.kareta.test@limoride.tl').exists())
+        self.assertEqual(self.client.post(reverse('dadus_test_kria', args=['lae'])).status_code, 404)
+
+    def test_staff_la_bele(self):
+        staff = User.objects.create_user('stafftest', password='x')
+        staff.groups.add(Group.objects.get_or_create(name='Staff')[0])
+        self.client.force_login(staff)
+        self.client.post(reverse('dadus_test_kria', args=['kareta']))
+        self.assertFalse(tb_driver.objects.filter(email='driver.kareta.test@limoride.tl').exists())
