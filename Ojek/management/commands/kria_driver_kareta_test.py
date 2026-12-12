@@ -4,7 +4,7 @@ from Ojek.dadus_test import DRIVER_TEST, hamoos_driver_test, kria_driver_test
 
 
 class Command(BaseCommand):
-    help = ("Kria (ka atualiza) driver KARETA test ho kareta 3 (5, 7, 15 kadeira), status Aktivu, "
+    help = ("Kria (ka atualiza) driver KARETA test ho kareta 3 (5, 7, 12 kadeira), status Aktivu, "
             "GPS iha Dili no saldo depozitu, atu test total selu tuir kadeira. --hamoos: hamoos driver test. "
             "Bele mós uza pájina Dadus Test iha menu Admin.")
 

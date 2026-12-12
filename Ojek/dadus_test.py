@@ -1,4 +1,4 @@
-"""Dadus Test (Admin): kria / hamoos driver test (Kareta 5-7-15 kadeira, Motor Kiik, Motor Boot) no kliente test
+"""Dadus Test (Admin): kria / hamoos driver test (Kareta 5-7-12 kadeira, Motor Kiik, Motor Boot) no kliente test
 ho butaun,
 no haree tarifa ne'ebé sistema uza ba kareta test ida-idak (1, 5, 10 km). Komandu
 `kria_driver_kareta_test` uza funsaun hanesan."""
@@ -27,7 +27,7 @@ from .Fviews import password_foun
 from .mapa_driver import ONLINE_SEGUNDU
 from .models import kategoria_tarifa, tb_driver, tb_kareta_taksi, tb_munisipiu
 
-KM_TEST = [1, 5, 10]          # distánsia ezemplu ba tabela tarifa
+KM_TEST = [1, 2, 3, 5, 10]        # distánsia ezemplu ba tabela tarifa
 SALDO_TEST = Decimal('50')
 
 # Driver test: kareta #1 hela iha tb_driver; kareta #2.. iha tb_kareta_taksi
@@ -38,7 +38,7 @@ DRIVER_TEST = {
         'lat': -8.5569, 'lng': 125.5603,
         'kareta_tambahan': [
             {'numero': 2, 'merek': 'Toyota Avanza', 'kadeira': 7, 'plat': 'TEST-K2'},
-            {'numero': 3, 'merek': 'Toyota Hiace', 'kadeira': 15, 'plat': 'TEST-K3'},
+            {'numero': 3, 'merek': 'Toyota Hiace', 'kadeira': 12, 'plat': 'TEST-K3'},
         ],
     },
     'motor_kiik': {
