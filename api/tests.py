@@ -338,3 +338,45 @@ class ApiTest(TestCase):
         self.assertEqual((e_boot['tarifa'], e_kiik['tarifa']), (1.5, 0.75))
         self.assertEqual((p['driver']['naran'], p['tarifa']), ('Boot', 1.5))
 
+
+
+class DadusTestApiTest(TestCase):
+    """Layar Dadus Test iha HP kliente: KLIENTE TEST de'it; tarifa tuir kategoria kadeira + driver test."""
+
+    def setUp(self):
+        for naran in ('Superadmin', 'Admin', 'Staff', 'Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+
+    def _client(self, user):
+        from rest_framework.authtoken.models import Token
+        c = APIClient()
+        c.credentials(HTTP_AUTHORIZATION=f'Token {Token.objects.get_or_create(user=user)[0].key}', HTTP_X_LIAN='tet')
+        return c
+
+    def test_kliente_test_de_it(self):
+        from Ojek.dadus_test import kria_kliente_test
+        seluk = User.objects.create_user('ana@example.com', email='ana@example.com')
+        seluk.groups.add(Group.objects.get(name='Kliente'))
+        self.assertEqual(self._client(seluk).get(API + 'kliente/dadus-test/').status_code, 403)
+        kria_kliente_test()
+        kliente = User.objects.get(username='kliente.test@limoride.tl')
+        r = self._client(kliente).get(API + 'kliente/dadus-test/')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['km'], [1, 2, 3, 5, 10])
+
+    def test_tarifa_kadeira_no_driver_online(self):
+        from Ojek.dadus_test import kria_driver_test, kria_kliente_test
+        from Ojek.models import tb_modelu_kareta, tb_modelu_kareta_km
+        m = tb_modelu_kareta.objects.create(merek_modelu='Kareta Kiik', tipu='kadeira', kadeira_hahu=1, kadeira_to=5,
+                                            modu='otomatiku', km_hahu=Decimal('1'), aumenta_kada_km=Decimal('3'))
+        tb_modelu_kareta_km.objects.create(modelu=m, km=Decimal('1'), folin=Decimal('3'))
+        kria_driver_test('kareta')
+        kria_kliente_test()
+        c = self._client(User.objects.get(username='kliente.test@limoride.tl'))
+        j = c.post(API + 'kliente/dadus-test/').json()     # driver test hotu online
+        self.assertEqual(j['kategoria'][0]['naran'], 'Kareta Kiik')
+        self.assertEqual(j['kategoria'][0]['kadeira'], '1 - 5')
+        kareta = next(d for d in j['driver'] if d['tipu'] == 'kareta')
+        self.assertTrue(kareta['iha'] and kareta['online'])
+        self.assertEqual(kareta['veikulu'][0]['tarifa_naran'], 'Kareta Kiik')   # Agya 5 kadeira
+        self.assertFalse(next(d for d in j['driver'] if d['tipu'] == 'motor_kiik')['iha'])

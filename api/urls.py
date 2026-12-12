@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, Kviews, Dviews, Xviews
+from . import views, Kviews, Dviews, Xviews, Tviews
 
 # API v1 ba aplikasaun Flutter (LIMORIDE Kliente no LIMORIDE Driver). Header: 'Authorization: Token <token>'
 urlpatterns = [
@@ -50,4 +50,6 @@ urlpatterns = [
     path('nada/', Xviews.nada, name='api_nada'),
     path('lian/', Xviews.lian, name='api_lian'),
     path('tarifa/', Xviews.tarifa, name='api_tarifa'),
+    # Dadus Test (KLIENTE TEST de'it): tarifa tuir kadeira + driver test
+    path('kliente/dadus-test/', Tviews.dadus_test, name='api_dadus_test'),
 ]

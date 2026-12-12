@@ -8,6 +8,7 @@ import 'package:limoride_core/limoride_core.dart';
 
 import '../fatin.dart';
 import '../konstante.dart';
+import 'dadus_test.dart';
 import 'online.dart';
 import 'pedidu.dart';
 import 'perfil.dart';
@@ -1106,6 +1107,9 @@ class _MapaEkranState extends State<MapaEkran> {
         MenuOkosItem(Icons.forum, t('chat'), () => _baMenu(3, const ChatListaEkran(lalais: lalaisKliente))),
         MenuOkosItem(Icons.music_note, t('menu_nada'), () => _baMenu(4, const NadaEkran())),
         MenuOkosItem(Icons.person, t('menu_akun'), () => _baMenu(5, const PerfilEkran())),
+        // Dadus Test: konta Kliente Test de'it (folin tuir kadeira, driver test)
+        if (_ime?.email == emailKlienteTest)
+          MenuOkosItem(Icons.science, t('menu_dadus_test'), () => _baMenu(6, const DadusTestEkran())),
         MenuOkosItem(Icons.power_settings_new, t('menu_sai'), _sai),
       ];
 
