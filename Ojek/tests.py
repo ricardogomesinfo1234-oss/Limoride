@@ -2517,6 +2517,7 @@ class SeguransaTest(TestCase):
         password = [str(m) for m in r.wsgi_request._messages if email in str(m)]
         return driver, password
 
+    @override_settings(DRIVER_PASSWORD_BASE='')      # .env la iha password default: aleatóriu
     def test_password_driver_aleatoriu_no_hatudu_dala_ida(self):
         from django.conf import settings
         d1, msg1 = self._driver_foun('d1@example.com', 'DL 11')
@@ -2535,6 +2536,60 @@ class SeguransaTest(TestCase):
         d1.user.refresh_from_db()
         self.assertTrue(d1.user.check_password(pw_foun))
         self.assertNotEqual(pw_foun, pw1)
+
+    @override_settings(DRIVER_PASSWORD_BASE='Default-Drv-2026')
+    def test_password_default_husi_env_tenke_troka(self):
+        """Password default (.env DRIVER_PASSWORD_BASE): driver foun / reset hetan password ne'e; tama ho password
+        default -> tenke troka uluk (dashboard taka); password foun la bele hanesan default."""
+        d1, msg = self._driver_foun('d1@example.com', 'DL 11')
+        self.assertTrue(d1.user.check_password('Default-Drv-2026'))
+        self.assertTrue(msg[-1].endswith('Default-Drv-2026'))
+        d1.troka_password = False            # maske flag la ativu: tama ho password default = tenke troka
+        d1.save(update_fields=['troka_password'])
+        self.client.logout()
+        r = self.client.post(reverse('login'), {'username': 'd1@example.com', 'password': 'Default-Drv-2026'})
+        self.assertEqual(r.status_code, 302)
+        d1.refresh_from_db()
+        self.assertTrue(d1.troka_password)
+        self.assertRedirects(self.client.get(reverse('driver_dashboard')), reverse('troka_password'),
+                             fetch_redirect_response=False)
+        # Password foun hanesan default: la bele
+        r = self.client.post(reverse('troka_password'), {
+            'old_password': 'Default-Drv-2026', 'new_password1': 'Default-Drv-2026', 'new_password2': 'Default-Drv-2026'})
+        self.assertEqual(r.status_code, 200)
+        d1.refresh_from_db()
+        self.assertTrue(d1.troka_password)
+        # Password rasik foun: dashboard loke
+        r = self.client.post(reverse('troka_password'), {
+            'old_password': 'Default-Drv-2026', 'new_password1': 'Rasik-Pass-2026x', 'new_password2': 'Rasik-Pass-2026x'})
+        self.assertRedirects(r, reverse('driver_dashboard'), fetch_redirect_response=False)
+        r = self.client.get(reverse('driver_dashboard'))     # la redirect ba troka password tan (depozitu: regra seluk)
+        self.assertNotEqual(r.get('Location'), reverse('troka_password'))
+        # Reset husi admin: password default fali + tenke troka
+        self.client.force_login(self.admin)
+        self.client.post(reverse('driver_reset_password', args=[d1.pk]))
+        d1.refresh_from_db()
+        self.assertTrue(d1.user.check_password('Default-Drv-2026') and d1.troka_password)
+
+    @override_settings(DRIVER_PASSWORD_BASE='Default-Drv-2026')
+    def test_password_default_app_driver_tenke_troka(self):
+        from rest_framework.test import APIClient
+        d1, _ = self._driver_foun('d1@example.com', 'DL 11')
+        tb_driver.objects.filter(pk=d1.pk).update(troka_password=False, status='aktivu')
+        api = APIClient()
+        r = api.post('/api/v1/auth/driver/login/', {'email': 'd1@example.com', 'password': 'Default-Drv-2026'},
+                     format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()['user']['troka_password'])
+        api.credentials(HTTP_AUTHORIZATION='Token ' + r.json()['token'])
+        r = api.post('/api/v1/auth/troka-password/', {'password_tuan': 'Default-Drv-2026',
+                                                     'password_foun': 'Default-Drv-2026'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        r = api.post('/api/v1/auth/troka-password/', {'password_tuan': 'Default-Drv-2026',
+                                                     'password_foun': 'Rasik-Pass-2026x'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        d1.refresh_from_db()
+        self.assertFalse(d1.troka_password)
 
     def test_komandu_buka_driver_ho_password_antigu(self):
         from io import StringIO

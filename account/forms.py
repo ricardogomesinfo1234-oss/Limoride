@@ -1,4 +1,5 @@
 ﻿from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import User
 
@@ -136,6 +137,10 @@ class TrokaPasswordForm(ErroTetunMixin, PasswordChangeForm):
     def clean_new_password2(self):
         # Django 5.1+: PasswordChangeForm la iha tan clean_new_password2 (konfirmasaun iha clean())
         password2 = self.cleaned_data.get('new_password2')
+        # Password foun la bele hanesan password default (DRIVER_PASSWORD_BASE) ka password tuan
+        if password2 and (password2 in {settings.DRIVER_PASSWORD_BASE, settings.DRIVER_PASSWORD_TUAN} - {''}
+                          or password2 == self.cleaned_data.get('old_password')):
+            raise forms.ValidationError(tradus('erro_password_default'))
         valida_password(password2)
         return password2
 

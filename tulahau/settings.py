@@ -259,6 +259,9 @@ OSRM_URL = '' if 'test' in sys.argv else config('OSRM_URL', default='https://rou
 
 # Password antigu ne'ebé driver hotu uza uluk (komandu 'garante_password_driver' buka driver ne'ebé sei uza)
 DRIVER_PASSWORD_TUAN = 'tulahau2026'
+# Password inisiál (default) driver foun / reset husi .env. Mamuk = password aleatóriu ba driver ida-idak.
+# Driver ne'ebé tama ho password ne'e tenke troka uluk molok bele loke dashboard (troka_password).
+DRIVER_PASSWORD_BASE = config('DRIVER_PASSWORD_BASE', default='')
 # Mensajem (inklui password inisiál driver) rai iha sesaun servidor, la'ós iha kookie (kookie la enkripta)
 MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 

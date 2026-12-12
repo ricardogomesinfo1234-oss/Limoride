@@ -26,11 +26,17 @@ def password_foun():
     return ''.join(secrets.choice(letra) for _ in range(10))
 
 
+def password_inisial():
+    """Password inisiál driver foun / reset: DRIVER_PASSWORD_BASE (.env) se iha, se lae aleatóriu.
+    Driver tenke troka uluk molok loke dashboard (troka_password = True)."""
+    return settings.DRIVER_PASSWORD_BASE or password_foun()
+
+
 def _rai_driver(form, ativu):
     """Kria konta (login = email, password inisiál aleatóriu) + grupu Driver + dadus tb_driver ho kór mapa úniku.
     ativu=False: driver rejistu rasik, konta sei ativa bainhira admin aprova.
     driver.password_inisial = password ne'ebé hatudu dala ida de'it ba admin (la rai iha ne'ebé de'it)."""
-    password = password_foun()
+    password = password_inisial()
     with transaction.atomic():
         user = User.objects.create_user(
             username=form.cleaned_data['email'],
@@ -174,7 +180,7 @@ def driver_hapus(request, pk):
 @require_POST
 def driver_reset_password(request, pk):
     driver = driver_ka_404(request.user, pk)
-    password = password_foun()
+    password = password_inisial()
     driver.user.set_password(password)
     driver.user.save(update_fields=['password'])
     driver.troka_password = True          # password husi admin: driver tenke troka fali
