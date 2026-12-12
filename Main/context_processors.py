@@ -93,12 +93,12 @@ def lian(request):
 
 
 def _koin(group):
-    """Menu Koin: kliente / driver haree de'it se admin ativa; admin haree total pedidu troka hein aprovasaun."""
+    """Menu Premiu: kliente / driver haree de'it se admin ativa; admin haree total premiu hein entrega."""
     if group not in ('Kliente', 'Driver') and group not in GRUPU_KELOLA:
         return {}
-    from Ojek.models import tb_koin_konfig, tb_troka_koin
+    from Ojek.models import tb_koin_konfig, tb_premiu_hetan
     if group in GRUPU_KELOLA:
-        return {'koin_troka_foun': tb_troka_koin.objects.filter(status='pendente').count()}
+        return {'koin_troka_foun': tb_premiu_hetan.objects.filter(status='pendente').count()}
     return {'koin_ativu': tb_koin_konfig.objects.filter(pk=1, ativu=True).exists()}
 
 

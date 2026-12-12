@@ -7,7 +7,7 @@
 </div>
 <div class="page-content">
     <div class="row">
-        {# Konfigurasaun: ativa menu Koin + koin kada viajen #}
+        {# Konfigurasaun: ativa menu Premiu + limite bintang #}
         <div class="col-lg-5">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-cog"></i> {% t 'koin_konfig' %}</div></div>
@@ -22,26 +22,20 @@
                             {% if konfig.ativu %}<span class="badge badge-success"><i class="fa fa-eye"></i> {% t 'koin_status_ativu' %}</span>
                             {% else %}<span class="badge badge-secondary"><i class="fa fa-eye-slash"></i> {% t 'koin_status_la_ativu' %}</span>{% endif %}
                         </p>
-                        <div class="form-group">
-                            <label for="{{ form.koin_kada_pedidu.id_for_label }}">{% t 'lbl_koin_kada_pedidu' %}</label>
-                            <div class="input-group">
-                                {{ form.koin_kada_pedidu }}
-                                <div class="input-group-append"><span class="input-group-text"><i class="fa fa-circle text-warning mr-1"></i> {% t 'koin' %}</span></div>
-                            </div>
-                            <small class="text-muted">{% t 'koin_kada_pedidu_esplika' %}</small>
-                        </div>
+                        <p class="small text-muted mb-1">{% t 'premiu_limite_bintang' %}:</p>
+                        <p class="mb-3">{% for b, n in limite %}<span class="badge badge-light border mr-1 mb-1 p-2"><span class="text-warning">{% for _ in ''|center:b %}<i class="fa fa-star"></i>{% endfor %}</span> &ge; {{ n }}</span>{% endfor %}</p>
                         <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
                     </form>
                 </div>
             </div>
         </div>
 
-        {# Pedidu troka hein aprovasaun #}
+        {# Premiu hein entrega (hetan automátiku) #}
         <div class="col-lg-7">
             <div class="ibox">
                 <div class="ibox-head">
-                    <div class="ibox-title"><i class="fa fa-hourglass-half"></i> {% t 'koin_troka_pendente' %}
-                        {% if troka_pendente %}<span class="badge badge-danger">{{ troka_pendente|length }}</span>{% endif %}</div>
+                    <div class="ibox-title"><i class="fa fa-hourglass-half"></i> {% t 'premiu_hein_entrega_lista' %}
+                        {% if hetan_pendente %}<span class="badge badge-danger">{{ hetan_pendente|length }}</span>{% endif %}</div>
                 </div>
                 <div class="ibox-body p-0">
                     <div class="table-responsive">
@@ -49,28 +43,28 @@
                             <thead><tr>
                                 <th>{% t 'koin_uza_nain' %}</th>
                                 <th>{% t 'koin_premiu' %}</th>
-                                <th class="text-right">{% t 'koin' %}</th>
+                                <th class="text-right">{% t 'rankin_bintang' %}</th>
                                 <th class="text-right">{% t 'aksaun' %}</th>
                             </tr></thead>
                             <tbody>
                             {% t 'koin_aprova_konfirma' as t_aprova %}
-                            {% for tr in troka_pendente %}
+                            {% for tr in hetan_pendente %}
                                 <tr>
                                     <td><b>{{ tr.user.get_full_name|default:tr.user.username }}</b>
                                         <br><small class="text-muted">ID {{ tr.user.pk }} · {{ tr.user.email }} · {{ tr.data|date:"d/m/Y H:i" }}</small></td>
                                     <td>{% if tr.premiu and tr.premiu.foto %}<img src="{{ tr.premiu.foto.url }}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:6px" class="mr-1">{% endif %}{{ tr.naran_premiu }}</td>
-                                    <td class="text-right"><b>{{ tr.koin|floatformat:"-2" }}</b></td>
+                                    <td class="text-right text-nowrap"><span class="text-warning">{% for _ in ''|center:tr.bintang %}<i class="fa fa-star"></i>{% endfor %}</span><br><small class="text-muted">{{ tr.viajen }} {% t 'rankin_viajen' %} {{ tr.tinan }}</small></td>
                                     <td class="text-right text-nowrap">
-                                        <form method="post" action="{% url 'koin_troka_responde' tr.pk 'aprova' %}" class="d-inline" onsubmit="return confirm('{{ t_aprova|escapejs }}');">
+                                        <form method="post" action="{% url 'premiu_responde' tr.pk 'aprova' %}" class="d-inline" onsubmit="return confirm('{{ t_aprova|escapejs }}');">
                                             {% csrf_token %}<button type="submit" class="btn btn-sm btn-success"><i class="fa fa-check"></i> {% t 'koin_entrega' %}</button>
                                         </form>
-                                        <form method="post" action="{% url 'koin_troka_responde' tr.pk 'rejeita' %}" class="d-inline">
+                                        <form method="post" action="{% url 'premiu_responde' tr.pk 'rejeita' %}" class="d-inline">
                                             {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-times"></i> {% t 'koin_rejeita' %}</button>
                                         </form>
                                     </td>
                                 </tr>
                             {% empty %}
-                                <tr><td colspan="4" class="text-center text-muted py-3">{% t 'koin_troka_mamuk' %}</td></tr>
+                                <tr><td colspan="4" class="text-center text-muted py-3">{% t 'premiu_hein_mamuk' %}</td></tr>
                             {% endfor %}
                             </tbody>
                         </table>
@@ -86,26 +80,39 @@
         {% include "Ojek/_premiu_lista.html" with ba='driver' lista=premiu_driver ikon='fa-motorcycle' %}
     </div>
 
-    {# Rankin koin #}
+    {# Rankin tinan ne'e (top 10) #}
+    {% load rankin_tags %}
     <div class="row">
-        {% include "Ojek/_koin_rankin.html" with titulu='koin_rankin_kliente' lista=rankin_kliente %}
-        {% include "Ojek/_koin_rankin.html" with titulu='koin_rankin_driver' lista=rankin_driver %}
+        <div class="col-lg-6"><div class="ibox">
+            <div class="ibox-head"><div class="ibox-title"><i class="fa fa-trophy text-warning"></i> {% t 'rankin_kliente' %} {{ tinan }}</div><a href="{% url 'rankin' %}" class="btn btn-light btn-sm">{% t 'menu_rankin' %}</a></div>
+            <div class="ibox-body p-0"><table class="table table-sm mb-0">
+                {% for r in rankin_kliente %}<tr><td>{{ forloop.counter }}</td><td>{{ r.kliente.get_full_name|default:r.kliente.username }}</td><td class="text-right">{% bintang_lista r.n tinan %}</td></tr>
+                {% empty %}<tr><td class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>{% endfor %}
+            </table></div>
+        </div></div>
+        <div class="col-lg-6"><div class="ibox">
+            <div class="ibox-head"><div class="ibox-title"><i class="fa fa-trophy text-warning"></i> {% t 'rankin_driver' %} {{ tinan }}</div><a href="{% url 'rankin' %}" class="btn btn-light btn-sm">{% t 'menu_rankin' %}</a></div>
+            <div class="ibox-body p-0"><table class="table table-sm mb-0">
+                {% for r in rankin_driver %}<tr><td>{{ forloop.counter }}</td><td>{{ r.driver.user.get_full_name|default:r.driver.user.username }}</td><td class="text-right">{% bintang_lista r.n tinan %}</td></tr>
+                {% empty %}<tr><td class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>{% endfor %}
+            </table></div>
+        </div></div>
     </div>
 
-    {# Istóriku troka #}
+    {# Istóriku entrega #}
     <div class="ibox">
-        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-history"></i> {% t 'koin_troka_istoria' %}</div></div>
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-history"></i> {% t 'premiu_istoria' %}</div></div>
         <div class="ibox-body p-0">
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>{% t 'data' %}</th><th>{% t 'koin_uza_nain' %}</th><th>{% t 'koin_premiu' %}</th><th class="text-right">{% t 'koin' %}</th><th>Status</th></tr></thead>
+                    <thead><tr><th>{% t 'data' %}</th><th>{% t 'koin_uza_nain' %}</th><th>{% t 'koin_premiu' %}</th><th class="text-right">{% t 'rankin_bintang' %}</th><th>Status</th></tr></thead>
                     <tbody>
-                    {% for tr in troka_ikus %}
+                    {% for tr in hetan_ikus %}
                         <tr>
                             <td class="text-nowrap">{{ tr.data_responde|date:"d/m/Y H:i" }}</td>
                             <td>{{ tr.user.get_full_name|default:tr.user.username }} <small class="text-muted">ID {{ tr.user.pk }}</small></td>
                             <td>{{ tr.naran_premiu }}</td>
-                            <td class="text-right">{{ tr.koin|floatformat:"-2" }}</td>
+                            <td class="text-right text-warning text-nowrap">{% for _ in ''|center:tr.bintang %}<i class="fa fa-star"></i>{% endfor %} <small class="text-muted">{{ tr.tinan }}</small></td>
                             <td>{% if tr.status == 'aprova' %}<span class="badge badge-success">{% t 'koin_status_aprova' %}</span>{% else %}<span class="badge badge-danger">{% t 'koin_status_rejeita' %}</span>{% endif %}
                                 <small class="text-muted">{{ tr.responde_husi.username }}</small></td>
                         </tr>

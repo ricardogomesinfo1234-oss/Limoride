@@ -1,16 +1,17 @@
-"""Koin no premiu: kliente no driver hetan koin automátiku kada viajen remata (tb_koin_konfig.koin_kada_pedidu,
-ex. 1.5). Admin kria premiu (naran + foto + koin presiza) ba kliente no driver. Kliente / driver husu troka ->
-admin aprova (entrega) -> saldo koin fila ba 0 (hahú fali husi mamuk)."""
-from decimal import Decimal
-
+"""Premiu tuir bintang Rankin: kliente / driver hetan bintang tuir viajen remata iha tinan ida
+(Ojek/rankin.py: >=1, >=10, >=30, >=60, >=100 = bintang 1..5). Admin kria premiu ba nivel bintang ida.
+Bainhira kliente / driver to'o bintang ne'e, premiu hetan AUTOMÁTIKU (la presiza prense buat ida);
+admin entrega (ka rejeita) iha painel. Tinan foun: bintang fila ba mamuk, premiu bele hetan fali."""
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from account.decorators import DRIVER, KLIENTE, grupu_user
-from .models import tb_koin, tb_koin_istoria, tb_koin_konfig, tb_premiu, tb_troka_koin
+from .models import tb_koin_konfig, tb_premiu, tb_premiu_hetan
+from .rankin import BINTANG_LIMITE, bintang, rankin_driver, rankin_kliente, tinan_ne, total_driver, total_kliente
 
 
 def koin_ativu():
+    """Menu Premiu ativu (admin)."""
     return tb_koin_konfig.atual().ativu
 
 
@@ -20,87 +21,93 @@ def koin_ba(user):
     return {KLIENTE: 'kliente', DRIVER: 'driver'}.get(grupu)
 
 
-def saldo_koin(user):
-    k = tb_koin.objects.filter(user=user).first()
-    return k.saldo if k else Decimal('0')
-
-
-def aumenta_koin_pedidu(pedidu):
-    """Viajen remata: kliente no driver hetan koin (dala ida de'it kada viajen). Menu Koin la ativu = la hetan."""
-    konfig = tb_koin_konfig.atual()
-    if not konfig.ativu or konfig.koin_kada_pedidu <= 0:
-        return
-    for user in (pedidu.kliente, pedidu.driver.user):
-        if user is None:
-            continue
-        try:
-            with transaction.atomic():
-                koin, _ = tb_koin.objects.select_for_update().get_or_create(user=user)
-                koin.saldo += konfig.koin_kada_pedidu
-                koin.total_hetan += konfig.koin_kada_pedidu
-                koin.save(update_fields=['saldo', 'total_hetan', 'data_atualiza'])
-                tb_koin_istoria.objects.create(user=user, tipu='pedidu', montante=konfig.koin_kada_pedidu,
-                                               saldo_depois=koin.saldo, pedidu=pedidu)
-        except IntegrityError:
-            pass        # viajen ne'e hetan koin ona (rollback)
+def viajen_tinan(user, tinan=None):
+    """Viajen remata iha tinan ida: driver = antar, kliente = bokin."""
+    tinan = tinan or tinan_ne()
+    if koin_ba(user) == 'driver':
+        driver = getattr(user, 'driver', None)
+        return total_driver(driver, tinan) if driver else 0
+    return total_kliente(user, tinan)
 
 
 def premiu_lista(user):
-    """Premiu loke ba uza-na'in ne'e (kliente ka driver), husi koin ki'ik ba boot."""
-    return tb_premiu.objects.filter(ba=koin_ba(user), status='loke').order_by('koin', 'id')
+    """Premiu loke ba uza-na'in ne'e (kliente ka driver), husi bintang ki'ik ba boot."""
+    return tb_premiu.objects.filter(ba=koin_ba(user), status='loke').order_by('bintang', 'id')
 
 
-def troka_pendente(user):
-    return tb_troka_koin.objects.filter(user=user, status='pendente').first()
+def atribui_premiu(user, tinan=None):
+    """Fó premiu automátiku ba bintang hotu ne'ebé uza-na'in to'o ona iha tinan ne'e (dala ida de'it kada
+    premiu kada tinan). Retorna lista premiu foun."""
+    if not koin_ativu() or not koin_ba(user):
+        return []
+    tinan = tinan or tinan_ne()
+    n = viajen_tinan(user, tinan)
+    foun = []
+    for p in premiu_lista(user).filter(bintang__lte=bintang(n)):
+        try:
+            with transaction.atomic():
+                hetan, kria = tb_premiu_hetan.objects.get_or_create(
+                    user=user, premiu=p, tinan=tinan,
+                    defaults={'naran_premiu': p.naran, 'bintang': p.bintang, 'viajen': n})
+        except IntegrityError:
+            continue        # hetan ona (paralelu)
+        if kria:
+            foun.append(hetan)
+    return foun
 
 
-def husu_troka(user, premiu):
-    """Kliente / driver husu troka koin ho premiu. Retorna (troka, None) ka (None, xave_erro)."""
+def atribui_pedidu(pedidu):
+    """Viajen remata: haree kliente no driver to'o bintang foun ka lae."""
+    tinan = timezone.localtime(pedidu.data_remata).year if pedidu.data_remata else tinan_ne()
+    for user in (pedidu.kliente, getattr(pedidu.driver, 'user', None)):
+        if user is not None:
+            atribui_premiu(user, tinan)
+
+
+def atribui_hotu():
+    """Admin ativa menu ka aumenta / edit premiu: fó premiu ba kliente no driver hotu ne'ebé to'o ona bintang
+    iha tinan ne'e."""
     if not koin_ativu():
-        return None, 'koin_la_ativu'
-    if premiu.status != 'loke' or premiu.ba != koin_ba(user):
-        return None, 'koin_premiu_la_iha'
-    with transaction.atomic():
-        koin, _ = tb_koin.objects.select_for_update().get_or_create(user=user)
-        if tb_troka_koin.objects.filter(user=user, status='pendente').exists():
-            return None, 'koin_troka_hein'
-        if koin.saldo < premiu.koin:
-            return None, 'koin_la_to'
-        troka = tb_troka_koin.objects.create(user=user, premiu=premiu, naran_premiu=premiu.naran, koin=koin.saldo)
-    return troka, None
+        return 0
+    tinan = tinan_ne()
+    total = 0
+    for r in rankin_kliente(tinan, limite=None):
+        total += len(atribui_premiu(r['kliente'], tinan))
+    for r in rankin_driver(tinan, limite=None):
+        total += len(atribui_premiu(r['driver'].user, tinan))
+    return total
 
 
-def aprova_troka(troka, admin):
-    """Admin entrega premiu: saldo koin fila ba 0 (koin hotu uza ona ba premiu ne'e)."""
-    with transaction.atomic():
-        troka = tb_troka_koin.objects.select_for_update().get(pk=troka.pk)
-        if troka.status != 'pendente':
-            return False
-        koin, _ = tb_koin.objects.select_for_update().get_or_create(user=troka.user)
-        troka.koin = koin.saldo
-        tb_koin_istoria.objects.create(user=troka.user, tipu='troka', montante=-koin.saldo, saldo_depois=0)
-        koin.saldo = Decimal('0')
-        koin.save(update_fields=['saldo', 'data_atualiza'])
-        troka.status = 'aprova'
-        troka.data_responde = timezone.now()
-        troka.responde_husi = admin
-        troka.save(update_fields=['koin', 'status', 'data_responde', 'responde_husi'])
-    return True
+def entrega_premiu(hetan, admin):
+    """Admin entrega premiu ba kliente / driver."""
+    return bool(tb_premiu_hetan.objects.filter(pk=hetan.pk, status='pendente').update(
+        status='aprova', data_responde=timezone.now(), responde_husi=admin))
 
 
-def rejeita_troka(troka, admin):
-    """Admin rejeita: koin la mudansa (kliente / driver bele husu fali)."""
-    updated = tb_troka_koin.objects.filter(pk=troka.pk, status='pendente').update(
-        status='rejeita', data_responde=timezone.now(), responde_husi=admin)
-    return bool(updated)
+def rejeita_premiu(hetan, admin):
+    return bool(tb_premiu_hetan.objects.filter(pk=hetan.pk, status='pendente').update(
+        status='rejeita', data_responde=timezone.now(), responde_husi=admin))
 
 
 def nivel_premiu(user):
-    """Lista premiu ho progresu: (premiu, nivel 1..n = bintang, bele troka ona, persentu)."""
-    saldo = saldo_koin(user)
+    """Lista premiu ho progresu tuir viajen tinan ne'e: premiu, nivel (bintang), limite viajen, persentu,
+    falta (viajen), hetan (tb_premiu_hetan ka None)."""
+    tinan = tinan_ne()
+    n = viajen_tinan(user, tinan)
+    hetan = {h.premiu_id: h for h in tb_premiu_hetan.objects.filter(user=user, tinan=tinan)}
     rezultadu = []
-    for i, p in enumerate(premiu_lista(user), start=1):
-        persentu = 100 if p.koin <= 0 else min(100, int(saldo * 100 / p.koin))
-        rezultadu.append({'premiu': p, 'nivel': i, 'bele': saldo >= p.koin, 'persentu': persentu,
-                          'falta': max(Decimal('0'), p.koin - saldo)})
+    for p in premiu_lista(user):
+        limite = BINTANG_LIMITE[p.bintang - 1]
+        rezultadu.append({'premiu': p, 'nivel': p.bintang, 'limite': limite, 'bele': n >= limite,
+                          'persentu': min(100, int(n * 100 / limite)), 'falta': max(0, limite - n),
+                          'hetan': hetan.get(p.pk)})
     return rezultadu
+
+
+def bintang_hau(user):
+    """{'tinan', 'viajen', 'bintang', 'lista' [True/False x5], 'tuir_mai' (viajen ba bintang tuir mai ka None)}."""
+    tinan = tinan_ne()
+    n = viajen_tinan(user, tinan)
+    b = bintang(n)
+    return {'tinan': tinan, 'viajen': n, 'bintang': b, 'lista': [True] * b + [False] * (5 - b),
+            'tuir_mai': BINTANG_LIMITE[b] - n if b < 5 else None}
