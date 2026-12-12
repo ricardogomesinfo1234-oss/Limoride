@@ -582,6 +582,9 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         dadus['aumenta_kada_km'] = dadus.get('aumenta_kada_km') or Decimal('0')
         dadus['tipu'] = dadus.get('tipu') or 'merek'
         self._clean_kadeira(dadus)
+        # Folin tenke sa'e tuir distánsia: aumenta kada km = 0 halo folin hela fixu (ex. 5 km = 1 km)
+        if dadus['aumenta_kada_km'] <= 0:
+            self.add_error('aumenta_kada_km', tradus('erro_aumenta_zero'))
         if dadus.get('modu') == 'otomatiku':
             folin = dadus.get('folin_hahu')
             km = dadus.get('km_hahu') or Decimal('1')

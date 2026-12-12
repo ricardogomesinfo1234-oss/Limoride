@@ -2907,8 +2907,14 @@ class TarifaKaretaTest(TestCase):
         self.assertContains(lista, '$3.00')
         self._tambah()                                          # naran hanesan: la aseita
         self.assertEqual(tb_modelu_kareta.objects.count(), 1)
-        self.client.post(reverse('tarifa_kareta_edit', args=[m.pk]), {
+        # Aumenta kada KM = 0: folin la sa'e tuir distánsia -> la aseita (tarifa la troka)
+        r = self.client.post(reverse('tarifa_kareta_edit', args=[m.pk]), {
             'merek_modelu': 'Toyota', 'aumenta_kada_km': '0',
+            'modu': 'manual', 'km': ['1'], 'folin': ['5']})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([str(t.folin) for t in m.tarifa.all()], ['2.00', '3.00', '4.00'])
+        self.client.post(reverse('tarifa_kareta_edit', args=[m.pk]), {
+            'merek_modelu': 'Toyota', 'aumenta_kada_km': '2',
             'modu': 'manual', 'km': ['1'], 'folin': ['5']})
         self.assertEqual([str(t.folin) for t in m.tarifa.all()], ['5.00'])
         self.client.post(reverse('tarifa_kareta_hamoos', args=[m.pk]))
@@ -3384,3 +3390,26 @@ class DestinuLoriBaKaretaTest(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "q.get('dlat')")
         self.assertContains(self.client.get(reverse('home')), 'a[href*="?kareta="]')
+
+
+@override_settings(ZONA_PISAH=False)
+class TarifaKaretaAumentaTest(TestCase):
+    """Folin kareta tenke sa'e tuir distánsia: Aumenta kada KM = 0 la aseita (form + importa), lista hatudu avizu."""
+
+    def test_importa_aumenta_zero_la_aseita(self):
+        from .importa_tarifa import importa_csv
+        csv_teks = ("Merek / Modelu,Modu,Distansia Dahuluk (km),Aumenta kada KM ($),KM,Folin ($),Kadeira husi,Kadeira to'o\n"
+                    "Kareta Kiik,otomatiku,1,0,1,500,1,5\n")
+        foun, atualiza, erros = importa_csv(SimpleUploadedFile('t.csv', csv_teks.encode()))
+        self.assertEqual(foun, 0)
+        self.assertTrue(erros)
+        csv_teks = csv_teks.replace(',1,0,1,500,', ',1,3,1,3,')
+        self.assertEqual(importa_csv(SimpleUploadedFile('t.csv', csv_teks.encode()))[:2], (1, 0))
+
+    def test_lista_avizu_folin_la_sae(self):
+        from .models import tb_modelu_kareta
+        admin = User.objects.create_user('adm-az', password='x')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        tb_modelu_kareta.objects.create(merek_modelu='Toyota Avanza', aumenta_kada_km=0)
+        self.client.force_login(admin)
+        self.assertContains(self.client.get(reverse('tarifa_kareta')), 'badge-danger')

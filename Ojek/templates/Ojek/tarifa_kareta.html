@@ -52,7 +52,8 @@
                             <td>
                                 {% if m.modu == 'otomatiku' %}<span class="badge badge-primary mr-1 mb-1">{% t 'modu_otomatiku' %}</span>{% endif %}
                                 {% for r in m.tarifa.all %}<span class="badge badge-light border mr-1 mb-1">{{ r.km|floatformat:"-2" }} KM <b>${{ r.folin }}</b></span>{% endfor %}
-                                {% if m.aumenta_kada_km %}<span class="badge badge-success mb-1">+${{ m.aumenta_kada_km }}/km</span>{% endif %}
+                                {% if m.aumenta_kada_km %}<span class="badge badge-success mb-1">+${{ m.aumenta_kada_km }}/km</span>
+                                {% else %}<span class="badge badge-danger mb-1" title="{% t 'erro_aumenta_zero' %}"><i class="fa fa-exclamation-triangle"></i> {% t 'tarifa_la_sae' %}</span>{% endif %}
                             </td>
                             <td class="text-right text-nowrap">
                                 <a href="{% url 'tarifa_kareta_edit' m.pk %}" class="btn btn-sm btn-outline-primary" title="{% t 'edit' %}"><i class="fa fa-pencil"></i></a>

@@ -110,6 +110,10 @@ def importa_csv(arkivu):
         if not naran or not modu or km is None or folin is None or km <= 0 or folin <= 0:
             erros.append(f"{tradus('importa_erro_liña')} {n}: {tradus('erro_tarifa_km')}")
             continue
+        if naran.lower() not in merek and (aumenta is None or aumenta <= 0):
+            # Folin tenke sa'e tuir distánsia (liña dahuluk kada merek / kategoria mak iha Aumenta)
+            erros.append(f"{tradus('importa_erro_liña')} {n}: {tradus('erro_aumenta_zero')}")
+            continue
         d = merek.setdefault(naran.lower(), {'naran': naran, 'modu': modu, 'km_hahu': km_hahu or Decimal('1'),
                                              'aumenta': aumenta or Decimal('0'), 'lista': [],
                                              'kadeira': (kad_hahu, kad_to) if kad_hahu else None})
