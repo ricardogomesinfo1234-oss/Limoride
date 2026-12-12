@@ -504,8 +504,8 @@ class MultaKanselaForm(ErroTetunMixin, forms.ModelForm):
 
 
 class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
-    """Tarifa Kareta (Admin): merek / modelu no folin bokin. Modu rua (hanesan Tarifa KM):
-    - otomátiku: folin ba distansia dahuluk (ex. 1.50 km = $2.00) + aumenta kada km tan;
+    """Tarifa Kareta (Admin): total kadeira ka merek / modelu no folin bokin. Modu rua:
+    - otomátiku: folin kada 1 KM de'it; folin = folin kada KM x distánsia (1 KM $3, 2 KM $6, 3 KM $9);
     - manuál: liña ida-idak ho KM (bele desimál, ex. 1.50 km) no folin + aumenta kada km tan depois liña ikus."""
     folin_hahu = forms.DecimalField(
         min_value=0, max_digits=8, decimal_places=2, required=False,
@@ -527,7 +527,7 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for naran, xave in (('merek_modelu', 'lbl_merek_modelu'), ('aumenta_kada_km', 'lbl_tarifa_aumenta'),
-                            ('km_hahu', 'lbl_km_hahu'), ('folin_hahu', 'lbl_tarifa_hahu'), ('tipu', 'lbl_tarifa_tuir'),
+                            ('km_hahu', 'lbl_km_hahu'), ('folin_hahu', 'lbl_folin_kada_km'), ('tipu', 'lbl_tarifa_tuir'),
                             ('kadeira_hahu', 'lbl_kadeira_husi'), ('kadeira_to', 'lbl_kadeira_too')):
             self.fields[naran].label = tradus(xave)
         self.fields['tipu'].choices = [('kadeira', tradus('tipu_tarifa_kadeira')), ('merek', tradus('tipu_tarifa_merek'))]
@@ -535,12 +535,23 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         self.fields['tipu'].required = False          # la haruka = merek (formuláriu / app tuan)
         if not self.instance.pk and not self.is_bound:
             self.fields['tipu'].initial = 'kadeira'
+            self.fields['modu'].initial = 'otomatiku'       # tarifa foun: folin kada 1 KM (1 KM $3, 2 KM $6...)
         self.fields['modu'].choices = [('otomatiku', tradus('modu_otomatiku')), ('manual', tradus('modu_manual'))]
         self.fields['km_hahu'].required = False
         self.fields['aumenta_kada_km'].required = False
         if self.instance.pk and self.instance.modu == 'otomatiku' and not self.is_bound:
+            # Folin kada KM: tarifa antigu (distansia dahuluk > 1 km) -> aumenta, ka folin / km se aumenta $0
             primeiru = self.instance.tarifa.first()
-            self.fields['folin_hahu'].initial = primeiru.folin if primeiru else None
+            km = self.instance.km_hahu or Decimal('1')
+            if primeiru is None:
+                kada_km = None
+            elif km == 1:
+                kada_km = primeiru.folin
+            elif self.instance.aumenta_kada_km and self.instance.aumenta_kada_km > 0:
+                kada_km = self.instance.aumenta_kada_km
+            else:
+                kada_km = (primeiru.folin / km).quantize(Decimal('0.01'))
+            self.fields['folin_hahu'].initial = kada_km
 
     def linhas(self):
         """Liña KM + folin (teks) ba template: husi POST karik erru, husi database karik edit (manuál)."""
@@ -582,17 +593,19 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         dadus['aumenta_kada_km'] = dadus.get('aumenta_kada_km') or Decimal('0')
         dadus['tipu'] = dadus.get('tipu') or 'merek'
         self._clean_kadeira(dadus)
-        # Folin tenke sa'e tuir distánsia: aumenta kada km = 0 halo folin hela fixu (ex. 5 km = 1 km)
+        if dadus.get('modu') == 'otomatiku':
+            # Folin kada 1 KM de'it: 1 KM = folin, km ida-idak tan = folin hanesan (2 KM = 2x, 3 KM = 3x...)
+            folin = dadus.get('folin_hahu')
+            if not folin or folin <= 0:
+                self.add_error('folin_hahu', tradus('erro_tarifa_km'))
+                return dadus
+            dadus['km_hahu'] = Decimal('1')
+            dadus['aumenta_kada_km'] = folin
+            self.lista_folin = [(Decimal('1'), folin)]
+            return dadus
+        # Manuál: folin tenke sa'e tuir distánsia depois liña ikus (aumenta kada km = 0 halo folin hela fixu)
         if dadus['aumenta_kada_km'] <= 0:
             self.add_error('aumenta_kada_km', tradus('erro_aumenta_zero'))
-        if dadus.get('modu') == 'otomatiku':
-            folin = dadus.get('folin_hahu')
-            km = dadus.get('km_hahu') or Decimal('1')
-            if not folin or folin <= 0 or km <= 0:
-                raise forms.ValidationError(tradus('erro_tarifa_km'))
-            dadus['km_hahu'] = km
-            self.lista_folin = [(km, folin)]
-            return dadus
         lista = []
         for km_teks, folin_teks in zip(self.data.getlist('km'), self.data.getlist('folin')):
             km, folin = self._desimal(km_teks), self._desimal(folin_teks)

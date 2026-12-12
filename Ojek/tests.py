@@ -2976,7 +2976,7 @@ class TarifaKaretaTest(TestCase):
 
 @override_settings(ZONA_PISAH=False)
 class TarifaKaretaModuTest(TestCase):
-    """Tarifa Kareta: modu Otomátiku (distansia dahuluk 1.50 km + aumenta) no Manuál ho KM desimál."""
+    """Tarifa Kareta: modu Otomátiku (folin kada 1 KM) no Manuál ho KM desimál."""
 
     def setUp(self):
         TarifaKaretaTest.setUp(self)
@@ -2997,14 +2997,15 @@ class TarifaKaretaModuTest(TestCase):
         self.assertFalse(tb_modelu_kareta.objects.exists())
 
     def test_otomatiku(self):
+        """Otomátiku = folin kada 1 KM de'it: total = folin kada KM x km (1 KM $2, 2 KM $4...)."""
         from .distansia import folin_tuir_tabela, modelu_kareta
         r = TarifaKaretaTest._tambah(self, 'Hilux', folin=(), km=(), modu='otomatiku', km_hahu='1.50',
-                                     folin_hahu='2.00', aumenta='0.75')
+                                     folin_hahu='2.00', aumenta='0.75')       # km_hahu / aumenta la uza tan
         self.assertEqual(r.status_code, 302)
         tab = modelu_kareta('Toyota Hilux').tabela()
-        self.assertEqual(tab['km_hahu'], 1.5)
-        self.assertEqual(folin_tuir_tabela(1.4, tab), Decimal('2.0'))
-        self.assertEqual(folin_tuir_tabela(3.2, tab), Decimal('3.50'))    # 2.00 + ceil(1.7)=2 x 0.75
+        self.assertEqual((tab['km_hahu'], tab['aumenta']), (1.0, 2.0))
+        self.assertEqual([folin_tuir_tabela(k, tab) for k in (1, 1.4, 2, 3.2, 10)],
+                         [Decimal(x) for x in ('2', '4', '4', '8', '20')])
         edit = self.client.get(reverse('tarifa_kareta_edit', args=[modelu_kareta('Hilux').pk]))
         self.assertContains(edit, 'name="folin_hahu" value="2')
 
