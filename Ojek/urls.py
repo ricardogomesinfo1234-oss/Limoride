@@ -50,6 +50,7 @@ urlpatterns = [
     path('dadus-test/<str:tipu>/kria/', dadus_test.dadus_test_kria, name='dadus_test_kria'),
     path('dadus-test/<str:tipu>/hamoos/', dadus_test.dadus_test_hamoos, name='dadus_test_hamoos'),
     path('dadus-test/<str:tipu>/online/', dadus_test.dadus_test_online, name='dadus_test_online'),
+    path('dadus-test-tama/<str:token>/', dadus_test.dadus_test_tama, name='dadus_test_tama'),
     path('dadus-test-kliente/<str:aksaun>/', dadus_test.dadus_test_kliente, name='dadus_test_kliente'),
     path('tarifa-km/kurangu/tambah/', Fviews.komisaun_tambah, name='komisaun_tambah'),
     path('tarifa-km/kurangu/<int:pk>/edit/', Fviews.komisaun_edit, name='komisaun_edit'),

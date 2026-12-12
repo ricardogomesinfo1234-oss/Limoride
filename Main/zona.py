@@ -21,6 +21,7 @@ BELE_KLIEN = {
     'lista_pedidu', 'pedidu_detail', 'pedidu_json', 'pedidu_kansela', 'pedidu_kliente_json',
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
     'nada_konfigurasaun',
+    'dadus_test_tama',      # Admin loke pájina kliente ho konta kliente test (Ojek/dadus_test.py)
 }
 BELE_PAINEL = {
     'home', 'troka_lian', 'logout',
@@ -48,7 +49,8 @@ BELE_PAINEL = {
 }
 # Ema la login bele asesu (halo la presiza login)
 PUBLIKU_KLIEN = {'home', 'troka_lian',
-                 'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali'}
+                 'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali',
+                 'dadus_test_tama'}   # link token husi Admin (validu minutu 2, dala ida, kliente test de'it)
 PUBLIKU_PAINEL = {'home', 'troka_lian', 'login'}
 # Endpoint JSON: ema la login simu 403 JSON, la redirect
 NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee',

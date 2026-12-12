@@ -83,6 +83,9 @@
                 <form method="post" action="{% url 'dadus_test_kliente' 'kria' %}" class="d-inline">
                     {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-magic"></i> {% t 'dadus_test_kria' %}</button>
                 </form>
+                <form method="post" action="{% url 'dadus_test_kliente' 'loke' %}" class="d-inline" target="_blank">
+                    {% csrf_token %}<button type="submit" class="btn btn-success btn-sm"><i class="fa fa-external-link"></i> {% t 'dadus_test_loke_kliente' %}</button>
+                </form>
                 {% if kliente %}
                 <form method="post" action="{% url 'dadus_test_kliente' 'kodigu' %}" class="d-inline">
                     {% csrf_token %}<button type="submit" class="btn btn-warning btn-sm"><i class="fa fa-key"></i> {% t 'dadus_test_kodigu_butaun' %}</button>
@@ -100,7 +103,8 @@
                 &nbsp;·&nbsp; <i class="fa fa-phone text-muted"></i> +670 {{ kliente_dadus.telefone }}
                 {% if kliente %}&nbsp;·&nbsp; <i class="fa fa-file-text-o text-muted"></i> {% t 'dadus_test_pedidu' %}: <b>{{ kliente_pedidu }}</b>{% endif %}
             </p>
-            <p class="small text-muted mb-0"><i class="fa fa-info-circle"></i> {% t 'dadus_test_kliente_esplika' %} ({{ kodigu_minutu }} min)</p>
+            <p class="small mb-1"><i class="fa fa-external-link text-success"></i> {% t 'dadus_test_loke_esplika' %}</p>
+            <p class="small text-muted mb-0"><i class="fa fa-mobile"></i> {% t 'dadus_test_kliente_esplika' %} ({{ kodigu_minutu }} min)</p>
         </div>
     </div>
     <p class="small text-muted"><i class="fa fa-info-circle"></i> {% t 'dadus_test_online_esplika' %}</p>

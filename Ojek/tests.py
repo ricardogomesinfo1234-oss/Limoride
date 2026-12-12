@@ -3356,3 +3356,17 @@ class DadusTestPajinaTest(TestCase):
         self.assertContains(self.client.get(reverse('dadus_test')), 'kliente.test@limoride.tl')
         self.client.post(reverse('dadus_test_kliente', args=['hamoos']))
         self.assertFalse(User.objects.filter(username='kliente.test@limoride.tl').exists())
+
+    def test_loke_pajina_kliente_test(self):
+        """Butaun Loke pájina Kliente: link token -> tama hanesan kliente test, dala ida de'it."""
+        r = self.client.post(reverse('dadus_test_kliente', args=['loke']))
+        self.assertEqual(r.status_code, 302)
+        url = r['Location'].split('testserver', 1)[-1]
+        self.assertIn('/dadus-test-tama/', url)
+        kliente = self.client_class()
+        r = kliente.get(url)
+        self.assertRedirects(r, reverse('home'), fetch_redirect_response=False)
+        self.assertEqual(int(kliente.session['_auth_user_id']),
+                         User.objects.get(username='kliente.test@limoride.tl').pk)
+        self.assertEqual(self.client_class().get(url).status_code, 404)          # dala rua: la bele
+        self.assertEqual(self.client_class().get(url[:-3] + 'xx/').status_code, 404)  # token sala

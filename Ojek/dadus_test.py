@@ -9,9 +9,12 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group, User
+from django.core import signing
+from django.core.cache import cache
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -238,6 +241,12 @@ def dadus_test_kliente(request, aksaun):
             tb_log.rai(request, 'dadus_test', f"Kodigu login kliente test: {KLIENTE_TEST['email']}")
             messages.warning(request, f"{tradus('dadus_test_kodigu')} {KLIENTE_TEST['email']}: {kodigu} "
                                       f"({settings.KODIGU_VALIDU_MINUTU} min)")
+    elif aksaun == 'loke':
+        # Loke pájina kliente (tab foun) ho konta kliente test, la presiza kodigu email
+        user = kliente_test() or kria_kliente_test()
+        token = signing.dumps(user.pk, salt=SALT_TAMA)
+        tb_log.rai(request, 'dadus_test', f"Loke pájina kliente test: {KLIENTE_TEST['email']}")
+        return redirect(_url_klien(request, reverse('dadus_test_tama', args=[token])))
     elif aksaun == 'hamoos':
         if User.objects.filter(username=KLIENTE_TEST['email'], groups__name='Kliente').delete()[0]:
             tb_log.rai(request, 'dadus_test', f"Hamoos kliente test: {KLIENTE_TEST['email']}")
@@ -245,3 +254,36 @@ def dadus_test_kliente(request, aksaun):
     else:
         raise Http404
     return redirect('dadus_test')
+
+
+SALT_TAMA = 'dadus_test_tama'
+TAMA_SEGUNDU = 120      # link loke pájina kliente test validu minutu 2, uza dala ida de'it
+
+
+def _url_klien(request, path):
+    """URL zona kliente husi painel: '/painel/...' -> '/...', 'painel.host' -> 'host', porta 8001 -> 8000."""
+    from Main.zona import JALUR_PAINEL
+    if path.startswith(JALUR_PAINEL + '/'):
+        path = path[len(JALUR_PAINEL):]
+    host = request.get_host()
+    if getattr(settings, 'ZONA_FIXU', '') != 'jalur' and getattr(settings, 'ZONA_PISAH', True):
+        if host.lower().startswith(settings.PREFIX_PAINEL):
+            host = host[len(settings.PREFIX_PAINEL):]
+        elif host.endswith(':' + settings.PORTA_PAINEL):
+            host = host[:-len(settings.PORTA_PAINEL)] + '8000'
+    return f'{request.scheme}://{host}{path}'
+
+
+def dadus_test_tama(request, token):
+    """Zona kliente: tama ho konta KLIENTE TEST de'it (token husi Admin, minutu 2, dala ida), depois ba mapa."""
+    from account.views import tama_perangkat
+    from account.seguransa import tau_perangkat
+    try:
+        pk = signing.loads(token, salt=SALT_TAMA, max_age=TAMA_SEGUNDU)
+    except signing.BadSignature:
+        raise Http404
+    user = kliente_test()
+    if user is None or user.pk != pk or not user.is_active or not cache.add(f'{SALT_TAMA}:{token}', 1, TAMA_SEGUNDU * 2):
+        raise Http404
+    tama_perangkat(request, user)
+    return tau_perangkat(redirect('home'), user)
