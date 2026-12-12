@@ -3340,3 +3340,19 @@ class DadusTestPajinaTest(TestCase):
         self.client.force_login(staff)
         self.client.post(reverse('dadus_test_kria', args=['kareta']))
         self.assertFalse(tb_driver.objects.filter(email='driver.kareta.test@limoride.tl').exists())
+
+    def test_kliente_test_login_ho_kodigu(self):
+        """Kliente test: kodigu husi pájina Dadus Test -> app tama (la haruka kodigu foun) -> konfirma OK."""
+        import re
+        self.client.post(reverse('dadus_test_kliente', args=['kria']))
+        r = self.client.post(reverse('dadus_test_kliente', args=['kodigu']), follow=True)
+        kodigu = re.search(r'kliente\.test@limoride\.tl: (\d{6})', r.content.decode()).group(1)
+        app = self.client_class()
+        with mock.patch('api.views._haruka_kodigu') as haruka:
+            app.post(reverse('api_kliente_tama'), {'email': 'kliente.test@limoride.tl'})
+            haruka.assert_not_called()        # kodigu ativu ona: la haruka foun
+        r = app.post(reverse('api_kliente_konfirma'), {'email': 'kliente.test@limoride.tl', 'kodigu': kodigu})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(self.client.get(reverse('dadus_test')), 'kliente.test@limoride.tl')
+        self.client.post(reverse('dadus_test_kliente', args=['hamoos']))
+        self.assertFalse(User.objects.filter(username='kliente.test@limoride.tl').exists())

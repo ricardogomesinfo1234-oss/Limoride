@@ -1,9 +1,11 @@
-"""Dadus Test (Admin): kria / hamoos driver test (Kareta 5-7-15 kadeira, Motor Kiik, Motor Boot) ho butaun,
+"""Dadus Test (Admin): kria / hamoos driver test (Kareta 5-7-15 kadeira, Motor Kiik, Motor Boot) no kliente test
+ho butaun,
 no haree tarifa ne'ebé sistema uza ba kareta test ida-idak (1, 5, 10 km). Komandu
 `kria_driver_kareta_test` uza funsaun hanesan."""
 from datetime import date
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group, User
@@ -14,7 +16,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from account.decorators import GRUPU_KELOLA, allowed_users
-from account.models import tb_log
+from account.models import tb_kliente, tb_kodigu, tb_log
 from Main.lian import tradus
 from .depozitu import aumenta_depozitu, garante_depozitu
 from .distansia import folin_tuir_tabela, tabela_tarifa, tarifa_kareta_ba
@@ -47,6 +49,35 @@ DRIVER_TEST = {
         'lat': -8.5530, 'lng': 125.5680, 'kareta_tambahan': [],
     },
 }
+
+
+KLIENTE_TEST = {'naran': 'Kliente Test', 'email': 'kliente.test@limoride.tl', 'telefone': '77000001'}
+
+
+def kliente_test():
+    return User.objects.filter(username=KLIENTE_TEST['email'], groups__name='Kliente').first()
+
+
+def kria_kliente_test():
+    """Kria ka atualiza kliente test (grupu Kliente + telefone). Login kliente = email + kodigu (haree kodigu_kliente_test)."""
+    with transaction.atomic():
+        user, _ = User.objects.get_or_create(username=KLIENTE_TEST['email'], defaults={'email': KLIENTE_TEST['email']})
+        user.email = KLIENTE_TEST['email']
+        user.first_name = KLIENTE_TEST['naran']
+        user.is_active = True
+        user.set_unusable_password()
+        user.save()
+        user.groups.add(Group.objects.get_or_create(name='Kliente')[0])
+        tb_kliente.objects.update_or_create(user=user, defaults={
+            'nasaun': 'Timor-Leste', 'kodigu_nasaun': '+670', 'numeru_telefone': KLIENTE_TEST['telefone']})
+    return user
+
+
+def kodigu_kliente_test():
+    """Kodigu login foun ba kliente test (email test la iha duni, entaun kodigu hatudu iha pájina Dadus Test).
+    Kodigu ativu = sistema la haruka kodigu foun bainhira kliente hakerek email iha app / web."""
+    user = kliente_test()
+    return tb_kodigu.kria(user) if user else None
 
 
 def _dadus(tipu):
@@ -155,7 +186,10 @@ def dadus_test(request):
         saldo = driver.depozitu.saldo if driver and hasattr(driver, 'depozitu') else None
         lista.append({'tipu': tipu, 'dadus': d, 'driver': driver, 'online': online, 'saldo': saldo,
                       'veikulu': _veikulu(tipu)})
-    return render(request, 'Ojek/dadus_test.html', {'lista': lista, 'km_test': KM_TEST})
+    kliente = kliente_test()
+    return render(request, 'Ojek/dadus_test.html', {
+        'lista': lista, 'km_test': KM_TEST, 'kliente_dadus': KLIENTE_TEST, 'kliente': kliente,
+        'kliente_pedidu': kliente.pedidu.count() if kliente else 0, 'kodigu_minutu': settings.KODIGU_VALIDU_MINUTU})
 
 
 @require_POST
@@ -186,4 +220,28 @@ def dadus_test_hamoos(request, tipu):
 def dadus_test_online(request, tipu):
     if online_driver_test(tipu):
         messages.success(request, 'dadus_test_online_ok')
+    return redirect('dadus_test')
+
+
+@require_POST
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def dadus_test_kliente(request, aksaun):
+    """Kliente test: kria (ka reset), kodigu login foun, ka hamoos."""
+    if aksaun == 'kria':
+        kria_kliente_test()
+        tb_log.rai(request, 'dadus_test', f"Kria kliente test: {KLIENTE_TEST['email']}")
+        messages.success(request, 'dadus_test_kliente_ok')
+    elif aksaun == 'kodigu':
+        kodigu = kodigu_kliente_test()
+        if kodigu:
+            tb_log.rai(request, 'dadus_test', f"Kodigu login kliente test: {KLIENTE_TEST['email']}")
+            messages.warning(request, f"{tradus('dadus_test_kodigu')} {KLIENTE_TEST['email']}: {kodigu} "
+                                      f"({settings.KODIGU_VALIDU_MINUTU} min)")
+    elif aksaun == 'hamoos':
+        if User.objects.filter(username=KLIENTE_TEST['email'], groups__name='Kliente').delete()[0]:
+            tb_log.rai(request, 'dadus_test', f"Hamoos kliente test: {KLIENTE_TEST['email']}")
+            messages.success(request, 'dadus_test_hamoos_ok')
+    else:
+        raise Http404
     return redirect('dadus_test')

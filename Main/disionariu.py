@@ -724,6 +724,11 @@ DATA = [
     ('dadus_test_hamoos_konfirma', "Hamoos driver test ne'e no nia pedidu hotu?", 'Hapus driver uji ini beserta semua pesanannya?', 'Delete this test driver and all its orders?', 'Apagar este motorista de teste e todos os pedidos?'),
     ('dadus_test_online_ok', 'Driver test online ona (minutu 3).', 'Driver uji online (3 menit).', 'Test driver online (3 minutes).', 'Motorista de teste online (3 minutos).'),
     ('dadus_test_tarifa', "Tarifa ne'ebé sistema uza", 'Tarif yang dipakai sistem', 'Fare used by the system', 'Tarifa usada pelo sistema'),
+    ('dadus_test_kliente_esplika', "Login kliente = email + kodigu. Email test la iha duni: klik Kodigu login uluk, depois hakerek email iha app / web, no hatama kodigu ne'ebé hatudu iha ne'e.", 'Login kliente = email + kode. Email uji tidak benar-benar ada: klik Kode login dulu, lalu ketik email di app / web, dan masukkan kode yang tampil di sini.', 'Client login = email + code. The test email does not really exist: click Login code first, then type the email in the app / web and enter the code shown here.', 'Login do cliente = email + código. O email de teste não existe: clique primeiro em Código de login, depois escreva o email na app / web e introduza o código mostrado aqui.'),
+    ('dadus_test_kodigu_butaun', 'Kodigu login', 'Kode login', 'Login code', 'Código de login'),
+    ('dadus_test_kodigu', 'Kodigu login kliente test', 'Kode login kliente uji', 'Test client login code', 'Código de login do cliente de teste'),
+    ('dadus_test_kliente_ok', 'Kliente test prontu ona.', 'Kliente uji siap.', 'Test client ready.', 'Cliente de teste pronto.'),
+    ('dadus_test_pedidu', 'Pedidu', 'Pesanan', 'Orders', 'Pedidos'),
     ('tarifa_jeral_kareta', 'Tarifa jerál Kareta', 'Tarif umum Mobil', 'General car fare', 'Tarifa geral de carro'),
 ]
 

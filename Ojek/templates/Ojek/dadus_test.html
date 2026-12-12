@@ -72,6 +72,37 @@
         </div>
     </div>
     {% endfor %}
+    {# Kliente test: login = email + kodigu (kodigu hatudu iha ne'e tanba email test la iha duni) #}
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title">
+                <i class="fa fa-user"></i> {{ kliente_dadus.naran }}
+                {% if not kliente %}<span class="badge badge-light border ml-1">{% t 'dadus_test_seidauk' %}</span>{% endif %}
+            </div>
+            <div class="text-nowrap">
+                <form method="post" action="{% url 'dadus_test_kliente' 'kria' %}" class="d-inline">
+                    {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-magic"></i> {% t 'dadus_test_kria' %}</button>
+                </form>
+                {% if kliente %}
+                <form method="post" action="{% url 'dadus_test_kliente' 'kodigu' %}" class="d-inline">
+                    {% csrf_token %}<button type="submit" class="btn btn-warning btn-sm"><i class="fa fa-key"></i> {% t 'dadus_test_kodigu_butaun' %}</button>
+                </form>
+                <a href="{% url 'kliente_detail' kliente.pk %}" class="btn btn-light btn-sm border"><i class="fa fa-eye"></i></a>
+                <form method="post" action="{% url 'dadus_test_kliente' 'hamoos' %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos|escapejs }}');">
+                    {% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm"><i class="fa fa-trash"></i></button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        <div class="ibox-body">
+            <p class="mb-2 small">
+                <i class="fa fa-envelope text-muted"></i> <b>{{ kliente_dadus.email }}</b>
+                &nbsp;·&nbsp; <i class="fa fa-phone text-muted"></i> +670 {{ kliente_dadus.telefone }}
+                {% if kliente %}&nbsp;·&nbsp; <i class="fa fa-file-text-o text-muted"></i> {% t 'dadus_test_pedidu' %}: <b>{{ kliente_pedidu }}</b>{% endif %}
+            </p>
+            <p class="small text-muted mb-0"><i class="fa fa-info-circle"></i> {% t 'dadus_test_kliente_esplika' %} ({{ kodigu_minutu }} min)</p>
+        </div>
+    </div>
     <p class="small text-muted"><i class="fa fa-info-circle"></i> {% t 'dadus_test_online_esplika' %}</p>
 </div>
 {% endblock %}
