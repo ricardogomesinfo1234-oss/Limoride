@@ -3439,3 +3439,19 @@ class DriverOnlineKlienteTest(TestCase):
         admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
         self.client.force_login(admin)
         self.assertNotEqual(self.client.get(reverse('driver_online_kliente')).status_code, 200)
+
+
+class TarifaAumentaZeroTest(TestCase):
+    """Tarifa ho Aumenta $0 (ex. '6 km $6' iha database): folin kada km = folin / km, folin sa'e tuir distánsia.
+    Hanesan folinTarifa (mapa.js) no TabelaTarifa.folin (Dart, test/tarifa_test.dart)."""
+
+    def test_folin_sae_tuir_km(self):
+        from .distansia import folin_tuir_tabela as f
+        agya = {'lista': [[6, 6.0]], 'aumenta': 0.0, 'km_hahu': 6.0}
+        self.assertEqual([f'{f(km, agya):.2f}' for km in (1, 2.3, 5, 5.56, 10)], ['1.00', '3.00', '5.00', '6.00', '10.00'])
+        avanza = {'lista': [[300, 500.0]], 'aumenta': 0.0, 'km_hahu': 300.0}
+        self.assertEqual(f'{f(5.56, avanza):.2f}', '10.00')
+        normal = {'lista': [[1, 3.0]], 'aumenta': 3.0, 'km_hahu': 1.0}
+        self.assertEqual([f'{f(km, normal):.2f}' for km in (1, 2, 5.56)], ['3.00', '6.00', '18.00'])
+        manual = {'lista': [[1, 2.0], [2, 3.0], [3, 4.0]], 'aumenta': 0.0}
+        self.assertEqual([f'{f(km, manual):.2f}' for km in (1, 3, 5)], ['2.00', '4.00', '6.67'])

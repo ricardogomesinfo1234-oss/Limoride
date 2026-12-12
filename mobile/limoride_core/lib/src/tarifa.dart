@@ -13,8 +13,21 @@ class TabelaTarifa {
         aumenta = ((j['aumenta'] as num?) ?? 0).toDouble(),
         kmHahu = (j['km_hahu'] as num?)?.toDouble();
 
+  /// Tarifa ho Aumenta = $0 no liña ida (ex. '6 km $6'): folin kada km = folin / km
+  /// (hanesan folin_kada_km_tabela Python / folinKadaKm JS). null = tarifa normál.
+  double? get folinKadaKm {
+    if (lista.isEmpty || aumenta > 0) return null;
+    final km = kmHahu ?? (lista.length == 1 ? lista[0][0] : 0);
+    return km > 0 ? lista[0][1] / km : null;
+  }
+
   double folin(double km) {
     if (lista.isEmpty) return 0;
+    final kadaKm = folinKadaKm;
+    if (kadaKm != null) {
+      final kmTomak = (km - 0.000001).ceil();
+      return (kadaKm * (kmTomak < 1 ? 1 : kmTomak) * 100).round() / 100; // 5 km x $1 = $5
+    }
     if (kmHahu != null) {
       final tan = (km - kmHahu! - 0.000001).ceil();
       return lista[0][1] + aumenta * (tan < 0 ? 0 : tan);
@@ -26,11 +39,15 @@ class TabelaTarifa {
     }
     final ikus = lista.last;
     final tan = (dist - ikus[0]).ceil();
-    return ikus[1] + aumenta * (tan < 0 ? 0 : tan);
+    // Aumenta $0: km liu liña ikus sura ho folin kada km liña ikus
+    final aum = aumenta > 0 ? aumenta : (ikus[0] > 0 ? ikus[1] / ikus[0] : 0);
+    return ((ikus[1] + aum * (tan < 0 ? 0 : tan)) * 100).round() / 100;
   }
 
   String teks([int maks = 3]) {
     if (lista.isEmpty) return '';
+    final kadaKm = folinKadaKm;
+    if (kadaKm != null) return '\$${kadaKm.toStringAsFixed(2)}/km';
     final partes = kmHahu != null
         ? ['${km(kmHahu!)} km \$${lista[0][1].toStringAsFixed(2)}']
         : lista.take(maks).map((r) => '${km(r[0])} km \$${r[1].toStringAsFixed(2)}').toList();

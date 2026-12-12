@@ -64,6 +64,11 @@ def folin_tuir_tabela(km, tabela):
     """Folin ba distansia 'km' tuir tabela. KM la tomak sa'e ba km tuir mai (2.3 km = 3 km); minimu 1 km.
     Liu km ikus iha tabela: folin km ikus + aumenta x km hira tan. (Hanesan folinTarifa() iha mapa.js)"""
     lista = tabela['lista']
+    kada_km = folin_kada_km_tabela(tabela)
+    if kada_km is not None:
+        # Tarifa ho Aumenta = $0 (ex. '6 km $6'): folin kada km = folin / km, sura tuir km tomak (5 km = $5)
+        km_tomak = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
+        return (kada_km * km_tomak).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     if tabela.get('km_hahu'):
         # Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan (sa'e ba tomak)
         tan = max(0, ceil(Decimal(str(km)) - Decimal(str(tabela['km_hahu'])) - Decimal('0.000001')))
@@ -75,7 +80,27 @@ def folin_tuir_tabela(km, tabela):
             return Decimal(str(folin))
     km_ikus, folin_ikus = lista[-1]
     tan = max(0, ceil(dist - Decimal(str(km_ikus))))
-    return Decimal(str(folin_ikus)) + Decimal(str(tabela['aumenta'])) * tan
+    aumenta = Decimal(str(tabela['aumenta']))
+    if aumenta <= 0 and Decimal(str(km_ikus)) > 0:
+        # Aumenta $0: km liu liña ikus sura ho folin kada km liña ikus (folin sa'e nafatin tuir distánsia)
+        aumenta = Decimal(str(folin_ikus)) / Decimal(str(km_ikus))
+    return (Decimal(str(folin_ikus)) + aumenta * tan).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
+def folin_kada_km_tabela(tabela):
+    """Tarifa ne'ebé la iha Aumenta kada KM ($0) no liña ida de'it (otomátiku ka manuál ho KM ida):
+    folin kada km = folin / km (ex. '6 km $6' -> $1/km), nune'e folin sa'e tuir distánsia.
+    None = tarifa normál (iha aumenta ka tabela KM barak). Hanesan folinKadaKm() iha mapa.js no Dart."""
+    lista = tabela.get('lista') or []
+    if not lista or float(tabela.get('aumenta') or 0) > 0:
+        return None
+    if tabela.get('km_hahu'):
+        km, folin = Decimal(str(tabela['km_hahu'])), Decimal(str(lista[0][1]))
+    elif len(lista) == 1:
+        km, folin = Decimal(str(lista[0][0])), Decimal(str(lista[0][1]))
+    else:
+        return None
+    return folin / km if km > 0 else None
 
 
 def _normal(teks):

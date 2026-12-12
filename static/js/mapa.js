@@ -296,8 +296,21 @@ function distansiaKm(lat1, lng1, lat2, lng2) {
 // ---------- Tarifa tuir KM (Admin hatama kada jenis kendaraan) ----------
 // tabela = { lista: [[km, folin], ...], aumenta: folin kada km tan depois km ikus }. Hanesan folin_tuir_tabela() iha distansia.py:
 // km la tomak sa'e ba km tuir mai (2.3 km = 3 km), minimu 1 km.
+// Tarifa ho Aumenta = $0 no liña ida (ex. '6 km $6'): folin kada km = folin / km (hanesan folin_kada_km_tabela Python).
+// null = tarifa normál.
+function folinKadaKm(tabela) {
+    var lista = tabela.lista || [];
+    if (!lista.length || (tabela.aumenta || 0) > 0) { return null; }
+    var km = tabela.km_hahu ? tabela.km_hahu : (lista.length === 1 ? lista[0][0] : 0);
+    return km > 0 ? lista[0][1] / km : null;
+}
+
 function folinTarifa(tabela, km) {
     var lista = tabela.lista;
+    var kadaKm = folinKadaKm(tabela);
+    if (kadaKm !== null) {
+        return Math.round(kadaKm * Math.max(1, Math.ceil(km - 0.000001)) * 100) / 100;   // 5 km x $1 = $5
+    }
     if (tabela.km_hahu) {
         // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan
         return lista[0][1] + tabela.aumenta * Math.max(0, Math.ceil(km - tabela.km_hahu - 0.000001));
@@ -308,11 +321,15 @@ function folinTarifa(tabela, km) {
         if (lista[i][0] >= dist) { return lista[i][1]; }
     }
     var ikus = lista[lista.length - 1];
-    return ikus[1] + tabela.aumenta * Math.max(0, Math.ceil(dist - ikus[0]));
+    // Aumenta $0: km liu liña ikus sura ho folin kada km liña ikus
+    var aumenta = (tabela.aumenta || 0) > 0 ? tabela.aumenta : (ikus[0] > 0 ? ikus[1] / ikus[0] : 0);
+    return Math.round((ikus[1] + aumenta * Math.max(0, Math.ceil(dist - ikus[0]))) * 100) / 100;
 }
 
 // Tekstu badak: "1 km $1.50 · 2 km $2.00 · 3 km $2.50 · +$0.50/km"
 function teksTarifa(tabela, maks) {
+    var kadaKm = folinKadaKm(tabela);
+    if (kadaKm !== null) { return '$' + kadaKm.toFixed(2) + '/km'; }
     var lista = tabela.km_hahu
         ? [tabela.km_hahu + ' km $' + tabela.lista[0][1].toFixed(2)]
         : tabela.lista.slice(0, maks || 3).map(function (r) { return r[0] + ' km $' + r[1].toFixed(2); });

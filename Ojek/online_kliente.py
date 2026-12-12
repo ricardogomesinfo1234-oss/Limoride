@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from account.decorators import KLIENTE, allowed_users
 from .depozitu import driver_bloku
-from .distansia import tarifa_json
+from .distansia import folin_kada_km_tabela, tarifa_json
 from .mapa_driver import ONLINE_SEGUNDU
 from .models import PEDIDU_LA_O, tb_driver, tb_pedidu
 from .views import _karetas_driver
@@ -21,6 +21,9 @@ def teks_tarifa(tabela):
     if not tabela or not tabela.get('lista'):
         return ''
     lista = tabela['lista']
+    kada_km = folin_kada_km_tabela(tabela)
+    if kada_km is not None:
+        return f'${kada_km:.2f}/km'
     if tabela.get('km_hahu'):
         partes = [f"{tabela['km_hahu']:g} km ${lista[0][1]:.2f}"]
     else:

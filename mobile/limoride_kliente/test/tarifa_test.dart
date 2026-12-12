@@ -1,0 +1,27 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:limoride_core/limoride_core.dart';
+
+/// TabelaTarifa.folin tenke hanesan folin_tuir_tabela (Ojek/distansia.py) no folinTarifa (static/js/mapa.js).
+void main() {
+  TabelaTarifa tb(Map<String, dynamic> j) => TabelaTarifa.fromJson(j);
+  List<String> folin(TabelaTarifa t) => [1, 2.3, 5, 5.56, 10].map((km) => t.folin(km.toDouble()).toStringAsFixed(2)).toList();
+
+  test("Aumenta \$0 '6 km \$6' -> \$1/km", () {
+    final t = tb({'lista': [[6, 6.0]], 'aumenta': 0.0, 'km_hahu': 6.0});
+    expect(folin(t), ['1.00', '3.00', '5.00', '6.00', '10.00']);
+    expect(t.teks(), '\$1.00/km');
+  });
+
+  test("Aumenta \$0 '300 km \$500' -> \$1.67/km", () {
+    expect(folin(tb({'lista': [[300, 500.0]], 'aumenta': 0.0, 'km_hahu': 300.0})),
+        ['1.67', '5.00', '8.33', '10.00', '16.67']);
+  });
+
+  test('Tarifa normál 1 km \$3 + \$3/km la troka', () {
+    expect(folin(tb({'lista': [[1, 3.0]], 'aumenta': 3.0, 'km_hahu': 1.0})), ['3.00', '9.00', '15.00', '18.00', '30.00']);
+  });
+
+  test('Manuál KM barak ho aumenta \$0: liu liña ikus sura ho folin kada km liña ikus', () {
+    expect(folin(tb({'lista': [[1, 2.0], [2, 3.0], [3, 4.0]], 'aumenta': 0.0})), ['2.00', '4.00', '6.67', '8.00', '13.33']);
+  });
+}
