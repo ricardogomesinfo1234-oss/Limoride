@@ -17,6 +17,8 @@ class _TrokaPasswordEkranState extends State<TrokaPasswordEkran> {
   final _foun = TextEditingController();
   final _foun2 = TextEditingController();
   bool _hein = false;
+  // Ikon matan: hatudu / subar password (kada kampu)
+  final _subar = [true, true, true];
 
   Future<void> _rai() async {
     if (_foun.text != _foun2.text) {
@@ -56,11 +58,11 @@ class _TrokaPasswordEkranState extends State<TrokaPasswordEkran> {
             decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(12)),
             child: Text(t('tenke_troka_password')),
           ),
-        TextField(controller: _tuan, obscureText: true, decoration: InputDecoration(labelText: t('lbl_old_password'))),
+        _kampu(0, _tuan, t('lbl_old_password')),
         const SizedBox(height: 12),
-        TextField(controller: _foun, obscureText: true, decoration: InputDecoration(labelText: t('lbl_new_password1'))),
+        _kampu(1, _foun, t('lbl_new_password1')),
         const SizedBox(height: 12),
-        TextField(controller: _foun2, obscureText: true, decoration: InputDecoration(labelText: t('lbl_new_password2'))),
+        _kampu(2, _foun2, t('lbl_new_password2')),
         const SizedBox(height: 22),
         ElevatedButton(
           onPressed: _hein ? null : _rai,
@@ -70,4 +72,18 @@ class _TrokaPasswordEkranState extends State<TrokaPasswordEkran> {
       ]),
     );
   }
+
+  /// Kampu password ho ikon matan (klik = hatudu / subar password), hanesan web
+  Widget _kampu(int i, TextEditingController c, String label) => TextField(
+        controller: c,
+        obscureText: _subar[i],
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: IconButton(
+            tooltip: t('hatudu_password'),
+            icon: Icon(_subar[i] ? Icons.visibility : Icons.visibility_off),
+            onPressed: () => setState(() => _subar[i] = !_subar[i]),
+          ),
+        ),
+      );
 }
