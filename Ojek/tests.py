@@ -1,4 +1,4 @@
-import io
+﻿import io
 import json
 import shutil
 import tempfile
@@ -3612,3 +3612,69 @@ class KoinPremiuTest(TestCase):
                          [('Kaos Driver', 'pendente', 0), ('Helm Driver', '', 9)])
         self.assertEqual(j['hetan'][0]['premiu'], 'Kaos Driver')
         self.assertEqual(api.get(j['premiu'][0]['foto']).status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TEST, ZONA_PISAH=False)
+class KomentariuTest(TestCase):
+    """Komentáriu / keixa: kliente / driver haruka (viajen rasik de'it, foto opsionál), Admin / Staff hatán,
+    foto na'in ka internu de'it, API app."""
+
+    def setUp(self):
+        from .dadus_test import kria_driver_test, kria_kliente_test
+        for naran in ('Admin', 'Staff', 'Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        self.staff = User.objects.create_user('staff-kom', password='x-Stf-12345')
+        self.staff.groups.add(Group.objects.get(name='Staff'))
+        self.driver, _ = kria_driver_test('motor_kiik')
+        self.kliente = kria_kliente_test()
+        self.seluk = User.objects.create_user('kliente-seluk', email='seluk@x.tl', password='x-Kl-12345')
+        self.seluk.groups.add(Group.objects.get(name='Kliente'))
+        self.pedidu = tb_pedidu.objects.create(kliente=self.kliente, driver=self.driver, foti_lat=-8.55,
+                                               foti_lng=125.57, destinu_lat=-8.56, destinu_lng=125.58,
+                                               distansia_km=Decimal('2'), tarifa=Decimal('2'), status='remata')
+
+    def test_kliente_haruka_staff_hatan(self):
+        from .models import tb_komentariu
+        self.client.force_login(self.seluk)                # viajen ema seluk nian la bele hili
+        self.client.post(reverse('komentariu_hau'), {'tipu': 'viajen', 'pedidu': self.pedidu.pk, 'mensajem': 'x'})
+        self.assertFalse(tb_komentariu.objects.exists())
+        self.client.force_login(self.kliente)
+        self.assertContains(self.client.get(reverse('komentariu_hau')), f'#{self.pedidu.pk}')
+        r = self.client.post(reverse('komentariu_hau'), {'tipu': 'viajen', 'pedidu': self.pedidu.pk,
+                                                       'mensajem': 'Driver tarde liu', 'foto': foto()})
+        self.assertRedirects(r, reverse('komentariu_hau'), fetch_redirect_response=False)
+        k = tb_komentariu.objects.get()
+        self.assertEqual((k.user, k.husi, k.pedidu, k.status), (self.kliente, 'kliente', self.pedidu, 'foun'))
+        self.assertTrue(k.foto.name.startswith('komentariu/'))
+        self.assertEqual(self.client.get(reverse('komentariu_foto', args=[k.pk])).status_code, 200)
+        self.assertNotEqual(self.client.get(reverse('komentariu_lista')).status_code, 200)   # kliente la bele
+        self.client.force_login(self.seluk)
+        self.assertEqual(self.client.get(reverse('komentariu_foto', args=[k.pk])).status_code, 404)
+        # Staff: haree, hatán
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse('komentariu_lista')), 'Driver tarde liu')
+        self.assertEqual(self.client.get(reverse('komentariu_foto', args=[k.pk])).status_code, 200)
+        self.client.post(reverse('komentariu_detail', args=[k.pk]), {'status': 'rezolve', 'resposta': 'Ami koalia ona ho driver.'})
+        k.refresh_from_db()
+        self.assertEqual((k.status, k.resposta, k.responde_husi), ('rezolve', 'Ami koalia ona ho driver.', self.staff))
+        self.client.force_login(self.kliente)
+        self.assertContains(self.client.get(reverse('komentariu_hau')), 'Ami koalia ona ho driver.')
+
+    def test_api_driver_komentariu(self):
+        from rest_framework.authtoken.models import Token
+        from rest_framework.test import APIClient
+        from .models import tb_komentariu
+        api = APIClient()
+        api.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.get_or_create(user=self.driver.user)[0].key)
+        j = api.get('/api/v1/komentariu/').json()
+        self.assertEqual([p['id'] for p in j['pedidu']], [self.pedidu.pk])
+        self.assertIn('Kliente Test', j['pedidu'][0]['teks'])          # driver haree naran kliente
+        self.assertEqual(api.post('/api/v1/komentariu/', {'tipu': 'aplikasaun', 'mensajem': '  '}, format='json').status_code, 400)
+        r = api.post('/api/v1/komentariu/', {'tipu': 'aplikasaun', 'mensajem': 'Mapa lento'}, format='json')
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.json()['lista'][0]['mensajem'], 'Mapa lento')
+        self.assertEqual(tb_komentariu.objects.get().husi, 'driver')
+        r = api.post('/api/v1/komentariu/', {'tipu': 'viajen', 'pedidu': str(self.pedidu.pk), 'mensajem': 'Kliente la selu',
+                                             'foto': foto()}, format='multipart')
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(api.get(r.json()['lista'][0]['foto']).status_code, 200)

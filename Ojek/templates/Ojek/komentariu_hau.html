@@ -1,0 +1,58 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-commenting"></i> {% t 'menu_komentariu' %}</h1>
+    <p class="text-muted mb-0">{% t 'komentariu_esplika' %}</p>
+</div>
+<div class="page-content">
+    {# Haruka komentáriu / keixa foun #}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-pencil"></i> {% t 'komentariu_foun' %}</div></div>
+        <div class="ibox-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{% tr field.name 'lbl_komentariu_' field.label %}</label>
+                    {{ field }}
+                    {% if field.name == 'pedidu' %}<small class="text-muted">{% t 'komentariu_pedidu_esplika' %}</small>{% endif %}
+                    {% for erro in field.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary"><i class="fa fa-paper-plane"></i> {% t 'komentariu_haruka' %}</button>
+            </form>
+        </div>
+    </div>
+
+    {# Komentáriu ne'ebé haruka ona + resposta Admin #}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-history"></i> {% t 'komentariu_hau_lista' %}</div></div>
+        <div class="ibox-body">
+            {% for k in lista %}
+            <div class="border rounded p-2 mb-2">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge badge-light border">{% tr k.tipu 'komentariu_tipu_' k.get_tipu_display %}</span>
+                        {% if k.pedidu_id %}<span class="badge badge-light border">#{{ k.pedidu_id }}</span>{% endif %}
+                        <small class="text-muted">{{ k.data|date:"d/m/Y H:i" }}</small>
+                    </div>
+                    {% include "Ojek/_komentariu_status.html" with status=k.status %}
+                </div>
+                <div class="mt-1" style="white-space:pre-wrap">{{ k.mensajem }}</div>
+                {% if k.foto %}<a href="{% url 'komentariu_foto' k.pk %}" target="_blank"><img src="{% url 'komentariu_foto' k.pk %}" alt="" style="max-width:120px;max-height:120px;border-radius:8px" class="mt-1"></a>{% endif %}
+                {% if k.resposta %}
+                <div class="mt-2 p-2 rounded" style="background:#eef6ff">
+                    <small class="font-weight-bold text-primary"><i class="fa fa-reply"></i> {% t 'komentariu_resposta_admin' %}</small>
+                    <small class="text-muted">{{ k.data_resposta|date:"d/m/Y H:i" }}</small>
+                    <div style="white-space:pre-wrap">{{ k.resposta }}</div>
+                </div>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-center text-muted mb-0">{% t 'komentariu_mamuk' %}</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

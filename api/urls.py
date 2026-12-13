@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, Kviews, Dviews, Xviews, Tviews, Pviews
+from . import views, Kviews, Dviews, Xviews, Tviews, Pviews, Fviews
 
 # API v1 ba aplikasaun Flutter (LIMORIDE Kliente no LIMORIDE Driver). Header: 'Authorization: Token <token>'
 urlpatterns = [
@@ -55,4 +55,7 @@ urlpatterns = [
     # Premiu tuir bintang Rankin (kliente no driver)
     path('koin/', Pviews.koin, name='api_koin'),
     path('koin/premiu/<int:pk>/foto/', Pviews.premiu_foto, name='api_premiu_foto'),
+    # Komentáriu / keixa (kliente no driver)
+    path('komentariu/', Fviews.komentariu, name='api_komentariu'),
+    path('komentariu/<int:pk>/foto/', Fviews.komentariu_foto, name='api_komentariu_foto'),
 ]

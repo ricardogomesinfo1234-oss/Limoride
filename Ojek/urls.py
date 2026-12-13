@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente, koin_views
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente, koin_views, komentariu_views
 
 urlpatterns = [
     # Mapa no bokin
@@ -61,6 +61,11 @@ urlpatterns = [
     path('koin/premiu/<int:pk>/hamoos/', koin_views.premiu_hamoos, name='premiu_hamoos'),
     path('koin/hetan/<int:pk>/<str:aksaun>/', koin_views.premiu_responde, name='premiu_responde'),
     path('koin-hau/', koin_views.koin_hau, name='koin_hau'),
+    # Komentáriu / keixa: kliente / driver haruka, Admin / Staff hatán
+    path('komentariu-hau/', komentariu_views.komentariu_hau, name='komentariu_hau'),
+    path('komentariu/', komentariu_views.komentariu_lista, name='komentariu_lista'),
+    path('komentariu/<int:pk>/', komentariu_views.komentariu_detail, name='komentariu_detail'),
+    path('komentariu/<int:pk>/foto/', komentariu_views.komentariu_foto, name='komentariu_foto'),
     path('tarifa-km/kurangu/tambah/', Fviews.komisaun_tambah, name='komisaun_tambah'),
     path('tarifa-km/kurangu/<int:pk>/edit/', Fviews.komisaun_edit, name='komisaun_edit'),
     path('tarifa-km/kurangu/<int:pk>/hamoos/', Fviews.komisaun_hamoos, name='komisaun_hamoos'),

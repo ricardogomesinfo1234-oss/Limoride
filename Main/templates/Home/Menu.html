@@ -44,6 +44,7 @@
         {% if bele_kelola %}
         <a href="{% url 'koin_admin' %}" class="{% if nama_url == 'koin_admin' or nama_url == 'premiu_tambah' or nama_url == 'premiu_edit' %}ativu{% endif %}"><i class="fa fa-gift"></i><span>{% t 'menu_koin_premiu' %}</span>{% if koin_troka_foun %}<b class="badge badge-danger">{{ koin_troka_foun }}</b>{% endif %}</a>
         {% endif %}
+        <a href="{% url 'komentariu_lista' %}" class="{% if nama_url == 'komentariu_lista' or nama_url == 'komentariu_detail' %}ativu{% endif %}"><i class="fa fa-commenting"></i><span>{% t 'menu_komentariu' %}</span>{% if komentariu_foun %}<b class="badge badge-danger">{{ komentariu_foun }}</b>{% endif %}</a>
         <a href="{% url 'relatoriu' %}" class="{% if nama_url == 'relatoriu' %}ativu{% endif %}"><i class="fa fa-line-chart"></i><span>{% t 'menu_relatoriu' %}</span></a>
 
         {% if superadmin %}
@@ -66,6 +67,7 @@
     {% if menu_chat %}
     <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>
     {% endif %}
+    <a href="{% url 'komentariu_hau' %}" class="menu-okos-item{% if nama_url == 'komentariu_hau' %} ativu{% endif %}"><i class="fa fa-commenting"></i><span>{% t 'menu_komentariu' %}</span></a>
     <a href="{% url 'nada_konfigurasaun' %}" class="menu-okos-item{% if nama_url == 'nada_konfigurasaun' %} ativu{% endif %}"><i class="fa fa-music"></i><span>{% t 'menu_nada' %}</span></a>
 
     {% elif group == 'Driver' %}
@@ -82,6 +84,7 @@
     {% if menu_chat %}
     <a href="{% url 'chat_lista' %}" class="menu-okos-item{% if nama_url == 'chat_lista' or nama_url == 'chat_pajina' %} ativu{% endif %}"><i class="fa fa-comments"></i><span>{% t 'chat' %}</span></a>
     {% endif %}
+    <a href="{% url 'komentariu_hau' %}" class="menu-okos-item{% if nama_url == 'komentariu_hau' %} ativu{% endif %}"><i class="fa fa-commenting"></i><span>{% t 'menu_komentariu' %}</span></a>
     <a href="{% url 'nada_konfigurasaun' %}" class="menu-okos-item{% if nama_url == 'nada_konfigurasaun' %} ativu{% endif %}"><i class="fa fa-music"></i><span>{% t 'menu_nada' %}</span></a>
     {% endif %}
 </nav>

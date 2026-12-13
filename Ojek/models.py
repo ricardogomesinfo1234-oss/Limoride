@@ -705,3 +705,31 @@ class tb_premiu_hetan(models.Model):
 
     def __str__(self):
         return f'{self.user} | {self.naran_premiu} | {self.tinan} | {self.status}'
+
+
+class tb_komentariu(models.Model):
+    """Komentáriu / keixa husi kliente ka driver: kona-ba aplikasaun, problema ho driver / kliente iha viajen,
+    sujestaun. Admin / Staff haree, hatán no muda status."""
+    TIPU = [('aplikasaun', 'Kona-ba Aplikasaun'), ('viajen', 'Problema ho Driver / Kliente'),
+            ('sujestaun', 'Sujestaun'), ('seluk', 'Seluk')]
+    STATUS = [('foun', 'Foun'), ('prosesu', 'Iha Prosesu'), ('rezolve', 'Rezolve Ona')]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='komentariu', verbose_name='Husi')
+    husi = models.CharField(max_length=7, choices=KOIN_BA, verbose_name='Kliente / Driver')
+    tipu = models.CharField(max_length=10, choices=TIPU, default='aplikasaun', verbose_name='Tipu')
+    pedidu = models.ForeignKey('tb_pedidu', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='komentariu', verbose_name='Viajen (opsionál)')
+    mensajem = models.TextField(max_length=2000, verbose_name='Komentáriu')
+    foto = models.ImageField(upload_to=DalanAleatoriu('komentariu/'), blank=True, verbose_name='Foto (opsionál)')
+    status = models.CharField(max_length=8, choices=STATUS, default='foun', verbose_name='Status')
+    resposta = models.TextField(max_length=2000, blank=True, verbose_name='Resposta Admin')
+    responde_husi = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                      verbose_name='Resposta husi')
+    data_resposta = models.DateTimeField(null=True, blank=True, verbose_name='Data Resposta')
+    data = models.DateTimeField(auto_now_add=True, verbose_name='Data')
+
+    class Meta:
+        ordering = ['-id']
+        verbose_name = 'Komentáriu'
+
+    def __str__(self):
+        return f'#{self.pk} {self.user} | {self.tipu} | {self.status}'

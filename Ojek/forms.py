@@ -658,3 +658,82 @@ class PremiuForm(ErroTetunMixin, forms.ModelForm):
             'foto': forms.ClearableFileInput(attrs={'class': 'form-control-file', 'accept': 'image/*'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
         }
+
+
+def pedidu_ba_komentariu(user):
+    """Viajen 20 ikus husi kliente / driver ne'e (bele hili iha komentáriu kona-ba driver / kliente)."""
+    from django.db.models import Q
+    return (tb_pedidu.objects.filter(Q(kliente=user) | Q(driver__user=user))
+            .select_related('kliente', 'driver').order_by('-id')[:20])
+
+
+def pedidu_label(p, user):
+    """'#12 · 13/12/2026 · Naran ema seluk' (driver haree naran kliente, kliente haree naran driver)."""
+    from django.utils import timezone
+    if p.driver and p.driver.user_id == user.pk:
+        ema = (p.kliente.get_full_name() or p.kliente.username) if p.kliente else ''
+    else:
+        ema = p.driver.naran_kompletu if p.driver else ''
+    return f'#{p.pk} · {timezone.localtime(p.data_pedidu).strftime("%d/%m/%Y")} · {ema}'
+
+
+class KomentariuForm(ErroTetunMixin, forms.ModelForm):
+    """Kliente / driver haruka komentáriu ka keixa. Viajen: hili husi viajen rasik de'it. Foto kompresa
+    (EXIF / GPS hamoos)."""
+    class Meta:
+        from .models import tb_komentariu
+        model = tb_komentariu
+        fields = ['tipu', 'pedidu', 'mensajem', 'foto']
+        widgets = {
+            'tipu': forms.Select(attrs={'class': 'form-control'}),
+            'pedidu': forms.Select(attrs={'class': 'form-control'}),
+            'mensajem': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'maxlength': 2000}),
+            'foto': forms.ClearableFileInput(attrs={'class': 'form-control-file', 'accept': 'image/*'}),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        lista = list(pedidu_ba_komentariu(user)) if user else []
+        self.fields['pedidu'].queryset = tb_pedidu.objects.filter(pk__in=[p.pk for p in lista])
+        self.fields['pedidu'].choices = [('', '---------')] + [(p.pk, pedidu_label(p, user)) for p in lista]
+        self.fields['tipu'].choices = [(v, tradus(f'komentariu_tipu_{v}')) for v, _ in self.fields['tipu'].choices]
+
+    def clean_mensajem(self):
+        teks = (self.cleaned_data.get('mensajem') or '').strip()
+        if not teks:
+            raise ValidationError(tradus('komentariu_erro_mamuk'))
+        return teks
+
+    def clean_foto(self):
+        from PIL import Image, ImageOps
+        arkivu = self.cleaned_data.get('foto')
+        if not arkivu or not hasattr(arkivu, 'size') or arkivu == self.initial.get('foto'):
+            return arkivu
+        if arkivu.size > TAMANU_MAKS:
+            raise ValidationError(tradus('chat_erro_foto'))
+        try:
+            arkivu.seek(0)
+            img = ImageOps.exif_transpose(Image.open(arkivu)).convert('RGB')
+            img.thumbnail((1600, 1600))
+        except Exception:
+            raise ValidationError(tradus('chat_erro_foto'))
+        buf = io.BytesIO()
+        img.save(buf, 'JPEG', quality=80, optimize=True)
+        return ContentFile(buf.getvalue(), name='foto.jpg')
+
+
+class KomentariuRespostaForm(ErroTetunMixin, forms.ModelForm):
+    """Admin / Staff: hatán komentáriu no muda status."""
+    class Meta:
+        from .models import tb_komentariu
+        model = tb_komentariu
+        fields = ['status', 'resposta']
+        widgets = {
+            'status': forms.Select(attrs={'class': 'form-control'}),
+            'resposta': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'maxlength': 2000}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['status'].choices = [(v, tradus(f'komentariu_status_{v}')) for v, _ in self.fields['status'].choices]

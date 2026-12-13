@@ -1114,6 +1114,10 @@ class _MapaEkranState extends State<MapaEkran> {
         if (_ime?.koinAtivu == true)
           MenuOkosItem(Icons.card_giftcard, t('menu_koin'),
               () => _baMenu(_ime?.email == emailKlienteTest ? 7 : 6, const KoinEkran())),
+        // Komentáriu / keixa: numeru tuir menu opsionál iha leten (Dadus Test, Premiu)
+        MenuOkosItem(Icons.rate_review, t('menu_komentariu'),
+            () => _baMenu(6 + (_ime?.email == emailKlienteTest ? 1 : 0) + (_ime?.koinAtivu == true ? 1 : 0),
+                const KomentariuEkran())),
         MenuOkosItem(Icons.power_settings_new, t('menu_sai'), _sai),
       ];
 

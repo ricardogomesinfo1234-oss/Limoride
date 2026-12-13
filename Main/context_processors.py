@@ -89,6 +89,7 @@ def lian(request):
         # Driver seidauk troka password husi admin: menu no butaun la ativu (Layout body class)
         'tenke_troka_pw': group == 'Driver' and tenke_troka_password(request.user),
         **_koin(group),
+        **_komentariu(group),
     }
 
 
@@ -102,4 +103,9 @@ def _koin(group):
     return {'koin_ativu': tb_koin_konfig.objects.filter(pk=1, ativu=True).exists()}
 
 
-
+def _komentariu(group):
+    """Admin / Staff: total komentáriu foun (badge iha menu Komentáriu)."""
+    if group not in GRUPU_INTERNU:
+        return {}
+    from Ojek.models import tb_komentariu
+    return {'komentariu_foun': tb_komentariu.objects.filter(status='foun').count()}

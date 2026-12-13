@@ -23,6 +23,7 @@ BELE_KLIEN = {
     'nada_konfigurasaun',
     'driver_online_kliente',
     'koin_hau',     # Premiu tuir bintang (kliente)
+    'komentariu_hau', 'komentariu_foto',     # Komentáriu / keixa (kliente)
     'dadus_test_tama',      # Admin loke pájina kliente ho konta kliente test (Ojek/dadus_test.py)
 }
 BELE_PAINEL = {
@@ -51,6 +52,8 @@ BELE_PAINEL = {
     # Koin no Premiu: admin + pájina Koin driver
     'koin_admin', 'koin_konfig', 'premiu_tambah', 'premiu_edit', 'premiu_hamoos', 'premiu_responde',
     'koin_hau',
+    # Komentáriu / keixa: driver haruka, Admin / Staff hatán
+    'komentariu_hau', 'komentariu_foto', 'komentariu_lista', 'komentariu_detail',
 }
 # Ema la login bele asesu (halo la presiza login)
 PUBLIKU_KLIEN = {'home', 'troka_lian',

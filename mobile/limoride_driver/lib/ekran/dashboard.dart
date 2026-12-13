@@ -659,6 +659,9 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         MenuOkosItem(Icons.lock, t('troka_password'), () => _baMenu(8, const TrokaPasswordEkran())),
         // Premiu (bintang): mosu de'it se admin ativa (ime.koin_ativu); iha okos liu atu menu seluk nia numeru la muda
         if (_ime?.koinAtivu == true) MenuOkosItem(Icons.card_giftcard, t('menu_koin'), () => _baMenu(9, const KoinEkran())),
+        // Komentáriu / keixa: numeru tuir menu Premiu (opsionál) iha leten
+        MenuOkosItem(Icons.rate_review, t('menu_komentariu'),
+            () => _baMenu(_ime?.koinAtivu == true ? 10 : 9, const KomentariuEkran())),
         MenuOkosItem(Icons.logout, t('menu_sai'), _sai),
       ];
 

@@ -1,0 +1,55 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-commenting"></i> {% t 'menu_komentariu' %}
+        {% if total_foun %}<span class="badge badge-danger">{{ total_foun }} {% t 'komentariu_status_foun' %}</span>{% endif %}</h1>
+    <p class="text-muted mb-0">{% t 'komentariu_admin_esplika' %}</p>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head">
+            <form method="get" class="form-inline">
+                <select name="status" class="form-control form-control-sm mr-2 mb-1" onchange="this.form.submit()">
+                    <option value="">{% t 'komentariu_status_hotu' %}</option>
+                    {% for v, l in status_lista %}<option value="{{ v }}"{% if v == status %} selected{% endif %}>{% tr v 'komentariu_status_' l %}</option>{% endfor %}
+                </select>
+                <select name="tipu" class="form-control form-control-sm mr-2 mb-1" onchange="this.form.submit()">
+                    <option value="">{% t 'komentariu_tipu_hotu' %}</option>
+                    {% for v, l in tipu_lista %}<option value="{{ v }}"{% if v == tipu %} selected{% endif %}>{% tr v 'komentariu_tipu_' l %}</option>{% endfor %}
+                </select>
+                <select name="husi" class="form-control form-control-sm mb-1" onchange="this.form.submit()">
+                    <option value="">{% t 'komentariu_husi_hotu' %}</option>
+                    <option value="kliente"{% if husi == 'kliente' %} selected{% endif %}>Kliente</option>
+                    <option value="driver"{% if husi == 'driver' %} selected{% endif %}>Driver</option>
+                </select>
+            </form>
+        </div>
+        <div class="ibox-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>#</th><th>{% t 'data' %}</th><th>{% t 'koin_uza_nain' %}</th><th>{% t 'lbl_komentariu_tipu' %}</th>
+                        <th>{% t 'lbl_komentariu_mensajem' %}</th><th>Status</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                    {% for k in lista %}
+                    <tr class="{% if k.status == 'foun' %}font-weight-bold{% endif %}">
+                        <td>{{ k.pk }}</td>
+                        <td class="text-nowrap">{{ k.data|date:"d/m/Y H:i" }}</td>
+                        <td>{{ k.user.get_full_name|default:k.user.username }}<br><small class="text-muted">{% if k.husi == 'driver' %}Driver{% else %}Kliente{% endif %} · ID {{ k.user.pk }}</small></td>
+                        <td>{% tr k.tipu 'komentariu_tipu_' k.get_tipu_display %}{% if k.pedidu_id %}<br><small class="text-muted">{% t 'menu_pedidu' %} #{{ k.pedidu_id }}</small>{% endif %}</td>
+                        <td style="max-width:360px">{{ k.mensajem|truncatechars:120 }}{% if k.foto %} <i class="fa fa-picture-o text-muted"></i>{% endif %}</td>
+                        <td>{% include "Ojek/_komentariu_status.html" with status=k.status %}</td>
+                        <td class="text-right"><a href="{% url 'komentariu_detail' k.pk %}" class="btn btn-sm btn-primary"><i class="fa fa-reply"></i> {% t 'komentariu_hatan' %}</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
