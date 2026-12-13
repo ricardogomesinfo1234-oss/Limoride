@@ -677,6 +677,16 @@ def pedidu_label(p, user):
     return f'#{p.pk} · {timezone.localtime(p.data_pedidu).strftime("%d/%m/%Y")} · {ema}'
 
 
+def tipu_komentariu(user):
+    """Tipu komentáriu ne'ebé uza-na'in bele hili: kliente iha 'viajen' (Problema ho driver), driver lae."""
+    from .koin import koin_ba
+    from .models import tb_komentariu
+    tipu = [v for v, _ in tb_komentariu.TIPU]
+    if user is None or koin_ba(user) != 'kliente':
+        tipu.remove('viajen')
+    return tipu
+
+
 class KomentariuForm(ErroTetunMixin, forms.ModelForm):
     """Kliente / driver haruka komentáriu ka keixa. Viajen: hili husi viajen rasik de'it. Foto kompresa
     (EXIF / GPS hamoos)."""
@@ -697,13 +707,23 @@ class KomentariuForm(ErroTetunMixin, forms.ModelForm):
         lista = list(pedidu_ba_komentariu(user)) if user else []
         self.fields['pedidu'].queryset = tb_pedidu.objects.filter(pk__in=[p.pk for p in lista])
         self.fields['pedidu'].choices = [('', '---------')] + [(p.pk, pedidu_label(p, user)) for p in lista]
-        self.fields['tipu'].choices = [(v, tradus(f'komentariu_tipu_{v}')) for v, _ in self.fields['tipu'].choices]
+        # 'Problema ho driver' + hili viajen: kliente de'it (driver la fó komentáriu kona-ba driver)
+        tipu = tipu_komentariu(user)
+        self.fields['tipu'].choices = [(v, tradus(f'komentariu_tipu_{v}')) for v in tipu]
+        if 'viajen' not in tipu:
+            del self.fields['pedidu']
 
     def clean_mensajem(self):
         teks = (self.cleaned_data.get('mensajem') or '').strip()
         if not teks:
             raise ValidationError(tradus('komentariu_erro_mamuk'))
         return teks
+
+    def clean(self):
+        dadus = super().clean()
+        if dadus.get('tipu') != 'viajen':
+            dadus['pedidu'] = None          # viajen hili de'it ba 'Problema ho driver'
+        return dadus
 
     def clean_foto(self):
         from PIL import Image, ImageOps

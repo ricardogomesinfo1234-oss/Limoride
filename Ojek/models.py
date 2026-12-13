@@ -710,7 +710,7 @@ class tb_premiu_hetan(models.Model):
 class tb_komentariu(models.Model):
     """Komentáriu / keixa husi kliente ka driver: kona-ba aplikasaun, problema ho driver / kliente iha viajen,
     sujestaun. Admin / Staff haree, hatán no muda status."""
-    TIPU = [('aplikasaun', 'Kona-ba Aplikasaun'), ('viajen', 'Problema ho Driver / Kliente'),
+    TIPU = [('aplikasaun', 'Kona-ba Aplikasaun'), ('viajen', 'Problema ho Driver'),
             ('sujestaun', 'Sujestaun'), ('seluk', 'Seluk')]
     STATUS = [('foun', 'Foun'), ('prosesu', 'Iha Prosesu'), ('rezolve', 'Rezolve Ona')]
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='komentariu', verbose_name='Husi')

@@ -8,7 +8,7 @@ from rest_framework.response import Response
 
 from account.models import tb_log
 from Main.lian import tradus
-from Ojek.forms import KomentariuForm, pedidu_ba_komentariu, pedidu_label
+from Ojek.forms import KomentariuForm, pedidu_ba_komentariu, pedidu_label, tipu_komentariu
 from Ojek.komentariu_views import rai_komentariu
 from Ojek.models import tb_komentariu
 from .erro import erro_form
@@ -31,8 +31,10 @@ def _komentariu_dict(request, k):
 def _lista(request):
     user = request.user
     return {
-        'tipu': [{'id': v, 'naran': tradus(f'komentariu_tipu_{v}')} for v, _ in tb_komentariu.TIPU],
-        'pedidu': [{'id': p.pk, 'teks': pedidu_label(p, user)} for p in pedidu_ba_komentariu(user)],
+        # 'viajen' (Problema ho driver) + lista viajen: kliente de'it
+        'tipu': [{'id': v, 'naran': tradus(f'komentariu_tipu_{v}')} for v in tipu_komentariu(user)],
+        'pedidu': ([{'id': p.pk, 'teks': pedidu_label(p, user)} for p in pedidu_ba_komentariu(user)]
+                   if 'viajen' in tipu_komentariu(user) else []),
         'lista': [_komentariu_dict(request, k) for k in tb_komentariu.objects.filter(user=user)[:30]],
     }
 

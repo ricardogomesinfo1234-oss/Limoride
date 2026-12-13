@@ -10,10 +10,10 @@
     <div class="ibox">
         <div class="ibox-head"><div class="ibox-title"><i class="fa fa-pencil"></i> {% t 'komentariu_foun' %}</div></div>
         <div class="ibox-body">
-            <form method="post" enctype="multipart/form-data">
+            <form method="post" enctype="multipart/form-data" id="form-komentariu">
                 {% csrf_token %}
                 {% for field in form %}
-                <div class="form-group">
+                <div class="form-group"{% if field.name == 'pedidu' %} id="grupu-pedidu"{% endif %}>
                     <label for="{{ field.id_for_label }}">{% tr field.name 'lbl_komentariu_' field.label %}</label>
                     {{ field }}
                     {% if field.name == 'pedidu' %}<small class="text-muted">{% t 'komentariu_pedidu_esplika' %}</small>{% endif %}
@@ -21,7 +21,25 @@
                 </div>
                 {% endfor %}
                 <button type="submit" class="btn btn-primary"><i class="fa fa-paper-plane"></i> {% t 'komentariu_haruka' %}</button>
+                <button type="reset" class="btn btn-light"><i class="fa fa-times"></i> {% t 'komentariu_kansela' %}</button>
             </form>
+            <script>
+            // Viajen (opsionál) mosu de'it ba 'Problema ho driver' (kliente); aplikasaun / sujestaun / seluk = subar
+            (function () {
+                var form = document.getElementById('form-komentariu');
+                var tipu = form.querySelector('[name="tipu"]');
+                var grupu = document.getElementById('grupu-pedidu');
+                if (!tipu || !grupu) return;
+                function hatudu() {
+                    var viajen = tipu.value === 'viajen';
+                    grupu.style.display = viajen ? '' : 'none';
+                    if (!viajen) grupu.querySelector('select').value = '';
+                }
+                tipu.addEventListener('change', hatudu);
+                form.addEventListener('reset', function () { setTimeout(hatudu, 0); });
+                hatudu();
+            })();
+            </script>
         </div>
     </div>
 

@@ -3640,6 +3640,10 @@ class KomentariuTest(TestCase):
         self.assertFalse(tb_komentariu.objects.exists())
         self.client.force_login(self.kliente)
         self.assertContains(self.client.get(reverse('komentariu_hau')), f'#{self.pedidu.pk}')
+        # Kona-ba aplikasaun: viajen la rai (viajen ba 'Problema ho driver' de'it)
+        self.client.post(reverse('komentariu_hau'), {'tipu': 'aplikasaun', 'pedidu': self.pedidu.pk, 'mensajem': 'Mapa lento'})
+        self.assertIsNone(tb_komentariu.objects.get().pedidu)
+        tb_komentariu.objects.all().delete()
         r = self.client.post(reverse('komentariu_hau'), {'tipu': 'viajen', 'pedidu': self.pedidu.pk,
                                                        'mensajem': 'Driver tarde liu', 'foto': foto()})
         self.assertRedirects(r, reverse('komentariu_hau'), fetch_redirect_response=False)
@@ -3667,14 +3671,16 @@ class KomentariuTest(TestCase):
         api = APIClient()
         api.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.get_or_create(user=self.driver.user)[0].key)
         j = api.get('/api/v1/komentariu/').json()
-        self.assertEqual([p['id'] for p in j['pedidu']], [self.pedidu.pk])
-        self.assertIn('Kliente Test', j['pedidu'][0]['teks'])          # driver haree naran kliente
+        # Driver: la iha 'Problema ho driver' no lista viajen (kliente de'it mak fó komentáriu kona-ba driver)
+        self.assertEqual([x['id'] for x in j['tipu']], ['aplikasaun', 'sujestaun', 'seluk'])
+        self.assertEqual(j['pedidu'], [])
+        self.assertEqual(api.post('/api/v1/komentariu/', {'tipu': 'viajen', 'pedidu': self.pedidu.pk,
+                                                          'mensajem': 'x'}, format='json').status_code, 400)
         self.assertEqual(api.post('/api/v1/komentariu/', {'tipu': 'aplikasaun', 'mensajem': '  '}, format='json').status_code, 400)
         r = api.post('/api/v1/komentariu/', {'tipu': 'aplikasaun', 'mensajem': 'Mapa lento'}, format='json')
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(r.json()['lista'][0]['mensajem'], 'Mapa lento')
         self.assertEqual(tb_komentariu.objects.get().husi, 'driver')
-        r = api.post('/api/v1/komentariu/', {'tipu': 'viajen', 'pedidu': str(self.pedidu.pk), 'mensajem': 'Kliente la selu',
-                                             'foto': foto()}, format='multipart')
+        r = api.post('/api/v1/komentariu/', {'tipu': 'seluk', 'mensajem': 'Foto erro', 'foto': foto()}, format='multipart')
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(api.get(r.json()['lista'][0]['foto']).status_code, 200)

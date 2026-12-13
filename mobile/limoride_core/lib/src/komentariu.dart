@@ -57,7 +57,11 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
     }
     setState(() => _haruka = true);
     try {
-      final kampu = <String, String>{'tipu': _tipu, 'mensajem': teks, if (_pedidu != null) 'pedidu': '$_pedidu'};
+      final kampu = <String, String>{
+        'tipu': _tipu,
+        'mensajem': teks,
+        if (_tipu == 'viajen' && _pedidu != null) 'pedidu': '$_pedidu',
+      };
       final j = _foto == null
           ? await Api.i.post('komentariu/', kampu)
           : await Api.i.postArkivu('komentariu/', kampu, 'foto', _foto!);
@@ -75,6 +79,16 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
     } finally {
       if (mounted) setState(() => _haruka = false);
     }
+  }
+
+  void _kansela() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _teks.clear();
+      _foto = null;
+      _pedidu = null;
+      _tipu = 'aplikasaun';
+    });
   }
 
   static Color _korStatus(String status) => switch (status) {
@@ -119,17 +133,23 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           DropdownButtonFormField<String>(
+            key: ValueKey('tipu-$_tipu'),       // Kansela: fila ba 'aplikasaun'
             initialValue: _tipu,
             decoration: InputDecoration(labelText: t('lbl_komentariu_tipu'), border: const OutlineInputBorder()),
             items: [
               for (final x in (d['tipu'] as List).cast<Map>())
                 DropdownMenuItem(value: '${x['id']}', child: Text('${x['naran']}')),
             ],
-            onChanged: (v) => setState(() => _tipu = v ?? 'aplikasaun'),
+            onChanged: (v) => setState(() {
+              _tipu = v ?? 'aplikasaun';
+              if (_tipu != 'viajen') _pedidu = null;
+            }),
           ),
-          if (pedidu.isNotEmpty) ...[
+          // Viajen (opsionál): mosu de'it ba 'Problema ho driver' (kliente)
+          if (_tipu == 'viajen' && pedidu.isNotEmpty) ...[
             const SizedBox(height: 10),
             DropdownButtonFormField<int?>(
+              key: ValueKey('pedidu-$_pedidu'),
               initialValue: _pedidu,
               isExpanded: true,
               decoration: InputDecoration(
@@ -166,13 +186,26 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
               const Icon(Icons.check_circle, color: Kor.matak),
               IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _foto = null)),
             ],
-            const Spacer(),
-            FilledButton.icon(
-              onPressed: _haruka ? null : _harukaKomentariu,
-              icon: _haruka
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.send),
-              label: Text(t('komentariu_haruka')),
+          ]),
+          const SizedBox(height: 10),
+          // Butaun Kansela (hamoos formulariu) no Haruka
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _haruka ? null : _kansela,
+                icon: const Icon(Icons.close),
+                label: Text(t('komentariu_kansela')),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _haruka ? null : _harukaKomentariu,
+                icon: _haruka
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.send),
+                label: Text(t('komentariu_haruka')),
+              ),
             ),
           ]),
         ]),
