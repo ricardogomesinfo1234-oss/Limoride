@@ -647,13 +647,14 @@ class tb_notifikasaun(models.Model):
 
 KOIN_BA = [('kliente', 'Kliente'), ('driver', 'Driver')]
 STATUS_LOKE_TAKA = [('loke', 'Loke'), ('taka', 'Taka')]
-BINTANG_ESKOLLA = [(1, '1 ★'), (2, '2 ★★'), (3, '3 ★★★'), (4, '4 ★★★★'), (5, '5 ★★★★★')]
+FITUN_KADA_PREMIU = 5      # fitun 5 kada premiu: viajen to'o 'viajen' = fitun nakonu
 
 
 class tb_koin_konfig(models.Model):
     """Konfigurasaun menu Premiu (rejistu ida de'it). ativu = False: menu la mosu ba kliente no driver no
-    premiu la fó."""
+    viajen la konta. data_ativa: viajen konta hahú husi ne'e."""
     ativu = models.BooleanField(default=False, verbose_name='Menu Premiu Ativu')
+    data_ativa = models.DateTimeField(null=True, blank=True, verbose_name='Data Ativa')
 
     def __str__(self):
         return f"Premiu {'ativu' if self.ativu else 'la ativu'}"
@@ -664,47 +665,43 @@ class tb_koin_konfig(models.Model):
 
 
 class tb_premiu(models.Model):
-    """Premiu ba nivel bintang Rankin ida (1-5). Kliente / driver to'o bintang ne'e iha tinan ida -> hetan
-    automátiku."""
+    """Premiu tuir orden (viajen ki'ik ba boot), ex. Faru Kaos 10 -> Jaket 20 -> Helem 40. Fitun 5 nakonu
+    bainhira kliente / driver halo viajen hira ne'e (hahú husi premiu ikus ne'ebé foti)."""
     naran = models.CharField(max_length=100, verbose_name='Naran Premiu')
     deskrisaun = models.CharField(max_length=255, blank=True, verbose_name='Deskrisaun')
     foto = models.ImageField(upload_to=DalanAleatoriu('premiu/'), verbose_name='Foto Premiu')
-    bintang = models.PositiveSmallIntegerField(choices=BINTANG_ESKOLLA, default=1, verbose_name='Bintang Presiza')
+    viajen = models.PositiveIntegerField(default=10, verbose_name='Viajen atu Fitun Nakonu')
     ba = models.CharField(max_length=7, choices=KOIN_BA, verbose_name='Premiu ba')
     status = models.CharField(max_length=4, choices=STATUS_LOKE_TAKA, default='loke', verbose_name='Status')
 
     class Meta:
-        ordering = ['ba', 'bintang', 'id']
+        ordering = ['ba', 'viajen', 'id']
         verbose_name = 'Premiu'
 
     def __str__(self):
-        return f'{self.naran} ({self.bintang} bintang)'
+        return f'{self.naran} ({self.viajen} viajen)'
 
 
 class tb_premiu_hetan(models.Model):
-    """Premiu ne'ebé kliente / driver hetan automátiku (to'o bintang iha tinan ida). Admin entrega ka rejeita."""
+    """Kliente / driver foti premiu (fitun nakonu) -> fitun fila ba mamuk. Admin entrega ka rejeita
+    (rejeita = viajen fila fali ba kliente / driver)."""
     STATUS = [('pendente', 'Hein Entrega'), ('aprova', 'Entrega Ona'), ('rejeita', 'Rejeita')]
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='premiu_hetan', verbose_name='Uza-na\'in')
     premiu = models.ForeignKey(tb_premiu, on_delete=models.SET_NULL, null=True, related_name='hetan',
                                verbose_name='Premiu')
     naran_premiu = models.CharField(max_length=100, verbose_name='Naran Premiu')
-    bintang = models.PositiveSmallIntegerField(default=1, verbose_name='Bintang')
-    tinan = models.PositiveSmallIntegerField(verbose_name='Tinan')
-    viajen = models.PositiveIntegerField(default=0, verbose_name='Viajen (bainhira hetan)')
+    viajen = models.PositiveIntegerField(default=0, verbose_name='Viajen (bainhira foti)')
     status = models.CharField(max_length=8, choices=STATUS, default='pendente', verbose_name='Status')
-    data = models.DateTimeField(auto_now_add=True, verbose_name='Data Hetan')
+    data = models.DateTimeField(auto_now_add=True, verbose_name='Data Foti')
     data_responde = models.DateTimeField(null=True, blank=True, verbose_name='Data Entrega')
     responde_husi = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
                                       verbose_name='Entrega husi')
 
     class Meta:
         ordering = ['-id']
-        constraints = [models.UniqueConstraint(
-            fields=['user', 'premiu', 'tinan'], condition=models.Q(premiu__isnull=False),
-            name='premiu_hetan_dala_ida_tinan')]       # premiu ida = dala ida kada tinan
 
     def __str__(self):
-        return f'{self.user} | {self.naran_premiu} | {self.tinan} | {self.status}'
+        return f'{self.user} | {self.naran_premiu} | {self.status}'
 
 
 class tb_komentariu(models.Model):

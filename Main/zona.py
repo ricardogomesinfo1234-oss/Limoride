@@ -22,7 +22,7 @@ BELE_KLIEN = {
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
     'nada_konfigurasaun',
     'driver_online_kliente',
-    'koin_hau',     # Premiu tuir bintang (kliente)
+    'koin_hau', 'koin_foti',     # Premiu tuir fitun (kliente)
     'komentariu_hau', 'komentariu_foto',     # Komentáriu / keixa (kliente)
     'dadus_test_tama',      # Admin loke pájina kliente ho konta kliente test (Ojek/dadus_test.py)
 }
@@ -50,8 +50,8 @@ BELE_PAINEL = {
     'kartaun_lista', 'kartaun_imprime',
     'dadus_test', 'dadus_test_kria', 'dadus_test_hamoos', 'dadus_test_online', 'dadus_test_kliente',
     # Koin no Premiu: admin + pájina Koin driver
-    'koin_admin', 'koin_konfig', 'premiu_tambah', 'premiu_edit', 'premiu_hamoos', 'premiu_responde',
-    'koin_hau',
+    'koin_admin', 'koin_konfig', 'premiu_tambah', 'premiu_edit', 'premiu_hamoos', 'premiu_responde', 'premiu_foti_admin',
+    'koin_hau', 'koin_foti',
     # Komentáriu / keixa: driver haruka, Admin / Staff hatán
     'komentariu_hau', 'komentariu_foto', 'komentariu_lista', 'komentariu_detail',
 }

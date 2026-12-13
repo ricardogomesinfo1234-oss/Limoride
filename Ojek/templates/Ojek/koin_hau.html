@@ -5,52 +5,56 @@
     <h1 class="page-title"><i class="fa fa-gift"></i> {% t 'menu_koin' %}</h1>
 </div>
 <div class="page-content">
-    {# Bintang tinan ne'e (Rankin) #}
+    {# Viajen depois premiu ikus #}
     <div class="ibox text-center" style="background:linear-gradient(135deg,#1c1c5e,#2b2b8a);color:#fff">
         <div class="ibox-body py-4">
-            <div style="font-size:14px;opacity:.85">{% t 'premiu_bintang_hau' %} {{ b.tinan }}</div>
-            <div style="font-size:34px;color:#f6a53a;letter-spacing:4px">{% for ok in b.lista %}<i class="fa {% if ok %}fa-star{% else %}fa-star-o{% endif %}"></i>{% endfor %}</div>
-            <div style="font-size:22px;font-weight:800">{{ b.viajen }} {% t 'premiu_viajen' %}</div>
-            <div class="small mt-1" style="opacity:.85">
-                {% if b.tuir_mai %}{% t 'premiu_tuir_mai' %} <b>{{ b.tuir_mai }} {% t 'premiu_viajen' %}</b>{% else %}<b>{% t 'premiu_bintang_nakonu' %}</b>{% endif %}
-            </div>
+            <div style="font-size:14px;opacity:.85">{% t 'premiu_viajen_hau' %}</div>
+            <div style="font-size:40px;font-weight:800;line-height:1.1"><i class="fa fa-star" style="color:#f6a53a"></i> {{ viajen }}</div>
+            <div class="small mt-1" style="opacity:.85">{% t 'premiu_esplika' %}</div>
         </div>
     </div>
 
-    {# Premiu kada nivel bintang: progresu tuir viajen tinan ne'e; hetan automátiku #}
+    {% if nakonu_hotu %}
+    <div class="alert alert-success"><i class="fa fa-trophy"></i> <b>{% t 'premiu_nakonu_hotu' %}</b></div>
+    {% endif %}
+    {% for h in pendente %}
+    <div class="alert alert-warning"><i class="fa fa-hourglass-half"></i> {% t 'premiu_hein_entrega' %}: <b>{{ h.naran_premiu }}</b></div>
+    {% endfor %}
+
+    {# Premiu tuir orden: fitun 5 kada premiu #}
     <div class="ibox">
         <div class="ibox-head"><div class="ibox-title"><i class="fa fa-trophy text-warning"></i> {% t 'menu_koin' %}</div></div>
         <div class="ibox-body">
+            {% t 'premiu_foti_konfirma' as t_foti %}
             {% for item in lista %}{% with p=item.premiu %}
-            <div class="d-flex align-items-center border rounded p-2 mb-2{% if item.hetan %} border-success{% endif %}">
+            <div class="d-flex align-items-center border rounded p-2 mb-2{% if item.bele %} border-success{% endif %}">
                 <img src="{{ p.foto.url }}" alt="{{ p.naran }}" style="width:72px;height:72px;object-fit:cover;border-radius:10px" class="mr-3">
                 <div class="flex-grow-1">
-                    <div class="text-warning small">{% for _ in ''|center:item.nivel %}<i class="fa fa-star"></i>{% endfor %}</div>
-                    <b>{{ p.naran }}</b>
+                    <div style="color:#f6a53a;font-size:18px;letter-spacing:2px">{% for ok in item.fitun_lista %}<i class="fa {% if ok %}fa-star{% else %}fa-star-o{% endif %}"></i>{% endfor %}</div>
+                    <b>{{ forloop.counter }}. {{ p.naran }}</b>
                     {% if p.deskrisaun %}<div class="small text-muted">{{ p.deskrisaun }}</div>{% endif %}
-                    <div class="progress my-1" style="height:8px">
-                        <div class="progress-bar {% if item.bele %}bg-success{% else %}bg-warning{% endif %}" style="width:{{ item.persentu }}%"></div>
-                    </div>
                     <div class="small">
-                        <b>&ge; {{ item.limite }} {% t 'premiu_viajen' %}</b>
+                        <b>{% if item.bele %}{{ p.viajen }}{% else %}{{ viajen }}{% endif %} / {{ p.viajen }} {% t 'premiu_viajen' %}</b>
                         {% if not item.bele %}<span class="text-muted">· {% t 'koin_falta' %} {{ item.falta }}</span>{% endif %}
                     </div>
                 </div>
-                <div class="ml-2 text-right">
-                    {% if item.hetan.status == 'aprova' %}<span class="badge badge-success">{% t 'koin_status_aprova' %}</span>
-                    {% elif item.hetan.status == 'pendente' %}<span class="badge badge-warning">{% t 'premiu_hein_entrega' %}</span>
-                    {% elif item.hetan.status == 'rejeita' %}<span class="badge badge-danger">{% t 'koin_status_rejeita' %}</span>
-                    {% else %}<i class="fa fa-lock text-muted fa-lg"></i>{% endif %}
+                <div class="ml-2">
+                    {% if item.bele %}
+                    <form method="post" action="{% url 'koin_foti' p.pk %}" onsubmit="return confirm('{{ t_foti|escapejs }}');">
+                        {% csrf_token %}<button type="submit" class="btn btn-success btn-sm"><i class="fa fa-hand-paper-o"></i> {% t 'premiu_foti' %}</button>
+                    </form>
+                    {% else %}
+                    <i class="fa fa-lock text-muted fa-lg"></i>
+                    {% endif %}
                 </div>
             </div>
             {% endwith %}{% empty %}
             <p class="text-center text-muted mb-0">{% t 'premiu_mamuk' %}</p>
             {% endfor %}
-            <p class="small text-muted mb-0 mt-2"><i class="fa fa-info-circle"></i> {% t 'premiu_esplika' %}</p>
         </div>
     </div>
 
-    {# Premiu ne'ebé hetan ona #}
+    {# Premiu foti ona #}
     <div class="ibox">
         <div class="ibox-head"><div class="ibox-title"><i class="fa fa-history"></i> {% t 'premiu_hetan_hau' %}</div></div>
         <div class="ibox-body p-0">
@@ -58,7 +62,7 @@
                 {% for h in hetan %}
                 <tr>
                     <td class="text-nowrap">{{ h.data|date:"d/m/Y" }}</td>
-                    <td>{{ h.naran_premiu }} <span class="text-warning small">{% for _ in ''|center:h.bintang %}<i class="fa fa-star"></i>{% endfor %}</span> <small class="text-muted">{{ h.tinan }}</small></td>
+                    <td>{{ h.naran_premiu }} <small class="text-muted">({{ h.viajen }} {% t 'premiu_viajen' %})</small></td>
                     <td class="text-right">
                         {% if h.status == 'pendente' %}<span class="badge badge-warning">{% t 'premiu_hein_entrega' %}</span>
                         {% elif h.status == 'aprova' %}<span class="badge badge-success">{% t 'koin_status_aprova' %}</span>

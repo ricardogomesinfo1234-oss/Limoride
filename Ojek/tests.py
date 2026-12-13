@@ -3515,8 +3515,9 @@ class TarifaAumentaZeroTest(TestCase):
 
 @override_settings(ZONA_PISAH=False, MEDIA_ROOT=MEDIA_TEST)
 class KoinPremiuTest(TestCase):
-    """Premiu tuir bintang Rankin: kliente / driver to'o bintang (viajen remata iha tinan) -> hetan premiu
-    automátiku (dala ida kada tinan); admin entrega; menu Premiu mosu de'it se admin ativa."""
+    """Premiu tuir fitun: premiu iha orden ho fitun 5 (tuir viajen). Fitun nakonu -> bele foti; la foti ->
+    kontinua ba premiu tuir mai; foti -> fitun fila ba mamuk; rejeita -> viajen fila fali. Menu mosu de'it se
+    admin ativa."""
 
     def setUp(self):
         from .dadus_test import kria_driver_test, kria_kliente_test
@@ -3529,69 +3530,107 @@ class KoinPremiuTest(TestCase):
         self.kliente = kria_kliente_test()
         self.konfig = tb_koin_konfig.atual()
 
-    def _remata(self):
+    def _ativa(self):
+        from django.utils import timezone
+        self.konfig.ativu = True
+        self.konfig.data_ativa = timezone.now()
+        self.konfig.save()
+
+    def _remata(self, dala=1):
         from .views import _remata
-        p = tb_pedidu.objects.create(kliente=self.kliente, driver=self.driver, foti_lat=-8.55, foti_lng=125.57,
-                                     destinu_lat=-8.56, destinu_lng=125.58, distansia_km=Decimal('2'),
-                                     distansia_total_km=Decimal('2'), tarifa=Decimal('2'), status='kaer')
-        _remata(p)
-        return p
+        for _ in range(dala):
+            p = tb_pedidu.objects.create(kliente=self.kliente, driver=self.driver, foti_lat=-8.55, foti_lng=125.57,
+                                         destinu_lat=-8.56, destinu_lng=125.58, distansia_km=Decimal('2'),
+                                         distansia_total_km=Decimal('2'), tarifa=Decimal('2'), status='kaer')
+            _remata(p)
 
-    def _premiu(self, naran, bintang, ba='kliente'):
+    def _premiu(self, naran, viajen, ba='kliente'):
         from .models import tb_premiu
-        return tb_premiu.objects.create(naran=naran, bintang=bintang, ba=ba, foto=foto())
+        return tb_premiu.objects.create(naran=naran, viajen=viajen, ba=ba, foto=foto())
 
-    def test_premiu_automatiku_tuir_bintang_no_menu(self):
-        from .koin import atribui_pedidu
+    def test_fitun_nakonu_foti_reset_no_rejeita(self):
+        from .koin import premiu_hau, viajen_progresu
         from .models import tb_premiu_hetan
-        kaos = self._premiu('Kaos', 1)
-        self._premiu('Jaket', 2)                           # bintang 2 = 10 viajen
-        self._premiu('Kaos Driver', 1, ba='driver')
-        self._remata()                                     # menu la ativu: la hetan premiu
-        self.assertFalse(tb_premiu_hetan.objects.exists())
+        faru = self._premiu('Faru Kaos', 2)
+        jaket = self._premiu('Jaket', 4)
+        self._premiu('Kaos Driver', 2, ba='driver')
+        self._remata()                                     # menu la ativu: la konta
         self.client.force_login(self.kliente)
         self.assertEqual(self.client.get(reverse('koin_hau')).status_code, 404)
         self.assertNotContains(self.client.get(reverse('lista_pedidu')), reverse('koin_hau'))
-        self.konfig.ativu = True
-        self.konfig.save()
-        p = self._remata()
-        atribui_pedidu(p)                                  # dala ida de'it kada premiu kada tinan
-        hetan = tb_premiu_hetan.objects.get(user=self.kliente)
-        self.assertEqual((hetan.premiu, hetan.status, hetan.bintang), (kaos, 'pendente', 1))
-        self.assertEqual(tb_premiu_hetan.objects.get(user=self.driver.user).naran_premiu, 'Kaos Driver')
-        self.assertContains(self.client.get(reverse('lista_pedidu')), reverse('koin_hau'))
-        r = self.client.get(reverse('koin_hau'))
-        self.assertContains(r, 'Jaket')
-        self.assertNotContains(r, 'Kaos Driver')           # premiu driver la mosu ba kliente
-        self.assertContains(r, '2 ')                       # viajen 2 tinan ne'e
-
-    def test_admin_ativa_premiu_entrega_no_staff_la_bele(self):
-        from .models import tb_premiu, tb_premiu_hetan
-        self._remata()                                     # viajen antes menu ativu
+        self._ativa()
+        self.assertEqual(viajen_progresu(self.kliente), 0)
+        self._remata()
+        d = premiu_hau(self.kliente)
+        self.assertEqual((d['viajen'], d['lista'][0]['fitun'], d['lista'][0]['bele']), (1, 2, False))
+        self.client.post(reverse('koin_foti', args=[faru.pk]))      # fitun seidauk nakonu
+        self.assertFalse(tb_premiu_hetan.objects.exists())
+        self._remata(3)                                    # la foti Faru: kontinua to'o Jaket nakonu
+        d = premiu_hau(self.kliente)
+        self.assertEqual([i['fitun'] for i in d['lista']], [5, 5])
+        self.assertTrue(d['nakonu_hotu'])                  # nakonu hotu: tenke hili ida
+        self._remata()
+        self.assertEqual(viajen_progresu(self.kliente), 4)  # maksimu premiu boot liu
+        self.assertContains(self.client.get(reverse('koin_hau')), 'Jaket')
+        self.client.post(reverse('koin_foti', args=[jaket.pk]))
+        hetan = tb_premiu_hetan.objects.get()
+        self.assertEqual((hetan.premiu, hetan.status, hetan.viajen), (jaket, 'pendente', 4))
+        self.assertEqual(viajen_progresu(self.kliente), 0)          # foti: fitun fila ba mamuk
+        self.assertEqual(viajen_progresu(self.driver.user), 2)      # driver la mudansa
+        # Admin rejeita: viajen fila fali; foti Faru, entrega
         self.client.force_login(self.admin)
-        r = self.client.post(reverse('premiu_tambah'), {'ba': 'driver', 'bintang': '1', 'naran': 'Kaos LIMORIDE',
-                                                      'deskrisaun': '', 'status': 'loke', 'foto': foto()})
-        self.assertRedirects(r, reverse('koin_admin'), fetch_redirect_response=False)
-        p = tb_premiu.objects.get()
-        self.assertTrue(p.foto.name.startswith('premiu/'))
-        self.assertFalse(tb_premiu_hetan.objects.exists())             # menu seidauk ativu
+        self.assertContains(self.client.get(reverse('koin_admin')), 'Jaket')
+        self.client.post(reverse('premiu_responde', args=[hetan.pk, 'rejeita']))
+        self.assertEqual(viajen_progresu(self.kliente), 4)
+        self.client.force_login(self.kliente)
+        self.client.post(reverse('koin_foti', args=[faru.pk]))
+        self.assertEqual(viajen_progresu(self.kliente), 0)
+        faru_hetan = tb_premiu_hetan.objects.get(premiu=faru)
+        self.client.force_login(self.admin)
+        self.client.post(reverse('premiu_responde', args=[faru_hetan.pk, 'aprova']))
+        faru_hetan.refresh_from_db()
+        self.assertEqual((faru_hetan.status, faru_hetan.responde_husi), ('aprova', self.admin))
+        self._remata()
+        self.assertEqual(viajen_progresu(self.kliente), 1)          # hahú fali husi premiu dahuluk
+
+    def test_admin_konfig_premiu_no_staff_la_bele(self):
+        from .models import tb_premiu
+        self.client.force_login(self.admin)
         self.client.post(reverse('koin_konfig'), {'ativu': 'on'})
         self.konfig.refresh_from_db()
         self.assertTrue(self.konfig.ativu)
-        hetan = tb_premiu_hetan.objects.get()                          # ativa: driver to'o ona bintang 1
-        self.assertEqual(hetan.user, self.driver.user)
-        self.assertContains(self.client.get(reverse('koin_admin')), 'Kaos LIMORIDE')
-        self.client.post(reverse('premiu_responde', args=[hetan.pk, 'aprova']))
-        hetan.refresh_from_db()
-        self.assertEqual((hetan.status, hetan.responde_husi), ('aprova', self.admin))
-        self._remata()
-        self.assertEqual(tb_premiu_hetan.objects.count(), 1)           # la hetan fali iha tinan ne'e
+        self.assertIsNotNone(self.konfig.data_ativa)
+        r = self.client.post(reverse('premiu_tambah'), {'ba': 'driver', 'viajen': '0', 'naran': 'Kaos',
+                                                      'deskrisaun': '', 'status': 'loke', 'foto': foto()})
+        self.assertEqual(r.status_code, 200)                           # viajen 0 la bele
+        r = self.client.post(reverse('premiu_tambah'), {'ba': 'driver', 'viajen': '10', 'naran': 'Kaos LIMORIDE',
+                                                      'deskrisaun': '', 'status': 'loke', 'foto': foto()})
+        self.assertRedirects(r, reverse('koin_admin'), fetch_redirect_response=False)
+        p = tb_premiu.objects.get()
+        self.assertEqual(p.viajen, 10)
+        self.assertTrue(p.foto.name.startswith('premiu/'))
         self.client.post(reverse('premiu_hamoos', args=[p.pk]))
         self.assertFalse(tb_premiu.objects.exists())
         staff = User.objects.create_user('staff-koin', password='x-Stf-12345')
         staff.groups.add(Group.objects.get_or_create(name='Staff')[0])
         self.client.force_login(staff)
         self.assertNotEqual(self.client.get(reverse('koin_admin')).status_code, 200)
+
+    def test_admin_rankin_fitun_foti_ona(self):
+        from .koin import viajen_progresu
+        from .models import tb_premiu_hetan
+        self._ativa()
+        faru = self._premiu('Faru Kaos', 2)
+        self._premiu('Jaket', 4)
+        self._remata(3)
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse('koin_admin'))
+        self.assertContains(r, f'fitun-kliente-{self.kliente.pk}')            # klik naran -> menu
+        self.assertContains(r, reverse('premiu_foti_admin', args=[self.kliente.pk, faru.pk]))
+        self.client.post(reverse('premiu_foti_admin', args=[self.kliente.pk, faru.pk]))
+        hetan = tb_premiu_hetan.objects.get()
+        self.assertEqual((hetan.user, hetan.status, hetan.responde_husi), (self.kliente, 'aprova', self.admin))
+        self.assertEqual(viajen_progresu(self.kliente), 0)                     # Foti ona: fitun fila 0
 
     def test_api_premiu_driver(self):
         from rest_framework.authtoken.models import Token
@@ -3600,18 +3639,20 @@ class KoinPremiuTest(TestCase):
         api.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.get_or_create(user=self.driver.user)[0].key)
         self.assertFalse(api.get('/api/v1/ime/').json()['koin_ativu'])
         self.assertEqual(api.get('/api/v1/koin/').json(), {'ativu': False})
-        self.konfig.ativu = True
-        self.konfig.save()
-        self._premiu('Kaos Driver', 1, ba='driver')
-        self._premiu('Helm Driver', 2, ba='driver')
-        self._remata()
+        self._ativa()
+        kaos = self._premiu('Kaos Driver', 2, ba='driver')
+        self._premiu('Helm Driver', 5, ba='driver')
+        self._remata(2)
         self.assertTrue(api.get('/api/v1/ime/').json()['koin_ativu'])
         j = api.get('/api/v1/koin/').json()
-        self.assertEqual((j['viajen'], j['bintang'], j['tuir_mai']), (1, 1, 9))
-        self.assertEqual([(x['naran'], x['status'], x['falta']) for x in j['premiu']],
-                         [('Kaos Driver', 'pendente', 0), ('Helm Driver', '', 9)])
-        self.assertEqual(j['hetan'][0]['premiu'], 'Kaos Driver')
+        self.assertEqual((j['viajen'], j['nakonu_hotu']), (2, False))
+        self.assertEqual([(x['naran'], x['fitun'], x['bele']) for x in j['premiu']],
+                         [('Kaos Driver', 5, True), ('Helm Driver', 2, False)])
         self.assertEqual(api.get(j['premiu'][0]['foto']).status_code, 200)
+        r = api.post('/api/v1/koin/foti/', {'premiu': kaos.pk}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((r.json()['viajen'], r.json()['pendente']), (0, ['Kaos Driver']))
+        self.assertEqual(api.post('/api/v1/koin/foti/', {'premiu': kaos.pk}, format='json').status_code, 400)
 
 
 @override_settings(MEDIA_ROOT=MEDIA_TEST, ZONA_PISAH=False)

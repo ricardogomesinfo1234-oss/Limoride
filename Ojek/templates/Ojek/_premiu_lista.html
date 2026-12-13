@@ -1,5 +1,5 @@
 {% load lian_tags %}
-{# Lista premiu ba kliente ka driver (bintang ki'ik ba boot) #}
+{# Lista premiu ba kliente ka driver tuir orden (viajen ki'ik ba boot) #}
 <div class="col-lg-6">
     <div class="ibox">
         <div class="ibox-head">
@@ -18,7 +18,7 @@
                             {% if p.status == 'taka' %}<span class="badge badge-secondary">{% t 'premiu_taka' %}</span>{% endif %}
                             {% if p.deskrisaun %}<br><small class="text-muted">{{ p.deskrisaun }}</small>{% endif %}
                         </td>
-                        <td class="text-right text-nowrap text-warning">{% for _ in ''|center:p.bintang %}<i class="fa fa-star"></i>{% endfor %}</td>
+                        <td class="text-right text-nowrap"><span class="badge badge-warning p-2">{{ forloop.counter }}. <i class="fa fa-star"></i>&times;5 = {{ p.viajen }} {% t 'premiu_viajen' %}</span></td>
                         <td class="text-right text-nowrap">
                             <a href="{% url 'premiu_edit' p.pk %}" class="btn btn-sm btn-outline-primary" title="{% t 'edit' %}"><i class="fa fa-pencil"></i></a>
                             <form method="post" action="{% url 'premiu_hamoos' p.pk %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos|escapejs }}');">

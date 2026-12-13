@@ -60,7 +60,9 @@ urlpatterns = [
     path('koin/premiu/<int:pk>/edit/', koin_views.premiu_edit, name='premiu_edit'),
     path('koin/premiu/<int:pk>/hamoos/', koin_views.premiu_hamoos, name='premiu_hamoos'),
     path('koin/hetan/<int:pk>/<str:aksaun>/', koin_views.premiu_responde, name='premiu_responde'),
+    path('koin/foti/<int:user_pk>/<int:pk>/', koin_views.premiu_foti_admin, name='premiu_foti_admin'),
     path('koin-hau/', koin_views.koin_hau, name='koin_hau'),
+    path('koin-hau/foti/<int:pk>/', koin_views.koin_foti, name='koin_foti'),
     # Komentáriu / keixa: kliente / driver haruka, Admin / Staff hatán
     path('komentariu-hau/', komentariu_views.komentariu_hau, name='komentariu_hau'),
     path('komentariu/', komentariu_views.komentariu_lista, name='komentariu_lista'),

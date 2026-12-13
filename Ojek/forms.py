@@ -645,19 +645,25 @@ class KoinKonfigForm(ErroTetunMixin, forms.ModelForm):
 
 
 class PremiuForm(ErroTetunMixin, forms.ModelForm):
-    """Admin: premiu (naran + foto + bintang Rankin presiza) ba kliente ka driver."""
+    """Admin: premiu (naran + foto + viajen hira atu fitun 5 nakonu) ba kliente ka driver."""
     class Meta:
         from .models import tb_premiu
         model = tb_premiu
-        fields = ['ba', 'bintang', 'naran', 'deskrisaun', 'foto', 'status']
+        fields = ['ba', 'viajen', 'naran', 'deskrisaun', 'foto', 'status']
         widgets = {
             'ba': forms.Select(attrs={'class': 'form-control'}),
-            'bintang': forms.Select(attrs={'class': 'form-control'}),
-            'naran': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Kaos LIMORIDE'}),
+            'viajen': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'step': '1'}),
+            'naran': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Faru Kaos LIMORIDE'}),
             'deskrisaun': forms.TextInput(attrs={'class': 'form-control'}),
             'foto': forms.ClearableFileInput(attrs={'class': 'form-control-file', 'accept': 'image/*'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
         }
+
+    def clean_viajen(self):
+        viajen = self.cleaned_data.get('viajen')
+        if not viajen or viajen < 1:
+            raise ValidationError(tradus('erro_premiu_viajen'))
+        return viajen
 
 
 def pedidu_ba_komentariu(user):

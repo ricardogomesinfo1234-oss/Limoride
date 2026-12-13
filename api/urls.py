@@ -52,8 +52,9 @@ urlpatterns = [
     path('tarifa/', Xviews.tarifa, name='api_tarifa'),
     # Dadus Test (KLIENTE TEST de'it): tarifa tuir kadeira + driver test
     path('kliente/dadus-test/', Tviews.dadus_test, name='api_dadus_test'),
-    # Premiu tuir bintang Rankin (kliente no driver)
+    # Premiu tuir fitun (kliente no driver)
     path('koin/', Pviews.koin, name='api_koin'),
+    path('koin/foti/', Pviews.koin_foti, name='api_koin_foti'),
     path('koin/premiu/<int:pk>/foto/', Pviews.premiu_foto, name='api_premiu_foto'),
     # Komentáriu / keixa (kliente no driver)
     path('komentariu/', Fviews.komentariu, name='api_komentariu'),

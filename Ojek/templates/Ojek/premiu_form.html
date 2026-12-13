@@ -15,7 +15,7 @@
                 <div class="form-group">
                     <label for="{{ field.id_for_label }}">{% tr field.name 'lbl_premiu_' field.label %}</label>
                     {{ field }}
-                    {% if field.name == 'bintang' %}<small class="text-muted">{% t 'premiu_limite_bintang' %}: {% for b, n in limite %}{{ b }}&#9733; &ge; {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}</small>{% endif %}
+                    {% if field.name == 'viajen' %}<small class="text-muted">{% t 'premiu_viajen_esplika' %}</small>{% endif %}
                     {% if field.name == 'foto' and premiu.foto %}<div class="mt-2"><img src="{{ premiu.foto.url }}" alt="" style="max-width:160px;border-radius:8px"></div>{% endif %}
                     {% for erro in field.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
                 </div>

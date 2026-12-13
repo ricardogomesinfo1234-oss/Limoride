@@ -665,9 +665,9 @@ def _remata(pedidu):
     pedidu.save(update_fields=['status', 'data_remata'])
     kurangu_tarifa(pedidu)
     _libre_driver(pedidu.driver)
-    # Premiu: kliente / driver to'o bintang Rankin foun -> hetan premiu automátiku (se menu Premiu ativu)
-    from .koin import atribui_pedidu
-    atribui_pedidu(pedidu)
+    # Premiu: fitun premiu ida foin nakonu -> notifikasaun ba kliente / driver (se menu Premiu ativu)
+    from .koin import avisu_pedidu
+    avisu_pedidu(pedidu)
 
 
 # ---------- Aksi kliente ----------

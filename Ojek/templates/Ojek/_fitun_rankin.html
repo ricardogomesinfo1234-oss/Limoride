@@ -1,0 +1,60 @@
+{% load lian_tags %}
+{# Rankin fitun (viajen husi premiu ikus). Klik naran: Foti ona (fitun fila 0) ka Kontinua #}
+<div class="col-lg-6">
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-trophy text-warning"></i> {% t titulu %}</div></div>
+        <div class="ibox-body p-0">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>#</th><th>{% t 'koin_uza_nain' %}</th><th class="text-right">{% t 'premiu_viajen_kol' %}</th><th>{% t 'menu_koin' %}</th></tr></thead>
+                <tbody>
+                {% t 'premiu_foti_admin_konfirma' as t_foti %}
+                {% for r in lista %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><a href="#" data-toggle="modal" data-target="#fitun-{{ ba }}-{{ r.user.pk }}"><b>{{ r.user.get_full_name|default:r.user.username }}</b></a>
+                        <br><small class="text-muted">ID {{ r.user.pk }}</small></td>
+                    <td class="text-right"><b>{{ r.viajen }}</b></td>
+                    <td class="small">{% for i in r.lista %}<div class="text-nowrap">{% for ok in i.fitun_lista %}<i class="fa {% if ok %}fa-star{% else %}fa-star-o{% endif %}" style="color:#f6a53a"></i>{% endfor %} {{ i.premiu.naran }}</div>{% endfor %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-3">{% t 'la_iha_dadus' %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% for r in lista %}
+<div class="modal fade" id="fitun-{{ ba }}-{{ r.user.pk }}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa fa-user"></i> {{ r.user.get_full_name|default:r.user.username }} <small class="text-muted">ID {{ r.user.pk }}</small></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">{% t 'premiu_viajen_hau' %}: <b>{{ r.viajen }}</b></p>
+                {% for i in r.lista %}
+                <div class="d-flex align-items-center border rounded p-2 mb-2{% if i.bele %} border-success{% endif %}">
+                    <div class="flex-grow-1">
+                        <div>{% for ok in i.fitun_lista %}<i class="fa {% if ok %}fa-star{% else %}fa-star-o{% endif %}" style="color:#f6a53a"></i>{% endfor %}</div>
+                        <b>{{ forloop.counter }}. {{ i.premiu.naran }}</b> <small class="text-muted">({{ i.premiu.viajen }} {% t 'premiu_viajen' %})</small>
+                    </div>
+                    {% if i.bele %}
+                    <form method="post" action="{% url 'premiu_foti_admin' r.user.pk i.premiu.pk %}" onsubmit="return confirm('{{ t_foti|escapejs }}');">
+                        {% csrf_token %}<button type="submit" class="btn btn-success btn-sm"><i class="fa fa-check"></i> {% t 'premiu_foti_ona' %}</button>
+                    </form>
+                    {% else %}
+                    <span class="text-muted small">{% t 'koin_falta' %} {{ i.falta }}</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <p class="small text-muted mb-0"><i class="fa fa-info-circle"></i> {% t 'premiu_foti_admin_esplika' %}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-dismiss="modal"><i class="fa fa-arrow-right"></i> {% t 'premiu_kontinua' %}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
