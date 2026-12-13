@@ -56,7 +56,7 @@ class _LoginEkranState extends State<LoginEkran> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Center(child: Logo(size: 100)),
+                const Center(child: Logo(size: 140)),
                 const SizedBox(height: 14),
                 const Text('LIMORIDE Driver',
                     textAlign: TextAlign.center,

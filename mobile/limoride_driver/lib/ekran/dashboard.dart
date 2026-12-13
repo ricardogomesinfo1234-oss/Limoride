@@ -256,7 +256,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       appBar: AppBar(
         titleSpacing: 0,
         title: const Row(children: [
-          Logo(size: 40),
+          Logo(size: 48),
           SizedBox(width: 10),
           Text('DRIVER', style: TextStyle(color: Kor.laranja, fontWeight: FontWeight.w900, letterSpacing: 1)),
         ]),

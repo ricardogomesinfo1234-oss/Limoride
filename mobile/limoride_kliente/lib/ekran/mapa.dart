@@ -763,7 +763,7 @@ class _MapaEkranState extends State<MapaEkran> {
       appBar: AppBar(
         titleSpacing: 0,
         title: Row(children: [
-          const Logo(size: 34),
+          const Logo(size: 44),
           const SizedBox(width: 8),
           const Text('LIMORIDE'),
           const Spacer(),
