@@ -255,8 +255,9 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       backgroundColor: Kor.fundu,
       appBar: AppBar(
         titleSpacing: 0,
+        toolbarHeight: 76,      // logo boot liu atu haree klaru
         title: const Row(children: [
-          Logo(size: 48),
+          Logo(size: 66),
           SizedBox(width: 10),
           Text('DRIVER', style: TextStyle(color: Kor.laranja, fontWeight: FontWeight.w900, letterSpacing: 1)),
         ]),

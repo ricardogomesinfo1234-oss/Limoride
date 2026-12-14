@@ -162,9 +162,9 @@ class _TamaEkranState extends State<TamaEkran> {
         body: SafeArea(
           child: Column(children: [
             const Align(alignment: Alignment.topRight, child: TrokaLianButaun()),
-            const Logo(size: 130),
+            const Logo(size: 180),
             const SizedBox(height: 10),
-            const Text('LIMORIDE',
+            const Text('OJEK ONLINE',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Kor.navy, letterSpacing: 1)),
             const SizedBox(height: 10),
             TabBar(

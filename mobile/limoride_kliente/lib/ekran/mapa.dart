@@ -762,10 +762,11 @@ class _MapaEkranState extends State<MapaEkran> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
+        toolbarHeight: 76,      // logo boot liu atu haree klaru
         title: Row(children: [
-          const Logo(size: 44),
+          const Logo(size: 66),
           const SizedBox(width: 8),
-          const Text('LIMORIDE'),
+          const Text('OJEK ONLINE'),
           const Spacer(),
           if (_ime != null)
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
