@@ -50,7 +50,7 @@ class _DriverAppState extends State<DriverApp> {
       valueListenable: Lian.notifier,
       builder: (context, lian, _) => MaterialApp(
         navigatorKey: navKey,
-        title: 'LIMORIDE Driver',
+        title: 'Driver Ojek Online',
         debugShowCheckedModeBanner: false,
         theme: temaLimoride(),
         // Klik notifikasaun: dashboard mak loke pedidu foun / viajen (polling kada segundu 3)

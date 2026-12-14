@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
     <application
-        android:label="LIMORIDE Driver"
+        android:label="Driver Ojek Online"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
