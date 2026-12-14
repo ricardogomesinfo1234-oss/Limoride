@@ -78,13 +78,13 @@
         <div class="col-lg-6">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-venus-mars"></i> Feto no Mane</div></div>
-                <div class="ibox-body"><canvas id="grafiku-sexu" height="220"></canvas></div>
+                <div class="ibox-body"><div style="position:relative;height:260px;"><canvas id="grafiku-sexu"></canvas></div></div>
             </div>
         </div>
         <div class="col-lg-6">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> Motor no Kareta</div></div>
-                <div class="ibox-body"><canvas id="grafiku-jenis" height="220"></canvas></div>
+                <div class="ibox-body"><div style="position:relative;height:260px;"><canvas id="grafiku-jenis"></canvas></div></div>
             </div>
         </div>
     </div>
@@ -93,14 +93,14 @@
         <div class="col-lg-6">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> Motor Kiik no Motor Boot</div></div>
-                <div class="ibox-body"><canvas id="grafiku-motor" height="220"></canvas></div>
+                <div class="ibox-body"><div style="position:relative;height:260px;"><canvas id="grafiku-motor"></canvas></div></div>
             </div>
         </div>
         <div class="col-lg-6">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> Total kareta tuir marka</div></div>
                 <div class="ibox-body">
-                    {% if totais_hili.marka %}<canvas id="grafiku-marka" height="220"></canvas>
+                    {% if totais_hili.marka %}<div style="position:relative;height:260px;"><canvas id="grafiku-marka"></canvas></div>
                     {% else %}<p class="text-muted text-center my-5">Seidauk iha kareta rejista iha periodu ne'e.</p>{% endif %}
                 </div>
             </div>
@@ -110,13 +110,13 @@
         <div class="col-lg-6">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-money"></i> Depózitu (USD)</div></div>
-                <div class="ibox-body"><canvas id="grafiku-depozitu" height="220"></canvas></div>
+                <div class="ibox-body"><div style="position:relative;height:260px;"><canvas id="grafiku-depozitu"></canvas></div></div>
             </div>
         </div>
         <div class="col-lg-6">
             <div class="ibox">
                 <div class="ibox-head"><div class="ibox-title"><i class="fa fa-line-chart"></i> Rendimentu aplikasaun (USD)</div></div>
-                <div class="ibox-body"><canvas id="grafiku-rendimentu" height="220"></canvas></div>
+                <div class="ibox-body"><div style="position:relative;height:260px;"><canvas id="grafiku-rendimentu"></canvas></div></div>
             </div>
         </div>
     </div>
@@ -166,12 +166,18 @@
 <script>
 (function () {
     var g = JSON.parse(document.getElementById('grafiku-dadus').textContent);
-    Chart.defaults.animation = false;   // grafiku la move
+    // Grafiku la move: la iha animasaun, la iha efeitu hover, label la rotasaun
+    Chart.defaults.animation = false;
+    Chart.defaults.transitions.active.animation.duration = 0;
+    Chart.defaults.transitions.resize.animation.duration = 0;
+    Chart.defaults.maintainAspectRatio = false;
+    Chart.defaults.datasets.bar.hoverBackgroundColor = function (c) { return c.dataset.backgroundColor; };
+    var eixuX = { ticks: { maxRotation: 0, minRotation: 0, autoSkip: true, autoSkipPadding: 8 } };
     var opsaun = {
         responsive: true,
         animation: false,
         plugins: { legend: { position: 'top' } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        scales: { x: eixuX, y: { beginAtZero: true, ticks: { precision: 0 } } }
     };
     new Chart(document.getElementById('grafiku-sexu'), {
         type: 'bar',
@@ -205,7 +211,8 @@
             ] },
             options: { responsive: true, animation: false, indexAxis: 'y',
                 plugins: { legend: { display: false } },
-                scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+                scales: { x: { beginAtZero: true, ticks: { precision: 0, maxRotation: 0 } },
+                          y: { ticks: { maxRotation: 0, minRotation: 0 } } } }
         });
     }
     var opsaunOsan = {
@@ -213,7 +220,7 @@
         animation: false,
         plugins: { legend: { display: false },
             tooltip: { callbacks: { label: function (c) { return '$' + c.parsed.y.toFixed(2); } } } },
-        scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return '$' + v; } } } }
+        scales: { x: eixuX, y: { beginAtZero: true, ticks: { callback: function (v) { return '$' + v; } } } }
     };
     new Chart(document.getElementById('grafiku-depozitu'), {
         type: 'bar',
