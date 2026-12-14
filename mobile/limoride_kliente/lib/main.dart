@@ -81,7 +81,7 @@ class _KlienteAppState extends State<KlienteApp> {
       valueListenable: Lian.notifier,
       builder: (context, lian, _) => MaterialApp(
         navigatorKey: navKey,
-        title: 'Ojek Online',
+        title: 'LR Ojek Online',
         debugShowCheckedModeBanner: false,
         theme: temaLimoride(),
         home: Api.i.tamaOna ? const MapaEkran() : const TamaEkran(),

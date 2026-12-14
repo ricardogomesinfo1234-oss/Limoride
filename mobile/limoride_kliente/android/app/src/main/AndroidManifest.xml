@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
     <application
-        android:label="Ojek Online"
+        android:label="LR Ojek Online"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
