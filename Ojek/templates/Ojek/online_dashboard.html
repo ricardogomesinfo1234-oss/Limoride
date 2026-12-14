@@ -11,28 +11,32 @@
 <div class="page-content">
     <div class="row mb-3">
         <div class="col-6 col-md-3 mb-3">
-            <div class="ibox"><div class="ibox-body text-center">
-                <div class="text-muted small">Ojek Motor (OJK) online</div>
-                <div class="fs-2 fw-bold text-success">{{ motor|length }}</div>
-            </div></div>
+            <div class="kartaun-kor kor-4">
+                <i class="fa fa-motorcycle kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Ojek Motor (OJK) online</div>
+                <div class="kartaun-kor-valor">{{ motor|length }}</div>
+            </div>
         </div>
         <div class="col-6 col-md-3 mb-3">
-            <div class="ibox"><div class="ibox-body text-center">
-                <div class="text-muted small">Kareta (KRT) online</div>
-                <div class="fs-2 fw-bold text-success">{{ kareta|length }}</div>
-            </div></div>
+            <div class="kartaun-kor kor-1">
+                <i class="fa fa-car kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Kareta (KRT) online</div>
+                <div class="kartaun-kor-valor">{{ kareta|length }}</div>
+            </div>
         </div>
         <div class="col-6 col-md-3 mb-3">
-            <div class="ibox"><div class="ibox-body text-center">
-                <div class="text-muted small">Total online</div>
-                <div class="fs-2 fw-bold">{{ total_online }}</div>
-            </div></div>
+            <div class="kartaun-kor kor-2">
+                <i class="fa fa-signal kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Total online</div>
+                <div class="kartaun-kor-valor">{{ total_online }}</div>
+            </div>
         </div>
         <div class="col-6 col-md-3 mb-3">
-            <div class="ibox"><div class="ibox-body text-center">
-                <div class="text-muted small">Driver aktivu (hotu)</div>
-                <div class="fs-2 fw-bold">{{ total_aktivu }}</div>
-            </div></div>
+            <div class="kartaun-kor kor-3">
+                <i class="fa fa-users kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Driver aktivu (hotu)</div>
+                <div class="kartaun-kor-valor">{{ total_aktivu }}</div>
+            </div>
         </div>
     </div>
 
