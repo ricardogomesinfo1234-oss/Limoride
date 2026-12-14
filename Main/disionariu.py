@@ -810,6 +810,7 @@ DATA = [
     ('komentariu_resposta_ok', 'Resposta rai ona.', 'Balasan disimpan.', 'Reply saved.', 'Resposta guardada.'),
     ('komentariu_erro_mamuk', 'Hakerek komentáriu uluk.', 'Tulis masukan dulu.', 'Please write your feedback.', 'Escreva o comentário primeiro.'),
     ('komentariu_push_titulu', 'Admin hatán ita-nia komentáriu', 'Admin membalas masukan Anda', 'Admin replied to your feedback', 'O Admin respondeu ao seu comentário'),
+    ('komentariu_push_status', 'Status ita-nia komentáriu muda', 'Status masukan Anda berubah', 'Your feedback status changed', 'O estado do seu comentário mudou'),
     ('komentariu_hatan', 'Hatán', 'Balas', 'Reply', 'Responder'),
     ('komentariu_status_hotu', 'Status hotu', 'Semua status', 'All statuses', 'Todos os estados'),
     ('komentariu_tipu_hotu', 'Tipu hotu', 'Semua jenis', 'All types', 'Todos os tipos'),

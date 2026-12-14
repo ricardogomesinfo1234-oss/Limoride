@@ -3730,6 +3730,26 @@ class KomentariuTest(TestCase):
         self.client.force_login(self.kliente)
         self.assertContains(self.client.get(reverse('komentariu_hau')), 'Ami koalia ona ho driver.')
 
+    def test_notifikasaun_resposta_no_muda_status(self):
+        from unittest import mock
+        from .models import tb_komentariu
+        k = tb_komentariu.objects.create(user=self.kliente, husi='kliente', tipu='aplikasaun', mensajem='x')
+        haruka = []
+        self.client.force_login(self.staff)
+        with mock.patch('Main.push.haruka_push', side_effect=lambda *a, **kw: haruka.append((a, kw))):
+            # Muda status de'it (resposta mamuk) -> notifikasaun status
+            self.client.post(reverse('komentariu_detail', args=[k.pk]), {'status': 'prosesu', 'resposta': ''})
+            self.assertEqual(len(haruka), 1)
+            self.assertEqual(haruka[0][0][0], self.kliente)
+            self.assertEqual(haruka[0][1]['app'], 'kliente')
+            # La muda buat ida -> la iha notifikasaun
+            self.client.post(reverse('komentariu_detail', args=[k.pk]), {'status': 'prosesu', 'resposta': ''})
+            self.assertEqual(len(haruka), 1)
+            # Resposta foun -> notifikasaun resposta
+            self.client.post(reverse('komentariu_detail', args=[k.pk]), {'status': 'rezolve', 'resposta': 'Diak ona'})
+            self.assertEqual(len(haruka), 2)
+            self.assertEqual(haruka[1][0][2], 'Diak ona')
+
     def test_api_driver_komentariu(self):
         from rest_framework.authtoken.models import Token
         from rest_framework.test import APIClient

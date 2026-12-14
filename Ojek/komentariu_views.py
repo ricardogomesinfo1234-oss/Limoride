@@ -23,11 +23,16 @@ def rai_komentariu(form, user):
     return komentariu
 
 
-def haruka_resposta(komentariu):
-    """Notifikasaun ba telemovel kliente / driver: Admin hatán ona."""
+def haruka_resposta(komentariu, status_de_it=False):
+    """Notifikasaun ba telemovel kliente / driver: Admin hatán ona ka muda status."""
     from Main.push import haruka_push
-    haruka_push(komentariu.user, tradus('komentariu_push_titulu'), komentariu.resposta or komentariu.get_status_display(),
-                'komentariu', {'tipu': 'komentariu', 'komentariu_id': komentariu.pk}, app=komentariu.husi)
+    status = tradus('komentariu_status_' + komentariu.status)
+    if status_de_it:
+        titulu, teks = tradus('komentariu_push_status'), f'{tradus("lbl_komentariu_status")}: {status}'
+    else:
+        titulu, teks = tradus('komentariu_push_titulu'), komentariu.resposta or status
+    haruka_push(komentariu.user, titulu, teks, 'komentariu',
+                {'tipu': 'komentariu', 'komentariu_id': komentariu.pk}, app=komentariu.husi)
 
 
 # ---------- Kliente / Driver ----------
@@ -95,6 +100,7 @@ def komentariu_detail(request, pk):
                                                                         'pedidu__kliente'), pk=pk)
     if request.method == 'POST':
         resposta_tuan = komentariu.resposta
+        status_tuan = komentariu.status
         form = KomentariuRespostaForm(request.POST, instance=komentariu)
         if form.is_valid():
             komentariu = form.save(commit=False)
@@ -103,8 +109,11 @@ def komentariu_detail(request, pk):
                 komentariu.data_resposta = timezone.now()
             komentariu.save()
             tb_log.rai(request, 'komentariu', f'Hatán komentáriu #{komentariu.pk} ({komentariu.status})')
+            # Notifikasaun ba kliente / driver: resposta foun, ka status muda
             if komentariu.resposta and komentariu.resposta.strip() != resposta_tuan.strip():
                 haruka_resposta(komentariu)
+            elif komentariu.status != status_tuan:
+                haruka_resposta(komentariu, status_de_it=True)
             messages.success(request, 'komentariu_resposta_ok')
             return redirect('komentariu_lista')
     else:
