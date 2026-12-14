@@ -170,11 +170,8 @@
     var opsaun = {
         responsive: true,
         animation: false,
-        plugins: { legend: { position: 'bottom' } },
-        scales: {
-            x: { stacked: true },
-            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
-        }
+        plugins: { legend: { position: 'top' } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
     };
     new Chart(document.getElementById('grafiku-sexu'), {
         type: 'bar',
