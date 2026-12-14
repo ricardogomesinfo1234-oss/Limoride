@@ -17,58 +17,72 @@
         <small class="text-muted">Registu driver foun, depózitu no rendimentu tuir loron, semana, fulan no tinan.</small>
     </div>
 
-    <!-- Kartaun total (hanesan pájina Relatoriu) -->
+    <!-- Kartaun total kor-kor -->
+    <style>
+        .kartaun-kor { position: relative; overflow: hidden; color: #fff; border-radius: 10px;
+            padding: 16px 18px; height: 100%; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+        .kartaun-kor-ikon { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+            font-size: 52px; opacity: .22; }
+        .kartaun-kor-label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; opacity: .95; }
+        .kartaun-kor-valor { font-size: 28px; font-weight: 700; line-height: 1.2; margin: 4px 0; }
+        .kartaun-kor-sub { font-size: 12px; opacity: .95; }
+        .kartaun-kor-sub b { color: #fff; }
+    </style>
     <div class="row">
-        <div class="col-6 col-md-4 mb-3">
-            <div class="kartaun-total kartaun-total-boot">
-                <div class="kartaun-label"><i class="fa fa-users"></i> Total registu</div>
-                <div class="kartaun-valor">{{ totais_hili.total }}</div>
-                <div class="kartaun-sub">driver foun</div>
+        <div class="col-6 col-md-4 col-xl-3 mb-3">
+            <div class="kartaun-kor" style="background:linear-gradient(135deg,#0ba497,#057a70);">
+                <i class="fa fa-users kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Total registu</div>
+                <div class="kartaun-kor-valor">{{ totais_hili.total }}</div>
+                <div class="kartaun-kor-sub">driver foun</div>
             </div>
         </div>
-        <div class="col-6 col-md-4 mb-3">
-            <div class="kartaun-total">
-                <div class="kartaun-label"><i class="fa fa-venus-mars"></i> Feto / Mane</div>
-                <div class="kartaun-valor"><span style="color:#e83e8c;">{{ totais_hili.Feto }}</span> / <span style="color:#1b1f5e;">{{ totais_hili.Mane }}</span></div>
-                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.sexu_liu }}</b></div>
+        <div class="col-6 col-md-4 col-xl-3 mb-3">
+            <div class="kartaun-kor" style="background:linear-gradient(135deg,#e83e8c,#a8226a);">
+                <i class="fa fa-venus-mars kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Feto / Mane</div>
+                <div class="kartaun-kor-valor">{{ totais_hili.Feto }} / {{ totais_hili.Mane }}</div>
+                <div class="kartaun-kor-sub">Barak liu: <b>{{ totais_hili.sexu_liu }}</b></div>
             </div>
         </div>
-        <div class="col-12 col-md-4 mb-3">
-            <div class="kartaun-total">
-                <div class="kartaun-label"><i class="fa fa-motorcycle"></i> Motor / <i class="fa fa-car"></i> Kareta</div>
-                <div class="kartaun-valor"><span style="color:#f5a623;">{{ totais_hili.Motor }}</span> / <span style="color:#0ba497;">{{ totais_hili.Kareta }}</span></div>
-                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.jenis_liu }}</b></div>
+        <div class="col-6 col-md-4 col-xl-3 mb-3">
+            <div class="kartaun-kor" style="background:linear-gradient(135deg,#3b5bdb,#1b1f5e);">
+                <i class="fa fa-car kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Motor / Kareta</div>
+                <div class="kartaun-kor-valor">{{ totais_hili.Motor }} / {{ totais_hili.Kareta }}</div>
+                <div class="kartaun-kor-sub">Barak liu: <b>{{ totais_hili.jenis_liu }}</b></div>
             </div>
         </div>
-    </div>
-
-    <div class="row">
-        <div class="col-6 col-md-3 mb-3">
-            <div class="kartaun-total">
-                <div class="kartaun-label"><i class="fa fa-motorcycle"></i> Motor Kiik / Boot</div>
-                <div class="kartaun-valor">{{ totais_hili.Kiik }} / {{ totais_hili.Boot }}</div>
-                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.motor_liu }}</b></div>
+        <div class="col-6 col-md-4 col-xl-3 mb-3">
+            <div class="kartaun-kor" style="background:linear-gradient(135deg,#f5a623,#c76a00);">
+                <i class="fa fa-motorcycle kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Motor Kiik / Boot</div>
+                <div class="kartaun-kor-valor">{{ totais_hili.Kiik }} / {{ totais_hili.Boot }}</div>
+                <div class="kartaun-kor-sub">Barak liu: <b>{{ totais_hili.motor_liu }}</b></div>
             </div>
         </div>
-        <div class="col-6 col-md-3 mb-3">
-            <div class="kartaun-total">
-                <div class="kartaun-label"><i class="fa fa-car"></i> Marka kareta</div>
-                <div class="kartaun-valor">{{ totais_hili.marka|length }}</div>
-                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.marka_liu }}</b></div>
+        <div class="col-6 col-md-4 col-xl-3 mb-3">
+            <div class="kartaun-kor" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);">
+                <i class="fa fa-tags kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Marka kareta</div>
+                <div class="kartaun-kor-valor">{{ totais_hili.marka|length }}</div>
+                <div class="kartaun-kor-sub">Barak liu: <b>{{ totais_hili.marka_liu }}</b></div>
             </div>
         </div>
-        <div class="col-6 col-md-3 mb-3">
-            <div class="kartaun-total">
-                <div class="kartaun-label"><i class="fa fa-money"></i> Total depózitu</div>
-                <div class="kartaun-valor">${{ totais_hili.depozitu|floatformat:2 }}</div>
-                <div class="kartaun-sub">driver selu tama</div>
+        <div class="col-6 col-md-4 col-xl-3 mb-3">
+            <div class="kartaun-kor" style="background:linear-gradient(135deg,#2563eb,#1e3a8a);">
+                <i class="fa fa-money kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Total depózitu</div>
+                <div class="kartaun-kor-valor">${{ totais_hili.depozitu|floatformat:2 }}</div>
+                <div class="kartaun-kor-sub">driver selu tama</div>
             </div>
         </div>
-        <div class="col-6 col-md-3 mb-3">
-            <div class="kartaun-total kartaun-total-boot">
-                <div class="kartaun-label"><i class="fa fa-line-chart"></i> Rendimentu aplikasaun</div>
-                <div class="kartaun-valor">${{ totais_hili.rendimentu|floatformat:2 }}</div>
-                <div class="kartaun-sub">komisaun viajen + multa</div>
+        <div class="col-6 col-md-4 col-xl-3 mb-3">
+            <div class="kartaun-kor" style="background:linear-gradient(135deg,#16a34a,#14532d);">
+                <i class="fa fa-line-chart kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">Rendimentu aplikasaun</div>
+                <div class="kartaun-kor-valor">${{ totais_hili.rendimentu|floatformat:2 }}</div>
+                <div class="kartaun-kor-sub">komisaun viajen + multa</div>
             </div>
         </div>
     </div>
