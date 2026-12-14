@@ -27,10 +27,11 @@
     <div class="row">
         {% for naran, k in kartaun %}
         <div class="col-6 col-md-4 col-xl mb-3">
-            <div class="kartaun-total {% if naran == 'hotu' %}kartaun-total-boot{% endif %}">
-                <div class="kartaun-label">{% tr naran 'total_' %}</div>
-                <div class="kartaun-valor">${{ k.osan|floatformat:2 }}</div>
-                <div class="kartaun-sub">{{ k.n }} {% t 'viajen' %} &middot; {{ k.km|floatformat:1 }} km</div>
+            <div class="kartaun-kor kor-{{ forloop.counter }}">
+                <i class="fa {% if naran == 'hotu' %}fa-money{% else %}fa-calendar{% endif %} kartaun-kor-ikon"></i>
+                <div class="kartaun-kor-label">{% tr naran 'total_' %}</div>
+                <div class="kartaun-kor-valor">${{ k.osan|floatformat:2 }}</div>
+                <div class="kartaun-kor-sub">{{ k.n }} {% t 'viajen' %} &middot; {{ k.km|floatformat:1 }} km</div>
             </div>
         </div>
         {% endfor %}
