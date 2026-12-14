@@ -14,7 +14,7 @@
             <a class="btn btn-sm {% if periodu == kodigu %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?periodu={{ kodigu }}">{{ naran }}</a>
             {% endfor %}
         </div>
-        <small class="text-muted">Registu driver foun tuir loron, semana, fulan no tinan.</small>
+        <small class="text-muted">Registu driver foun, depózitu no rendimentu tuir loron, semana, fulan no tinan.</small>
     </div>
 
     <!-- Kartaun total (hanesan pájina Relatoriu) -->
@@ -42,6 +42,37 @@
         </div>
     </div>
 
+    <div class="row">
+        <div class="col-6 col-md-3 mb-3">
+            <div class="kartaun-total">
+                <div class="kartaun-label"><i class="fa fa-motorcycle"></i> Motor Kiik / Boot</div>
+                <div class="kartaun-valor">{{ totais_hili.Kiik }} / {{ totais_hili.Boot }}</div>
+                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.motor_liu }}</b></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="kartaun-total">
+                <div class="kartaun-label"><i class="fa fa-car"></i> Marka kareta</div>
+                <div class="kartaun-valor">{{ totais_hili.marka|length }}</div>
+                <div class="kartaun-sub">Barak liu: <b>{{ totais_hili.marka_liu }}</b></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="kartaun-total">
+                <div class="kartaun-label"><i class="fa fa-money"></i> Total depózitu</div>
+                <div class="kartaun-valor">${{ totais_hili.depozitu|floatformat:2 }}</div>
+                <div class="kartaun-sub">driver selu tama</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="kartaun-total kartaun-total-boot">
+                <div class="kartaun-label"><i class="fa fa-line-chart"></i> Rendimentu aplikasaun</div>
+                <div class="kartaun-valor">${{ totais_hili.rendimentu|floatformat:2 }}</div>
+                <div class="kartaun-sub">komisaun viajen + multa</div>
+            </div>
+        </div>
+    </div>
+
     <!-- Grafiku -->
     <div class="row">
         <div class="col-lg-6">
@@ -58,16 +89,50 @@
         </div>
     </div>
 
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-motorcycle"></i> Motor Kiik no Motor Boot</div></div>
+                <div class="ibox-body"><canvas id="grafiku-motor" height="220"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-car"></i> Total kareta tuir marka</div></div>
+                <div class="ibox-body">
+                    {% if totais_hili.marka %}<canvas id="grafiku-marka" height="220"></canvas>
+                    {% else %}<p class="text-muted text-center my-5">Seidauk iha kareta rejista iha periodu ne'e.</p>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-money"></i> Depózitu (USD)</div></div>
+                <div class="ibox-body"><canvas id="grafiku-depozitu" height="220"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-line-chart"></i> Rendimentu aplikasaun (USD)</div></div>
+                <div class="ibox-body"><canvas id="grafiku-rendimentu" height="220"></canvas></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Tabela resumu -->
     <div class="ibox">
         <div class="ibox-head"><div class="ibox-title"><i class="fa fa-table"></i> Resumu tuir periodu</div></div>
         <div class="ibox-body p-0">
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0 tabela-dadus">
+                <table class="table table-sm table-bordered mb-0">
                     <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th>
                         <th>Periodu</th><th class="text-right">Total</th>
                         <th class="text-right">Feto</th><th class="text-right">Mane</th><th>Barak liu (seksu)</th>
                         <th class="text-right">Motor</th><th class="text-right">Kareta</th><th>Barak liu (veíkulu)</th>
+                        <th class="text-right">Motor Kiik</th><th class="text-right">Motor Boot</th>
+                        <th class="text-right">Depózitu</th><th class="text-right">Rendimentu</th>
                     </tr></thead>
                     <tbody>
                     {% for r in resumu %}
@@ -80,6 +145,10 @@
                             <td class="text-right">{{ r.Motor }}</td>
                             <td class="text-right">{{ r.Kareta }}</td>
                             <td>{{ r.jenis_liu }}</td>
+                            <td class="text-right">{{ r.Kiik }}</td>
+                            <td class="text-right">{{ r.Boot }}</td>
+                            <td class="text-right">${{ r.depozitu|floatformat:2 }}</td>
+                            <td class="text-right"><b>${{ r.rendimentu|floatformat:2 }}</b></td>
                         </tr>
                     {% endfor %}
                     </tbody>
@@ -97,8 +166,10 @@
 <script>
 (function () {
     var g = JSON.parse(document.getElementById('grafiku-dadus').textContent);
+    Chart.defaults.animation = false;   // grafiku la move
     var opsaun = {
         responsive: true,
+        animation: false,
         plugins: { legend: { position: 'bottom' } },
         scales: {
             x: { stacked: true },
@@ -120,6 +191,42 @@
             { label: 'Kareta', data: g.kareta, backgroundColor: '#0ba497' }
         ] },
         options: opsaun
+    });
+    new Chart(document.getElementById('grafiku-motor'), {
+        type: 'bar',
+        data: { labels: g.labels, datasets: [
+            { label: 'Motor Kiik', data: g.kiik, backgroundColor: '#f5a623' },
+            { label: 'Motor Boot', data: g.boot, backgroundColor: '#b45309' }
+        ] },
+        options: opsaun
+    });
+    if (document.getElementById('grafiku-marka')) {
+        new Chart(document.getElementById('grafiku-marka'), {
+            type: 'bar',
+            data: { labels: g.marka_labels, datasets: [
+                { label: 'Kareta', data: g.marka_total, backgroundColor: '#0ba497' }
+            ] },
+            options: { responsive: true, animation: false, indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    }
+    var opsaunOsan = {
+        responsive: true,
+        animation: false,
+        plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: function (c) { return '$' + c.parsed.y.toFixed(2); } } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return '$' + v; } } } }
+    };
+    new Chart(document.getElementById('grafiku-depozitu'), {
+        type: 'bar',
+        data: { labels: g.labels, datasets: [{ label: 'Depózitu', data: g.depozitu, backgroundColor: '#2563eb' }] },
+        options: opsaunOsan
+    });
+    new Chart(document.getElementById('grafiku-rendimentu'), {
+        type: 'bar',
+        data: { labels: g.labels, datasets: [{ label: 'Rendimentu', data: g.rendimentu, backgroundColor: '#16a34a' }] },
+        options: opsaunOsan
     });
 })();
 </script>

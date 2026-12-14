@@ -1637,6 +1637,31 @@ class DriverOnlineDashboardTest(TestCase):
         resumu_loron = [r for r in response.context['resumu'] if r['kodigu'] == 'loron'][0]
         self.assertEqual(resumu_loron['total'], 3)
 
+    def test_relatoriu_motor_kiik_boot_marka_depozitu_rendimentu(self):
+        from decimal import Decimal
+        from django.utils import timezone
+        from .models import tb_depozitu, tb_transasaun
+        self.client.force_login(self.staff)
+        kiik = self._driver('kiik-a', 'ojek', 1, 'DL 20')
+        boot = self._driver('boot-a', 'ojek', 1, 'DL 21')
+        boot.tipu_motor = 'boot'
+        boot.save()
+        kareta = self._driver('kar-a', 'taksi', 1, 'DL 22')
+        kareta.merek_kareta = 'toyota  avanza'
+        kareta.save()
+        tb_driver.objects.all().update(data_registu=timezone.localdate())
+        dep = tb_depozitu.objects.create(driver=kiik, saldo=Decimal('20'))
+        tb_transasaun.objects.create(depozitu=dep, tipu='deposito', montante=Decimal('20'), saldo_depois=Decimal('20'))
+        tb_transasaun.objects.create(depozitu=dep, tipu='tarifa', montante=Decimal('-0.25'), saldo_depois=Decimal('19.75'))
+        tb_transasaun.objects.create(depozitu=dep, tipu='multa', montante=Decimal('-1'), saldo_depois=Decimal('18.75'))
+        response = self.client.get(reverse('online_relatoriu') + '?periodu=fulan', HTTP_X_ZONA='painel')
+        totais = response.context['totais_hili']
+        self.assertEqual((totais['Kiik'], totais['Boot']), (1, 1))
+        self.assertEqual(totais['marka'], [('Toyota Avanza', 1)])
+        self.assertEqual(totais['depozitu'], Decimal('20'))
+        self.assertEqual(totais['rendimentu'], Decimal('1.25'))
+        self.assertEqual(response.context['grafiku']['depozitu'][-1], 20.0)
+
 
 @override_settings(ZONA_PISAH=False)
 class DepozituDriverTest(TestCase):

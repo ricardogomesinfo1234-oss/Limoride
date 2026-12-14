@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Min
@@ -6,7 +7,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from account.decorators import GRUPU_INTERNU, allowed_users
-from .models import tb_driver
+from .models import tb_driver, tb_kareta_taksi, tb_transasaun
 from .munisipiu_staff import filtra_driver
 
 # Driver online = status Aktivu + GPS atualiza iha minutu 3 ikus
@@ -73,28 +74,76 @@ def _lista_periodu(periodu, hoje, primeiru_ano):
     return [(str(a), str(a)) for a in range(primeiru_ano, hoje.year + 1)]
 
 
-def _relatoriu(periodu, dados, hoje, primeiru_ano):
-    """Kalkulu husi dadus driver: Feto/Mane no Motor/Kareta ba periodu hili."""
+def _relatoriu(periodu, dados, hoje, primeiru_ano, osan=()):
+    """Kalkulu husi dadus driver: Feto/Mane, Motor/Kareta, Motor Kiik/Boot, marka kareta,
+    depozitu no rendimentu aplikasaun ba periodu hili."""
     lista = _lista_periodu(periodu, hoje, primeiru_ano)
-    kontu = {k: {'Feto': 0, 'Mane': 0, 'Motor': 0, 'Kareta': 0} for k, _ in lista}
+    kontu = {k: {'Feto': 0, 'Mane': 0, 'Motor': 0, 'Kareta': 0, 'Kiik': 0, 'Boot': 0,
+                 'depozitu': Decimal('0'), 'rendimentu': Decimal('0'), 'marka': {}} for k, _ in lista}
     for d in dados:
         k = _bucket(d['data_registu'], periodu)
         if k not in kontu:
             continue
         kontu[k][d['sexu']] = kontu[k].get(d['sexu'], 0) + 1
-        kontu[k]['Motor' if d['jenis_kendaraan'] == 'ojek' else 'Kareta'] += 1
+        if d['jenis_kendaraan'] == 'ojek':
+            kontu[k]['Motor'] += 1
+            kontu[k]['Boot' if d['tipu_motor'] == 'boot' else 'Kiik'] += 1
+        else:
+            kontu[k]['Kareta'] += 1
+            for m in d.get('marka', []):
+                kontu[k]['marka'][m] = kontu[k]['marka'].get(m, 0) + 1
+    # Osan: depozitu (+) no rendimentu aplikasaun (komisaun viajen + multa)
+    for o in osan:
+        k = _bucket(o['loron'], periodu)
+        if k not in kontu:
+            continue
+        if o['tipu'] == 'deposito':
+            kontu[k]['depozitu'] += o['montante']
+        else:
+            kontu[k]['rendimentu'] -= o['montante']
     return lista, kontu
 
 
 def _totais(kontu):
-    t = {'Feto': 0, 'Mane': 0, 'Motor': 0, 'Kareta': 0}
+    t = {'Feto': 0, 'Mane': 0, 'Motor': 0, 'Kareta': 0, 'Kiik': 0, 'Boot': 0,
+         'depozitu': Decimal('0'), 'rendimentu': Decimal('0')}
+    marka = {}
     for c in kontu.values():
         for k in t:
             t[k] += c.get(k, 0)
+        for m, n in c['marka'].items():
+            marka[m] = marka.get(m, 0) + n
     t['total'] = t['Feto'] + t['Mane']
     t['sexu_liu'] = 'Feto' if t['Feto'] > t['Mane'] else ('Mane' if t['Mane'] > t['Feto'] else 'Empata')
     t['jenis_liu'] = 'Motor' if t['Motor'] > t['Kareta'] else ('Kareta' if t['Kareta'] > t['Motor'] else 'Empata')
+    t['motor_liu'] = ('Motor Kiik' if t['Kiik'] > t['Boot']
+                      else ('Motor Boot' if t['Boot'] > t['Kiik'] else 'Empata'))
+    t['marka'] = sorted(marka.items(), key=lambda x: (-x[1], x[0]))
+    t['marka_liu'] = t['marka'][0][0] if t['marka'] else '-'
     return t
+
+
+def _naran_marka(m):
+    return ' '.join((m or '').split()).title() or 'La hatene'
+
+
+def _dadus_driver(drivers):
+    """Dadus driver ba relatoriu; kareta: marka kareta dahuluk + kareta tambahan."""
+    dados = list(drivers.values('id', 'data_registu', 'sexu', 'jenis_kendaraan', 'tipu_motor', 'merek_kareta'))
+    tambahan = {}
+    for driver_id, marka in tb_kareta_taksi.objects.filter(driver__in=drivers).values_list('driver_id', 'merek_kareta'):
+        tambahan.setdefault(driver_id, []).append(_naran_marka(marka))
+    for d in dados:
+        if d['jenis_kendaraan'] != 'ojek':
+            d['marka'] = [_naran_marka(d['merek_kareta'])] + tambahan.get(d['id'], [])
+    return dados
+
+
+def _dadus_osan(drivers):
+    """Transasaun depozitu, komisaun viajen no multa husi driver sira (loron lokál)."""
+    trans = tb_transasaun.objects.filter(depozitu__driver__in=drivers, tipu__in=['deposito', 'tarifa', 'multa'])
+    return [{'loron': timezone.localtime(t['data']).date(), 'tipu': t['tipu'], 'montante': t['montante']}
+            for t in trans.values('data', 'tipu', 'montante')]
 
 
 @login_required
@@ -107,23 +156,31 @@ def online_relatoriu(request):
 
     hoje = timezone.localdate()
     drivers = filtra_driver(tb_driver.objects.all(), request.user)   # Staff: munisípiu nian de'it
-    dados = list(drivers.values('data_registu', 'sexu', 'jenis_kendaraan'))
+    dados = _dadus_driver(drivers)
+    osan = _dadus_osan(drivers)
     primeiru = drivers.aggregate(m=Min('data_registu'))['m']
     primeiru_ano = primeiru.year if primeiru else hoje.year
 
-    lista, kontu = _relatoriu(periodu, dados, hoje, primeiru_ano)
+    lista, kontu = _relatoriu(periodu, dados, hoje, primeiru_ano, osan)
+    totais_hili = _totais(kontu)
     grafiku = {
         'labels': [label for _, label in lista],
         'feto': [kontu[k]['Feto'] for k, _ in lista],
         'mane': [kontu[k]['Mane'] for k, _ in lista],
         'motor': [kontu[k]['Motor'] for k, _ in lista],
         'kareta': [kontu[k]['Kareta'] for k, _ in lista],
+        'kiik': [kontu[k]['Kiik'] for k, _ in lista],
+        'boot': [kontu[k]['Boot'] for k, _ in lista],
+        'depozitu': [float(kontu[k]['depozitu']) for k, _ in lista],
+        'rendimentu': [float(kontu[k]['rendimentu']) for k, _ in lista],
+        'marka_labels': [m for m, _ in totais_hili['marka']],
+        'marka_total': [n for _, n in totais_hili['marka']],
     }
 
     # Resumu ba periodu hotu (ba tabela)
     resumu = []
     for kodigu, naran in PERIODU:
-        _, kontu_p = _relatoriu(kodigu, dados, hoje, primeiru_ano)
+        _, kontu_p = _relatoriu(kodigu, dados, hoje, primeiru_ano, osan)
         resumu.append({'kodigu': kodigu, 'naran': naran, **_totais(kontu_p)})
 
     return render(request, 'Ojek/online_relatoriu.html', {
@@ -132,5 +189,5 @@ def online_relatoriu(request):
         'periodu_lista': PERIODU,
         'grafiku': grafiku,
         'resumu': resumu,
-        'totais_hili': _totais(kontu),
+        'totais_hili': totais_hili,
     })
