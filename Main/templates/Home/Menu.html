@@ -12,7 +12,7 @@
         </div>
     </div>
     <nav class="sidebar-menu">
-        {% if owner or superadmin %}
+        {% if owner or superadmin or group == 'Admin' %}
         <a href="{% url 'owner_dashboard' %}" class="{% if nama_url == 'owner_dashboard' %}ativu{% endif %}"><i class="fa fa-pie-chart"></i><span>{% t 'menu_owner' %}</span></a>
         {% endif %}
 
@@ -48,10 +48,10 @@
         <a href="{% url 'komentariu_lista' %}" class="{% if nama_url == 'komentariu_lista' or nama_url == 'komentariu_detail' %}ativu{% endif %}"><i class="fa fa-commenting"></i><span>{% t 'menu_komentariu' %}</span>{% if komentariu_foun %}<b class="badge badge-danger">{{ komentariu_foun }}</b>{% endif %}</a>
         <a href="{% url 'relatoriu' %}" class="{% if nama_url == 'relatoriu' %}ativu{% endif %}"><i class="fa fa-line-chart"></i><span>{% t 'menu_relatoriu' %}</span></a>
 
-        {% if superadmin %}
+        {% if superadmin or group == 'Admin' %}
         <div class="sidebar-sek">{% t 'menu_sistema' %}</div>
         <a href="{% url 'lista_log' %}" class="{% if nama_url == 'lista_log' %}ativu{% endif %}"><i class="fa fa-history"></i><span>{% t 'menu_log' %}</span></a>
-        <a href="{% url 'admin:index' %}"><i class="fa fa-database"></i><span>{% t 'menu_django_admin' %}</span></a>
+        {% if superadmin %}<a href="{% url 'admin:index' %}"><i class="fa fa-database"></i><span>{% t 'menu_django_admin' %}</span></a>{% endif %}
         {% endif %}
     </nav>
 </aside>

@@ -166,8 +166,9 @@ class ZonaTest(TestCase):
         self.assertEqual(User.objects.get(email='x@x.com').staff_munisipiu.munisipiu, dili)
         self.assertEqual(self.client.post(reverse('konta_toggle', args=[self.staff.pk]), **PAINEL).status_code, 302)
         self.assertEqual(self.client.post(reverse('konta_toggle', args=[self.super.pk]), **PAINEL).status_code, 404)
-        self.assertEqual(self.client.get(reverse('lista_log'), **PAINEL).status_code, 403)
-        self.assertEqual(self.client.get('/admin/', **PAINEL).status_code, 302)  # ke login painel
+        self.assertEqual(self.client.get(reverse('lista_log'), **PAINEL).status_code, 200)   # Admin: Log no dashboard Owner
+        self.assertEqual(self.client.get(reverse('owner_dashboard'), **PAINEL).status_code, 200)
+        self.assertEqual(self.client.get('/admin/', **PAINEL).status_code, 302)  # Django admin: Superadmin de'it
 
     def test_superadmin_kelola_konta(self):
         from Ojek.models import tb_munisipiu

@@ -8,7 +8,7 @@ from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
-from account.decorators import OWNER, SUPERADMIN, allowed_users
+from account.decorators import ADMIN, OWNER, SUPERADMIN, allowed_users
 from .models import PEDIDU_LA_O, tb_driver, tb_pedidu, tb_transasaun
 from .online_views import MINUTU_ONLINE
 from .rankin import rankin_driver, rankin_kliente, tinan_ne
@@ -21,7 +21,7 @@ def _naran_kliente(user):
 
 
 @login_required
-@allowed_users(allowed_roles=[OWNER, SUPERADMIN])
+@allowed_users(allowed_roles=[OWNER, SUPERADMIN, ADMIN])
 def owner_dashboard(request):
     agora = timezone.now()
     ohin = timezone.localdate()

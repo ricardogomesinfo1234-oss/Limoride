@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .decorators import allowed_users, grupu_user, GRUPU_INTERNU, GRUPU_KELOLA, SUPERADMIN
+from .decorators import ADMIN, allowed_users, grupu_user, GRUPU_INTERNU, GRUPU_KELOLA, SUPERADMIN
 from .forms import KontaForm
 from .models import tb_kodigu, tb_log, tb_notifikasaun_staff
 from .views import _haruka_kodigu
@@ -224,10 +224,10 @@ def konta_munisipiu(request, pk):
     return redirect('lista_konta')
 
 
-# ---------- Log aktividade (Superadmin de'it) ----------
+# ---------- Log aktividade (Superadmin no Admin) ----------
 
 @login_required
-@allowed_users(allowed_roles=[SUPERADMIN])
+@allowed_users(allowed_roles=[SUPERADMIN, ADMIN])
 def lista_log(request):
     aksaun = request.GET.get('aksaun', '')
     log = tb_log.objects.select_related('user')
