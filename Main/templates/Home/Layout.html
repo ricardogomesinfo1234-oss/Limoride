@@ -40,10 +40,12 @@
                 <div class="dropdown" id="notif-staff"
                      data-url="{% url 'notifikasaun_staff_json' %}" data-lee="{% url 'notifikasaun_staff_lee' %}"
                      data-teks="{% t 'notif_kliente_foun' %}" data-teks-driver="{% t 'notif_driver_foun' %}" data-teks-kodigu="{% t 'notif_kodigu_fali' %}" data-mamuk="{% t 'la_iha_notifikasaun' %}" data-lee-teks="{% t 'marka_lee' %}">
-                    <button class="btn-header" data-toggle="dropdown" aria-label="{% t 'notifikasaun' %}">
+                    {# data-display=static: la uza Popper (Popper 'flip' lori lista ba leten no sai husi ekran) #}
+                    <button class="btn-header" data-toggle="dropdown" data-display="static" aria-label="{% t 'notifikasaun' %}">
                         <i class="fa fa-bell"></i> <span class="badge badge-danger" id="notif-n" hidden>0</span>
                     </button>
-                    <div class="dropdown-menu dropdown-menu-right p-0" style="min-width: 290px; max-width: 92vw;">
+                    <div class="dropdown-menu dropdown-menu-right p-0 notif-menu">
+                        <div class="notif-ulun"><i class="fa fa-bell"></i> {% t 'notifikasaun' %}</div>
                         <div id="notif-lista"></div>
                         <button type="button" class="dropdown-item text-center small border-top" id="notif-lee">{% t 'marka_lee' %}</button>
                     </div>

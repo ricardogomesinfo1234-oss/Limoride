@@ -723,3 +723,20 @@ body.iha-sidebar .content-wrapper { padding-bottom: 0; }
 .kareta-hili .kareta-hili-ona { display: none; }
 .kareta-hili input:checked + label .kareta-hili-ona { display: inline-block; }
 .kareta-hili input:checked + label .kareta-hili-butaun { display: none; }
+
+/* ---------- Notifikasaun painel (sinu iha header) ----------
+   Lista iha altura limite no scroll iha laran; la sai husi ekran. HP: kaixa luan tomak iha okos header. */
+.notif-menu { width: 360px; max-width: 92vw; margin-top: 6px;
+    max-height: calc(100vh - var(--aas-header) - 24px); overflow: hidden; }
+.notif-menu.show { display: flex; flex-direction: column; }
+.notif-ulun { flex: 0 0 auto; padding: 10px 14px; font-weight: 600; color: #1f2937;
+    border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
+#notif-lista { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#notif-lista .dropdown-item { padding: 10px 14px; border-bottom: 1px solid #f1f1f1; line-height: 1.35; }
+#notif-lista .dropdown-item b { display: inline-block; margin: 2px 0; }
+#notif-lee { flex: 0 0 auto; padding: 10px; }
+@media (max-width: 575.98px) {
+    .notif-menu.show { position: fixed; top: var(--aas-header); left: 8px; right: 8px;
+        width: auto; max-width: none; max-height: calc(100vh - var(--aas-header) - 16px);
+        max-height: calc(100dvh - var(--aas-header) - 16px); }
+}
