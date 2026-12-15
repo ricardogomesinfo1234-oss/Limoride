@@ -190,3 +190,36 @@ class tb_device(models.Model):
 
     def __str__(self):
         return f'{self.user.username} | {self.app} | {self.platforma}'
+
+
+class tb_aparellu(models.Model):
+    """Browser / aparellu ne'ebé uza-na'in konfirma ona liuhusi email. Login ho username + password iha browser
+    foun: sistema haruka email ba na'in konta; login kontinua de'it bainhira na'in klik 'Sin, ha'u'."""
+    STATUS = [('hein', 'Hein Konfirmasaun'), ('aprova', 'Aprova'), ('rejeita', 'Rejeita')]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='aparellu', verbose_name="Uza-na'in")
+    token = models.CharField(max_length=64, unique=True, verbose_name='Token')
+    status = models.CharField(max_length=7, choices=STATUS, default='hein', verbose_name='Status')
+    browser = models.CharField(max_length=200, blank=True, verbose_name='Browser')
+    ip = models.CharField(max_length=45, blank=True, verbose_name='IP')
+    data = models.DateTimeField(auto_now_add=True, verbose_name='Data Husu')
+    data_konfirma = models.DateTimeField(null=True, blank=True, verbose_name='Data Konfirma')
+    uza_ikus = models.DateTimeField(null=True, blank=True, verbose_name='Uza Ikus')
+
+    class Meta:
+        ordering = ['-id']
+        verbose_name = 'Aparellu'
+
+    def __str__(self):
+        return f'{self.user} | {self.naran_browser()} | {self.status}'
+
+    def naran_browser(self):
+        """Naran badak: ex. 'Chrome iha Windows'."""
+        ua = self.browser or ''
+        naran = next((n for k, n in (('Edg/', 'Edge'), ('OPR/', 'Opera'), ('Firefox/', 'Firefox'),
+                                     ('Chrome/', 'Chrome'), ('Safari/', 'Safari')) if k in ua), 'Browser')
+        sistema = next((n for k, n in (('Android', 'Android'), ('iPhone', 'iPhone'), ('iPad', 'iPad'),
+                                       ('Windows', 'Windows'), ('Mac OS', 'Mac'), ('Linux', 'Linux')) if k in ua), '')
+        return f'{naran} iha {sistema}' if sistema else naran
+
+    def liu_tempu(self):
+        return timezone.now() > self.data + timedelta(minutes=settings.APARELLU_KONFIRMA_MINUTU)

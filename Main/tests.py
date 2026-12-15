@@ -1,6 +1,6 @@
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from account.models import tb_log
@@ -10,6 +10,7 @@ PAINEL = {'HTTP_HOST': 'localhost:8001'}
 PAINEL_HOST = {'HTTP_HOST': 'painel.localhost:8000'}
 
 
+@override_settings(LOGIN_KONFIRMA_EMAIL=False)     # konfirmasaun browser foun: teste iha AparelluTest
 class ZonaTest(TestCase):
     """Aplikasaun kliente no painel separa: URL zona seluk = 404, sesaun la bolu malu."""
 

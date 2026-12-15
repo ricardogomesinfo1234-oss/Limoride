@@ -215,6 +215,10 @@ SESAUN_KLIENTE_SEGUNDU = 365 * 24 * 60 * 60
 
 # Proteje login staff husi tentativa liu: kontador kada (konta + IP)
 LOGIN_TENTATIVA_MAKS = 5
+# Login painel iha browser foun: email ba na'in konta, login kontinua de'it bainhira na'in konfirma.
+# Emerjénsia (email la sai): LOGIN_KONFIRMA_EMAIL=False iha .env
+LOGIN_KONFIRMA_EMAIL = config('LOGIN_KONFIRMA_EMAIL', default=True, cast=bool)
+APARELLU_KONFIRMA_MINUTU = 10
 LOGIN_BLOKU_SEGUNDU = 15 * 60
 
 # Login: driver/admin tama ho email (admin bele uza username mós); kliente tama ho kodigu husi email

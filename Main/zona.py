@@ -28,7 +28,7 @@ BELE_KLIEN = {
 }
 BELE_PAINEL = {
     'home', 'troka_lian', 'logout',
-    'login', 'troka_password',
+    'login', 'troka_password', 'login_hein', 'login_hein_json', 'login_konfirma',
     'mapa_json', 'lista_pedidu', 'pedidu_detail', 'pedidu_json',
     'chat_json', 'chat_haruka', 'chat_arkivu', 'chat_lista', 'chat_pajina', 'chat_foun_json',
     'nada_konfigurasaun',
@@ -59,7 +59,7 @@ BELE_PAINEL = {
 PUBLIKU_KLIEN = {'home', 'troka_lian',
                  'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali',
                  'dadus_test_tama'}   # link token husi Admin (validu minutu 2, dala ida, kliente test de'it)
-PUBLIKU_PAINEL = {'home', 'troka_lian', 'login'}
+PUBLIKU_PAINEL = {'home', 'troka_lian', 'login', 'login_hein', 'login_hein_json', 'login_konfirma'}
 # Endpoint JSON: ema la login simu 403 JSON, la redirect
 NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee',
              'chat_json', 'chat_haruka'}

@@ -9,14 +9,16 @@ from django.core.cache import cache
 from django.core.mail import send_mail
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
+from django.utils import timezone
 from django.template.loader import render_to_string
 from django.urls import reverse_lazy
 
 from Main.lian import tradus
 from .decorators import allowed_users, anauthenticated_user, grupu_user, GRUPU_INTERNU, DRIVER, OWNER
 from .forms import EmailKonfirmaForm, KlienteForm, KodigguForm, NadaForm, TamaForm, TrokaPasswordForm
-from .models import NADA_LISTA, tb_kliente, tb_kodigu, tb_log, tb_nada, tb_notifikasaun_staff
+from .aparellu import aparellu_konfia, email_subar, husu_konfirmasaun, presiza_konfirma, tau_kookie
+from .models import NADA_LISTA, tb_aparellu, tb_kliente, tb_kodigu, tb_log, tb_nada, tb_notifikasaun_staff
 from .seguransa import KOOKIE_SAI, PERANGKAT_SEGUNDU, email_reservadu, ip_kliente, kliente_perangkat, konta_tentativa, liu_limite, tau_perangkat
 
 BACKEND = 'account.backends.EmailBackend'
@@ -263,16 +265,90 @@ class LoginPainelView(LoginView):
             form.add_error(None, tradus('login_sala'))
             return self.form_invalid(form)
         cache.delete(self._kunci())
+        if presiza_konfirma(user) and not aparellu_konfia(self.request, user):
+            # Browser foun: email ba na'in konta; login kontinua de'it bainhira na'in konfirma
+            aparellu = husu_konfirmasaun(self.request, user)
+            if aparellu is None:
+                tb_log.rai(self.request, 'login_hein', 'Email konfirmasaun la sai', user=user)
+                form.add_error(None, tradus('aparellu_email_falha'))
+                return self.render_to_response(self.get_context_data(form=form, email_falha=True))
+            self.request.session['login_hein'] = aparellu.pk
+            self.request.session['login_hein_next'] = self.get_success_url()
+            tb_log.rai(self.request, 'login_hein', f'Browser foun hein konfirmasaun: {aparellu.naran_browser()}',
+                       user=user)
+            return redirect('login_hein')
         resposta = super().form_valid(form)
-        self.request.session.set_expiry(
-            settings.SESAUN_DRIVER_SEGUNDU if grupu_user(user) == DRIVER else settings.SESAUN_PAINEL_SEGUNDU)
-        tb_log.rai(self.request, 'login', f'Login {grupu_user(user)}', user=user)
+        _sesaun_painel(self.request, user)
         return resposta
 
     def form_invalid(self, form):
         konta_tentativa(self._kunci(), settings.LOGIN_BLOKU_SEGUNDU)
         tb_log.rai(self.request, 'login_sala', 'Login sala', naran=self.request.POST.get('username', '')[:150])
         return super().form_invalid(form)
+
+
+def _sesaun_painel(request, user):
+    request.session.set_expiry(
+        settings.SESAUN_DRIVER_SEGUNDU if grupu_user(user) == DRIVER else settings.SESAUN_PAINEL_SEGUNDU)
+    tb_log.rai(request, 'login', f'Login {grupu_user(user)}', user=user)
+
+
+def _aparellu_hein(request):
+    pk = request.session.get('login_hein')
+    return tb_aparellu.objects.select_related('user').filter(pk=pk).first() if pk else None
+
+
+def login_hein(request):
+    """Browser foun hein na'in konta konfirma iha email (pájina husu status kada segundu 3)."""
+    aparellu = _aparellu_hein(request)
+    if aparellu is None:
+        return redirect('login')
+    return render(request, 'Home/login_hein.html', {
+        'aparellu': aparellu, 'email': email_subar(aparellu.user.email),
+        'minutu': settings.APARELLU_KONFIRMA_MINUTU,
+    })
+
+
+def login_hein_json(request):
+    """Status konfirmasaun. Aprova: login kedas, tau kookie browser konfia, fila 'next'."""
+    aparellu = _aparellu_hein(request)
+    if aparellu is None:
+        return JsonResponse({'status': 'la_iha'})
+    status = aparellu.status
+    if status == 'hein' and aparellu.liu_tempu():
+        status = 'liu_tempu'
+    if status != 'aprova':
+        if status != 'hein':
+            request.session.pop('login_hein', None)
+        return JsonResponse({'status': status})
+    user = aparellu.user
+    if not user.is_active:
+        request.session.pop('login_hein', None)
+        return JsonResponse({'status': 'rejeita'})
+    next_url = request.session.get('login_hein_next') or '/'
+    login(request, user, backend=BACKEND)
+    request.session.pop('login_hein', None)
+    request.session.pop('login_hein_next', None)
+    _sesaun_painel(request, user)
+    return tau_kookie(JsonResponse({'status': 'aprova', 'next': next_url}), aparellu)
+
+
+def login_konfirma(request, token):
+    """Link iha email: na'in konta hili 'Sin, ha'u mak tama' ka 'La'ós ha'u' (POST; GET hatudu pergunta de'it,
+    nune'e programa email ne'ebé loke link automátiku la aprova)."""
+    aparellu = get_object_or_404(tb_aparellu.objects.select_related('user'), token=token)
+    if request.method == 'POST' and aparellu.status == 'hein' and not aparellu.liu_tempu():
+        aprova = request.POST.get('aksaun') == 'aprova'
+        aparellu.status = 'aprova' if aprova else 'rejeita'
+        aparellu.data_konfirma = timezone.now()
+        aparellu.save(update_fields=['status', 'data_konfirma'])
+        tb_log.rai(request, 'login_konfirma' if aprova else 'login_rejeita',
+                   f"{'Aprova' if aprova else 'Rejeita'} browser: {aparellu.naran_browser()} ({aparellu.ip})",
+                   user=aparellu.user)
+        return redirect('login_konfirma', token=token)
+    return render(request, 'Home/login_konfirma.html', {
+        'aparellu': aparellu, 'liu_tempu': aparellu.status == 'hein' and aparellu.liu_tempu(),
+    })
 
 
 class TrokaPasswordView(PasswordChangeView):

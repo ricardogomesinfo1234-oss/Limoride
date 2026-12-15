@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth.models import Group, User
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -386,7 +386,7 @@ class KodigguKlienteTest(TestCase):
         self.assertEqual(r.context['kliente_foun'], 1)
 
 
-@override_settings(ZONA_FIXU='jalur')
+@override_settings(ZONA_FIXU='jalur', LOGIN_KONFIRMA_EMAIL=False)
 class JalurDomainIdaTest(TestCase):
     """Domain ida de'it: kliente iha '/', painel (login staff/driver) iha '/painel/'."""
 
@@ -415,6 +415,19 @@ class JalurDomainIdaTest(TestCase):
         # Sesaun painel la tama zona kliente ('/'): kookie naran 'painel_sessionid'
         self.assertIn('painel_sessionid', self.client.cookies)
         self.assertNotIn('sessionid', self.client.cookies)
+
+    @override_settings(LOGIN_KONFIRMA_EMAIL=True)
+    def test_konfirmasaun_browser_foun_ho_prefix(self):
+        from .models import tb_aparellu
+        r = self.client.post('/painel/login/', {'username': 'staff@x.com', 'password': 'Rahasia-Kuat-123'})
+        self.assertRedirects(r, '/painel/login/hein/', fetch_redirect_response=False)
+        self.assertEqual(self.client.get('/painel/login/hein/').status_code, 200)
+        token = tb_aparellu.objects.get().token
+        self.assertIn(f'/painel/login/konfirma/{token}/', mail.outbox[0].body)     # link iha email ho prefix
+        Client().post(f'/painel/login/konfirma/{token}/', {'aksaun': 'aprova'})
+        d = self.client.get('/painel/login/hein/status/').json()
+        self.assertEqual((d['status'], d['next']), ('aprova', '/painel/'))
+        self.assertEqual(self.client.get('/painel/mapa-admin/').status_code, 200)
 
     def test_pwa_la_iha_ona_iha_painel_no_kliente(self):
         for url in ('/painel/manifest.webmanifest', '/manifest.webmanifest', '/painel/sw.js', '/sw.js'):
@@ -468,6 +481,7 @@ class KlienteTelefoneAdminTest(TestCase):
         self.assertContains(detail, '+628123456789')
 
 
+@override_settings(LOGIN_KONFIRMA_EMAIL=False)
 class SesaunPainelTest(TestCase):
     def _login(self, grupu):
         user = User.objects.create_user(f'{grupu}@x.com', email=f'{grupu}@x.com', password='x-Pass-12345')
@@ -524,3 +538,82 @@ class NadaTest(TestCase):
     def test_staff_la_iha_menu_nada(self):
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get(reverse('nada_konfigurasaun')).status_code, 403)
+
+
+@override_settings(ZONA_PISAH=False, LOGIN_KONFIRMA_EMAIL=True)
+class AparelluTest(TestCase):
+    """Login painel iha browser foun: email ba na'in konta; tama de'it depois na'in konfirma."""
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        Group.objects.get_or_create(name='Admin')
+        self.admin = User.objects.create_user('adm-ap', email='adm-ap@example.com', password='x-Adm-12345')
+        self.admin.groups.add(Group.objects.get(name='Admin'))
+
+    def _login(self, client):
+        return client.post(reverse('login'), {'username': 'adm-ap@example.com', 'password': 'x-Adm-12345'})
+
+    def test_browser_foun_presiza_konfirma_email(self):
+        from django.core import mail
+        from .models import tb_aparellu
+        r = self._login(self.client)
+        self.assertRedirects(r, reverse('login_hein'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)          # seidauk tama
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['adm-ap@example.com'])
+        aparellu = tb_aparellu.objects.get()
+        self.assertIn(aparellu.token, mail.outbox[0].body)
+        self.assertEqual(self.client.get(reverse('login_hein_json')).json()['status'], 'hein')
+        self.assertContains(self.client.get(reverse('login_hein')), 'ad****@example.com')
+        # Link iha email: GET la aprova (programa email bele loke link automátiku)
+        na_in = Client()
+        na_in.get(reverse('login_konfirma', args=[aparellu.token]))
+        aparellu.refresh_from_db()
+        self.assertEqual(aparellu.status, 'hein')
+        na_in.post(reverse('login_konfirma', args=[aparellu.token]), {'aksaun': 'aprova'})
+        aparellu.refresh_from_db()
+        self.assertEqual(aparellu.status, 'aprova')
+        # Browser ne'ebé hein: tama kedas
+        d = self.client.get(reverse('login_hein_json')).json()
+        self.assertEqual(d['status'], 'aprova')
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.admin.pk)
+        # Logout no login fali iha browser hanesan: la husu email tan (client.logout() hamoos kookie hotu)
+        self.client.get(reverse('logout'))
+        r = self._login(self.client)
+        self.assertNotEqual(r.url, reverse('login_hein'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('_auth_user_id', self.client.session)
+
+    def test_na_in_rejeita_login_bloku(self):
+        from .models import tb_aparellu
+        self._login(self.client)
+        aparellu = tb_aparellu.objects.get()
+        Client().post(reverse('login_konfirma', args=[aparellu.token]), {'aksaun': 'rejeita'})
+        self.assertEqual(self.client.get(reverse('login_hein_json')).json()['status'], 'rejeita')
+        self.assertNotIn('_auth_user_id', self.client.session)
+        from .models import tb_log
+        self.assertTrue(tb_log.objects.filter(aksaun='login_rejeita').exists())
+
+    def test_liu_tempu_la_bele_aprova(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import tb_aparellu
+        self._login(self.client)
+        aparellu = tb_aparellu.objects.get()
+        tb_aparellu.objects.filter(pk=aparellu.pk).update(data=timezone.now() - timedelta(minutes=11))
+        Client().post(reverse('login_konfirma', args=[aparellu.token]), {'aksaun': 'aprova'})
+        aparellu.refresh_from_db()
+        self.assertEqual(aparellu.status, 'hein')
+        self.assertEqual(self.client.get(reverse('login_hein_json')).json()['status'], 'liu_tempu')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_kookie_browser_ida_la_valia_ba_konta_seluk(self):
+        from .models import tb_aparellu
+        seluk = User.objects.create_user('adm-2', email='adm-2@example.com', password='x-Adm-12345')
+        seluk.groups.add(Group.objects.get(name='Admin'))
+        self._login(self.client)
+        Client().post(reverse('login_konfirma', args=[tb_aparellu.objects.get().token]), {'aksaun': 'aprova'})
+        self.client.get(reverse('login_hein_json'))
+        self.client.get(reverse('logout'))
+        r = self.client.post(reverse('login'), {'username': 'adm-2@example.com', 'password': 'x-Adm-12345'})
+        self.assertRedirects(r, reverse('login_hein'), fetch_redirect_response=False)

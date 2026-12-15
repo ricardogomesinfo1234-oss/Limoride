@@ -1,0 +1,50 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title">{% t 'menu_login' %}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox kaixa-login">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-envelope"></i> {% t 'aparellu_hein_titulu' %}</div></div>
+        <div class="ibox-body text-center">
+            <div id="hein-status">
+                <i class="fa fa-envelope-o text-primary" style="font-size:48px;"></i>
+                <p class="mt-3 mb-2">{% t 'aparellu_hein_testu' %}</p>
+                <p class="mb-3"><b>{{ email }}</b></p>
+                <p class="text-muted small mb-3">{% t 'aparellu_hein_ajuda' %} ({{ minutu }} {% t 'tempu_simu_lbl' %})</p>
+                <div class="text-muted"><i class="fa fa-spinner fa-spin"></i> {% t 'aparellu_hein_hein' %}</div>
+            </div>
+            <div id="hein-rejeita" class="alert alert-danger" hidden>{% t 'aparellu_hein_rejeita' %}</div>
+            <div id="hein-liu" class="alert alert-warning" hidden>{% t 'aparellu_hein_liu_tempu' %}</div>
+            <a href="{% url 'login' %}" class="btn btn-light mt-3">{% t 'fila' %}</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var url = "{% url 'login_hein_json' %}";
+    function haree() {
+        fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.status === 'aprova') { window.location.href = d.next || '/'; return; }
+                if (d.status === 'rejeita' || d.status === 'la_iha') {
+                    document.getElementById('hein-status').hidden = true;
+                    document.getElementById('hein-rejeita').hidden = false; return;
+                }
+                if (d.status === 'liu_tempu') {
+                    document.getElementById('hein-status').hidden = true;
+                    document.getElementById('hein-liu').hidden = false; return;
+                }
+                setTimeout(haree, 3000);
+            })
+            .catch(function () { setTimeout(haree, 5000); });
+    }
+    setTimeout(haree, 3000);
+})();
+</script>
+{% endblock %}

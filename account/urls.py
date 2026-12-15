@@ -5,6 +5,9 @@ from . import views, Lviews
 urlpatterns = [
     # Painel (staff/driver): email + password
     path('login/', views.LoginPainelView.as_view(), name='login'),
+    path('login/hein/', views.login_hein, name='login_hein'),
+    path('login/hein/status/', views.login_hein_json, name='login_hein_json'),
+    path('login/konfirma/<str:token>/', views.login_konfirma, name='login_konfirma'),
     path('logout/', views.logout_view, name='logout'),
     path('troka-password/', login_required(views.TrokaPasswordView.as_view()), name='troka_password'),
     # Kliente no driver: hili nada notifikasaun

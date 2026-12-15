@@ -2520,7 +2520,7 @@ class ChatTest(TestCase):
 
 
 
-@override_settings(ZONA_PISAH=False, MEDIA_ROOT=MEDIA_TEST, ALLOWED_HOSTS=['*'])
+@override_settings(ZONA_PISAH=False, MEDIA_ROOT=MEDIA_TEST, ALLOWED_HOSTS=['*'], LOGIN_KONFIRMA_EMAIL=False)
 class SeguransaTest(TestCase):
     """Seguransa: password driver aleatóriu, dokumentu driver privadu, naran file aleatóriu."""
 
