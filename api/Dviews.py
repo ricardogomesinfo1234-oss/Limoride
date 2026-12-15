@@ -12,7 +12,7 @@ from Ojek.depozitu import driver_bloku, folin_kada_viajen, marka_lunas, rekap_lo
 from Ojek.diagnostiku import hamoos_erro, tanda_dashboard
 from Ojek.distansia import kalkula_distansia_km
 from Ojek.forms import StatusDriverForm
-from Ojek.models import tb_depozitu, tb_mensajem, tb_pedidu
+from Ojek.models import pedidu_limite_segundu, tb_depozitu, tb_mensajem, tb_pedidu
 from Ojek.multa import multa_hein, selu_multa, solta_multa
 from Ojek.views import _kaer, _pasa_ba_driver_seluk, _remata, liu_tempu, tanda_to_o
 from .erro import erro, erro_form
@@ -85,7 +85,7 @@ def pedidu(request):
         'bloku': driver_bloku(driver),
         'modu_selu': driver.modu_selu,
         'tenke_setor': float(dep.tenke_setor) if dep else 0.0,
-        'limite_segundu': settings.PEDIDU_LIMITE_SEGUNDU,
+        'limite_segundu': pedidu_limite_segundu(),
     })
 
 

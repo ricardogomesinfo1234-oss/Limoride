@@ -222,6 +222,23 @@ class ApiTest(TestCase):
         tb_pedidu.objects.filter(pk=foun).update(data_pedidu=timezone.now() - timedelta(seconds=125))
         self.assertEqual(kc.get(API + f'pedidu/{foun}/').json()['status'], 'rejeita')
 
+    def test_tempu_simu_minutu_husi_admin(self):
+        from Ojek.models import tb_tempu_simu
+        konfig = tb_tempu_simu.atual()
+        konfig.minutu = 5
+        konfig.save()
+        d1 = self._driver('d1', lat=-8.5505, lng=125.5705)
+        kc = self._client(self._token_kliente()[0])
+        pk = self._bokin(kc, driver=d1.pk).json()['id']
+        # Minutu 3 liu ona, maibé Admin hatama minutu 5: seidauk kansela
+        tb_pedidu.objects.filter(pk=pk).update(data_pedidu=timezone.now() - timedelta(minutes=3))
+        d = kc.get(API + f'pedidu/{pk}/').json()
+        self.assertEqual(d['status'], 'pendente')
+        self.assertTrue(110 <= d['resta'] <= 120)
+        # Liu minutu 5: kansela automatiku
+        tb_pedidu.objects.filter(pk=pk).update(data_pedidu=timezone.now() - timedelta(minutes=5, seconds=5))
+        self.assertEqual(kc.get(API + f'pedidu/{pk}/').json()['status'], 'rejeita')
+
     def test_kansela_chat_status_lokasaun_device(self):
         driver = self._driver()
         token_k, kliente = self._token_kliente()

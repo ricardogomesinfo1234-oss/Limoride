@@ -295,8 +295,7 @@ FCM_PROJECT_ID = config('FCM_PROJECT_ID', default='')
 FCM_KREDENSIAL = config('FCM_KREDENSIAL', default=str(BASE_DIR / 'firebase-service-account.json'))
 PUSH_THREAD = config('PUSH_THREAD', default=False, cast=bool)
 
-# Driver tenke simu pedidu iha segundu hira; liu: kansela automatiku no pasa ba driver besik seluk
-PEDIDU_LIMITE_SEGUNDU = 120
+# Tempu driver tenke simu pedidu: Admin hatama iha menu 'Tempu Simu Pedidu' (tb_tempu_simu, padraun minutu 2)
 
 # Driver ne'ebé GPS besik fatin foti liu metru ida ne'e: status "to'o ona" (kliente simu notifikasaun)
 TO_O_METRU = 50

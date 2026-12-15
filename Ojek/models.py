@@ -442,6 +442,24 @@ class tb_mensajem(models.Model):
         return f'Pedidu #{self.pedidu_id} | {self.husi} | {self.tipu}'
 
 
+class tb_tempu_simu(models.Model):
+    """Tempu driver tenke simu pedidu (minutu). Liu tempu: kansela automatiku no pasa ba driver besik seluk.
+    Admin mak hatama (rejistu ida de'it)."""
+    minutu = models.PositiveSmallIntegerField(default=2, verbose_name='Minutu Driver Tenke Simu')
+
+    def __str__(self):
+        return f'Tempu simu pedidu: minutu {self.minutu}'
+
+    @classmethod
+    def atual(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+def pedidu_limite_segundu():
+    """Segundu driver tenke simu pedidu (husi Admin; padraun minutu 2)."""
+    return max(1, tb_tempu_simu.atual().minutu) * 60
+
+
 class tb_multa_kansela(models.Model):
     """Multa kansela (Admin hatama kada jenis kendaraan): kliente ka driver ne'ebé kansela depois driver simu."""
     jenis_kendaraan = models.CharField(max_length=6, choices=JENIS_KENDARAAN, unique=True, verbose_name='Jenis Kendaraan')

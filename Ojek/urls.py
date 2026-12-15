@@ -72,6 +72,7 @@ urlpatterns = [
     path('tarifa-km/kurangu/<int:pk>/edit/', Fviews.komisaun_edit, name='komisaun_edit'),
     path('tarifa-km/kurangu/<int:pk>/hamoos/', Fviews.komisaun_hamoos, name='komisaun_hamoos'),
     path('multa-kansela/', Fviews.multa_kansela, name='multa_kansela'),
+    path('tempu-simu/', Fviews.tempu_simu, name='tempu_simu'),
     path('lista-driver/', Lviews.lista_driver, name='lista_driver'),
     path('lista-driver/<int:pk>/', Lviews.driver_admin_detail, name='driver_admin_detail'),
     path('lista-driver/<int:pk>/status/', Fviews.driver_status, name='driver_status_admin'),

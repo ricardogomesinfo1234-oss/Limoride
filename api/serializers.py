@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from Main.lian import tradus
 from Ojek.chat import parte_chat
-from Ojek.models import KATEGORIA_TARIFA, TIPU_VIAJEN, tb_mensajem, tb_pedidu
+from Ojek.models import KATEGORIA_TARIFA, TIPU_VIAJEN, pedidu_limite_segundu, tb_mensajem, tb_pedidu
 from Ojek.multa import multa_ba, multa_hein
 from Ojek.rankin import bintang, tinan_ne
 
@@ -158,7 +158,7 @@ def pedidu_dict(request, p, parte):
             'telefone': d.numeru_telefone if ativu else '',
         },
         # Pendente: segundu hira sei iha atu driver simu (liu: kansela no pasa ba driver besik seluk)
-        'resta': (max(0, int(settings.PEDIDU_LIMITE_SEGUNDU - (timezone.now() - p.data_pedidu).total_seconds()))
+        'resta': (max(0, int(pedidu_limite_segundu() - (timezone.now() - p.data_pedidu).total_seconds()))
                   if p.status == 'pendente' else None),
         'pedidu_foun': p.pedidu_foun_id,
         'kansela_husi': p.kansela_husi,

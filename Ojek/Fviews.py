@@ -288,6 +288,23 @@ def komisaun_hamoos(request, pk):
 
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
+def tempu_simu(request):
+    """Admin hatama minutu driver tenke simu pedidu. Liu minutu ne'e: pedidu pasa ba driver besik seluk."""
+    instance = tb_tempu_simu.atual()
+    if request.method == 'POST':
+        form = TempuSimuForm(request.POST, instance=instance)
+        if form.is_valid():
+            form.save()
+            tb_log.rai(request, 'tempu_simu', f'Tempu simu pedidu: minutu {instance.minutu}')
+            messages.success(request, 'tempu_simu_rai_ok')
+            return redirect('tempu_simu')
+    else:
+        form = TempuSimuForm(instance=instance)
+    return render(request, 'Ojek/tempu_simu.html', {'form': form})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
 def multa_kansela(request):
     """Admin hatama multa kansela kada jenis kendaraan (Motor no Kareta): kliente ka driver ne'ebé kansela
     depois driver simu ona pedidu. Driver: kurangu husi depozitu. Kliente: deve, selu iha viajen tuir mai."""

@@ -11,7 +11,7 @@ from Main.forms_tetun import ErroTetunMixin
 from Main.lian import tradus
 from account.seguransa import email_reservadu
 from .models import (KANSELA_RAZAUN, tb_komisaun, tb_modelu_kareta, tb_modelu_kareta_km, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
-                     tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta,
+                     tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta, tb_tempu_simu,
                      tb_tarifa_km)
 
 TAMANU_MAKS = 5 * 1024 * 1024
@@ -482,6 +482,22 @@ class MensajemForm(ErroTetunMixin, forms.ModelForm):
         if commit:
             mensajem.save()
         return mensajem
+
+
+class TempuSimuForm(ErroTetunMixin, forms.ModelForm):
+    """Minutu driver tenke simu pedidu (1 - 30)."""
+    class Meta:
+        model = tb_tempu_simu
+        fields = ['minutu']
+        widgets = {
+            'minutu': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '30', 'step': '1'}),
+        }
+
+    def clean_minutu(self):
+        minutu = self.cleaned_data['minutu']
+        if minutu < 1 or minutu > 30:
+            raise forms.ValidationError(tradus('tempu_simu_erro'))
+        return minutu
 
 
 class MultaKanselaForm(ErroTetunMixin, forms.ModelForm):

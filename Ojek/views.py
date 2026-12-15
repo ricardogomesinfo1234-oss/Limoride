@@ -268,7 +268,7 @@ def pedidu_detail(request, pk):
     # Pendente: driver iha minutu 2 atu simu (konta-tempu iha ekran)
     if pedidu.status == 'pendente':
         pasa = (timezone.now() - pedidu.data_pedidu).total_seconds()
-        context['resta_segundu'] = max(0, int(settings.PEDIDU_LIMITE_SEGUNDU - pasa))
+        context['resta_segundu'] = max(0, int(pedidu_limite_segundu() - pasa))
     return render(request, 'Ojek/pedidu_detail.html', context)
 
 
@@ -285,7 +285,7 @@ def pedidu_json(request, pk):
         'status': pedidu.status,
         'ativu': pedidu.ativu,
         'ba': reverse('pedidu_detail', args=[pedidu.pedidu_foun_id]) if pedidu.pedidu_foun_id else None,
-        'resta': (max(0, int(settings.PEDIDU_LIMITE_SEGUNDU - (timezone.now() - pedidu.data_pedidu).total_seconds()))
+        'resta': (max(0, int(pedidu_limite_segundu() - (timezone.now() - pedidu.data_pedidu).total_seconds()))
                   if pedidu.status == 'pendente' else None),
         'driver': {'lat': d.latitude, 'lng': d.longitude, 'kor': d.kor, 'naran': d.naran_kompletu,
                'warna': d.warna_mapa, 'estadu': d.estadu_mapa, 'jenis': d.jenis_kendaraan},
@@ -599,9 +599,10 @@ def _pasa_ba_driver_seluk(request, pedidu):
 
 
 def liu_tempu(request, pedidu_sira):
-    """Pedidu pendente liu minutu 2 (driver la simu): bokin kansela automatiku no sistema buka driver besik
+    """Pedidu pendente liu tempu simu (Admin hatama, padraun minutu 2; driver la simu): bokin kansela automatiku no sistema buka driver besik
     seluk (hanesan driver rejeita). Valia husi polling kliente no driver (la presiza cron)."""
-    limite = timezone.now() - timedelta(seconds=settings.PEDIDU_LIMITE_SEGUNDU)
+    limite_segundu = pedidu_limite_segundu()
+    limite = timezone.now() - timedelta(seconds=limite_segundu)
     for pedidu in pedidu_sira:
         if pedidu.status != 'pendente' or pedidu.data_pedidu > limite:
             continue
@@ -615,7 +616,7 @@ def liu_tempu(request, pedidu_sira):
             if not foun:
                 solta_multa(pedidu)
         # Driver tuan: notifikasaun pedidu (toka hela) troka ho 'liu tempu'; kliente hatene pedidu ba ne'ebé
-        minutu = settings.PEDIDU_LIMITE_SEGUNDU // 60
+        minutu = limite_segundu // 60
         haruka_push(pedidu.driver.user, 'Pedidu liu tempu',
                     f'Ita la simu iha minutu {minutu}. Pedidu pasa ba driver seluk.', 'pedidu',
                     {'tipu': 'liu_tempu', 'pedidu_id': pedidu.pk}, app='driver')

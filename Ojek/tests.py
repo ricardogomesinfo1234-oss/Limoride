@@ -2830,6 +2830,22 @@ class MultaKanselaTest(TestCase):
         self.client.force_login(self.kliente)
         self.assertNotEqual(self.client.get(reverse('multa_kansela')).status_code, 200)
 
+    def test_admin_troka_tempu_simu(self):
+        from .models import pedidu_limite_segundu
+        admin = User.objects.create_user('adm-t', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        self.assertEqual(pedidu_limite_segundu(), 120)                       # padraun minutu 2
+        self.assertContains(self.client.get(reverse('tempu_simu')), 'name="minutu"')
+        r = self.client.post(reverse('tempu_simu'), {'minutu': '4'})
+        self.assertRedirects(r, reverse('tempu_simu'), fetch_redirect_response=False)
+        self.assertEqual(pedidu_limite_segundu(), 240)
+        self.client.post(reverse('tempu_simu'), {'minutu': '0'})              # la aseita
+        self.client.post(reverse('tempu_simu'), {'minutu': '31'})
+        self.assertEqual(pedidu_limite_segundu(), 240)
+        self.client.force_login(self.kliente)
+        self.assertNotEqual(self.client.get(reverse('tempu_simu')).status_code, 200)
+
 
 @override_settings(ZONA_PISAH=False)
 class MapaDriverHotuTest(DriverOnlineDashboardTest):
