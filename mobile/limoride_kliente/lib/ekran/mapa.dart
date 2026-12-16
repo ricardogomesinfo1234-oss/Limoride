@@ -390,10 +390,12 @@ class _MapaEkranState extends State<MapaEkran> {
 
   /// Kartaun kareta ida-idak (hanesan web): liña ida = foto iha karuk, merek / plat / kadeira + butaun iha loos.
   /// Kompaktu: kareta barak bele haree no scroll. Toka kartaun tomak = hili kareta ne'e.
-  List<Widget> _kartaunKareta(DriverMapa d, {VoidCallback? fecha}) {
+  /// lista = kareta balun de'it (tipu kareta); hatuduDriver = hatudu naran driver + distansia (lista tipu kareta).
+  List<Widget> _kartaunKareta(DriverMapa d,
+      {VoidCallback? fecha, Iterable<Kareta>? lista, bool hatuduDriver = false}) {
     const ikonKareta = Center(child: Icon(Icons.local_taxi, size: 40, color: Color(0xFF9AA0C8)));
     final kmD = _kmDestinu();
-    return d.kareta.map((k) {
+    return (lista ?? d.kareta).map((k) {
       // Total selu kareta ne'e ba distansia destinu (folin tuir kadeira / merek: kareta kiik no boot la hanesan)
       final tabela = k.tarifa ?? Tarifa.ba('taksi');
       final total = (kmD != null && tabela != null) ? tabela.folin(kmD) : null;
@@ -451,6 +453,19 @@ class _MapaEkranState extends State<MapaEkran> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Kor.navy)),
+                    if (hatuduDriver)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Row(children: [
+                          const Icon(Icons.person, size: 15, color: Colors.black54),
+                          Expanded(
+                            child: Text(' ${d.naran}${d.km != null ? ' · ${km(d.km)}' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13, color: Colors.black87)),
+                          ),
+                        ]),
+                      ),
                     const SizedBox(height: 4),
                     Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       Container(
@@ -500,6 +515,138 @@ class _MapaEkranState extends State<MapaEkran> {
         ),
       );
     }).toList();
+  }
+
+  // ---------- Tipu kareta online (kliente hili 'Kareta') ----------
+
+  /// Kareta online agora (driver kareta bele bokin) grupu tuir marka + kadeira
+  List<_TipuKareta> get _tipuKaretaOnline {
+    final grupu = <String, _TipuKareta>{};
+    for (final d in _disponivel.where((d) => d.taksi)) {
+      for (final k in d.kareta) {
+        final merek = k.merek.trim().isEmpty ? '-' : k.merek.trim();
+        final xave = '${merek.toLowerCase().replaceAll(RegExp(r'\s+'), ' ')}|${k.kadeira}';
+        (grupu[xave] ??= _TipuKareta(merek, k.kadeira)).lista.add((d, k));
+      }
+    }
+    final lista = grupu.values.toList()
+      ..sort((a, b) {
+        final m = a.merek.toLowerCase().compareTo(b.merek.toLowerCase());
+        return m != 0 ? m : a.kadeira.compareTo(b.kadeira);
+      });
+    return lista;
+  }
+
+  /// Tabela tipu kareta online: Tipu kareta | Kadeira | Online. Toka liña = kareta hotu tipu ne'e
+  Widget _tabelaTipuKareta() {
+    final lista = _tipuKaretaOnline;
+    const estilu = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.black54);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE3E6F3)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          color: const Color(0xFFF4F6FB),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+          child: Row(children: [
+            const Icon(Icons.local_taxi, size: 18, color: Kor.navy),
+            const SizedBox(width: 6),
+            Text(t('tipu_kareta_online', 'Tipu kareta online'),
+                style: const TextStyle(fontWeight: FontWeight.w800, color: Kor.navy)),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+          child: Row(children: [
+            Expanded(flex: 5, child: Text(t('tipu_kareta', 'Tipu kareta'), style: estilu)),
+            Expanded(flex: 2, child: Text(t('lbl_kadeira', 'Kadeira'), textAlign: TextAlign.center, style: estilu)),
+            Expanded(flex: 2, child: Text(t('kareta_online', 'Online'), textAlign: TextAlign.center, style: estilu)),
+            const SizedBox(width: 24),
+          ]),
+        ),
+        const Divider(height: 1),
+        if (lista.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(t('la_iha_kareta_online', 'Agora la iha kareta online.'),
+                textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+          ),
+        for (final tipu in lista)
+          InkWell(
+            onTap: () => _hatuduTipuKareta(tipu),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF0F1F5)))),
+              child: Row(children: [
+                Expanded(
+                  flex: 5,
+                  child: Text(tipu.merek,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: Kor.navy)),
+                ),
+                Expanded(flex: 2, child: Text(tipu.kadeira > 0 ? '${tipu.kadeira}' : '-', textAlign: TextAlign.center)),
+                Expanded(
+                  flex: 2,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                      decoration: BoxDecoration(color: Kor.matak, borderRadius: BorderRadius.circular(10)),
+                      child: Text('${tipu.lista.length}',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 24, child: Icon(Icons.chevron_right, color: Colors.black38)),
+              ]),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+          child: Text(t('tipu_kareta_esplika', "Toka tipu kareta atu haree kareta hotu ne'ebé online agora."), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        ),
+      ]),
+    );
+  }
+
+  /// Kareta hotu tipu ida (besik liu iha leten): toka = hili kareta ne'e no bokin
+  void _hatuduTipuKareta(_TipuKareta tipu) {
+    final lista = [...tipu.lista]
+      ..sort((a, b) => (a.$1.km ?? double.infinity).compareTo(b.$1.km ?? double.infinity));
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF4F6FB),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        maxChildSize: 0.95,
+        builder: (ctx, scroll) => ListView(
+            controller: scroll,
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.of(ctx).padding.bottom),
+            children: [
+              Row(children: [
+                const Icon(Icons.local_taxi, color: Kor.navy, size: 28),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                      '${tipu.merek}${tipu.kadeira > 0 ? ' · ${tipu.kadeira} ${t('lbl_kadeira', 'Kadeira')}' : ''}',
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Kor.navy)),
+                ),
+              ]),
+              const SizedBox(height: 4),
+              Text(t('hili_kareta_esplika'), style: const TextStyle(color: Colors.black54)),
+              for (final (d, k) in lista)
+                ..._kartaunKareta(d, lista: [k], hatuduDriver: true, fecha: () => Navigator.pop(ctx)),
+            ]),
+      ),
+    );
   }
 
   // ---------- Destinu ----------
@@ -948,6 +1095,8 @@ class _MapaEkranState extends State<MapaEkran> {
           _rotaOjek.hamoos();
         },
       ),
+      // Kareta: tabela tipu kareta (marka + kadeira) husi kareta ne'ebé online agora
+      if (_jenis == 'taksi') _tabelaTipuKareta(),
       if (_jenis == 'hotu')
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -1152,4 +1301,12 @@ class _MapaEkranState extends State<MapaEkran> {
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TamaEkran()), (_) => false);
   }
+}
+
+/// Tipu kareta online: marka + kadeira no kareta hotu (driver, kareta) tipu ne'e
+class _TipuKareta {
+  _TipuKareta(this.merek, this.kadeira);
+  final String merek;
+  final int kadeira;
+  final List<(DriverMapa, Kareta)> lista = [];
 }

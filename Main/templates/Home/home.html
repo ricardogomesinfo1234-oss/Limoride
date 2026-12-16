@@ -41,6 +41,17 @@
                                 <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
                                 <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
                             </div>
+                            {# Kareta: tipu kareta (marka + kadeira) husi kareta ne'ebé online agora; klik = haree kareta hotu tipu ne'e #}
+                            <div class="card shadow-sm mb-2" id="tipu-kareta" hidden>
+                                <div class="card-header py-2 px-3 small font-weight-bold"><i class="fa fa-car"></i> {% t 'tipu_kareta_online' %}</div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover mb-0 small">
+                                        <thead class="thead-light"><tr><th>{% t 'tipu_kareta' %}</th><th class="text-center">{% t 'lbl_kadeira' %}</th><th class="text-center">{% t 'kareta_online' %}</th><th></th></tr></thead>
+                                        <tbody id="tipu-kareta-lista"></tbody>
+                                    </table>
+                                </div>
+                                <div class="card-footer py-1 px-3 small text-muted">{% t 'tipu_kareta_esplika' %}</div>
+                            </div>
                             <div class="d-flex mb-2 butaun-besik">
                                 <button type="button" class="btn btn-sm btn-outline-primary flex-fill mr-1" id="btn-driver-besik"><i class="fa fa-location-arrow"></i> {% t 'driver_besik' %}</button>
                                 <button type="button" class="btn btn-sm btn-success flex-fill ml-1" id="btn-buka-otomatiku"><i class="fa fa-bolt"></i> {% t 'buka_otomatiku' %}</button>
@@ -198,6 +209,7 @@
      data-oto-minutu="{% t 'otomatiku_minutu' %}" data-oto-info="{% t 'otomatiku_info' %}"
      data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}" data-tarifa-hotu="{% t 'tarifa_tuir_driver' %}"
      data-hili-kareta-nee="{% t 'hili_kareta_nee' %}" data-kadeira="{% t 'lbl_kadeira' %}"
+     data-haree-kareta="{% t 'haree_kareta' %}" data-la-iha-kareta="{% t 'la_iha_kareta_online' %}"
      data-tarifa-bokin="{% t 'tarifa_bokin' %}" data-total-selu="{% t 'total_selu' %}"></div>
 {% endblock %}
 
@@ -318,6 +330,11 @@
                     kategoriaLoos(d.kategoria || (d.jenis === 'taksi' ? 'taksi' : 'ojek'));
             });
             var dekat = pozisaun ? j.driver.filter(function (d) { return d.bele && d.iha_gps && !(d.umur > 180); })[0] : null;
+            // Kareta online agora (bele bokin, GPS iha minutu 3 ikus, la iha order): ba tabela tipu kareta
+            karetaOnline = j.driver.filter(function (d) {
+                return d.jenis === 'taksi' && d.bele && d.iha_gps && !(d.umur > 180) && d.estadu !== 'order';
+            });
+            hatuduTipuKareta();
 
             var iha = {};
             ojekSira = {};
@@ -511,17 +528,26 @@
     document.getElementById('btn-driver-besik').addEventListener('click', hatuduBesik);
 
     // ---------- Hili Kareta (driver kareta): kartaun kareta ida-idak ho foto, merek, plat no kadeira ----------
+    // Distansia kliente -> destinu (km tuir dalan bainhira rota hetan ona; seidauk: liña-lurus). null = seidauk destinu
+    function kmDestinu() {
+        var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
+        return (pozisaun && tlat) ? Math.round((kmTujuan !== null ? kmTujuan : distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng))) * 100) / 100 : null;
+    }
     function hatuduHiliKareta(d) {
         document.getElementById('hk-driver').textContent = d.naran;
         // Destinu iha ona: total selu kada kareta (distansia kliente -> destinu, folin tuir kadeira / merek)
-        var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
-        // km tuir dalan (rota) bainhira hetan ona; seidauk: liña-lurus
-        var kmD = (pozisaun && tlat) ? Math.round((kmTujuan !== null ? kmTujuan : distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng))) * 100) / 100 : null;
-        document.getElementById('hk-lista').innerHTML = (d.kareta || []).map(function (k) {
+        var kmD = kmDestinu();
+        document.getElementById('hk-lista').innerHTML = (d.kareta || []).map(function (k) { return kartaunKareta(d, k, kmD, false); }).join('');
+        $('#modal-hili-kareta').modal('show');
+    }
+    // Kartaun kareta ida: foto, merek, plat, kadeira, total selu no butaun hili. komDriver = hatudu naran driver + distansia
+    function kartaunKareta(d, k, kmD, komDriver) {
             return '<div class="col-12 mb-2"><div class="kareta-kartaun kareta-baris">' +
                 '<div class="kareta-foto">' + (k.foto ? '<img src="' + esk(k.foto) + '" alt="' + esk(k.plat) + '">' : '<i class="fa fa-car"></i>') +
                 '<span class="kareta-numeru">#' + k.numero + '</span></div>' +
                 '<div class="kareta-teks"><div class="kareta-merek">' + esk(k.merek || '-') + '</div>' +
+                (komDriver ? '<div class="small mb-1"><i class="fa fa-user"></i> ' + esk(d.naran) +
+                    (d.km !== null && d.km !== undefined ? ' &middot; ' + esk(distansiaTeks(d.km)) : '') + '</div>' : '') +
                 '<div class="text-muted small mb-1"><span class="badge badge-dark mr-1">' + esk(k.plat) + '</span>' +
                 (k.kadeira ? '<i class="fa fa-users"></i> ' + esk(txt.kadeira) + ' ' + esk(String(k.kadeira)) : '') +
                 '</div>' +
@@ -529,9 +555,54 @@
                     folinTarifa(k.tarifa || TARIFA_TAKSI, kmD).toFixed(2) + '</b></div>' : '') +
                 '<a href="' + esk(d.url) + '?kareta=' + k.numero + '" class="btn btn-success btn-sm"><i class="fa fa-check"></i> ' + esk(txt.hiliKaretaNee) + '</a>' +
                 '</div></div></div>';
-        }).join('');
-        $('#modal-hili-kareta').modal('show');
     }
+
+    // ---------- Tipu kareta online (kliente hili 'Kareta'): tabela marka + kadeira, klik = kareta hotu tipu ne'e ----------
+    var karetaOnline = [];
+    var tipuKareta = {};       // xave (marka|kadeira) -> {merek, kadeira, lista: [{d, k}]}
+    function grupuTipuKareta() {
+        var g = {};
+        karetaOnline.forEach(function (d) {
+            (d.kareta || []).forEach(function (k) {
+                var merek = (k.merek || '-').trim() || '-';
+                var xave = merek.toLowerCase().replace(/\s+/g, ' ') + '|' + (k.kadeira || 0);
+                if (!g[xave]) { g[xave] = { xave: xave, merek: merek, kadeira: k.kadeira || 0, lista: [] }; }
+                g[xave].lista.push({ d: d, k: k });
+            });
+        });
+        return g;
+    }
+    function hatuduTipuKareta() {
+        var kaixa = document.getElementById('tipu-kareta');
+        if (!kaixa) { return; }
+        kaixa.hidden = KATEGORIA !== 'taksi';
+        if (kaixa.hidden) { return; }
+        tipuKareta = grupuTipuKareta();
+        var lista = Object.keys(tipuKareta).map(function (x) { return tipuKareta[x]; });
+        lista.sort(function (a, b) { return a.merek.localeCompare(b.merek) || a.kadeira - b.kadeira; });
+        var html = lista.length ? lista.map(function (t) {
+            return '<tr data-tipu-kareta="' + esk(t.xave) + '" style="cursor:pointer">' +
+                '<td><i class="fa fa-car text-muted"></i> <b>' + esk(t.merek) + '</b></td>' +
+                '<td class="text-center">' + (t.kadeira || '-') + '</td>' +
+                '<td class="text-center"><span class="badge badge-success">' + t.lista.length + '</span></td>' +
+                '<td class="text-right"><button type="button" class="btn btn-sm btn-outline-primary py-0">' + esk(txt.hareeKareta) + '</button></td></tr>';
+        }).join('') : '<tr><td colspan="4" class="text-muted text-center py-2">' + esk(txt.laIhaKareta) + '</td></tr>';
+        var tbody = document.getElementById('tipu-kareta-lista');
+        if (tbody._html !== html) { tbody.innerHTML = html; tbody._html = html; }   // la troka se hanesan (la kedip)
+    }
+    document.getElementById('tipu-kareta-lista').addEventListener('click', function (e) {
+        var tr = e.target.closest('[data-tipu-kareta]');
+        var t = tr && tipuKareta[tr.getAttribute('data-tipu-kareta')];
+        if (!t) { return; }
+        var kmD = kmDestinu();
+        var lista = t.lista.slice().sort(function (a, b) {
+            if (a.d.km === null || b.d.km === null) { return 0; }
+            return a.d.km - b.d.km;          // besik liu iha leten
+        });
+        document.getElementById('hk-driver').textContent = t.merek + (t.kadeira ? ' · ' + t.kadeira + ' ' + txt.kadeira : '');
+        document.getElementById('hk-lista').innerHTML = lista.map(function (x) { return kartaunKareta(x.d, x.k, kmD, true); }).join('');
+        $('#modal-hili-kareta').modal('show');
+    });
     // Link ba pájina kareta (modal Hili Kareta / popup mapa): lori destinu ne'ebé tandai ona, nune'e kliente
     // la presiza tandai fali no distansia + total selu sura automátiku iha pájina kareta
     document.addEventListener('click', function (e) {
@@ -562,6 +633,7 @@
             listaBesik.hidden = true;
             if (bokinDriver && !kategoriaLoos(bokinDriver.kategoria)) { tutupBokin(); }
             hatuduKategoria();
+            hatuduTipuKareta();
             atualiza();
         });
     });
