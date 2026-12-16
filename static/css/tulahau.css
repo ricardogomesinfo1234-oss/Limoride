@@ -152,6 +152,8 @@ a:hover { color: var(--matak-nakukun); }
     display: flex; align-items: center; justify-content: center; font-size: 20px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, .55);
 }
+/* Pontu driver (motor / kareta) ukuran sedang: driver ativu barak la okupa fatin iha mapa */
+.pontu-ojek.pontu-driver { width: 30px; height: 30px; border-width: 2px; font-size: 14px; }
 /* Nama ojek iha okos pontu (jelas iha mapa) */
 .leaflet-tooltip.label-ojek {
     background: #fff; color: #111827; border: 1px solid rgba(0, 0, 0, .25); border-radius: 10px;

@@ -266,10 +266,10 @@ class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMix
       decoration: BoxDecoration(
         color: widget.kor,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
+        border: Border.all(color: Colors.white, width: widget.size < 36 ? 2 : 3),
         boxShadow: [
           if (_anim != null && v < 0.7)
-            BoxShadow(color: widget.kor.withValues(alpha: 0.75 * (1 - t)), spreadRadius: 18 * t),
+            BoxShadow(color: widget.kor.withValues(alpha: 0.75 * (1 - t)), spreadRadius: widget.size * 0.4 * t),
           const BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
@@ -364,15 +364,15 @@ Marker markaOjek(LatLng p,
         {required String jenis, Color kor = Kor.matak, String naran = '', VoidCallback? onTap, bool kedip = true}) =>
     Marker(
       point: p,
-      width: 120,
-      height: naran.isEmpty ? 46 : 72,
+      width: 110,
+      height: naran.isEmpty ? 32 : 56,
       alignment: Alignment.topCenter,
       child: GestureDetector(
         onTap: onTap,
         child: PontuMapa(
             kor: kor,
             ikon: jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler,
-            size: 44,
+            size: 30, // ukuran sedang: driver barak la okupa fatin iha mapa
             label: naran,
             kedip: kedip),
       ),

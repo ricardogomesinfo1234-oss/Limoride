@@ -62,8 +62,8 @@ function ikonaOjek(kor, estadu, offline, perkiraan, jenis) {
     var ikon = jenis === 'taksi' ? 'fa-car' : 'fa-motorcycle';
     return L.divIcon({
         className: 'ojek-gerak',
-        html: '<div class="pontu-ojek st-' + esk(estadu) + (offline ? ' offline' : '') + (perkiraan ? ' perkiraan' : '') + '" style="background:' + esk(kor) + '"><i class="fa ' + ikon + '"></i></div>',
-        iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -24]
+        html: '<div class="pontu-ojek pontu-driver st-' + esk(estadu) + (offline ? ' offline' : '') + (perkiraan ? ' perkiraan' : '') + '" style="background:' + esk(kor) + '"><i class="fa ' + ikon + '"></i></div>',
+        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16]   // ukuran sedang: driver barak la okupa fatin
     });
 }
 
@@ -137,13 +137,13 @@ function tauNaran(marka, naran) {
     var nama = String(naran || '').split(' ')[0];
     if (marka._nama === nama) { return; }
     if (marka.getTooltip()) { marka.setTooltipContent(esk(nama)); }
-    else { marka.bindTooltip(esk(nama), { permanent: true, direction: 'bottom', offset: [0, 14], className: 'label-ojek' }); }
+    else { marka.bindTooltip(esk(nama), { permanent: true, direction: 'bottom', offset: [0, 10], className: 'label-ojek' }); }
     marka._nama = nama;
 }
 
 // Pontu ojek ne'ebé iha fatin hanesan (ka besik liu iha ekran): fahe sira iha sirkulu iha fatin loos nia leten,
 // nune'e kliente bele klik/hili ojek ne'ebé nia hakarak. marka._posLoos = koordenada loos. Bolu fali bainhira zoom muda.
-var SEPARA_PX = 26;     // pontu besik liu pixel ne'e = grupu ida
+var SEPARA_PX = 20;     // pontu besik liu pixel ne'e = grupu ida
 function separaMarka(mapa, lista) {
     var grupu = [];
     lista.forEach(function (m) {
@@ -156,7 +156,7 @@ function separaMarka(mapa, lista) {
         var n = g.marka.length;
         if (n === 1) { g.marka[0].setLatLng(g.marka[0]._posLoos); return; }
         // Sirkulu: raiu boot tuir ojek hira (la sobrepoin), hahu husi leten
-        var raiu = Math.max(30, n * 11);
+        var raiu = Math.max(22, n * 8);
         g.marka.forEach(function (m, i) {
             var a = -Math.PI / 2 + 2 * Math.PI * i / n;
             m.setLatLng(mapa.layerPointToLatLng(L.point(g.pt.x + raiu * Math.cos(a), g.pt.y + raiu * Math.sin(a))));
