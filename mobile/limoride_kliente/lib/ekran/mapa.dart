@@ -614,6 +614,14 @@ class _MapaEkranState extends State<MapaEkran> {
     if (_hili != null && mounted) _konfirma();
   }
 
+  // Kliente dada (geser) bandeira destinu: muda pontu tuir dedu; hakotu dada = naran fatin + rota foun
+  void _dadaDestinu(Offset delta) {
+    final d = _destinu;
+    if (d == null) return;
+    final cam = _mapa.camera;
+    setState(() => _destinu = cam.offsetToCrs(cam.getOffsetFromOrigin(d) + delta));
+  }
+
   void _hamoosDestinu() {
     setState(() {
       _destinu = null;
@@ -875,7 +883,11 @@ class _MapaEkranState extends State<MapaEkran> {
               _mapaPronto = true;
               if (_hau != null) _mapa.move(_hau!, 15);
             },
-            onTap: (_, p) => _tauDestinu(p),
+            onTap: (_, p) {
+              _tauDestinu(p);
+              // Zoom besik (±50 m) hodi kliente haree fatin loos no bele dada bandeira
+              if (_mapa.camera.zoom < 18) _mapa.move(p, 18);
+            },
           ),
           children: [
             const TileMapa(), // Mapa ka Satelite (butaun iha sorin)
@@ -888,7 +900,8 @@ class _MapaEkranState extends State<MapaEkran> {
             ]),
             MarkerLayer(markers: [
               ..._markaDriver(),
-              if (_destinu != null) markaDestinu(_destinu!, naran: _destinuNaran),
+              if (_destinu != null)
+                markaDestinu(_destinu!, naran: _destinuNaran, onDada: _dadaDestinu, onDadaHotu: () => _tauDestinu(_destinu!)),
               if (_hau != null) markaKliente(_hau!),
             ]),
           ],
@@ -1102,11 +1115,15 @@ class _MapaEkranState extends State<MapaEkran> {
           const Icon(Icons.flag, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              '$_destinuNaran${_rotaDestinu.rota != null ? ' · ${t('rota_destinu')}: ${_rotaDestinu.rota!.teks}' : ''}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                '$_destinuNaran${_rotaDestinu.rota != null ? ' · ${t('rota_destinu')}: ${_rotaDestinu.rota!.teks}' : ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(t('destinu_dada', 'Kaer (tahan) bandeira, depois dada (geser) ba fatin loos'),
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            ]),
           ),
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: Kor.mean),

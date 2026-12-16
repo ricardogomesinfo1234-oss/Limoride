@@ -14,7 +14,8 @@ import 'lian.dart';
 TileLayer tileOsm() => TileLayer(
       urlTemplate: Konfig.tileUrl,
       userAgentPackageName: Konfig.userAgent,
-      maxZoom: 19,
+      maxNativeZoom: 19,
+      maxZoom: 20,
     );
 
 /// Tipu mapa kliente: Mapa (OpenStreetMap) ka Satelite (Esri). Hili ikus rai iha telemovel.
@@ -50,7 +51,7 @@ class TileMapa extends StatelessWidget {
                 urlTemplate: Konfig.tileSatelite,
                 userAgentPackageName: Konfig.userAgent,
                 maxNativeZoom: 18,
-                maxZoom: 19,
+                maxZoom: 20, // zoom besik liu (±50 m) hodi tandai fatin loos
               )
             : tileOsm(),
       );
@@ -69,7 +70,7 @@ class TileNaranSatelite extends StatelessWidget {
                 urlTemplate: Konfig.tileNaranFatin,
                 userAgentPackageName: Konfig.userAgent,
                 maxNativeZoom: 18,
-                maxZoom: 19,
+                maxZoom: 20, // zoom besik liu (±50 m) hodi tandai fatin loos
               )
             : const SizedBox.shrink(),
       );
@@ -309,13 +310,54 @@ Marker markaKliente(LatLng p, {bool tula = false}) => Marker(
       child: PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 40),
     );
 
-Marker markaDestinu(LatLng p, {String naran = ''}) => Marker(
+/// onDada / onDadaHotu (opsional): kliente bele dada (geser) bandeira ba fatin loos
+Marker markaDestinu(LatLng p, {String naran = '', ValueChanged<Offset>? onDada, VoidCallback? onDadaHotu}) => Marker(
       point: p,
       width: 150,
       height: naran.isEmpty ? 44 : 70,
       alignment: Alignment.topCenter,
-      child: PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: naran),
+      child: onDada == null
+          ? PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: naran)
+          : _BandeiraDada(naran: naran, onDada: onDada, onDadaHotu: onDadaHotu),
     );
+
+/// Bandeira ne'ebé bele dada: kaer (tahan) uitoan, depois dada (mapa la muda bainhira dada bandeira)
+class _BandeiraDada extends StatefulWidget {
+  final String naran;
+  final ValueChanged<Offset> onDada;
+  final VoidCallback? onDadaHotu;
+  const _BandeiraDada({required this.naran, required this.onDada, this.onDadaHotu});
+
+  @override
+  State<_BandeiraDada> createState() => _BandeiraDadaState();
+}
+
+class _BandeiraDadaState extends State<_BandeiraDada> {
+  Offset _ikus = Offset.zero;
+  bool _dada = false;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPressStart: (_) => setState(() {
+          _ikus = Offset.zero;
+          _dada = true;
+        }),
+        onLongPressMoveUpdate: (d) {
+          widget.onDada(d.offsetFromOrigin - _ikus);
+          _ikus = d.offsetFromOrigin;
+        },
+        onLongPressEnd: (_) {
+          setState(() => _dada = false);
+          widget.onDadaHotu?.call();
+        },
+        child: AnimatedScale(
+          scale: _dada ? 1.25 : 1, // bandeira boot uitoan bainhira kaer -> kliente hatene bele dada
+          duration: const Duration(milliseconds: 150),
+          child: PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: widget.naran),
+        ),
+      );
+}
 
 /// kedip = true (padraun): pontu driver ativu kedip hanesan web
 Marker markaOjek(LatLng p,

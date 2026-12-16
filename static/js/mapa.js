@@ -21,7 +21,7 @@ function kriaMapa(id, sentru, zoom) {
     var mapa = L.map(id, { minZoom: 8, maxBounds: LIMITE_TL, maxBoundsViscosity: 1.0 })
         .setView(sentru || SENTRU_DILI, zoom || 13);
     mapa._osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
+        maxZoom: 20, maxNativeZoom: 19,
         attribution: '&copy; OpenStreetMap'
     }).addTo(mapa);
     return mapa;
@@ -33,16 +33,17 @@ function tauSatelite(mapa, naranMapa, naranSatelite) {
     var esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
     var satelite = L.layerGroup([
         L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery &copy; Esri'
+            maxZoom: 20, maxNativeZoom: 18, attribution: 'Imagery &copy; Esri'
         }),
         L.tileLayer(esri + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19, maxNativeZoom: 18
+            maxZoom: 20, maxNativeZoom: 18
         })
     ]);
     var base = {};
     base['<i class="fa fa-map"></i> ' + esk(naranMapa)] = mapa._osm;
     base['<i class="fa fa-globe"></i> ' + esk(naranSatelite)] = satelite;
     L.control.layers(base, null, { position: 'bottomleft', collapsed: false }).addTo(mapa);
+    L.control.scale({ imperial: false, position: 'bottomright' }).addTo(mapa);   // eskala metru (ex: 50 m)
     try {
         if (localStorage.getItem('mapa_tipu') === 'satelite') { mapa.removeLayer(mapa._osm); satelite.addTo(mapa); }
     } catch (e) {}

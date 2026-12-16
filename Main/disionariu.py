@@ -352,6 +352,7 @@ DATA = [
     ('haruka_bokin', 'Haruka Bokin', 'Kirim Pesanan', 'Send Booking', 'Enviar Reserva'),
     ('troka_destinu', 'Troka destinu', 'Ganti tujuan', 'Change destination', 'Mudar destino'),
     ('bokin_hili_ojek', "Agora hili ojek iha mapa ka lista, klik Bokin.", 'Sekarang pilih ojek di peta atau daftar, klik Bokin.', 'Now choose a driver on the map or list, tap Book.', 'Agora escolha um motorista no mapa ou na lista, toque em Reservar.'),
+    ('destinu_dada', "Kaer (tahan) bandeira, depois dada (geser) ba fatin loos", 'Tahan bendera, lalu geser ke lokasi yang tepat', 'Hold the flag, then drag it to the exact spot', 'Segure a bandeira e arraste para o local exato'),
     ('bokin_tandai_dahuluk', "Tandai fatin ne'ebé ita atu ba iha mapa, ka buka naran fatin iha okos. Depois klik Bokin.", 'Tandai lokasi tujuan di peta, atau cari nama tempat di bawah. Lalu klik Bokin.', 'Mark your destination on the map, or search the place name below. Then tap Book.', 'Marque o destino no mapa ou procure o nome do local abaixo. Depois toque em Reservar.'),
     ('to_ona_kliente', "To ona fatin kliente. Viajen ba destinu hahú.", 'Sudah sampai di lokasi klien. Perjalanan ke tujuan dimulai.', 'Arrived at the customer. Trip to destination started.', 'Chegou ao cliente. Viagem para o destino iniciada.'),
     ('driver_ba_kliente','Ba foti kliente', 'Menuju lokasi klien', 'Heading to customer', 'A caminho do cliente'),
