@@ -109,6 +109,7 @@
     var posIkus = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}null{% endif %};
     var awal = posIkus || {{ driver.area_mapa }};
     var mapa = kriaMapa('mapa', awal, {% if driver.iha_lokasaun %}16{% else %}14{% endif %});
+    tauSatelite(mapa, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");   // Mapa / Satelite
     var markaDriver = null, fokusOna = false, harukaIkus = 0;
     var rotaDriver = null, rotaPedidu = null, rotaAlvu = null, markaFoti = null, markaDestinu = null;
 

@@ -124,8 +124,10 @@ class _MapaHotuEkranState extends State<MapaHotuEkran> {
             FlutterMap(
               mapController: _mapa,
               options: const MapOptions(initialCenter: LatLng(-8.5569, 125.5603), initialZoom: 13),
-              children: [tileOsm(), MarkerLayer(markers: marka)],
+              children: [const TileMapa(), const TileNaranSatelite(), MarkerLayer(markers: marka)],
             ),
+            // Troka Mapa / Satelite
+            const Positioned(right: 10, top: 10, child: ButaunSatelite()),
             if (_hein) const Center(child: CircularProgressIndicator()),
           ]),
         ),

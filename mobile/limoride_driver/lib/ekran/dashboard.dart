@@ -503,7 +503,8 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
               },
             ),
             children: [
-              tileOsm(),
+              const TileMapa(), // Mapa ka Satelite
+              const TileNaranSatelite(),
               MarkerLayer(markers: [
                 if (p != null) markaDestinu(p.destinu, naran: p.destinuNaran),
                 if (p != null && p.status == 'simu') markaKliente(p.foti),
@@ -530,6 +531,8 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
               ]),
             ],
           ),
+          // Troka Mapa / Satelite
+          const Positioned(right: 10, top: 10, child: ButaunSatelite()),
           // Butaun zoom (hanesan mapa web)
           Positioned(
             left: 10,

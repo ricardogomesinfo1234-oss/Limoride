@@ -36,6 +36,7 @@
     var awal = {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}null{% endif %};
     {% endlocalize %}
     var mapa = kriaMapa('mapa', awal, awal ? 15 : 13);
+    tauSatelite(mapa, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");   // Mapa / Satelite
     var marka = {}, kategoria = 'hotu', dadus = [];
 
     function hatudu() {

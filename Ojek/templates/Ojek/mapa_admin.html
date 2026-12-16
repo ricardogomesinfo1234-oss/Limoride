@@ -42,6 +42,7 @@
     var txt = document.getElementById('txt').dataset;
     var URL_DRIVER = "{% url 'lista_driver' %}";
     var mapa = kriaMapa('mapa');
+    tauSatelite(mapa, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");   // Mapa / Satelite
     var marka = {}, dahuluk = true;
 
     function labelStatus(s) {

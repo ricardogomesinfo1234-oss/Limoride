@@ -214,7 +214,8 @@ class _ViajenEkranState extends State<ViajenEkran> {
           },
         ),
         children: [
-          tileOsm(),
+          const TileMapa(), // Mapa ka Satelite
+          const TileNaranSatelite(),
           if (rota != null && p.ativu)
             PolylineLayer(polylines: [Polyline(points: rota.pontu, strokeWidth: 6, color: Kor.azul)]),
           MarkerLayer(markers: [
@@ -224,6 +225,8 @@ class _ViajenEkranState extends State<ViajenEkran> {
           ]),
         ],
       ),
+      // Troka Mapa / Satelite
+      const Positioned(left: 10, bottom: 12, child: ButaunSatelite()),
       // Panah arah (los / ba liman karuk / ba liman los / to'o ona) + voz tuir rota
       if (p.ativu)
         Positioned(left: 0, right: 0, bottom: 12, child: Center(child: PanahNav(_voz.panah))),

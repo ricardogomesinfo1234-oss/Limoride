@@ -166,6 +166,7 @@
     var destinu = [{{ pedidu.destinu_lat }}, {{ pedidu.destinu_lng }}];
     var kor = '{{ pedidu.driver.kor }}';
     var mapa = kriaMapa('mapa', foti, 14);
+    tauSatelite(mapa, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");   // Mapa / Satelite
     var labelRota = '';          // 'Ojek ba fatin foti' / 'Ba destinu'
     // Rota iha dalan: Leaflet Routing Machine + OSRM; hatudu dalan, distansia no estimativa oras
     // Rota rua: ojek -> fatin kliente (k\u00f3r ojek) no kliente -> destinu (metan), nune'e kliente no driver komprende

@@ -201,6 +201,7 @@
 
     // Lokasaun manuál: klik iha mapa (se GPS la hetan, ex: laptop la iha GPS ka HTTP)
     var mapaDriver = kriaMapa('mapa-driver', {% if driver.iha_lokasaun %}[{{ driver.latitude }}, {{ driver.longitude }}]{% else %}null{% endif %}, 14);
+    tauSatelite(mapaDriver, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");   // Mapa / Satelite
     // ---------- Voz navigasaun + panah arah: ojek ba fatin kliente (simu) no ba destinu (kaer) ----------
     var navVoz = new NavVoz(document.getElementById('voz-teks').dataset, document.documentElement.lang);
     var panah = new PanahNav(mapaDriver, navVoz.teks);
