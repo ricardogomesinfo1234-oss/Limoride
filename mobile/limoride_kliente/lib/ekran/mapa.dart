@@ -62,6 +62,7 @@ class _MapaEkranState extends State<MapaEkran> {
   bool _kategoriaLoos(String k) => _jenis == 'hotu' || k == _jenis;
   DriverMapa? _hili;
   int? _karetaHili;
+  String _karetaNaran = ''; // Kareta: naran kareta ne'ebé hili ('' = kareta hotu)
   final String _tipuHili = 'ba_deit'; // Ba de'it de'it
   LatLng? _destinu;
   String _destinuNaran = '';
@@ -73,7 +74,7 @@ class _MapaEkranState extends State<MapaEkran> {
 
   /// Driver bele bokin agora (online, aktivu, la iha order) tuir jenis hili; besik liu uluk
   List<DriverMapa> get _disponivel =>
-      _hotu.where((h) => h.bele && _kategoriaLoos(h.d.kategoria) && h.d.pozisaun != null).map((h) => h.d).toList();
+      _hotu.where((h) => h.bele && _driverLoos(h.d) && h.d.pozisaun != null).map((h) => h.d).toList();
 
   @override
   void initState() {
@@ -271,7 +272,7 @@ class _MapaEkranState extends State<MapaEkran> {
   Future<void> _hiliDriver(DriverMapa d, {int? kareta, String? tipu}) async {
     setState(() {
       _hili = d;
-      _karetaHili = kareta ?? (d.kareta.isNotEmpty ? d.kareta.first.numero : null);
+      _karetaHili = kareta ?? (d.kareta.where(_karetaLoos).firstOrNull ?? d.kareta.firstOrNull)?.numero;
     });
     if (d.pozisaun != null && _hau != null) {
       await _rotaOjek.atualiza(d.pozisaun!, _hau!);
@@ -390,12 +391,11 @@ class _MapaEkranState extends State<MapaEkran> {
 
   /// Kartaun kareta ida-idak (hanesan web): liña ida = foto iha karuk, merek / plat / kadeira + butaun iha loos.
   /// Kompaktu: kareta barak bele haree no scroll. Toka kartaun tomak = hili kareta ne'e.
-  /// lista = kareta balun de'it (tipu kareta); hatuduDriver = hatudu naran driver + distansia (lista tipu kareta).
-  List<Widget> _kartaunKareta(DriverMapa d,
-      {VoidCallback? fecha, Iterable<Kareta>? lista, bool hatuduDriver = false}) {
+  /// Kareta: naran kareta hili ona = kareta naran ne'e de'it.
+  List<Widget> _kartaunKareta(DriverMapa d, {VoidCallback? fecha}) {
     const ikonKareta = Center(child: Icon(Icons.local_taxi, size: 40, color: Color(0xFF9AA0C8)));
     final kmD = _kmDestinu();
-    return (lista ?? d.kareta).map((k) {
+    return d.kareta.where(_karetaLoos).map((k) {
       // Total selu kareta ne'e ba distansia destinu (folin tuir kadeira / merek: kareta kiik no boot la hanesan)
       final tabela = k.tarifa ?? Tarifa.ba('taksi');
       final total = (kmD != null && tabela != null) ? tabela.folin(kmD) : null;
@@ -453,19 +453,6 @@ class _MapaEkranState extends State<MapaEkran> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Kor.navy)),
-                    if (hatuduDriver)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Row(children: [
-                          const Icon(Icons.person, size: 15, color: Colors.black54),
-                          Expanded(
-                            child: Text(' ${d.naran}${d.km != null ? ' · ${km(d.km)}' : ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13, color: Colors.black87)),
-                          ),
-                        ]),
-                      ),
                     const SizedBox(height: 4),
                     Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       Container(
@@ -517,135 +504,87 @@ class _MapaEkranState extends State<MapaEkran> {
     }).toList();
   }
 
-  // ---------- Tipu kareta online (kliente hili 'Kareta') ----------
+  // ---------- Naran kareta online (kliente hili 'Kareta') ----------
 
-  /// Kareta online agora (driver kareta bele bokin) grupu tuir marka + kadeira
-  List<_TipuKareta> get _tipuKaretaOnline {
-    final grupu = <String, _TipuKareta>{};
-    for (final d in _disponivel.where((d) => d.taksi)) {
-      for (final k in d.kareta) {
-        final merek = k.merek.trim().isEmpty ? '-' : k.merek.trim();
-        final xave = '${merek.toLowerCase().replaceAll(RegExp(r'\s+'), ' ')}|${k.kadeira}';
-        (grupu[xave] ??= _TipuKareta(merek, k.kadeira)).lista.add((d, k));
+  static String _naranKareta(String merek) {
+    final n = merek.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    return n.isEmpty ? '-' : n;
+  }
+
+  bool _karetaLoos(Kareta k) => _karetaNaran.isEmpty || _naranKareta(k.merek) == _karetaNaran;
+
+  /// Driver tuir kategoria no (Kareta) naran kareta ne'ebé hili: mapa, Driver Besik no Buka Otomátiku
+  bool _driverLoos(DriverMapa d) {
+    if (!_kategoriaLoos(d.kategoria)) return false;
+    if (_jenis == 'taksi' && _karetaNaran.isNotEmpty) return d.kareta.any(_karetaLoos);
+    return true;
+  }
+
+  /// Mapa muda ba kareta naran ne'ebé hili (no ita-nia fatin), nune'e kliente haree kedas iha mapa
+  void _hatuduKaretaIhaMapa() {
+    if (!_mapaPronto) return;
+    final pontu = [for (final d in _disponivel) d.pozisaun!, if (_hau != null) _hau!];
+    if (pontu.isEmpty) return;
+    if (pontu.length == 1) {
+      _mapa.move(pontu.first, 16);
+      return;
+    }
+    _mapa.fitCamera(CameraFit.coordinates(
+        coordinates: pontu, padding: const EdgeInsets.fromLTRB(70, 180, 70, 70), maxZoom: 16));
+  }
+
+  /// Butaun naran kareta ne'ebé online agora: toka naran = mapa hatudu kareta naran ne'e de'it
+  Widget _butaunNaranKareta() {
+    final grupu = <String, ({String naran, int n})>{};
+    for (final h in _hotu.where((h) => h.bele && h.d.taksi && h.d.pozisaun != null)) {
+      for (final k in h.d.kareta) {
+        final x = _naranKareta(k.merek);
+        final g = grupu[x];
+        grupu[x] = (naran: g?.naran ?? (k.merek.trim().isEmpty ? '-' : k.merek.trim()), n: (g?.n ?? 0) + 1);
       }
     }
-    final lista = grupu.values.toList()
-      ..sort((a, b) {
-        final m = a.merek.toLowerCase().compareTo(b.merek.toLowerCase());
-        return m != 0 ? m : a.kadeira.compareTo(b.kadeira);
-      });
-    return lista;
-  }
+    if (_karetaNaran.isNotEmpty && !grupu.containsKey(_karetaNaran)) {
+      grupu[_karetaNaran] = (naran: _karetaNaran, n: 0);
+    }
+    final lista = grupu.entries.toList()
+      ..sort((a, b) => a.value.naran.toLowerCase().compareTo(b.value.naran.toLowerCase()));
+    final total = lista.fold<int>(0, (s, e) => s + e.value.n);
 
-  /// Tabela tipu kareta online: Tipu kareta | Kadeira | Online. Toka liña = kareta hotu tipu ne'e
-  Widget _tabelaTipuKareta() {
-    final lista = _tipuKaretaOnline;
-    const estilu = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.black54);
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3E6F3)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          color: const Color(0xFFF4F6FB),
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-          child: Row(children: [
-            const Icon(Icons.local_taxi, size: 18, color: Kor.navy),
-            const SizedBox(width: 6),
-            Text(t('tipu_kareta_online', 'Tipu kareta online'),
-                style: const TextStyle(fontWeight: FontWeight.w800, color: Kor.navy)),
+    Widget chip(String xave, String naran, int n) {
+      final hili = _karetaNaran == xave;
+      return ChoiceChip(
+        selected: hili,
+        showCheckmark: false,
+        visualDensity: VisualDensity.compact,
+        selectedColor: Kor.navy,
+        avatar: Icon(Icons.local_taxi, size: 18, color: hili ? Colors.white : Kor.navy),
+        label: Text('$naran ($n)',
+            style: TextStyle(fontWeight: FontWeight.w700, color: hili ? Colors.white : Kor.navy)),
+        onSelected: (_) {
+          setState(() {
+            _karetaNaran = xave;
+            if (_hili != null && !_driverLoos(_hili!)) _hili = null;
+          });
+          _hatuduKaretaIhaMapa();
+        },
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t('hili_naran_kareta', 'Hili naran kareta (online agora) atu haree iha mapa:'),
+            style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+        const SizedBox(height: 4),
+        if (total == 0 && _karetaNaran.isEmpty)
+          Text(t('la_iha_kareta_online', 'Agora la iha kareta online.'),
+              style: const TextStyle(color: Colors.black54))
+        else
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            chip('', t('kareta_hotu', 'Kareta hotu'), total),
+            for (final e in lista) chip(e.key, e.value.naran, e.value.n),
           ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-          child: Row(children: [
-            Expanded(flex: 5, child: Text(t('tipu_kareta', 'Tipu kareta'), style: estilu)),
-            Expanded(flex: 2, child: Text(t('lbl_kadeira', 'Kadeira'), textAlign: TextAlign.center, style: estilu)),
-            Expanded(flex: 2, child: Text(t('kareta_online', 'Online'), textAlign: TextAlign.center, style: estilu)),
-            const SizedBox(width: 24),
-          ]),
-        ),
-        const Divider(height: 1),
-        if (lista.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(t('la_iha_kareta_online', 'Agora la iha kareta online.'),
-                textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
-          ),
-        for (final tipu in lista)
-          InkWell(
-            onTap: () => _hatuduTipuKareta(tipu),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF0F1F5)))),
-              child: Row(children: [
-                Expanded(
-                  flex: 5,
-                  child: Text(tipu.merek,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: Kor.navy)),
-                ),
-                Expanded(flex: 2, child: Text(tipu.kadeira > 0 ? '${tipu.kadeira}' : '-', textAlign: TextAlign.center)),
-                Expanded(
-                  flex: 2,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                      decoration: BoxDecoration(color: Kor.matak, borderRadius: BorderRadius.circular(10)),
-                      child: Text('${tipu.lista.length}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 24, child: Icon(Icons.chevron_right, color: Colors.black38)),
-              ]),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-          child: Text(t('tipu_kareta_esplika', "Toka tipu kareta atu haree kareta hotu ne'ebé online agora."), style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        ),
       ]),
-    );
-  }
-
-  /// Kareta hotu tipu ida (besik liu iha leten): toka = hili kareta ne'e no bokin
-  void _hatuduTipuKareta(_TipuKareta tipu) {
-    final lista = [...tipu.lista]
-      ..sort((a, b) => (a.$1.km ?? double.infinity).compareTo(b.$1.km ?? double.infinity));
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFFF4F6FB),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.8,
-        maxChildSize: 0.95,
-        builder: (ctx, scroll) => ListView(
-            controller: scroll,
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.of(ctx).padding.bottom),
-            children: [
-              Row(children: [
-                const Icon(Icons.local_taxi, color: Kor.navy, size: 28),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                      '${tipu.merek}${tipu.kadeira > 0 ? ' · ${tipu.kadeira} ${t('lbl_kadeira', 'Kadeira')}' : ''}',
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Kor.navy)),
-                ),
-              ]),
-              const SizedBox(height: 4),
-              Text(t('hili_kareta_esplika'), style: const TextStyle(color: Colors.black54)),
-              for (final (d, k) in lista)
-                ..._kartaunKareta(d, lista: [k], hatuduDriver: true, fecha: () => Navigator.pop(ctx)),
-            ]),
-      ),
     );
   }
 
@@ -865,7 +804,7 @@ class _MapaEkranState extends State<MapaEkran> {
   /// Pontu driver iha mapa: online no bele bokin de'it (hanesan web). Fatin hanesan: fahe pontu.
   List<Marker> _markaDriver() {
     final grupu = <String, int>{};
-    return _hotu.where((h) => h.bele && h.d.pozisaun != null && _kategoriaLoos(h.d.kategoria)).map((h) {
+    return _hotu.where((h) => h.bele && h.d.pozisaun != null && _driverLoos(h.d)).map((h) {
       final d = h.d;
       final xave = '${d.lat!.toStringAsFixed(4)},${d.lng!.toStringAsFixed(4)}';
       final n = grupu[xave] = (grupu[xave] ?? -1) + 1;
@@ -1090,13 +1029,14 @@ class _MapaEkranState extends State<MapaEkran> {
         onSelectionChanged: (s) {
           setState(() {
             _jenis = s.first;
+            _karetaNaran = '';
             _hili = null;
           });
           _rotaOjek.hamoos();
         },
       ),
       // Kareta: tabela tipu kareta (marka + kadeira) husi kareta ne'ebé online agora
-      if (_jenis == 'taksi') _tabelaTipuKareta(),
+      if (_jenis == 'taksi') _butaunNaranKareta(),
       if (_jenis == 'hotu')
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -1303,10 +1243,3 @@ class _MapaEkranState extends State<MapaEkran> {
   }
 }
 
-/// Tipu kareta online: marka + kadeira no kareta hotu (driver, kareta) tipu ne'e
-class _TipuKareta {
-  _TipuKareta(this.merek, this.kadeira);
-  final String merek;
-  final int kadeira;
-  final List<(DriverMapa, Kareta)> lista = [];
-}
