@@ -107,7 +107,7 @@ class KodigguKlienteTest(TestCase):
         r = telemovel2.get(reverse('tama_kliente'), **KLIEN)
         self.assertContains(r, 'name="email"')
         self.assertNotContains(r, 'naran_kompletu')
-        self.assertContains(r, 'img/logo-limoride.jpg')
+        self.assertContains(r, 'img/logo-limoride.png')
         # Email (huruf boot/espasu la sala) -> pájina kodigu; kodigu haruka ba email kliente
         r = telemovel2.post(reverse('tama_kliente'), {'email': ' KLI@x.com '}, **KLIEN)
         self.assertRedirects(r, reverse('konfirma_kodigu'), fetch_redirect_response=False)
@@ -159,7 +159,7 @@ class KodigguKlienteTest(TestCase):
         from django.conf import settings
         # Header (emblem) no pájina rejistu (logo bo'ot) uza logo; fundu metan hanesan logo
         r = self.client.get(reverse('rejistu_kliente'), **KLIEN)
-        self.assertContains(r, 'img/logo-limoride.jpg')                   # logo pájina entrada = imajen LIMORIDE (header no logo)
+        self.assertContains(r, 'img/logo-limoride.png')                   # logo pájina entrada = imajen LIMORIDE (header no logo)
         self.assertNotContains(r, 'logo-emblem.png')
         self.assertContains(r, 'content="#1c1c5e"')                       # theme-color = navy logo (header)
         # PWA hamoos ona (aplikasaun telemovel = Flutter): la iha manifest / service worker
@@ -168,7 +168,7 @@ class KodigguKlienteTest(TestCase):
         self.assertEqual(self.client.get('/sw.js', **KLIEN).status_code, 404)
         self.assertContains(r, 'getRegistrations')      # service worker tuan iha telemovel hamoos
         # File asetu ekziste no CSS uza kór logo
-        for arkivu in ('img/logo-limoride.jpg', 'ikon/ikon-192.png', 'ikon/ikon-512.png',
+        for arkivu in ('img/logo-limoride.png', 'ikon/ikon-192.png', 'ikon/ikon-512.png',
                        'ikon/ikon-maskable-512.png'):
             self.assertTrue((Path(settings.BASE_DIR) / 'static' / arkivu).exists(), arkivu)
         css = (Path(settings.BASE_DIR) / 'static' / 'css' / 'tulahau.css').read_text(encoding='utf-8')
@@ -358,7 +358,7 @@ class KodigguKlienteTest(TestCase):
     def test_admin_superadmin_uza_logo_no_kór_timoride(self):
         r = self.client.get('/admin/login/', **PAINEL)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'img/logo-limoride.jpg')
+        self.assertContains(r, 'img/logo-limoride.png')
         self.assertContains(r, 'css/admin-timoride.css')
         self.assertContains(r, 'LIMORIDE Superadmin')
 

@@ -17,13 +17,13 @@
 
 * { box-sizing: border-box; }
 
-/* Latar: logo LIMORIDE; lapisan klaru iha leten (la hanesan ba kartaun/mapa = kartaun brankus) */
+/* Latar: logo LIMORIDE foun (bg-logo.jpg); lapisan klaru iha leten (la hanesan ba kartaun/mapa = kartaun brankus) */
 body {
-    background: linear-gradient(rgba(244, 246, 251, .9), rgba(244, 246, 251, .9)), url('../img/bg-peta.jpg?v=3') center / cover no-repeat fixed, var(--matak-fundu);
+    background: linear-gradient(rgba(244, 246, 251, .86), rgba(244, 246, 251, .86)), url('../img/bg-logo.jpg?v=4') center / cover no-repeat fixed, var(--matak-fundu);
 }
 /* Pájina sein login (rejistu, tama, login, instala): pin koordinat iha latar hatudu klaru; kartaun neba transparente */
 body.tanpa-menu {
-    background: linear-gradient(rgba(244, 246, 251, .35), rgba(244, 246, 251, .35)), url('../img/bg-peta.jpg?v=3') center / cover no-repeat fixed, var(--matak-fundu);
+    background: linear-gradient(rgba(244, 246, 251, .35), rgba(244, 246, 251, .35)), url('../img/bg-logo.jpg?v=4') center / cover no-repeat fixed, var(--matak-fundu);
 }
 body.tanpa-menu .kaixa-login .ibox { background: rgba(255, 255, 255, .9); }
 /* Kartaun rejistu kostumer: transparente sedikit liu, latar peta hatudu iha kotuk */
@@ -58,7 +58,7 @@ a:hover { color: var(--matak-nakukun); }
 .header .brand-tip { color: var(--matak-terang); }
 .header .brand small { font-size: 11px; font-weight: 600; letter-spacing: .5px; color: var(--matak-terang); text-transform: uppercase; }
 /* Logo = imajen orijinál (fundu metan): kotak membulat ho bordu mutin ki'ik atu haree iha header matak */
-.logo-header { height: 46px; width: 46px; display: block; border-radius: 12px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); flex-shrink: 0; }
+.logo-header { height: 46px; width: 46px; display: block; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); flex-shrink: 0; }
 .header .brand { white-space: nowrap; }
 .header .toolbar { flex-shrink: 0; }
 /* Logo iha pájina rejistu/kodigu/instala/login (tamanu médiu, fundu transparente) */
