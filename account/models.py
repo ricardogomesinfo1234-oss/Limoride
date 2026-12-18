@@ -25,6 +25,7 @@ class tb_log(models.Model):
 
     class Meta:
         ordering = ['-id']
+        indexes = [models.Index(fields=['data'], name='log_data_idx')]   # filtru log tuir data
 
     def __str__(self):
         return f'{self.aksaun} - {self.naran_user}'

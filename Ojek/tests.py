@@ -373,11 +373,11 @@ class AlurOjekTest(TestCase):
         driver = self._driver()
         self._bokin(driver)
         pedidu = tb_pedidu.objects.get()
-        # Layout karga Leaflet Routing Machine ho SRI; peta kliente uza RotaOSRM (ojek->kliente, kliente->destinu)
+        # Layout karga Leaflet Routing Machine husi static lokal (la depende CDN); peta kliente uza RotaOSRM
         r = self.client.get(reverse('home'))
-        self.assertContains(r, 'leaflet-routing-machine.min.js')
-        self.assertContains(r, 'leaflet-routing-machine.css')
-        self.assertContains(r, 'sha384-zrm1q65LH2XNQGGAMh01YoazIXTG9/85F1roc3oVY/fnVsX8S9LaDuf3eEIGsuWl')
+        self.assertContains(r, 'vendor/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js')
+        self.assertContains(r, 'vendor/leaflet-routing-machine/3.2.12/leaflet-routing-machine.css')
+        self.assertNotContains(r, 'cdnjs.cloudflare.com')
         for xave in ('new RotaOSRM', 'id="bokin-eta"', 'id="bokin-rota"', 'rotaOjek.tau'):
             self.assertContains(r, xave)
         # Pájina pedidu (kliente no driver) uza rota OSRM

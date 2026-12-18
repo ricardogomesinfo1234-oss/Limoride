@@ -169,6 +169,10 @@ class tb_driver(models.Model):
     # Password husi admin (foun ka reset): driver tenke troka molok uza menu/butaun (Main/middleware.py)
     troka_password = models.BooleanField(default=True, verbose_name='Tenke Troka Password')
 
+    class Meta:
+        # Index: buka driver online / lokasaun foun lalais (mapa kliente)
+        indexes = [models.Index(fields=['status', 'lokasaun_data'], name='driver_status_lok_idx')]
+
     def __str__(self):
         return self.naran_kompletu
 
@@ -360,6 +364,13 @@ class tb_pedidu(models.Model):
 
     class Meta:
         ordering = ['-id']
+        # Index: relatóriu (status + data), pedidu driver / kliente ativu, lista tuir data
+        indexes = [
+            models.Index(fields=['status', 'data_remata'], name='pedidu_status_remata_idx'),
+            models.Index(fields=['driver', 'status'], name='pedidu_driver_status_idx'),
+            models.Index(fields=['kliente', 'status'], name='pedidu_kliente_status_idx'),
+            models.Index(fields=['data_pedidu'], name='pedidu_data_idx'),
+        ]
 
     def __str__(self):
         return f'Pedidu #{self.pk} - {self.kliente.username}'
@@ -437,6 +448,7 @@ class tb_mensajem(models.Model):
 
     class Meta:
         ordering = ['id']
+        indexes = [models.Index(fields=['pedidu', 'lee_ona'], name='mensajem_lee_idx')]   # chat seidauk lee
 
     def __str__(self):
         return f'Pedidu #{self.pedidu_id} | {self.husi} | {self.tipu}'
@@ -637,6 +649,7 @@ class tb_transasaun(models.Model):
 
     class Meta:
         ordering = ['-data', '-id']
+        indexes = [models.Index(fields=['data'], name='transasaun_data_idx')]
 
     def __str__(self):
         return f'{self.depozitu.driver} | {self.tipu} | {self.montante}'
@@ -652,6 +665,7 @@ class tb_notifikasaun(models.Model):
 
     class Meta:
         ordering = ['-id']
+        indexes = [models.Index(fields=['driver', 'lee_ona'], name='notif_driver_lee_idx')]   # notifikasaun seidauk lee
 
     def __str__(self):
         return self.mensajem

@@ -1,5 +1,5 @@
 {% extends "Home/Layout.html" %}
-{% load lian_tags %}
+{% load static lian_tags %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">Driver Online - Relatoriu</h1>
@@ -166,7 +166,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chart.js@4.4.1/dist/chart.umd.min.js' %}"></script>
 <script>
 (function () {
     var g = JSON.parse(document.getElementById('grafiku-dadus').textContent);

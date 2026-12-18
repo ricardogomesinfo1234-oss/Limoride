@@ -11,11 +11,11 @@
     <link rel="icon" href="{% static 'ikon/ikon-192.png' %}?v={{ aset_versi }}">
     <link rel="apple-touch-icon" href="{% static 'ikon/ikon-192.png' %}?v={{ aset_versi }}">
     {# SRI: browser tolak file CDN se isi muda (proteje husi CDN ne'ebé hetan hack) #}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.2/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" integrity="sha384-wvfXpqpZZVQGK6TAh5PVlGOfQNHSoD2xbE+QkPxCAFlNEevoEH3Sl0sibVcOQVnN" crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'vendor/twitter-bootstrap/4.6.2/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/font-awesome/4.7.0/css/font-awesome.min.css' %}">
     {% block mapa_css %}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.css" integrity="sha384-n6BdBD4Ahcb9IGZDgjgv0hV2a/y2WOCf1n0kEMZDpZySy/Hv1QMAtLIrC3y9oIZD" crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'vendor/leaflet/1.9.4/leaflet.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/leaflet-routing-machine/3.2.12/leaflet-routing-machine.css' %}">
     {% endblock %}
     <link rel="stylesheet" href="{% static 'css/tulahau.css' %}?v={{ aset_versi }}">
     {% block extra_head %}{% endblock %}
@@ -123,11 +123,11 @@
     <div id="txt-tabela" hidden data-buka="{% t 'dt_buka' %}" data-hatudu="{% t 'dt_hatudu' %}" data-info="{% t 'dt_info' %}"
          data-info-mamuk="{% t 'dt_info_mamuk' %}" data-filtradu="{% t 'dt_filtradu' %}" data-la-hetan="{% t 'dt_la_hetan' %}"
          data-mamuk="{% t 'la_iha_dadus' %}" data-uluk="{% t 'pajina_uluk' %}" data-tuir="{% t 'pajina_tuir_mai' %}"></div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js" integrity="sha384-UG8ao2jwOWB7/oDdObZc6ItJmwUkR/PfMyt9Qs5AwX7PsnYn1CRKCTWyncPTWvaS" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.2/js/bootstrap.bundle.min.js" integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct" crossorigin="anonymous"></script>
+    <script src="{% static 'vendor/jquery/3.6.4/jquery.min.js' %}"></script>
+    <script src="{% static 'vendor/twitter-bootstrap/4.6.2/js/bootstrap.bundle.min.js' %}"></script>
     {% block mapa_js %}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js" integrity="sha384-zrm1q65LH2XNQGGAMh01YoazIXTG9/85F1roc3oVY/fnVsX8S9LaDuf3eEIGsuWl" crossorigin="anonymous"></script>
+    <script src="{% static 'vendor/leaflet/1.9.4/leaflet.min.js' %}"></script>
+    <script src="{% static 'vendor/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js' %}"></script>
     {% endblock %}
     <script src="{% static 'js/mapa.js' %}?v={{ aset_versi }}"></script>
     <script>
@@ -178,17 +178,17 @@
         (function () {
             var tabela = document.querySelectorAll('table.tabela-dadus');
             if (!tabela.length || !window.jQuery) { return; }
-            var CDN = 'https://cdn.jsdelivr.net/npm/';
+            var CDN = '{% static 'vendor/' %}';   // library iha server rasik (static/vendor), la depende CDN
             var iha_export = document.querySelector('table.tabela-dadus[data-export]') !== null;
             function css(url, sri) {
                 var l = document.createElement('link');
-                l.rel = 'stylesheet'; l.href = CDN + url; l.integrity = sri; l.crossOrigin = 'anonymous';
+                l.rel = 'stylesheet'; l.href = CDN + url;
                 document.head.appendChild(l);
             }
             function skript(url, sri) {
                 return new Promise(function (ok, erru) {
                     var s = document.createElement('script');
-                    s.src = CDN + url; s.integrity = sri; s.crossOrigin = 'anonymous';
+                    s.src = CDN + url;
                     s.onload = ok; s.onerror = erru;
                     document.body.appendChild(s);
                 });

@@ -1,0 +1,16 @@
+Library ho lisensa livre (open source) ne'ebé LIMORIDE uza. Rai iha server rasik (la depende CDN / internet).
+Kada file hanesan loos ho versaun ofisiál (verifika ho hash SRI sha384 molok rai).
+
+Library                       Versaun   Lisensa
+Bootstrap                     4.6.2     MIT
+Font Awesome (CSS / fonte)    4.7.0     MIT (CSS) / SIL OFL 1.1 (fonte)
+jQuery                        3.6.4     MIT
+Leaflet                       1.9.4     BSD-2-Clause
+Leaflet Routing Machine       3.2.12    ISC
+Chart.js                      4.4.1     MIT
+DataTables (+ Bootstrap 4)    1.13.8    MIT
+DataTables Buttons            2.4.2     MIT
+JSZip                         3.10.1    MIT (ka GPLv3, hili MIT)
+pdfmake (+ vfs_fonts Roboto)  0.2.7     MIT (fonte Roboto: Apache 2.0)
+
+Dadus mapa: (c) OpenStreetMap contributors (ODbL). Imajen satelite: Esri World Imagery (atribuisaun "Imagery (c) Esri").
