@@ -329,14 +329,14 @@ class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMix
   }
 }
 
-/// Marker kliente (azul) / destinu (metan, bandeira) / ojek tuir jenis
+/// Marker kliente (azul, 36: boot uitoan liu driver 30) / destinu (metan, bandeira) / ojek tuir jenis
 Marker markaKliente(LatLng p, {bool tula = false}) => Marker(
       point: p,
-      width: tula ? 28 : 44,
-      height: tula ? 28 : 44,
+      width: tula ? 28 : 38,
+      height: tula ? 28 : 38,
       // Kliente sa'e ona: pontu kiik iha kanto kendaraan
       alignment: tula ? const Alignment(-1.6, 1.6) : Alignment.center,
-      child: PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 40),
+      child: PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 36),
     );
 
 /// onDada / onDadaHotu (opsional): kliente bele dada (geser) bandeira ba fatin loos

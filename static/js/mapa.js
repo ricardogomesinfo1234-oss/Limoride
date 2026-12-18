@@ -164,11 +164,13 @@ function separaMarka(mapa, lista) {
     });
 }
 
+// Pontu kliente (pontu-ema) 36px: ki'ik liu uluk, maibé boot uitoan liu driver (30px)
 function ikonaPontu(kelas, ikon) {
+    var sz = kelas === 'pontu-ema' ? 36 : 44;
     return L.divIcon({
         className: '',
         html: '<div class="pontu-ojek ' + kelas + '"><i class="fa ' + ikon + '"></i></div>',
-        iconSize: [44, 44], iconAnchor: [22, 22]
+        iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], popupAnchor: [0, -sz / 2]
     });
 }
 
