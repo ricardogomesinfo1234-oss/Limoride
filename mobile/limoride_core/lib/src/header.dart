@@ -88,3 +88,38 @@ class _ChatIkonButaunState extends State<ChatIkonButaun> {
     );
   }
 }
+
+/// Indikador sinyal iha header: matak = internet di'ak, kinur = neineik, mean = la iha internet.
+/// Klik = esplika ba uza-na'in. Kór muda automátiku tuir pedidu API ikus.
+class IndikadorSinyal extends StatelessWidget {
+  const IndikadorSinyal({super.key});
+
+  static (Color, String) _info(Sinyal s) => switch (s) {
+        Sinyal.diak => (const Color(0xFF22C55E), t('sinyal_diak', 'Internet di\'ak')),
+        Sinyal.neineik => (const Color(0xFFFACC15), t('sinyal_neineik', 'Internet neineik. Hein uitoan.')),
+        Sinyal.laIha => (const Color(0xFFEF4444), t('sinyal_la_iha', 'La iha internet. Aplikasaun sei koko fali automátiku.')),
+      };
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Sinyal>(
+        valueListenable: Api.i.sinyal,
+        builder: (_, s, __) {
+          final (kor, teks) = _info(s);
+          return IconButton(
+            tooltip: teks,
+            onPressed: () => ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(teks), duration: const Duration(seconds: 3))),
+            icon: Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: kor,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ),
+          );
+        },
+      );
+}

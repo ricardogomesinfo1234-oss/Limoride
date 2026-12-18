@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,6 +22,9 @@ class ApiErro implements Exception {
   String toString() => mensajem;
 }
 
+/// Kualidade sinyal (husi pedidu API ikus): matak = di'ak, kinur = neineik, mean = la iha internet
+enum Sinyal { diak, neineik, laIha }
+
 /// Ligasaun ho API Django (DRF). Token rai iha telemovel (SharedPreferences).
 class Api {
   Api._();
@@ -29,6 +33,24 @@ class Api {
   final http.Client _klien = http.Client();
   String? token;
   String lian = 'tet';
+
+  /// Sinyal agora (indikador iha leten ekran). Muda automátiku kada pedidu API.
+  final sinyal = ValueNotifier<Sinyal>(Sinyal.diak);
+
+  /// Koko fali automátiku bainhira la iha sinyal (rede / tempu), to'o [total] (padraun 30 segundu).
+  /// Erro seluk (ex: dadus sala, driver la disponivel) la koko fali: hatudu kedas.
+  Future<T> kokoFali<T>(Future<T> Function() f, {Duration total = const Duration(seconds: 30)}) async {
+    final remata = DateTime.now().add(total);
+    while (true) {
+      try {
+        return await f();
+      } on ApiErro catch (e) {
+        final rede = e.kodigu == 'rede' || e.kodigu == 'tempu';
+        if (!rede || DateTime.now().isAfter(remata)) rethrow;
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
 
   /// Valia bainhira server hatán 401 (token la validu): aplikasaun ba ekran login
   void Function()? onLaAutoriza;
@@ -88,15 +110,21 @@ class Api {
   Future<Map<String, dynamic>> _halo(Future<http.Response> Function() pedidu,
       {Duration tempu = const Duration(seconds: 20)}) async {
     http.Response r;
+    final hahu = DateTime.now();
     try {
       r = await pedidu().timeout(tempu);
     } on SocketException {
+      sinyal.value = Sinyal.laIha;
       throw ApiErro(t('app_erro_rede', 'La iha internet. Haree koneksaun no koko fali.'), kodigu: 'rede');
     } on TimeoutException {
+      sinyal.value = Sinyal.laIha;
       throw ApiErro(t('app_erro_tempu', 'Server la hatán. Koko fali.'), kodigu: 'tempu');
     } on http.ClientException {
+      sinyal.value = Sinyal.laIha;
       throw ApiErro(t('app_erro_rede', 'La iha internet. Haree koneksaun no koko fali.'), kodigu: 'rede');
     }
+    // Server hatán: liu segundu 4 = sinyal neineik
+    sinyal.value = DateTime.now().difference(hahu).inSeconds >= 4 ? Sinyal.neineik : Sinyal.diak;
     dynamic j;
     try {
       j = jsonDecode(utf8.decode(r.bodyBytes));

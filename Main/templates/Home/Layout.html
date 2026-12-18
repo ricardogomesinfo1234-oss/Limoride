@@ -501,6 +501,30 @@
             }).catch(function () {});
         }
     </script>
+    <script>
+    // Klik dala ida de'it: form POST haruka ona -> butaun submit kedas la ativu + ikon "hein" (la haruka dala rua).
+    // setTimeout 0: browser foti ona dadus form (inklui naran butaun ne'ebé klik) molok butaun la ativu.
+    // Form ho data-la-kunci la tama iha ne'e.
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (e.defaultPrevented || (form.method || '').toLowerCase() !== 'post' || form.hasAttribute('data-la-kunci') || (form.target && form.target !== '_self')) { return; }
+        setTimeout(function () {
+            Array.prototype.forEach.call(form.querySelectorAll('button[type=submit], button:not([type]), input[type=submit]'), function (b) {
+                if (b.disabled) { return; }
+                b.disabled = true;
+                b.setAttribute('data-kunci-auto', '1');
+                if (b.tagName === 'BUTTON') { b.insertAdjacentHTML('afterbegin', '<i class="fa fa-spinner fa-spin mr-1" data-kunci-ikon></i>'); }
+            });
+        }, 0);
+    });
+    // Fila ho butaun "back" browser: butaun ativu fali
+    window.addEventListener('pageshow', function () {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-kunci-auto]'), function (b) {
+            b.disabled = false; b.removeAttribute('data-kunci-auto');
+            var i = b.querySelector('[data-kunci-ikon]'); if (i) { i.remove(); }
+        });
+    });
+    </script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

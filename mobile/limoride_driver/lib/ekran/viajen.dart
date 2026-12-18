@@ -178,6 +178,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
       appBar: AppBar(
         title: Text(p == null ? t('menu_lokasaun_ita') : (p.status == 'kaer' ? t('ba_destinu') : t('driver_ba_kliente'))),
         actions: [
+          const IndikadorSinyal(),
           // Voz navigasaun ativa / la ativa
           IconButton(
             tooltip: t('voz_navigasaun'),

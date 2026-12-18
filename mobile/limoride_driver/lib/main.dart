@@ -22,6 +22,7 @@ Future<void> main() async {
   await Notif.hahu(opsaun);
   if (Api.i.tamaOna) Nada.karrega();
   TipuMapa.karrega(); // Mapa / Satelite ne'ebé driver hili ikus
+  await CacheMapa.karrega(); // mapa rai iha HP (sinyal lakon: mapa sei mosu)
   runApp(const DriverApp());
 }
 

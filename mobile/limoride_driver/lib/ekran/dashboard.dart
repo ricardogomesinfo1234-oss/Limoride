@@ -238,14 +238,21 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     }
   }
 
+  String? _aksaunHela; // aksaun ne'ebé haruka hela (butaun klik dala ida de'it + hatudu loading)
+
   Future<void> _aksaun(Pedidu p, String aksaun) async {
+    if (_aksaunHela != null) return;
+    setState(() => _aksaunHela = aksaun);
     try {
       await Api.i.post('driver/pedidu/${p.id}/$aksaun/');
     } catch (e) {
       if (mounted) hatuduMensajem(context, e, erro: true);
     }
+    if (mounted) setState(() => _aksaunHela = null);
     _koko();
   }
+
+  static const _loadingKiik = SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
 
   // ---------- UI ----------
 
@@ -262,6 +269,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
           Text('DRIVER', style: TextStyle(color: Kor.laranja, fontWeight: FontWeight.w900, letterSpacing: 1)),
         ]),
         actions: [
+          const IndikadorSinyal(),
           const ChatIkonButaun(lalais: lalaisDriver),
           const TrokaLianButaun(),
           if (_saldo != null)
@@ -614,15 +622,15 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
           if (p.status == 'pendente') ...[
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: Kor.matak),
-              onPressed: () => _aksaun(p, 'simu'),
-              icon: const Icon(Icons.thumb_up, size: 18),
+              onPressed: _aksaunHela != null ? null : () => _aksaun(p, 'simu'),
+              icon: _aksaunHela == 'simu' ? _loadingKiik : const Icon(Icons.thumb_up, size: 18),
               label: Text('OK - ${t('simu')}'),
             ),
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                   foregroundColor: Kor.mean, side: const BorderSide(color: Kor.mean), minimumSize: const Size(0, 40)),
-              onPressed: () => _aksaun(p, 'rejeita'),
-              child: Text(t('rejeita')),
+              onPressed: _aksaunHela != null ? null : () => _aksaun(p, 'rejeita'),
+              child: _aksaunHela == 'rejeita' ? _loadingKiik : Text(t('rejeita')),
             ),
           ] else
             FilledButton.icon(

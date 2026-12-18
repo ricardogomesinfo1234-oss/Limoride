@@ -131,7 +131,7 @@ class _PediduEkranState extends State<PediduEkran> {
     return Scaffold(
       appBar: AppBar(
         title: Text(p == null ? t('pedidu') : '${t('pedidu')} #${p.id}'),
-        actions: const [ChatIkonButaun(lalais: lalaisKliente)],
+        actions: const [IndikadorSinyal(), ChatIkonButaun(lalais: lalaisKliente)],
       ),
       body: p == null
           ? Center(child: _erro == null ? const CircularProgressIndicator() : Text(_erro!))

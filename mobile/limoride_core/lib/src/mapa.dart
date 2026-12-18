@@ -2,18 +2,45 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_cache/flutter_map_cache.dart';
+import 'package:http_cache_file_store/http_cache_file_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'konfig.dart';
 import 'lian.dart';
 
+/// Cache mapa iha telemovel: mapa (no satelite) ne'ebé ita haree ona rai iha HP to'o loron 30.
+/// Sinyal lakon: mapa sei mosu husi cache (la mosu mutin). Karrega dala ida iha main() molok runApp.
+class CacheMapa {
+  static CacheStore? _store;
+
+  static Future<void> karrega() async {
+    try {
+      final dir = await getApplicationCacheDirectory();
+      _store = FileCacheStore('${dir.path}/mapa_tile');
+    } catch (_) {
+      _store = null; // la bele kria cache: mapa uza internet hanesan uluk
+    }
+  }
+
+  /// Provider tile: ho cache (se iha) ka internet de'it
+  static TileProvider provider() {
+    final store = _store;
+    if (store == null) return NetworkTileProvider();
+    return CachedTileProvider(store: store, maxStale: const Duration(days: 30));
+  }
+}
+
 /// Layer mapa OpenStreetMap
 TileLayer tileOsm() => TileLayer(
       urlTemplate: Konfig.tileUrl,
       userAgentPackageName: Konfig.userAgent,
+      tileProvider: CacheMapa.provider(),
       maxNativeZoom: 19,
       maxZoom: 20,
     );
@@ -50,6 +77,7 @@ class TileMapa extends StatelessWidget {
                 key: const ValueKey('satelite'),
                 urlTemplate: Konfig.tileSatelite,
                 userAgentPackageName: Konfig.userAgent,
+                tileProvider: CacheMapa.provider(),
                 maxNativeZoom: 18,
                 maxZoom: 20, // zoom besik liu (±50 m) hodi tandai fatin loos
               )
@@ -69,6 +97,7 @@ class TileNaranSatelite extends StatelessWidget {
                 key: const ValueKey('naran'),
                 urlTemplate: Konfig.tileNaranFatin,
                 userAgentPackageName: Konfig.userAgent,
+                tileProvider: CacheMapa.provider(),
                 maxNativeZoom: 18,
                 maxZoom: 20, // zoom besik liu (±50 m) hodi tandai fatin loos
               )

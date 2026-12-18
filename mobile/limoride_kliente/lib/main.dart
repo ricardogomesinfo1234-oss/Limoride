@@ -28,6 +28,7 @@ Future<void> main() async {
     Tarifa.karrega();
     TipuMapa.karrega(); // Mapa / Satelite ne'ebé kliente hili ikus
   }
+  await CacheMapa.karrega(); // mapa rai iha HP (sinyal lakon: mapa sei mosu)
   runApp(const KlienteApp());
 }
 
