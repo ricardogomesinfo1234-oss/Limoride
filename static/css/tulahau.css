@@ -58,7 +58,7 @@ a:hover { color: var(--matak-nakukun); }
 .header .brand-tip { color: var(--matak-terang); }
 .header .brand small { font-size: 11px; font-weight: 600; letter-spacing: .5px; color: var(--matak-terang); text-transform: uppercase; }
 /* Logo = imajen orijinál (fundu metan): kotak membulat ho bordu mutin ki'ik atu haree iha header matak */
-.logo-header { height: 46px; width: 46px; display: block; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); flex-shrink: 0; }
+.logo-header { height: 46px; width: 46px; display: block; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); flex-shrink: 0; }
 .header .brand { white-space: nowrap; }
 .header .toolbar { flex-shrink: 0; }
 /* Logo iha pájina rejistu/kodigu/instala/login (tamanu médiu, fundu transparente) */
