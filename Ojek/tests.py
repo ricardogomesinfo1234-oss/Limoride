@@ -3092,11 +3092,23 @@ class TarifaKaretaModuTest(TestCase):
         TarifaKaretaTest._tambah(self, 'Toyota', folin=('2.00', '3.00'), km=('3', '2'))
         self.assertFalse(tb_modelu_kareta.objects.exists())
 
+    def test_otomatiku_folin_1km_no_aumenta(self):
+        """Otomátiku: 1 KM $6 + aumenta $4 kada KM tan -> 2 KM $10, 3 KM $14, 10 KM $42 (2.3 KM = 3 KM)."""
+        from .distansia import folin_tuir_tabela, modelu_kareta
+        r = TarifaKaretaTest._tambah(self, 'Hiace', folin=(), km=(), modu='otomatiku', folin_hahu='6.00', aumenta='4.00')
+        self.assertEqual(r.status_code, 302)
+        tab = modelu_kareta('Toyota Hiace').tabela()
+        self.assertEqual((tab['km_hahu'], tab['lista'], tab['aumenta']), (1.0, [[1.0, 6.0]], 4.0))
+        self.assertEqual([folin_tuir_tabela(k, tab) for k in (1, 2, 2.3, 3, 10)],
+                         [Decimal(x) for x in ('6', '10', '14', '14', '42')])
+        edit = self.client.get(reverse('tarifa_kareta_edit', args=[modelu_kareta('Hiace').pk]))
+        self.assertContains(edit, 'name="aumenta_kada_km" value="4')
+
     def test_otomatiku(self):
-        """Otomátiku = folin kada 1 KM de'it: total = folin kada KM x km (1 KM $2, 2 KM $4...)."""
+        """Otomátiku ho aumenta mamuk = folin kada 1 KM de'it: total = folin kada KM x km (1 KM $2, 2 KM $4...)."""
         from .distansia import folin_tuir_tabela, modelu_kareta
         r = TarifaKaretaTest._tambah(self, 'Hilux', folin=(), km=(), modu='otomatiku', km_hahu='1.50',
-                                     folin_hahu='2.00', aumenta='0.75')       # km_hahu / aumenta la uza tan
+                                     folin_hahu='2.00', aumenta='')       # km_hahu la uza tan; aumenta mamuk = $2
         self.assertEqual(r.status_code, 302)
         tab = modelu_kareta('Toyota Hilux').tabela()
         self.assertEqual((tab['km_hahu'], tab['aumenta']), (1.0, 2.0))

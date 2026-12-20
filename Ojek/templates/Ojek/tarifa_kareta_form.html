@@ -61,7 +61,7 @@
                                 <div class="input-group">
                                     <div class="input-group-prepend"><span class="input-group-text">$</span></div>
                                     {{ form.folin_hahu }}
-                                    <div class="input-group-append"><span class="input-group-text">/ KM</span></div>
+                                    <div class="input-group-append"><span class="input-group-text">1 KM</span></div>
                                 </div>
                                 {% for e in form.folin_hahu.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                             </div>
@@ -131,15 +131,15 @@
             otoBloku.style.display = oto ? '' : 'none';
             manBloku.style.display = oto ? 'none' : '';
             Array.prototype.forEach.call(manBloku.querySelectorAll('input'), function (i) { i.required = !oto; i.disabled = oto; });
-            document.getElementById('bloku-aumenta').style.display = oto ? 'none' : '';   // otomátiku: aumenta = folin kada KM
             ezemplu();
         }
         function num(v) { var n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
         function tabela() {
             var aumenta = num(form.elements['aumenta_kada_km'].value);
             if (modu() === 'otomatiku') {
+                // Folin 1 KM + aumenta kada KM tan (mamuk = folin hanesan kada KM)
                 var kadaKm = num(form.elements['folin_hahu'].value);
-                return { lista: [[1, kadaKm]], aumenta: kadaKm, km_hahu: 1 };
+                return { lista: [[1, kadaKm]], aumenta: aumenta > 0 ? aumenta : kadaKm, km_hahu: 1 };
             }
             var kms = form.querySelectorAll('#tarifa-lista input[name=km]'), fs = form.querySelectorAll('#tarifa-lista input[name=folin]');
             var l = [];
