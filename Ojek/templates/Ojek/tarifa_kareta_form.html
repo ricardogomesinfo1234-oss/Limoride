@@ -65,6 +65,15 @@
                                 </div>
                                 {% for e in form.folin_hahu.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                             </div>
+                            {# Folin 2 KM: diferensa ho 1 KM = aumenta kada KM tan (ex. 1 KM $3, 2 KM $5 -> +$2: 3 KM $7...) #}
+                            <div class="form-group mb-2" style="max-width:260px;">
+                                <label for="folin-2km"><b>{% t 'lbl_folin_2km' %}</b></label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend"><span class="input-group-text">$</span></div>
+                                    <input type="number" id="folin-2km" class="form-control" step="0.01" min="0" inputmode="decimal">
+                                    <div class="input-group-append"><span class="input-group-text">2 KM</span></div>
+                                </div>
+                            </div>
                         </div>
 
                         {# Manuál: KM (bele desimál) + folin kada liña #}
@@ -86,7 +95,7 @@
                         </div>
 
                         <div class="form-group mt-3 mb-2" id="bloku-aumenta">
-                            <label>{{ form.aumenta_kada_km.label }}</label>
+                            <label id="lbl-aumenta" data-manual="{{ form.aumenta_kada_km.label }}" data-oto="{% t 'lbl_tarifa_aumenta_oto' %}">{{ form.aumenta_kada_km.label }}</label>
                             {{ form.aumenta_kada_km }}
                             {% for e in form.aumenta_kada_km.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                         </div>
@@ -131,6 +140,8 @@
             otoBloku.style.display = oto ? '' : 'none';
             manBloku.style.display = oto ? 'none' : '';
             Array.prototype.forEach.call(manBloku.querySelectorAll('input'), function (i) { i.required = !oto; i.disabled = oto; });
+            var lbl = document.getElementById('lbl-aumenta');
+            lbl.textContent = oto ? lbl.dataset.oto : lbl.dataset.manual;
             ezemplu();
         }
         function num(v) { var n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
@@ -167,6 +178,20 @@
         document.getElementById('hamoos-km').addEventListener('click', function () {
             if (lista.rows.length > 1) { lista.deleteRow(lista.rows.length - 1); ezemplu(); }
         });
+        // Folin 2 KM <-> aumenta: hatama 2 KM $5 (1 KM $3) = aumenta $2; troka aumenta / 1 KM = troka 2 KM
+        var f2 = document.getElementById('folin-2km');
+        function hatudu2Km() {
+            var f1 = num(form.elements['folin_hahu'].value), aum = num(form.elements['aumenta_kada_km'].value);
+            f2.value = f1 > 0 ? (f1 + (aum > 0 ? aum : f1)).toFixed(2) : '';
+        }
+        f2.addEventListener('input', function () {
+            var f1 = num(form.elements['folin_hahu'].value), v = num(f2.value);
+            if (f1 > 0 && v > f1) { form.elements['aumenta_kada_km'].value = (v - f1).toFixed(2); }
+        });
+        f2.addEventListener('change', hatudu2Km);
+        form.elements['folin_hahu'].addEventListener('input', hatudu2Km);
+        form.elements['aumenta_kada_km'].addEventListener('input', hatudu2Km);
+        hatudu2Km();
         form.addEventListener('input', ezemplu);
         Array.prototype.forEach.call(form.querySelectorAll('input[name=modu]'), function (r) { r.addEventListener('change', hatuduModu); });
         hatuduModu();

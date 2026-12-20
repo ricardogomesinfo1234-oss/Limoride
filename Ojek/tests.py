@@ -3103,6 +3103,15 @@ class TarifaKaretaModuTest(TestCase):
                          [Decimal(x) for x in ('6', '10', '14', '14', '42')])
         edit = self.client.get(reverse('tarifa_kareta_edit', args=[modelu_kareta('Hiace').pk]))
         self.assertContains(edit, 'name="aumenta_kada_km" value="4')
+        self.assertContains(edit, 'id="folin-2km"')            # Folin 2 KM: diferensa ho 1 KM = aumenta
+
+    def test_otomatiku_1km_3_2km_5(self):
+        """1 KM $3, 2 KM $5 (aumenta $2) -> 3 KM $7, 4 KM $9, 5 KM $11."""
+        from .distansia import folin_tuir_tabela, modelu_kareta
+        TarifaKaretaTest._tambah(self, 'Avanza', folin=(), km=(), modu='otomatiku', folin_hahu='3.00', aumenta='2.00')
+        tab = modelu_kareta('Toyota Avanza').tabela()
+        self.assertEqual([folin_tuir_tabela(k, tab) for k in (1, 2, 3, 4, 5)],
+                         [Decimal(x) for x in ('3', '5', '7', '9', '11')])
 
     def test_otomatiku(self):
         """Otomátiku ho aumenta mamuk = folin kada 1 KM de'it: total = folin kada KM x km (1 KM $2, 2 KM $4...)."""
