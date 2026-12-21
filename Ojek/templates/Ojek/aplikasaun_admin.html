@@ -31,6 +31,14 @@
                     <input type="text" class="form-control mb-2" value="{{ a.link_haruka }}" readonly>
                     <button type="button" class="btn btn-light border apl-kopia" data-ona="{% t 'apl_kopia_ona' %}"><i class="fa fa-copy"></i> <span>{% t 'apl_kopia' %}</span></button>
                     <a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text={{ wa_teks|urlencode }}%20{{ a.link_haruka|urlencode }}"><i class="fa fa-whatsapp"></i> WhatsApp</a>
+                    {% if a.versaun %}
+                    <div class="border-top mt-3 pt-3 mb-3">
+                        <p class="mb-2"><b>{% t 'apl_haruka_ida_idak' %}</b></p>
+                        <button type="button" class="btn btn-primary apl-haruka" data-url="{% url 'aplikasaun_haruka' a.pk 'email' %}" data-husu="{{ a }}: {% t 'apl_haruka_husu' %}"{% if not a.n_email %} disabled{% endif %}><i class="fa fa-envelope"></i> Email (<span>{{ a.n_email }}</span>)</button>
+                        <button type="button" class="btn btn-primary apl-haruka" data-url="{% url 'aplikasaun_haruka' a.pk 'push' %}" data-husu="{{ a }}: {% t 'apl_haruka_husu' %}"{% if not a.n_push %} disabled{% endif %}><i class="fa fa-bell"></i> {% t 'apl_notif_telemovel' %} (<span>{{ a.n_push }}</span>)</button>
+                        <p class="small text-muted mt-2 mb-0 apl-rezultadu">{% t 'apl_haruka_info' %}</p>
+                    </div>
+                    {% endif %}
                     {% else %}<div class="alert alert-warning py-2">{% t 'apl_upload_uluk' %}</div>{% endif %}
                     <a href="{% url 'aplikasaun_edit' a.pk %}" class="btn btn-primary"><i class="fa fa-upload"></i> {% t 'edit' %}</a>
                 </div>
@@ -47,6 +55,39 @@
             b.parentNode.querySelector('input').select();
             document.execCommand('copy');
             b.querySelector('span').textContent = b.dataset.ona;
+        });
+    });
+    // Haruka avizu ba ema ida-idak: grupu ki'ik, bolu fali to'o hotu
+    document.querySelectorAll('.apl-haruka').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var n = b.querySelector('span'), info = b.parentNode.querySelector('.apl-rezultadu');
+            var butaun = b.parentNode.querySelectorAll('.apl-haruka'), ativu = [], total = 0, falla = 0;
+            if (!confirm(b.dataset.husu + ' (' + n.textContent + ')')) { return; }
+            butaun.forEach(function (x) { ativu.push(!x.disabled); x.disabled = true; });
+            function hatudu(ikon, teks) {
+                info.textContent = ' {% t 'apl_haruka_ona' %}: ' + total + (falla ? ' · {% t 'apl_falla' %}: ' + falla : '') + (teks ? ' · ' + teks : '');
+                info.insertAdjacentHTML('afterbegin', '<i class="fa ' + ikon + '"></i>');
+            }
+            function remata(ikon, teks, resta) {
+                hatudu(ikon, teks);
+                butaun.forEach(function (x, i) { x.disabled = x === b ? !(resta || falla) : !ativu[i]; });
+            }
+            function haruka(hahu) {
+                hatudu('fa-spinner fa-spin', '');
+                var f = new FormData();
+                f.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+                if (hahu) { f.append('hahu', '1'); }
+                fetch(b.dataset.url, { method: 'POST', body: f, headers: { 'Accept': 'application/json' } }).then(function (r) {
+                    if (!r.ok) { throw r.status; }
+                    return r.json();
+                }).then(function (j) {
+                    total += j.haruka; falla += j.falla; n.textContent = j.resta;
+                    if (j.para) { remata('fa-exclamation-triangle', j.para, true); }
+                    else if (j.resta) { haruka(false); }
+                    else { remata('fa-check', '', 0); }
+                }).catch(function () { remata('fa-exclamation-triangle', "{% t 'apl_haruka_kotu' %}", true); });
+            }
+            haruka(true);
         });
     });
 </script>

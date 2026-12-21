@@ -59,6 +59,7 @@ urlpatterns = [
     path('aplikasaun/', aplikasaun_views.aplikasaun, name='aplikasaun'),
     path('aplikasaun/konfig/', aplikasaun_views.aplikasaun_admin, name='aplikasaun_admin'),
     path('aplikasaun/konfig/<int:pk>/', aplikasaun_views.aplikasaun_edit, name='aplikasaun_edit'),
+    path('aplikasaun/konfig/<int:pk>/haruka/<slug:kanal>/', aplikasaun_views.aplikasaun_haruka, name='aplikasaun_haruka'),
     path('aplikasaun/<slug:app>/', aplikasaun_views.aplikasaun_download, name='aplikasaun_download'),
     path('dadus-test/', dadus_test.dadus_test, name='dadus_test'),
     path('online/', online_kliente.driver_online_kliente, name='driver_online_kliente'),

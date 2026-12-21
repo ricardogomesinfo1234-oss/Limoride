@@ -4117,6 +4117,61 @@ class AplikasaunUpdateTest(TestCase):
         self.driver.refresh_from_db()
         self.assertEqual(self.driver.versaun, '')
 
+    def test_haruka_avizu_email_no_push(self):
+        from unittest import mock
+        from django.core import mail
+        from account.models import tb_device
+        from .dadus_test import KLIENTE_TEST
+        from .models import tb_aplikasaun, tb_aplikasaun_avizu
+        k = tb_aplikasaun.objects.create(app='kliente', versaun='1.0.38', link='https://play.google.com/x', mensajem="Mapa di'ak")
+        ema = [self._user(f'k{i}', 'Kliente') for i in range(5)]
+        blokeadu = self._user('k-blok', 'Kliente')
+        blokeadu.is_active = False
+        blokeadu.save()
+        User.objects.filter(pk=self._user('k-test', 'Kliente').pk).update(email=KLIENTE_TEST['email'])
+        self._user('drv-x', 'Driver')
+        url = f'/painel/aplikasaun/konfig/{k.pk}/haruka/email/'
+        self._tama(self._user('stf-h', 'Staff'))
+        self.client.post(url)
+        self.assertEqual(len(mail.outbox), 0)                       # Staff la bele
+        self._tama(self.admin)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertContains(self.client.get('/painel/aplikasaun/konfig/'), 'Email (<span>5</span>)')
+        self.assertEqual(self.client.post(url, {'hahu': 1}).json(), {'haruka': 3, 'falla': 0, 'resta': 2, 'para': ''})
+        self.assertEqual(self.client.post(url).json()['resta'], 0)
+        self.assertEqual(self.client.post(url, {'hahu': 1}).json()['haruka'], 0)      # la haruka dala rua
+        self.assertEqual(sorted(m.to[0] for m in mail.outbox), sorted(u.email for u in ema))   # ida-idak ketak
+        m = mail.outbox[0]
+        self.assertIn('1.0.38', m.subject)
+        self.assertIn('http://testserver/aplikasaun/kliente/', m.body)
+        self.assertIn('href="http://testserver/aplikasaun/kliente/"', m.alternatives[0][0])
+        # Versaun foun: haruka fali. Email falla: para, no klik foun koko fali
+        k.versaun = '1.0.39'
+        k.save()
+        with mock.patch('Ojek.aplikasaun_haruka.EmailMultiAlternatives.send', side_effect=RuntimeError('x')), \
+                self.assertLogs('Ojek.aplikasaun_haruka', 'ERROR'):
+            j = self.client.post(url, {'hahu': 1}).json()
+        self.assertEqual((j['haruka'], j['falla']), (0, 3))
+        self.assertIn('Email la sai', j['para'])
+        # Kuota Google besik hotu: para (rezerva ba kodigu login)
+        with mock.patch('Ojek.aplikasaun_haruka._email', return_value=30):
+            j = self.client.post(url, {'hahu': 1}).json()
+        self.assertEqual((j['haruka'], j['resta']), (1, 4))
+        self.assertIn('Kuota', j['para'])
+        # Notifikasaun: ema ho telemovel de'it; Firebase seidauk iha = hateten, la marka haruka ona
+        tb_device.objects.create(user=ema[0], token='tk1', app='kliente')
+        url = url.replace('email', 'push')
+        with override_settings(FCM_PROJECT_ID=''):
+            self.assertIn('Firebase', self.client.post(url, {'hahu': 1}).json()['para'])
+        self.assertFalse(tb_aplikasaun_avizu.objects.filter(kanal='push').exists())
+        with mock.patch('Ojek.aplikasaun_haruka.push_ativu', return_value=True), \
+                mock.patch('Ojek.aplikasaun_haruka.haruka_push') as p:
+            self.assertEqual(self.client.post(url, {'hahu': 1}).json(), {'haruka': 1, 'falla': 0, 'resta': 0, 'para': ''})
+        self.assertEqual(p.call_args.args[0], ema[0])
+        self.assertIn('/aplikasaun/kliente/', p.call_args.args[2])
+        # Seidauk iha APK: la bele haruka
+        self.assertEqual(self.client.post(f'/painel/aplikasaun/konfig/{self.driver.pk}/haruka/email/').status_code, 404)
+
     def test_link_pajina_rasik_la_uza(self):
         """Admin prense link /aplikasaun/driver/ iha kampu Play Store: la bele fila ba nia an."""
         rasik = 'https://tulahau.pythonanywhere.com/aplikasaun/driver/'

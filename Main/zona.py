@@ -58,7 +58,7 @@ BELE_PAINEL = {
     'komentariu_hau', 'komentariu_foto', 'komentariu_lista', 'komentariu_detail',
     'chat_hamoos', 'driver_foto',
     'fatin_lista', 'fatin_json', 'fatin_tambah', 'fatin_edit', 'fatin_hamoos',
-    'aplikasaun_admin', 'aplikasaun_edit', 'aplikasaun', 'aplikasaun_download',
+    'aplikasaun_admin', 'aplikasaun_edit', 'aplikasaun_haruka', 'aplikasaun', 'aplikasaun_download',
 }
 # Ema la login bele asesu (halo la presiza login)
 PUBLIKU_KLIEN = {'home', 'troka_lian', 'aplikasaun', 'aplikasaun_download',
@@ -67,7 +67,7 @@ PUBLIKU_KLIEN = {'home', 'troka_lian', 'aplikasaun', 'aplikasaun_download',
 PUBLIKU_PAINEL = {'home', 'troka_lian', 'aplikasaun', 'aplikasaun_download', 'login', 'login_hein', 'login_hein_json', 'login_konfirma'}
 # Endpoint JSON: ema la login simu 403 JSON, la redirect
 NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee',
-             'chat_json', 'chat_haruka', 'chat_hamoos', 'fatin_json'}
+             'chat_json', 'chat_haruka', 'chat_hamoos', 'fatin_json', 'aplikasaun_haruka'}
 
 # Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
 MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/', 'premiu/')   # premiu/: foto premiu

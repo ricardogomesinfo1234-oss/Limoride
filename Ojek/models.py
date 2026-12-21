@@ -845,3 +845,21 @@ class tb_aplikasaun(models.Model):
     @property
     def ativu(self):
         return bool(self.status == 'loke' and self.versaun and self.iha_download)
+
+
+class tb_aplikasaun_avizu(models.Model):
+    """Se mak simu ona avizu versaun foun (email / notifikasaun telemovel): versaun ida = dala ida ba ema ida."""
+    KANAL = [('email', 'Email'), ('push', 'Notifikasaun')]
+    aplikasaun = models.ForeignKey(tb_aplikasaun, on_delete=models.CASCADE, related_name='avizu', verbose_name='Aplikasaun')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='avizu_aplikasaun', verbose_name="Uza-na'in")
+    versaun = models.CharField(max_length=20, verbose_name='Versaun')
+    kanal = models.CharField(max_length=5, choices=KANAL, verbose_name='Kanal')
+    haruka = models.BooleanField(default=False, verbose_name='Haruka Ona')
+    data = models.DateTimeField(auto_now_add=True, verbose_name='Data')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['aplikasaun', 'versaun', 'kanal', 'user'], name='avizu_dala_ida')]
+        verbose_name = 'Avizu Aplikasaun'
+
+    def __str__(self):
+        return f'{self.aplikasaun.app} {self.versaun} {self.kanal} {self.user.username}'
