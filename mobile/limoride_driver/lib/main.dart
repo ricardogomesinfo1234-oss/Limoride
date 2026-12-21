@@ -43,6 +43,7 @@ class _DriverAppState extends State<DriverApp> {
       navKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginEkran()), (_) => false);
     };
     if (Api.i.tamaOna) Notif.rejistuToken();
+    VerifikaUpdate.hahu(navKey, 'driver'); // versaun foun: avizu update
   }
 
   @override

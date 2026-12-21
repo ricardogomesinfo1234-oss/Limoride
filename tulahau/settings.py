@@ -185,6 +185,7 @@ MEDIA_ROOT = BASE_DIR / 'media/'
 # Chat kliente-driver (foto no voz): folder privadu, LA'ÓS iha MEDIA_ROOT (la bele loke liuhusi /media/).
 # File sai de'it liuhusi view chat_arkivu ne'ebé koko kliente/driver pedidu ne'e.
 CHAT_ROOT = BASE_DIR / 'privadu' / 'chat'
+APK_ROOT = BASE_DIR / 'privadu' / 'aplikasaun'   # APK ne'ebé Admin upload (download: /aplikasaun/)
 CHAT_LORON_RAI = 30   # foto no voz hamoos automátiku loron 30 depois pedidu remata (testu rai nafatin)
 
 LOGIN_URL = 'login'

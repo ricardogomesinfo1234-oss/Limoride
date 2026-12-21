@@ -1,0 +1,28 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-mobile"></i> {{ aplikasaun.get_app_display }}</h1>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-upload"></i> {% t 'menu_aplikasaun' %}{% if aplikasaun.versaun %} &middot; {{ aplikasaun.versaun }}{% endif %}</div></div>
+        <div class="ibox-body">
+            <form method="post" enctype="multipart/form-data" onsubmit="this.querySelector('[type=submit]').disabled = true;">
+                {% csrf_token %}
+                {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+                {% for c in form %}
+                <div class="form-group">
+                    {% if c.name == 'obrigatoriu' %}<label class="mb-0">{{ c }} {{ c.label }}</label><br>
+                    {% else %}<label for="{{ c.id_for_label }}">{{ c.label }}</label>{{ c }}{% endif %}
+                    {% if c.help_text %}<small class="text-muted">{{ c.help_text }}</small>{% endif %}
+                    {% for e in c.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+                <a href="{% url 'aplikasaun_admin' %}" class="btn btn-light">{% t 'fila' %}</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

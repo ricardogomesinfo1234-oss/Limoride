@@ -38,6 +38,7 @@
         {% if bele_kelola %}
         <a href="{% url 'lista_konta' %}" class="{% if nama_url == 'lista_konta' or nama_url == 'konta_foun' %}ativu{% endif %}"><i class="fa fa-id-badge"></i><span>{% t 'menu_konta' %}</span></a>
         <a href="{% url 'fatin_lista' %}" class="{% if nama_url == 'fatin_lista' or nama_url == 'fatin_tambah' or nama_url == 'fatin_edit' %}ativu{% endif %}"><i class="fa fa-map-pin"></i><span>{% t 'menu_fatin' %}</span></a>
+        <a href="{% url 'aplikasaun_admin' %}" class="{% if nama_url == 'aplikasaun_admin' or nama_url == 'aplikasaun_edit' %}ativu{% endif %}"><i class="fa fa-mobile"></i><span>{% t 'menu_aplikasaun' %}</span></a>
         <a href="{% url 'dadus_test' %}" class="{% if nama_url == 'dadus_test' %}ativu{% endif %}"><i class="fa fa-flask"></i><span>{% t 'menu_dadus_test' %}</span></a>
         {% endif %}
         <a href="{% url 'lista_kliente' %}" class="{% if nama_url == 'lista_kliente' %}ativu{% endif %}"><i class="fa fa-users"></i><span>{% t 'menu_lista_kliente' %}</span>{% if kliente_foun %}<b class="badge badge-danger">{{ kliente_foun }}</b>{% endif %}</a>

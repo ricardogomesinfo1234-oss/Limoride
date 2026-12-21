@@ -56,6 +56,7 @@ class _KlienteAppState extends State<KlienteApp> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _lokeNotif(Notif.inisial!));
     }
     if (Api.i.tamaOna) Notif.rejistuToken();
+    VerifikaUpdate.hahu(navKey, 'kliente'); // versaun foun: avizu update
   }
 
   void _lokeNotif(Map<String, dynamic> dadus) {

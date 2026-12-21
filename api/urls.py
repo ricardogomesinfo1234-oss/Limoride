@@ -15,6 +15,7 @@ urlpatterns = [
     path('auth/logout/', views.logout, name='api_logout'),
     path('ime/', views.ime, name='api_ime'),
     path('device/', views.device, name='api_device'),
+    path('aplikasaun/', Xviews.aplikasaun, name='api_aplikasaun'),
 
     # Kliente
     path('kliente/driver/', Kviews.driver_lista, name='api_driver_lista'),

@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente, koin_views, komentariu_views, fatin_views
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente, koin_views, komentariu_views, fatin_views, aplikasaun_views
 
 urlpatterns = [
     # Mapa no bokin
@@ -54,6 +54,12 @@ urlpatterns = [
     path('fatin/tambah/', fatin_views.fatin_tambah, name='fatin_tambah'),
     path('fatin/<int:pk>/edit/', fatin_views.fatin_edit, name='fatin_edit'),
     path('fatin/<int:pk>/hamoos/', fatin_views.fatin_hamoos, name='fatin_hamoos'),
+
+    # Aplikasaun telemovel: download / update (públiku) + versaun foun (Admin)
+    path('aplikasaun/', aplikasaun_views.aplikasaun, name='aplikasaun'),
+    path('aplikasaun/konfig/', aplikasaun_views.aplikasaun_admin, name='aplikasaun_admin'),
+    path('aplikasaun/konfig/<int:pk>/', aplikasaun_views.aplikasaun_edit, name='aplikasaun_edit'),
+    path('aplikasaun/<slug:app>/', aplikasaun_views.aplikasaun_download, name='aplikasaun_download'),
     path('dadus-test/', dadus_test.dadus_test, name='dadus_test'),
     path('online/', online_kliente.driver_online_kliente, name='driver_online_kliente'),
     path('dadus-test/<str:tipu>/kria/', dadus_test.dadus_test_kria, name='dadus_test_kria'),

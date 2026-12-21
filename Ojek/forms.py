@@ -12,7 +12,8 @@ from Main.lian import tradus
 from account.seguransa import email_reservadu
 from .models import (KANSELA_RAZAUN, tb_komisaun, tb_modelu_kareta, tb_modelu_kareta_km, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
                      tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta, tb_tempu_simu,
-                     tb_tarifa_km, tb_fatin)
+                     tb_tarifa_km, tb_fatin, tb_aplikasaun)
+from .apk import ApkSala, lee_apk, versaun_num
 
 TAMANU_MAKS = 5 * 1024 * 1024
 MAKS_KARETA = 10   # kareta hira maksimu kada driver taksi (kareta utama + tambahan)
@@ -453,6 +454,61 @@ def _tipu_audio(kabesa):
     if kabesa[:3] == b'ID3' or kabesa[:2] in (b'\xff\xfb', b'\xff\xf3', b'\xff\xf2'):
         return 'mp3'
     return None
+
+
+class AplikasaunForm(ErroTetunMixin, forms.ModelForm):
+    """Versaun foun aplikasaun. APK upload: versaun lee husi file rasik (Admin la bele sala hakerek)."""
+    class Meta:
+        model = tb_aplikasaun
+        fields = ['arkivu', 'link', 'versaun', 'mensajem', 'obrigatoriu', 'status']
+        widgets = {
+            'arkivu': forms.FileInput(attrs={'class': 'form-control-file', 'accept': '.apk'}),
+            'link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://play.google.com/store/apps/details?id=...'}),
+            'versaun': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '1.0.38'}),
+            'mensajem': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'maxlength': 300}),
+            'obrigatoriu': forms.CheckboxInput(),
+            'status': forms.Select(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.arkivu_tuan = self.instance.arkivu.name if self.instance.arkivu else ''
+        for naran in self.fields:
+            self.fields[naran].label = tradus(f'lbl_apl_{naran}')
+        for naran in ('arkivu', 'link', 'versaun', 'obrigatoriu'):
+            self.fields[naran].help_text = tradus(f'apl_{naran}_bantuan')
+
+    def clean_link(self):
+        link = self.cleaned_data['link'].strip()
+        if link and not link.startswith('https://'):
+            raise forms.ValidationError(tradus('apl_erro_link'))
+        return link
+
+    def clean(self):
+        dadus = super().clean()
+        foun = self.files.get('arkivu')
+        if foun:
+            try:
+                pakote, versaun = lee_apk(foun)
+            except ApkSala:
+                raise forms.ValidationError(tradus('apl_erro_apk'))
+            if pakote != f'tl.limoride.limoride_{self.instance.app}':      # ex: APK Driver iha Kliente
+                raise forms.ValidationError(tradus('apl_erro_pakote'))
+            dadus['versaun'] = versaun
+        if dadus.get('versaun') and not versaun_num(dadus['versaun']):
+            self.add_error('versaun', tradus('apl_erro_versaun'))
+        if dadus.get('status') == 'loke' and not (dadus.get('versaun') and (dadus.get('link') or dadus.get('arkivu'))):
+            raise forms.ValidationError(tradus('apl_erro_mamuk'))
+        return dadus
+
+    def save(self, commit=True):
+        a = super().save(commit)
+        if self.arkivu_tuan and self.arkivu_tuan != a.arkivu.name:      # APK tuan: poupa disku server
+            try:
+                a.arkivu.storage.delete(self.arkivu_tuan)
+            except OSError:
+                pass
+        return a
 
 
 class FotoDriverForm(ErroTetunMixin, forms.ModelForm):

@@ -32,7 +32,7 @@ class LianMiddleware:
 
 
 # Pájina ne'ebé driver bele loke molok troka password (seluk hotu: redirect ba troka password)
-BELE_MOLOK_TROKA = {'troka_password', 'logout', 'login', 'troka_lian'}
+BELE_MOLOK_TROKA = {'troka_password', 'logout', 'login', 'troka_lian', 'aplikasaun', 'aplikasaun_download'}
 
 
 def tenke_troka_password(user):

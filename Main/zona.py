@@ -24,6 +24,8 @@ BELE_KLIEN = {
     'driver_online_kliente',
     'koin_hau', 'koin_foti',     # Premiu tuir fitun (kliente)
     'komentariu_hau', 'komentariu_foto',     # Komentáriu / keixa (kliente)
+    'fatin_json', 'chat_hamoos',
+    'aplikasaun', 'aplikasaun_download',     # link download / update aplikasaun
     'dadus_test_tama',      # Admin loke pájina kliente ho konta kliente test (Ojek/dadus_test.py)
 }
 BELE_PAINEL = {
@@ -54,15 +56,18 @@ BELE_PAINEL = {
     'koin_hau', 'koin_foti',
     # Komentáriu / keixa: driver haruka, Admin / Staff hatán
     'komentariu_hau', 'komentariu_foto', 'komentariu_lista', 'komentariu_detail',
+    'chat_hamoos', 'driver_foto',
+    'fatin_lista', 'fatin_json', 'fatin_tambah', 'fatin_edit', 'fatin_hamoos',
+    'aplikasaun_admin', 'aplikasaun_edit', 'aplikasaun', 'aplikasaun_download',
 }
 # Ema la login bele asesu (halo la presiza login)
-PUBLIKU_KLIEN = {'home', 'troka_lian',
+PUBLIKU_KLIEN = {'home', 'troka_lian', 'aplikasaun', 'aplikasaun_download',
                  'rejistu_kliente', 'tama_kliente', 'konfirma_kodigu', 'haruka_kodigu_fali',
                  'dadus_test_tama'}   # link token husi Admin (validu minutu 2, dala ida, kliente test de'it)
-PUBLIKU_PAINEL = {'home', 'troka_lian', 'login', 'login_hein', 'login_hein_json', 'login_konfirma'}
+PUBLIKU_PAINEL = {'home', 'troka_lian', 'aplikasaun', 'aplikasaun_download', 'login', 'login_hein', 'login_hein_json', 'login_konfirma'}
 # Endpoint JSON: ema la login simu 403 JSON, la redirect
 NAME_JSON = {'mapa_json', 'pedidu_json', 'pedidu_kliente_json', 'driver_lokasaun', 'driver_gps_erro', 'driver_pedidu_json', 'notifikasaun_staff_json', 'notifikasaun_staff_lee',
-             'chat_json', 'chat_haruka'}
+             'chat_json', 'chat_haruka', 'chat_hamoos', 'fatin_json'}
 
 # Media ne'ebé kliente bele haree (foto ojek de'it). Foto SIM, dokumentu = painel de'it.
 MEDIA_KLIEN = ('driver/foto/', 'driver/motor/', 'driver/kareta/', 'premiu/')   # premiu/: foto premiu

@@ -155,3 +155,23 @@ def tarifa(request):
     from Ojek.distansia import tarifa_json
     return Response({'ojek': json.loads(tarifa_json('ojek')), 'ojek_boot': json.loads(tarifa_json('ojek_boot')),
                      'taksi': json.loads(tarifa_json('taksi'))})
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def aplikasaun(request):
+    """Aplikasaun loke: iha versaun foun? ?app=kliente|driver&versaun=1.0.37.
+    Pedidu / viajen la'o hela: la avizu (driver no kliente la bele bloku iha dalan)."""
+    from django.db.models import Q
+    from django.urls import reverse
+    from Ojek.apk import versaun_foun_liu
+    from Ojek.models import tb_aplikasaun, tb_pedidu
+    a = tb_aplikasaun.objects.filter(app=request.GET.get('app', '')).first()
+    if a is None or not a.ativu or not versaun_foun_liu(a.versaun, request.GET.get('versaun', '')):
+        return Response({'foun': False})
+    if request.user.is_authenticated and tb_pedidu.objects.filter(
+            Q(kliente=request.user) | Q(driver__user=request.user), status__in=['pendente', 'simu', 'kaer']).exists():
+        return Response({'foun': False})
+    return Response({
+        'foun': True, 'versaun': a.versaun, 'mensajem': a.mensajem, 'obrigatoriu': a.obrigatoriu,
+        'link': a.link or request.build_absolute_uri(reverse('aplikasaun_download', args=[a.app]))})

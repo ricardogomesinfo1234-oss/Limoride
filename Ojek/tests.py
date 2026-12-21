@@ -3997,3 +3997,136 @@ class FatinPatokanTest(TestCase):
         r = self.client.get(reverse('driver_detail', args=[self.driver.pk]))
         for xave in ('name="patokan"', 'draggable: true', "q.get('flat')"):
             self.assertContains(r, xave)
+
+
+def _apk_test(pakote='tl.limoride.limoride_driver', versaun='1.0.40'):
+    """APK ki'ik ho AndroidManifest.xml bináriu (hanesan aapt halo)."""
+    import struct
+    import zipfile
+    testu = ['versionName', 'package', 'manifest', versaun, pakote]
+    pool, pos = b'', []
+    for x in testu:
+        pos.append(len(pool))
+        pool += struct.pack('<H', len(x)) + x.encode('utf-16-le') + b'\0\0'
+    pool += b'\0' * (-len(pool) % 4)
+    inisiu = 28 + 4 * len(testu)
+    chunk = struct.pack('<HHIIIIII', 1, 28, inisiu + len(pool), len(testu), 0, 0, inisiu, 0)
+    chunk += b''.join(struct.pack('<I', p) for p in pos) + pool
+    atributu = b''.join(struct.pack('<IIIHBBI', 0xFFFFFFFF, n, v, 8, 0, 3, v) for n, v in ((0, 3), (1, 4)))
+    el = struct.pack('<IIIIHHHHHH', 1, 0xFFFFFFFF, 0xFFFFFFFF, 2, 20, 20, 2, 0, 0, 0) + atributu
+    el = struct.pack('<HHI', 0x0102, 16, 8 + len(el)) + el
+    axml = struct.pack('<HHI', 3, 8, 8 + len(chunk) + len(el)) + chunk + el
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as z:
+        z.writestr('AndroidManifest.xml', axml)
+    return SimpleUploadedFile('app.apk', buf.getvalue(), 'application/vnd.android.package-archive')
+
+
+APK_TEST = tempfile.mkdtemp()
+
+
+@override_settings(ZONA_PISAH=True, ZONA_FIXU='jalur', APK_ROOT=APK_TEST)
+class AplikasaunUpdateTest(TestCase):
+    """Update aplikasaun ho zona ativu (hanesan server): Admin iha /painel/, download públiku iha /aplikasaun/."""
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(APK_TEST, ignore_errors=True)
+
+    def setUp(self):
+        from .models import tb_aplikasaun
+        self.driver = tb_aplikasaun.objects.create(app='driver')
+        self.admin = self._user('adm-a', 'Admin')
+
+    def _user(self, naran, grupu):
+        u = User.objects.create_user(naran, email=f'{naran}@example.com', password='x-Pass-12345')
+        u.groups.add(Group.objects.get_or_create(name=grupu)[0])
+        return u
+
+    def _tama(self, user):
+        self.client.force_login(user)
+        self.client.cookies['painel_sessionid'] = self.client.cookies['sessionid'].value
+
+    def _rai(self, **dadus):
+        return self.client.post(f'/painel/aplikasaun/konfig/{self.driver.pk}/', {'status': 'loke', **dadus})
+
+    def _husu(self, versaun, app='driver', **h):
+        return self.client.get('/api/v1/aplikasaun/', {'app': app, 'versaun': versaun}, **h).json()
+
+    def test_admin_upload_apk_no_aplikasaun_tuan_hetan_avizu(self):
+        import os
+        self.assertEqual(self._husu('1.0.31'), {'foun': False})
+        self._tama(self.admin)
+        r = self.client.get('/painel/aplikasaun/konfig/')
+        self.assertContains(r, 'value="http://testserver/aplikasaun/"')
+        self.assertRedirects(self._rai(arkivu=_apk_test(), mensajem='Troka foto'), '/painel/aplikasaun/konfig/',
+                             fetch_redirect_response=False)
+        self.driver.refresh_from_db()
+        self.assertEqual(self.driver.versaun, '1.0.40')             # husi APK rasik
+        self.client.logout()
+        self.client.cookies.clear()
+        j = self._husu('1.0.31')
+        self.assertEqual((j['foun'], j['versaun'], j['mensajem'], j['obrigatoriu'], j['link']),
+                         (True, '1.0.40', 'Troka foto', False, 'http://testserver/aplikasaun/driver/'))
+        for v in ('1.0.40', '1.0.41', '1.1', '', 'x'):              # foun ona / la hatene: la avizu
+            self.assertFalse(self._husu(v)['foun'], v)
+        self.assertTrue(self._husu('1.0.9')['foun'])                # númeru, la'ós testu
+        self.assertFalse(self._husu('1.0.1', app='kliente')['foun'])
+        # Públiku: la presiza login
+        self.assertContains(self.client.get('/aplikasaun/'), '/aplikasaun/driver/')
+        r = self.client.get('/aplikasaun/driver/')
+        self.assertEqual(r['Content-Type'], 'application/vnd.android.package-archive')
+        self.assertIn('LIMORIDE-Driver-1.0.40.apk', r['Content-Disposition'])
+        r.close()
+        self.assertEqual(self.client.get('/aplikasaun/kliente/').status_code, 404)
+        # APK foun: file tuan lakon
+        tuan = self.driver.arkivu.path
+        self._tama(self.admin)
+        self._rai(arkivu=_apk_test(versaun='1.0.41'))
+        self.assertFalse(os.path.exists(tuan))
+        # Play Store
+        self._rai(link='https://play.google.com/store/apps/details?id=x', versaun='1.0.42', obrigatoriu='on')
+        j = self._husu('1.0.41')
+        self.assertEqual((j['link'], j['obrigatoriu']), ('https://play.google.com/store/apps/details?id=x', True))
+        self.assertRedirects(self.client.get('/aplikasaun/driver/'), j['link'], fetch_redirect_response=False)
+        self._rai(link='https://play.google.com/store/apps/details?id=x', versaun='1.0.42', status='taka')
+        self.assertFalse(self._husu('1.0.1')['foun'])
+
+    def test_apk_sala_no_ema_seluk_la_bele(self):
+        self._tama(self.admin)
+        for dadus in ({'arkivu': _apk_test('tl.limoride.limoride_kliente')},          # APK kliente iha driver
+                      {'arkivu': SimpleUploadedFile('a.apk', b'PK la loos')}, {}, {'link': 'https://x.com', 'versaun': 'abc'},
+                      {'link': 'http://x.com', 'versaun': '1.0.1'}):
+            self.assertEqual(self._rai(**dadus).status_code, 200, dadus)
+        self.driver.refresh_from_db()
+        self.assertEqual((self.driver.versaun, self.driver.status), ('', 'taka'))
+        self._tama(self._user('stf-a', 'Staff'))
+        self._rai(arkivu=_apk_test())
+        self.driver.refresh_from_db()
+        self.assertEqual(self.driver.versaun, '')
+
+    def test_viajen_la_o_hela_la_avizu(self):
+        from rest_framework.authtoken.models import Token
+        self.driver.versaun, self.driver.link, self.driver.status, self.driver.obrigatoriu = '2.0', 'https://x.com', 'loke', True
+        self.driver.save()
+        user = self._user('drv-a', 'Driver')
+        d = tb_driver.objects.create(
+            troka_password=False, user=user, naran_kompletu='Budi', data_moris='1990-01-01', hela_fatin='Dili',
+            email='drv-a@example.com', numeru_telefone='77123456', merek_motor='Honda', naran_motor='Beat',
+            plat_motor='DILI 1', tipu_sim='A1', numeru_sim='S-a', foto_driver='driver/foto/x.png', status='antar',
+            kor='#e6194b')
+        h = {'HTTP_AUTHORIZATION': f'Token {Token.objects.create(user=user).key}'}
+        self.assertTrue(self._husu('1.0', **h)['foun'])
+        p = tb_pedidu.objects.create(kliente=self.admin, driver=d, foti_lat=-8.5, foti_lng=125.5, destinu_lat=-8.6,
+                                     destinu_lng=125.6, distansia_km=1, tarifa=1, status='kaer')
+        self.assertFalse(self._husu('1.0', **h)['foun'])
+        p.status = 'remata'
+        p.save()
+        self.assertTrue(self._husu('1.0', **h)['foun'])
+
+    def test_pajina_foun_loke_iha_zona_painel(self):
+        self._tama(self.admin)
+        for url in ('/painel/fatin/', '/painel/fatin/tambah/', '/painel/aplikasaun/konfig/'):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertEqual(self.client.get('/fatin/').status_code, 404)          # zona kliente: la iha

@@ -307,3 +307,21 @@ class EmailBrevoTest(TestCase):
         self.assertEqual(dadus['sender'], {'email': 'sistema@example.com', 'name': 'LIMORIDE'})
         self.assertEqual(dadus['to'], [{'email': 'kli@example.com'}])
         self.assertIn('123456', dadus['textContent'])
+
+
+class ZonaUrlHotuTest(TestCase):
+    """Pájina foun tenke rejista iha Main/zona.py; se lae, iha server (zona ativu) sai 404 maske tes seluk OK."""
+
+    def test_url_hotu_iha_zona(self):
+        from django.urls import get_resolver
+        from Main import zona
+
+        def naran(lista):
+            for p in lista:
+                if str(p.pattern).startswith('api/') or getattr(p, 'app_name', None) == 'admin':
+                    continue
+                if hasattr(p, 'url_patterns'):
+                    yield from naran(p.url_patterns)
+                elif p.name:
+                    yield p.name
+        self.assertEqual(set(naran(get_resolver().url_patterns)) - zona.BELE_KLIEN - zona.BELE_PAINEL, set())

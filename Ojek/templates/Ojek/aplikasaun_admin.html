@@ -1,0 +1,45 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-mobile"></i> {% t 'menu_aplikasaun' %}</h1>
+    <p class="text-muted mb-2">{% t 'apl_info' %}</p>
+</div>
+<div class="page-content">
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-link"></i> {% t 'apl_link_haruka' %}</div></div>
+        <div class="ibox-body">
+            <input type="text" class="form-control mb-2" id="apl-link" value="{{ link }}" readonly>
+            <button type="button" class="btn btn-primary" id="apl-kopia" data-ona="{% t 'apl_kopia_ona' %}"><i class="fa fa-copy"></i> <span>{% t 'apl_kopia' %}</span></button>
+            <a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text={% filter urlencode %}{% t 'apl_wa_teks' %} {{ link }}{% endfilter %}"><i class="fa fa-whatsapp"></i> WhatsApp</a>
+            <a class="btn btn-light border" target="_blank" href="{{ link }}"><i class="fa fa-external-link"></i> {% t 'detail' %}</a>
+        </div>
+    </div>
+    <div class="row">
+        {% for a in lista %}
+        <div class="col-md-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-{% if a.app == 'driver' %}motorcycle{% else %}user{% endif %}"></i> {{ a.get_app_display }}</div></div>
+                <div class="ibox-body">
+                    <p class="mb-1">{% t 'lbl_apl_versaun' %}: <b>{{ a.versaun|default:"-" }}</b>
+                        {% if a.ativu %}<span class="badge badge-success">{% t 'apl_avizu_loke' %}</span>{% else %}<span class="badge badge-secondary">{% t 'apl_avizu_taka' %}</span>{% endif %}
+                        {% if a.obrigatoriu %}<span class="badge badge-danger">{% t 'lbl_apl_obrigatoriu' %}</span>{% endif %}</p>
+                    <p class="mb-1 small text-muted">{% if a.link %}Play Store{% elif a.arkivu %}APK{% else %}{% t 'apl_seidauk' %}{% endif %}{% if a.versaun %} &middot; {{ a.data|date:"d/m/Y H:i" }}{% endif %}</p>
+                    {% if a.mensajem %}<p class="mb-2">{{ a.mensajem }}</p>{% endif %}
+                    <a href="{% url 'aplikasaun_edit' a.pk %}" class="btn btn-primary"><i class="fa fa-upload"></i> {% t 'edit' %}</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.getElementById('apl-kopia').addEventListener('click', function () {
+        document.getElementById('apl-link').select();
+        document.execCommand('copy');
+        this.querySelector('span').textContent = this.dataset.ona;
+    });
+</script>
+{% endblock %}

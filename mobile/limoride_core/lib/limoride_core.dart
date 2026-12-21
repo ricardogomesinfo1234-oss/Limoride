@@ -7,6 +7,7 @@ export 'src/modelu.dart';
 export 'src/tema.dart';
 export 'src/widgets.dart';
 export 'src/foto.dart';
+export 'src/update.dart';
 export 'src/mapa.dart';
 export 'src/lokasaun.dart';
 export 'src/notif.dart';

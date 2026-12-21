@@ -1,0 +1,60 @@
+"""Versaun aplikasaun telemovel: Admin upload APK foun (ka link Play Store); aplikasaun tuan hatudu avizu update.
+/aplikasaun/ = pájina públiku (link atu haruka ba driver no kliente) hodi download aplikasaun."""
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, Http404, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, redirect, render
+
+from account.decorators import GRUPU_KELOLA, allowed_users
+from account.models import tb_log
+from .forms import AplikasaunForm
+from .models import tb_aplikasaun
+
+
+def link_publiku(request):
+    """Link ne'ebé haruka ba ema (zona kliente, la ho prefix /painel)."""
+    return f'{request.scheme}://{request.get_host()}/aplikasaun/'
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def aplikasaun_admin(request):
+    lista = [tb_aplikasaun.objects.get_or_create(app=app)[0] for app, _ in tb_aplikasaun.APP]
+    return render(request, 'Ojek/aplikasaun_admin.html', {'lista': lista, 'link': link_publiku(request)})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
+def aplikasaun_edit(request, pk):
+    aplikasaun = get_object_or_404(tb_aplikasaun, pk=pk)
+    if request.method == 'POST':
+        form = AplikasaunForm(request.POST, request.FILES, instance=aplikasaun)
+        if form.is_valid():
+            a = form.save()
+            tb_log.rai(request, 'aplikasaun', f'{a} | avizu {a.status}')
+            messages.success(request, 'apl_rai_ona')
+            return redirect('aplikasaun_admin')
+        aplikasaun = get_object_or_404(tb_aplikasaun, pk=pk)
+    else:
+        form = AplikasaunForm(instance=aplikasaun)
+    return render(request, 'Ojek/aplikasaun_form.html', {'form': form, 'aplikasaun': aplikasaun})
+
+
+def aplikasaun(request):
+    """Públiku: download aplikasaun (kliente no driver)."""
+    lista = [a for a in tb_aplikasaun.objects.all() if a.versaun and (a.link or a.arkivu)]
+    return render(request, 'Ojek/aplikasaun.html', {'lista': lista})
+
+
+def aplikasaun_download(request, app):
+    """Públiku: Play Store (se iha link) ka file APK ikus."""
+    a = get_object_or_404(tb_aplikasaun, app=app)
+    if a.link:
+        return HttpResponseRedirect(a.link)
+    if not a.arkivu:
+        raise Http404
+    try:
+        return FileResponse(a.arkivu.open('rb'), as_attachment=True, filename=f'LIMORIDE-{app.title()}-{a.versaun}.apk',
+                            content_type='application/vnd.android.package-archive')
+    except FileNotFoundError:
+        raise Http404

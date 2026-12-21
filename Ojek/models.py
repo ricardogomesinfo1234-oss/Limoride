@@ -789,3 +789,50 @@ class tb_komentariu(models.Model):
 
     def __str__(self):
         return f'#{self.pk} {self.user} | {self.tipu} | {self.status}'
+
+
+class _ApkStorage(FileSystemStorage):
+    """Folder APK: lee settings.APK_ROOT bainhira uza (tes bele troka)."""
+    @property
+    def base_location(self):
+        return str(settings.APK_ROOT)
+
+    @property
+    def location(self):
+        return str(settings.APK_ROOT)
+
+
+APK_STORAGE = _ApkStorage()
+
+
+def _apk_storage():
+    return APK_STORAGE
+
+
+def _apk_dalan(instance, naran):
+    return f'{instance.app}-{uuid.uuid4().hex}.apk'
+
+
+class tb_aplikasaun(models.Model):
+    """Versaun foun aplikasaun telemovel (kliente / driver, ida-idak rejistu ida). Aplikasaun ho versaun tuan
+    hatudu avizu update bainhira loke; link: APK ne'ebé Admin upload ka Play Store."""
+    APP = [('kliente', 'LIMORIDE Kliente'), ('driver', 'LIMORIDE Driver')]
+    app = models.CharField(max_length=7, choices=APP, unique=True, verbose_name='Aplikasaun')
+    versaun = models.CharField(max_length=20, blank=True, verbose_name='Versaun Foun')
+    arkivu = models.FileField(storage=_apk_storage, upload_to=_apk_dalan, blank=True, verbose_name='Arkivu APK')
+    link = models.URLField(max_length=300, blank=True, verbose_name='Link Play Store')
+    mensajem = models.CharField(max_length=300, blank=True, verbose_name='Saida Mak Foun')
+    obrigatoriu = models.BooleanField(default=False, verbose_name='Tenke Update')
+    status = models.CharField(max_length=4, choices=STATUS_FATIN, default='taka', verbose_name='Avizu Update')
+    data = models.DateTimeField(auto_now=True, verbose_name='Data Muda')
+
+    class Meta:
+        ordering = ['-app']
+        verbose_name = 'Aplikasaun'
+
+    def __str__(self):
+        return f'{self.get_app_display()} {self.versaun}'
+
+    @property
+    def ativu(self):
+        return bool(self.status == 'loke' and self.versaun and (self.link or self.arkivu))

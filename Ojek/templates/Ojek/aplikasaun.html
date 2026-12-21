@@ -1,0 +1,26 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-content" style="max-width:640px;margin:0 auto;">
+    <h1 class="page-title my-3"><i class="fa fa-mobile"></i> {% t 'apl_download' %}</h1>
+    {% for a in lista %}
+    <div class="ibox">
+        <div class="ibox-body">
+            <h4 class="mb-1"><i class="fa fa-{% if a.app == 'driver' %}motorcycle{% else %}user{% endif %}"></i> {{ a.get_app_display }}</h4>
+            <p class="text-muted mb-2">{% t 'lbl_apl_versaun' %} {{ a.versaun }}</p>
+            {% if a.mensajem %}<p class="mb-2">{{ a.mensajem }}</p>{% endif %}
+            <a href="{% url 'aplikasaun_download' a.app %}" class="btn btn-primary btn-block"><i class="fa fa-download"></i> {% t 'apl_download_butaun' %}</a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="ibox"><div class="ibox-body text-center text-muted">{% t 'apl_seidauk' %}</div></div>
+    {% endfor %}
+    {% if lista %}
+    <div class="ibox"><div class="ibox-body"><ol class="mb-0 pl-3">
+        <li>{% t 'apl_instala_1' %}</li>
+        <li>{% t 'apl_instala_2' %}</li>
+        <li>{% t 'apl_instala_3' %}</li>
+    </ol></div></div>
+    {% endif %}
+</div>
+{% endblock %}
