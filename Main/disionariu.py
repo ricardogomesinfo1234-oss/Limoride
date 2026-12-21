@@ -57,6 +57,8 @@ DATA = [
     ('apl_kopia_ona', 'Kopia ona', 'Tersalin', 'Copied', 'Copiado'),
     ('apl_wa_teks', "Favor update aplikasaun LIMORIDE iha ne'e:", 'Silakan update aplikasi LIMORIDE di sini:', 'Please update the LIMORIDE app here:', 'Atualize a aplicação LIMORIDE aqui:'),
     ('apl_seidauk', 'Seidauk iha', 'Belum ada', 'Not set', 'Ainda não há'),
+    ('apl_seidauk_download', 'Seidauk iha download. Favor koko fali depois.', 'Belum ada file download. Silakan coba lagi nanti.', 'No download yet. Please try again later.', 'Ainda não há download. Tente mais tarde.'),
+    ('apl_upload_uluk', 'Link seidauk bele uza: klik Edit no upload APK uluk.', 'Link belum bisa dipakai: klik Edit dan upload APK dulu.', 'The link does not work yet: click Edit and upload the APK first.', 'O link ainda não funciona: clique em Editar e carregue o APK primeiro.'),
     ('apl_avizu_loke', 'Avizu loke', 'Pemberitahuan aktif', 'Notice on', 'Aviso ativo'),
     ('apl_avizu_taka', 'Avizu taka', 'Pemberitahuan mati', 'Notice off', 'Aviso desligado'),
     ('apl_rai_ona', 'Versaun aplikasaun rai ona.', 'Versi aplikasi tersimpan.', 'App version saved.', 'Versão da aplicação guardada.'),

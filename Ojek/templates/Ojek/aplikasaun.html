@@ -7,15 +7,15 @@
     <div class="ibox">
         <div class="ibox-body">
             <h4 class="mb-1"><i class="fa fa-{% if a.app == 'driver' %}motorcycle{% else %}user{% endif %}"></i> {{ a.get_app_display }}</h4>
-            <p class="text-muted mb-2">{% t 'lbl_apl_versaun' %} {{ a.versaun }}</p>
+            {% if a.iha_download %}
+            {% if a.versaun %}<p class="text-muted mb-2">{% t 'lbl_apl_versaun' %} {{ a.versaun }}</p>{% endif %}
             {% if a.mensajem %}<p class="mb-2">{{ a.mensajem }}</p>{% endif %}
             <a href="{% url 'aplikasaun_download' a.app %}" class="btn btn-primary btn-block"><i class="fa fa-download"></i> {% t 'apl_download_butaun' %}</a>
+            {% else %}<p class="text-muted mb-0">{% t 'apl_seidauk_download' %}</p>{% endif %}
         </div>
     </div>
-    {% empty %}
-    <div class="ibox"><div class="ibox-body text-center text-muted">{% t 'apl_seidauk' %}</div></div>
     {% endfor %}
-    {% if lista %}
+    {% if iha_download %}
     <div class="ibox"><div class="ibox-body"><ol class="mb-0 pl-3">
         <li>{% t 'apl_instala_1' %}</li>
         <li>{% t 'apl_instala_2' %}</li>

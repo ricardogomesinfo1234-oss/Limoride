@@ -4060,10 +4060,16 @@ class AplikasaunUpdateTest(TestCase):
         self._tama(self.admin)
         r = self.client.get('/painel/aplikasaun/konfig/')
         self.assertContains(r, 'value="http://testserver/aplikasaun/"')
+        self.assertContains(r, 'upload APK uluk', count=2)          # link diretu mosu de'it bainhira iha APK
+        self.assertNotContains(r, 'value="http://testserver/aplikasaun/driver/"')
         self.assertRedirects(self._rai(arkivu=_apk_test(), mensajem='Troka foto'), '/painel/aplikasaun/konfig/',
                              fetch_redirect_response=False)
         self.driver.refresh_from_db()
         self.assertEqual(self.driver.versaun, '1.0.40')             # husi APK rasik
+        r = self.client.get('/painel/aplikasaun/konfig/')
+        self.assertContains(r, 'value="http://testserver/aplikasaun/driver/"')
+        self.assertNotContains(r, 'value="http://testserver/aplikasaun/kliente/"')
+        self.assertContains(r, 'ne%27e%3A%20http%3A//testserver/aplikasaun/driver/')      # WhatsApp: ne'e (la'ós &#x27;)
         self.client.logout()
         self.client.cookies.clear()
         j = self._husu('1.0.31')
@@ -4079,7 +4085,12 @@ class AplikasaunUpdateTest(TestCase):
         self.assertEqual(r['Content-Type'], 'application/vnd.android.package-archive')
         self.assertIn('LIMORIDE-Driver-1.0.40.apk', r['Content-Disposition'])
         r.close()
-        self.assertEqual(self.client.get('/aplikasaun/kliente/').status_code, 404)
+        # Kliente seidauk upload: ba pájina download (la'ós erru 404); app la iha = 404
+        r = self.client.get('/aplikasaun/kliente/', follow=True)
+        self.assertEqual(r.redirect_chain, [('/aplikasaun/', 302)])
+        self.assertContains(r, 'Seidauk iha download')
+        self.assertNotContains(r, 'href="/aplikasaun/kliente/"')
+        self.assertEqual(self.client.get('/aplikasaun/seluk/').status_code, 404)
         # APK foun: file tuan lakon
         tuan = self.driver.arkivu.path
         self._tama(self.admin)

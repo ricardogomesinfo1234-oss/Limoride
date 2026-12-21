@@ -834,5 +834,9 @@ class tb_aplikasaun(models.Model):
         return f'{self.get_app_display()} {self.versaun}'
 
     @property
+    def iha_download(self):
+        return bool(self.link or self.arkivu)
+
+    @property
     def ativu(self):
-        return bool(self.status == 'loke' and self.versaun and (self.link or self.arkivu))
+        return bool(self.status == 'loke' and self.versaun and self.iha_download)

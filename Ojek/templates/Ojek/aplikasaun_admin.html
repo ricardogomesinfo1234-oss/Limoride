@@ -1,6 +1,7 @@
 {% extends "Home/Layout.html" %}
 {% load lian_tags %}
 {% block content %}
+{% t 'apl_wa_teks' as wa_teks %}
 <div class="page-heading">
     <h1 class="page-title"><i class="fa fa-mobile"></i> {% t 'menu_aplikasaun' %}</h1>
     <p class="text-muted mb-2">{% t 'apl_info' %}</p>
@@ -9,9 +10,9 @@
     <div class="ibox">
         <div class="ibox-head"><div class="ibox-title"><i class="fa fa-link"></i> {% t 'apl_link_haruka' %}</div></div>
         <div class="ibox-body">
-            <input type="text" class="form-control mb-2" id="apl-link" value="{{ link }}" readonly>
-            <button type="button" class="btn btn-primary" id="apl-kopia" data-ona="{% t 'apl_kopia_ona' %}"><i class="fa fa-copy"></i> <span>{% t 'apl_kopia' %}</span></button>
-            <a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text={% filter urlencode %}{% t 'apl_wa_teks' %} {{ link }}{% endfilter %}"><i class="fa fa-whatsapp"></i> WhatsApp</a>
+            <input type="text" class="form-control mb-2" value="{{ link }}" readonly>
+            <button type="button" class="btn btn-primary apl-kopia" data-ona="{% t 'apl_kopia_ona' %}"><i class="fa fa-copy"></i> <span>{% t 'apl_kopia' %}</span></button>
+            <a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text={{ wa_teks|urlencode }}%20{{ link|urlencode }}"><i class="fa fa-whatsapp"></i> WhatsApp</a>
             <a class="btn btn-light border" target="_blank" href="{{ link }}"><i class="fa fa-external-link"></i> {% t 'detail' %}</a>
         </div>
     </div>
@@ -26,6 +27,11 @@
                         {% if a.obrigatoriu %}<span class="badge badge-danger">{% t 'lbl_apl_obrigatoriu' %}</span>{% endif %}</p>
                     <p class="mb-1 small text-muted">{% if a.link %}Play Store{% elif a.arkivu %}APK{% else %}{% t 'apl_seidauk' %}{% endif %}{% if a.versaun %} &middot; {{ a.data|date:"d/m/Y H:i" }}{% endif %}</p>
                     {% if a.mensajem %}<p class="mb-2">{{ a.mensajem }}</p>{% endif %}
+                    {% if a.iha_download %}
+                    <input type="text" class="form-control mb-2" value="{{ a.link_haruka }}" readonly>
+                    <button type="button" class="btn btn-light border apl-kopia" data-ona="{% t 'apl_kopia_ona' %}"><i class="fa fa-copy"></i> <span>{% t 'apl_kopia' %}</span></button>
+                    <a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text={{ wa_teks|urlencode }}%20{{ a.link_haruka|urlencode }}"><i class="fa fa-whatsapp"></i> WhatsApp</a>
+                    {% else %}<div class="alert alert-warning py-2">{% t 'apl_upload_uluk' %}</div>{% endif %}
                     <a href="{% url 'aplikasaun_edit' a.pk %}" class="btn btn-primary"><i class="fa fa-upload"></i> {% t 'edit' %}</a>
                 </div>
             </div>
@@ -36,10 +42,12 @@
 {% endblock %}
 {% block scripts %}
 <script>
-    document.getElementById('apl-kopia').addEventListener('click', function () {
-        document.getElementById('apl-link').select();
-        document.execCommand('copy');
-        this.querySelector('span').textContent = this.dataset.ona;
+    document.querySelectorAll('.apl-kopia').forEach(function (b) {
+        b.addEventListener('click', function () {
+            b.parentNode.querySelector('input').select();
+            document.execCommand('copy');
+            b.querySelector('span').textContent = b.dataset.ona;
+        });
     });
 </script>
 {% endblock %}

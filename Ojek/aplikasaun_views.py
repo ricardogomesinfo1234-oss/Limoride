@@ -20,7 +20,10 @@ def link_publiku(request):
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def aplikasaun_admin(request):
     lista = [tb_aplikasaun.objects.get_or_create(app=app)[0] for app, _ in tb_aplikasaun.APP]
-    return render(request, 'Ojek/aplikasaun_admin.html', {'lista': lista, 'link': link_publiku(request)})
+    link = link_publiku(request)
+    for a in lista:
+        a.link_haruka = f'{link}{a.app}/'      # download diretu
+    return render(request, 'Ojek/aplikasaun_admin.html', {'lista': lista, 'link': link})
 
 
 @login_required
@@ -42,17 +45,20 @@ def aplikasaun_edit(request, pk):
 
 def aplikasaun(request):
     """Públiku: download aplikasaun (kliente no driver)."""
-    lista = [a for a in tb_aplikasaun.objects.all() if a.versaun and (a.link or a.arkivu)]
-    return render(request, 'Ojek/aplikasaun.html', {'lista': lista})
+    iha = {a.app: a for a in tb_aplikasaun.objects.all()}
+    lista = [iha.get(app) or tb_aplikasaun(app=app) for app, _ in tb_aplikasaun.APP]
+    return render(request, 'Ojek/aplikasaun.html', {'lista': lista, 'iha_download': any(a.iha_download for a in lista)})
 
 
 def aplikasaun_download(request, app):
     """Públiku: Play Store (se iha link) ka file APK ikus."""
-    a = get_object_or_404(tb_aplikasaun, app=app)
+    if app not in dict(tb_aplikasaun.APP):
+        raise Http404
+    a = tb_aplikasaun.objects.filter(app=app).first()
+    if not a or not a.iha_download:
+        return redirect('aplikasaun')          # Admin seidauk upload: hatudu 'Seidauk iha', la'ós erru 404
     if a.link:
         return HttpResponseRedirect(a.link)
-    if not a.arkivu:
-        raise Http404
     try:
         return FileResponse(a.arkivu.open('rb'), as_attachment=True, filename=f'LIMORIDE-{app.title()}-{a.versaun}.apk',
                             content_type='application/vnd.android.package-archive')
