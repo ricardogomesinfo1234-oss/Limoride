@@ -234,10 +234,24 @@ function buscaNaranFatin(lat, lng, callback) {
 // ---------- Buka fatin: naran (ex: "Aimutin") -> koordenada. Nominatim search, Timor-Leste de'it ----------
 var NOMINATIM_BUKA_URL = 'https://nominatim.openstreetmap.org/search';
 var _bukaCache = {};
-// callback(lista [{lat, lng, naran, detalle}]) ka callback(null) bainhira erro
-function buscaFatin(teks, callback) {
+// callback(lista [{lat, lng, naran, detalle, limoride}]) ka callback(null) bainhira erro.
+// url = fatin LIMORIDE (Admin hatama, koordenada loos): mosu uluk, depois OpenStreetMap
+function buscaFatin(teks, callback, url) {
     var xave = teks.toLowerCase();
     if (_bukaCache[xave]) { callback(_bukaCache[xave]); return; }
+    var rasik = !url ? Promise.resolve([]) : fetch(url + '?q=' + encodeURIComponent(teks))
+        .then(function (r) { return r.json(); })
+        .then(function (j) { return (j.fatin || []).map(function (f) { f.limoride = true; return f; }); })
+        .catch(function () { return []; });
+    rasik.then(function (fatin) {
+        buscaOsm(teks, function (osm) {
+            if (osm === null) { callback(fatin.length ? fatin : null); return; }
+            _bukaCache[xave] = fatin.concat(osm);
+            callback(_bukaCache[xave]);
+        });
+    });
+}
+function buscaOsm(teks, callback) {
     var lian = { tet: 'pt,id,en', id: 'id,en', en: 'en', pt: 'pt,en' }[document.documentElement.lang] || 'en';
     fetch(NOMINATIM_BUKA_URL + '?format=jsonv2&limit=6&countrycodes=tl&q=' + encodeURIComponent(teks) +
           '&accept-language=' + encodeURIComponent(lian))
@@ -248,7 +262,6 @@ function buscaFatin(teks, callback) {
                 return { lat: parseFloat(d.lat), lng: parseFloat(d.lon), naran: (d.name || parte[0] || '').slice(0, 100),
                          detalle: parte.slice(d.name ? 1 : 0, 4).join(', ') };
             });
-            _bukaCache[xave] = lista;
             callback(lista);
         })
         .catch(function () { callback(null); });
@@ -268,7 +281,7 @@ function kaixaBukaFatin(kaixa, onHili) {
             var b = document.createElement('button');
             b.type = 'button';
             b.className = 'list-group-item list-group-item-action py-2';
-            b.innerHTML = '<i class="fa fa-map-marker text-danger"></i> <b>' + esk(f.naran) + '</b>' +
+            b.innerHTML = '<i class="fa ' + (f.limoride ? 'fa-star text-warning' : 'fa-map-marker text-danger') + '"></i> <b>' + esk(f.naran) + '</b>' +
                 (f.detalle ? '<br><small class="text-muted">' + esk(f.detalle) + '</small>' : '');
             b.addEventListener('click', function () { input.value = f.naran; taka(); onHili(f); });
             lista.appendChild(b);
@@ -278,7 +291,7 @@ function kaixaBukaFatin(kaixa, onHili) {
     function buka() {
         var teks = input.value.trim();
         if (teks.length < 3) { taka(); return; }
-        buscaFatin(teks, function (rez) { if (input.value.trim() === teks) { hatudu(rez); } });
+        buscaFatin(teks, function (rez) { if (input.value.trim() === teks) { hatudu(rez); } }, kaixa.dataset.url);
     }
     // Hein 0,6s depois hakerek (Nominatim: pedidu ida kada segundu)
     input.addEventListener('input', function () { clearTimeout(tempu); tempu = setTimeout(buka, 600); });
@@ -288,6 +301,18 @@ function kaixaBukaFatin(kaixa, onHili) {
     kaixa.querySelector('.buka-butaun').addEventListener('click', function () { clearTimeout(tempu); buka(); });
     document.addEventListener('click', function (e) { if (!kaixa.contains(e.target)) { taka(); } });
 }
+
+// ---------- Filtru GPS: pozisaun ne'ebé sala liu 50 m la uza se foin hetan pozisaun di'ak ----------
+// Sinál ladi'ak nafatin (uma laran): simu fali depois segundu 30, nune'e pontu la hela metin iha fatin tuan.
+var GPS_METRU_MAKS = 50;
+function FiltruGps() { this.oras = 0; this.metru = Infinity; }
+FiltruGps.prototype.simu = function (coords) {
+    var metru = coords.accuracy || 0, agora = Date.now();
+    if (metru > GPS_METRU_MAKS && metru > this.metru && agora - this.oras < 30000) { return false; }
+    this.oras = agora; this.metru = metru;
+    return true;
+};
+FiltruGps.prototype.ladiak = function () { return this.metru > GPS_METRU_MAKS; };
 
 function distansiaKm(lat1, lng1, lat2, lng2) {
     var r = Math.PI / 180;

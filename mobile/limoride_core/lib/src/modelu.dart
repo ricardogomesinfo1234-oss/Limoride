@@ -92,7 +92,7 @@ class DriverMapa {
 /// Pedidu (order)
 class Pedidu {
   final int id;
-  final String status, statusTeks, data, tipuViajen, plat, destinuNaran;
+  final String status, statusTeks, data, tipuViajen, plat, destinuNaran, patokan;
   final double distansiaKm, distansiaTotalKm, tarifa, multaHein;
   final LatLng foti, destinu;
   final int? resta, pediduFoun, karetaNumero;
@@ -119,6 +119,7 @@ class Pedidu {
         tipuViajen = _s(j['tipu_viajen']),
         plat = _s(j['plat']),
         destinuNaran = _s((j['destinu'] as Map?)?['naran']),
+        patokan = _s(j['patokan']),
         distansiaKm = _d(j['distansia_km']),
         distansiaTotalKm = _d(j['distansia_total_km']),
         tarifa = _d(j['tarifa']),

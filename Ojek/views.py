@@ -171,6 +171,8 @@ def _haruka_notifikasaun(request, pedidu):
     mensajem += f' - {pedidu.plat_hili}'
     if pedidu.destinu_deskrisaun:
         mensajem += f' - {pedidu.destinu_deskrisaun}'
+    if pedidu.patokan:
+        mensajem += f' - {tradus("patokan")}: {pedidu.patokan}'
     notif = tb_notifikasaun.objects.create(driver=driver, pedidu=pedidu, mensajem=mensajem[:200])
     link = request.build_absolute_uri(reverse('notifikasaun_loke', args=[notif.pk]))
     try:
@@ -420,7 +422,8 @@ def driver_pedidu_json(request):
             'km': str(ikus.distansia_km), 'tarifa': str(ikus.tarifa),
             # Distansia driver -> kliente (foti uluk) + viajen kliente -> destinu
             'teks': _teks_ba_kliente(driver, ikus) + f'{ikus.distansia_total_km} km · ${ikus.tarifa}'
-                    + (f' · {ikus.destinu_deskrisaun}' if ikus.destinu_deskrisaun else ''),
+                    + (f' · {ikus.destinu_deskrisaun}' if ikus.destinu_deskrisaun else '')
+                    + (f' · {tradus("patokan")}: {ikus.patokan}' if ikus.patokan else ''),
             'url': reverse('pedidu_detail', args=[ikus.pk]),
         },
         # Chat: mensajem kliente seidauk lee (pedidu sei la'o) -> bunyi + kartaun hatudu badge
@@ -435,6 +438,7 @@ def driver_pedidu_json(request):
             'multa': str(multa_hein(aktivu)) if multa_hein(aktivu) > 0 else None,
             'foti': [aktivu.foti_lat, aktivu.foti_lng], 'destinu': [aktivu.destinu_lat, aktivu.destinu_lng],
             'destinu_naran': aktivu.destinu_deskrisaun,   # naran fatin iha leten pontu destinu
+            'patokan': aktivu.patokan,
             # Chat ho kliente (butaun iha panel mapa driver): mosu depois driver simu
             'chat': reverse('chat_pajina', args=[aktivu.pk]) if aktivu.status in CHAT_ATIVU else None,
             'chat_foun': aktivu.mensajem.filter(husi='kliente', lee_ona=False).count(),
@@ -588,6 +592,7 @@ def _pasa_ba_driver_seluk(request, pedidu):
     foun = tb_pedidu.objects.create(
         kliente=pedidu.kliente, driver=driver, foti_lat=pedidu.foti_lat, foti_lng=pedidu.foti_lng,
         destinu_lat=pedidu.destinu_lat, destinu_lng=pedidu.destinu_lng, destinu_deskrisaun=pedidu.destinu_deskrisaun,
+        patokan=pedidu.patokan,
         tipu_viajen=pedidu.tipu_viajen, distansia_km=pedidu.distansia_km, distansia_total_km=pedidu.distansia_total_km,
         tarifa=pedidu.tarifa, status='pendente',
         kareta_numero=1 if driver.jenis_kendaraan == 'taksi' else None)

@@ -39,12 +39,17 @@
 
                     {% if group == 'Kliente' %}
                     <div class="alert alert-info py-2 mt-2 mb-2" id="klik-hint"><i class="fa fa-map-marker"></i> {% t 'bokin_tandai_dahuluk' %}</div>
+                    <p class="small mb-2" id="foti-info" hidden><i class="fa fa-user text-primary"></i> <span></span></p>
                     <form method="post" action="{% url 'bokin' driver.pk %}" id="form-bokin">
                         {% csrf_token %}
                         {{ form.foti_lat }}{{ form.foti_lng }}{{ form.destinu_lat }}{{ form.destinu_lng }}
                         <div class="form-group">
                             <label>{% t 'lbl_destinu_deskrisaun' %}</label>
                             {{ form.destinu_deskrisaun }}
+                        </div>
+                        <div class="form-group">
+                            <label>{% t 'lbl_patokan' %}</label>
+                            <input type="text" name="patokan" class="form-control" maxlength="150" placeholder="{% t 'patokan_ezemplu' %}">
                         </div>
                         {% if driver.jenis_kendaraan == 'taksi' and karetas %}
                         {# Hili kareta: kartaun ho foto, merek, plat no kadeira (folin total sura husi rute iha leten) #}
@@ -108,7 +113,8 @@
      data-tarifa="{% t 'tarifa' %}" data-total-selu="{% t 'total_selu' %}"
      data-hein="{% t 'hein_lokasaun' %}"
      data-hili="{% t 'hili_destinu' %}"
-     data-erro="{% t 'lokasaun_la_hetan' %}" data-seguru="{% t 'gps_la_seguru' %}"></div>
+     data-erro="{% t 'lokasaun_la_hetan' %}" data-seguru="{% t 'gps_la_seguru' %}"
+     data-foti-dada="{% t 'foti_dada' %}" data-foti-manual="{% t 'foti_manual' %}" data-gps-ladiak="{% t 'gps_ladiak' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -196,17 +202,39 @@
 
     var gpsErro = false;
     kalkula();   // hatudu folin kedas
-    navigator.geolocation.getCurrentPosition(function (p) {
-        foti = [p.coords.latitude, p.coords.longitude];
+    // Fatin foti (pontu azul): GPS, ka fatin ne'ebé kliente dada iha mapa
+    var markaFotiHau = null, fotiManual = false;
+    function tauFoti(pos, teks, ladiak) {
+        foti = pos;
         form.elements['foti_lat'].value = foti[0];
         form.elements['foti_lng'].value = foti[1];
-        L.marker(foti, { icon: ikonaPontu('pontu-ema', 'fa-user') }).addTo(mapa).bindPopup(esk(txt.hau));
+        if (markaFotiHau) { markaFotiHau.setLatLng(foti); }
+        else {
+            markaFotiHau = L.marker(foti, { icon: ikonaPontu('pontu-ema', 'fa-user'), zIndexOffset: 1000, draggable: true })
+                .addTo(mapa).bindPopup(esk(txt.hau));
+            markaFotiHau.on('dragstart', function () { fotiManual = true; });
+            markaFotiHau.on('dragend', function () {
+                var l = markaFotiHau.getLatLng();
+                tauFoti([l.lat, l.lng], txt.fotiManual, false);
+                hatuduRota();
+                kalkula();
+            });
+        }
+        var el = document.getElementById('foti-info');
+        el.hidden = false;
+        el.className = 'small mb-2' + (ladiak ? ' text-danger font-weight-bold' : '');
+        el.querySelector('span').textContent = teks;
+    }
+    navigator.geolocation.getCurrentPosition(function (p) {
+        if (fotiManual) { return; }         // kliente dada ona: GPS la troka
+        var ladiak = p.coords.accuracy > GPS_METRU_MAKS;
+        tauFoti([p.coords.latitude, p.coords.longitude], ladiak ? txt.gpsLadiak : txt.fotiDada, ladiak);
         mapa.fitBounds(ojek[0] !== null ? [ojek, foti] : [foti, foti], { maxZoom: 15, padding: [30, 30] });
         gpsErro = false;
         hatuduRota();   // destinu hili ona molok GPS to'o
         kalkula();
     }, function () {
-        gpsErro = true;
+        gpsErro = !foti;
         kalkula();
     }, { enableHighAccuracy: true });
 
@@ -240,6 +268,9 @@
     // Destinu husi mapa utama (Hili kareta ne'e): tandai kedas, distansia no total selu sura automátiku
     (function () {
         var q = new URLSearchParams(window.location.search);
+        // Fatin foti ne'ebé kliente dada ona iha mapa utama
+        var flat = parseFloat(q.get('flat')), flng = parseFloat(q.get('flng'));
+        if (!isNaN(flat) && !isNaN(flng)) { fotiManual = true; tauFoti([flat, flng], txt.fotiManual, false); }
         var dlat = parseFloat(q.get('dlat')), dlng = parseFloat(q.get('dlng'));
         if (!isNaN(dlat) && !isNaN(dlng)) { hiliDestinu(L.latLng(dlat, dlng), q.get('dnaran') || ''); }
     })();

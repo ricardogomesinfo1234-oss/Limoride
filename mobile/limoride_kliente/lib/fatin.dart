@@ -4,17 +4,37 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:limoride_core/limoride_core.dart';
 
-/// Buka naran fatin (OpenStreetMap Nominatim): ex. "Aimutin", "Pasar Comoro".
+/// Buka naran fatin: fatin LIMORIDE (Admin hatama) uluk, depois OpenStreetMap Nominatim. Ex. "Aimutin", "Pasar Comoro".
 class Fatin {
   final String naran, deskrisaun;
   final LatLng pozisaun;
-  const Fatin(this.naran, this.deskrisaun, this.pozisaun);
+  final bool limoride;
+  const Fatin(this.naran, this.deskrisaun, this.pozisaun, {this.limoride = false});
 }
 
 const _nominatim = 'https://nominatim.openstreetmap.org';
 
 Future<List<Fatin>> bukaFatin(String teks, {LatLng? besik}) async {
   if (teks.trim().length < 2) return [];
+  final r = await Future.wait([_bukaLimoride(teks.trim()), _bukaOsm(teks, besik)]);
+  return [...r[0], ...r[1]];
+}
+
+Future<List<Fatin>> _bukaLimoride(String teks) async {
+  try {
+    final j = await Api.i.get('kliente/fatin/', query: {'q': teks});
+    return (j['fatin'] as List).map((f) {
+      final m = (f as Map).cast<String, dynamic>();
+      return Fatin(m['naran'] as String, (m['detalle'] as String?) ?? '',
+          LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
+          limoride: true);
+    }).toList();
+  } catch (_) {
+    return []; // server tuan / la iha internet: rezultadu OpenStreetMap de'it
+  }
+}
+
+Future<List<Fatin>> _bukaOsm(String teks, LatLng? besik) async {
   final q = {
     'format': 'jsonv2',
     'q': teks.trim(),

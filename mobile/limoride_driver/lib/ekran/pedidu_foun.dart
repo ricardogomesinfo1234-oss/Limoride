@@ -140,6 +140,7 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
                 const Divider(height: 26),
                 _lina(Icons.my_location, t('ba_kliente_km'), km(p.baKlienteKm)),
                 _lina(Icons.flag, t('destinu'), p.destinuNaran.isEmpty ? '-' : p.destinuNaran),
+                if (p.patokan.isNotEmpty) _lina(Icons.signpost, t('patokan', 'Patokan'), p.patokan),
                 _lina(Icons.route, t('viajen_km'), '${km(p.distansiaTotalKm)} (${p.tipuViajenTeks})'),
                 if (p.multaHein > 0)
                   Padding(

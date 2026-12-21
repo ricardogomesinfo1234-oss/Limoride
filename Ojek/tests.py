@@ -10,6 +10,7 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
 from .models import tb_driver, tb_kareta_taksi, tb_komisaun, tb_pedidu, tb_notifikasaun
@@ -3807,3 +3808,118 @@ class KomentariuTest(TestCase):
         r = api.post('/api/v1/komentariu/', {'tipu': 'seluk', 'mensajem': 'Foto erro', 'foto': foto()}, format='multipart')
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(api.get(r.json()['lista'][0]['foto']).status_code, 200)
+
+
+@override_settings(ZONA_PISAH=False)
+class FatinPatokanTest(TestCase):
+    """Fatin LIMORIDE (Admin), patokan ba driver no fatin foti ne'ebé kliente dada."""
+
+    def setUp(self):
+        for naran in ('Admin', 'Staff', 'Driver', 'Kliente'):
+            Group.objects.get_or_create(name=naran)
+        self.admin = self._user('adm-f', 'Admin')
+        self.kliente = self._user('kli-f', 'Kliente')
+        user = self._user('drv-f', 'Driver')
+        self.driver = tb_driver.objects.create(
+            troka_password=False, user=user, naran_kompletu='Budi', data_moris='1990-01-01', hela_fatin='Dili',
+            email='drv-f@example.com', numeru_telefone='77123456', merek_motor='Honda', naran_motor='Beat',
+            plat_motor='DILI 1', tipu_sim='A1', numeru_sim='S-f', foto_driver='driver/foto/x.png', status='aktivu',
+            latitude=-8.551, longitude=125.571, kor='#e6194b', jenis_kendaraan='ojek', lokasaun_data=timezone.now())
+
+    def _user(self, naran, grupu):
+        u = User.objects.create_user(naran, email=f'{naran}@example.com', password='x-Pass-12345')
+        u.groups.add(Group.objects.get(name=grupu))
+        return u
+
+    def _fatin(self, **extra):
+        dadus = {'naran': 'Merkadu Test', 'naran_seluk': 'Pasar, Market', 'patokan': 'Portaun boot',
+                 'latitude': '-8.5560', 'longitude': '125.5790', 'status': 'loke'}
+        dadus.update(extra)
+        return dadus
+
+    def test_admin_tambah_edit_hamoos(self):
+        from .models import tb_fatin
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse('fatin_tambah'), self._fatin())
+        self.assertRedirects(r, reverse('fatin_lista'))
+        f = tb_fatin.objects.get()
+        self.assertContains(self.client.get(reverse('fatin_lista')), 'Merkadu Test')
+        self.assertContains(self.client.get(reverse('fatin_edit', args=[f.pk])), 'value="-8.556"')
+        self.client.post(reverse('fatin_edit', args=[f.pk]), self._fatin(naran='Merkadu Foun'))
+        f.refresh_from_db()
+        self.assertEqual(f.naran, 'Merkadu Foun')
+        self.assertEqual(self.client.post(reverse('fatin_tambah'), self._fatin(latitude='95')).status_code, 200)
+        self.client.post(reverse('fatin_hamoos', args=[f.pk]))
+        self.assertFalse(tb_fatin.objects.exists())
+
+    def test_kliente_la_bele_jere_fatin(self):
+        from .models import tb_fatin
+        self.client.force_login(self.kliente)
+        self.client.post(reverse('fatin_tambah'), self._fatin())
+        self.assertFalse(tb_fatin.objects.exists())
+
+    def test_buka_fatin_naran_no_naran_seluk(self):
+        from .models import tb_fatin
+        for naran, status in (('Otel Pasar', 'loke'), ('Pasar Lama', 'loke'), ('Pasar Taka', 'taka')):
+            tb_fatin.objects.create(naran=naran, latitude=-8.55, longitude=125.57, status=status)
+        tb_fatin.objects.create(naran='Merkadu', naran_seluk='Pasar', latitude=-8.55, longitude=125.57)
+        self.assertEqual(self.client.get(reverse('fatin_json') + '?q=pasar').status_code, 302)     # tenke login
+        self.client.force_login(self.kliente)
+        lista = self.client.get(reverse('fatin_json') + '?q=pasar').json()['fatin']
+        self.assertEqual([f['naran'] for f in lista], ['Pasar Lama', 'Merkadu', 'Otel Pasar'])
+        self.assertEqual(self.client.get(reverse('fatin_json') + '?q=p').json()['fatin'], [])
+
+    def _pedidu(self, kliente, lat=-8.56, lng=125.58, **extra):
+        return tb_pedidu.objects.create(
+            kliente=kliente, driver=self.driver, foti_lat=-8.5 - kliente.pk / 100, foti_lng=125.5, destinu_lat=lat,
+            destinu_lng=lng, destinu_deskrisaun='Kampus', distansia_km=1, tarifa=1, status='remata', **extra)
+
+    def test_sujestaun_minimu_kliente_3(self):
+        from .fatin_views import sujere_fatin
+        from .models import tb_fatin
+        for i in range(5):
+            self._pedidu(self.kliente)                  # kliente ida de'it (bele uma): la mosu
+        self.assertEqual(sujere_fatin(), [])
+        for i in range(2):
+            self._pedidu(self._user(f'kli-f{i}', 'Kliente'))
+        s = sujere_fatin()
+        self.assertEqual([(x['naran'], x['lat'], x['kliente'], x['total']) for x in s], [('Kampus', '-8.56', 3, 7)])
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('fatin_lista')), '?lat=-8.56&amp;lng=125.58&amp;naran=Kampus')
+        tb_fatin.objects.create(naran='UNTL', latitude=-8.5601, longitude=125.5801)
+        self.assertEqual(sujere_fatin(), [])            # rejista ona
+
+    def test_patokan_to_o_driver_no_pasa_ba_driver_seluk(self):
+        self.client.force_login(self.kliente)
+        r = self.client.post(reverse('bokin', args=[self.driver.pk]), {
+            'foti_lat': '-8.5512', 'foti_lng': '125.5713', 'destinu_lat': '-8.56', 'destinu_lng': '125.58',
+            'destinu_deskrisaun': 'Pasar', 'patokan': 'Kios azul <b>', 'tipu_viajen': 'ba_deit'})
+        p = tb_pedidu.objects.get()
+        self.assertRedirects(r, reverse('pedidu_detail', args=[p.pk]), fetch_redirect_response=False)
+        self.assertEqual((p.patokan, p.foti_lat), ('Kios azul <b>', -8.5512))
+        self.assertIn('Kios azul', p.notifikasaun.first().mensajem)
+        self.client.force_login(self.driver.user)
+        j = self.client.get(reverse('driver_pedidu_json')).json()
+        self.assertEqual(j['aktivu']['patokan'], 'Kios azul <b>')
+        self.assertIn('Kios azul', j['ikus']['teks'])
+        for url in (reverse('driver_dashboard'), reverse('pedidu_detail', args=[p.pk])):
+            self.assertContains(self.client.get(url), 'Kios azul &lt;b&gt;')
+        seluk = self._user('drv-g', 'Driver')
+        tb_driver.objects.create(
+            troka_password=False, user=seluk, naran_kompletu='Rui', data_moris='1990-01-01', hela_fatin='Dili',
+            email='drv-g@example.com', numeru_telefone='77123457', merek_motor='Honda', naran_motor='Beat',
+            plat_motor='DILI 2', tipu_sim='A1', numeru_sim='S-g', foto_driver='driver/foto/x.png', status='aktivu',
+            latitude=-8.552, longitude=125.572, kor='#3cb44b', jenis_kendaraan='ojek', lokasaun_data=timezone.now())
+        self.client.post(reverse('pedidu_rejeita', args=[p.pk]))
+        p.refresh_from_db()
+        self.assertEqual(p.pedidu_foun.patokan, 'Kios azul <b>')
+
+    def test_pajina_kliente_bele_dada_fatin_foti(self):
+        self.client.force_login(self.kliente)
+        r = self.client.get(reverse('home'))
+        for xave in ('id="foti-info"', 'markaKliente.dragging.enable()', 'new FiltruGps()', 'id="modal-patokan"',
+                     f'data-url="{reverse("fatin_json")}"'):
+            self.assertContains(r, xave)
+        r = self.client.get(reverse('driver_detail', args=[self.driver.pk]))
+        for xave in ('name="patokan"', 'draggable: true', "q.get('flat')"):
+            self.assertContains(r, xave)

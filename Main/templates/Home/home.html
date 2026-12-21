@@ -54,6 +54,9 @@
                             {% include 'Ojek/_buka_fatin.html' with id='buka-destinu' %}
                             <p class="small mb-2" id="buka-rota"><i class="fa fa-map-marker text-danger"></i> <span>{% t 'bokin_tandai_dahuluk' %}</span>
                                 <button type="button" class="btn btn-sm btn-outline-danger py-0 ml-1" data-hamoos-destinu hidden><i class="fa fa-trash"></i> {% t 'hamoos_destinu' %}</button></p>
+                            {# Fatin foti: pontu azul bele dada; GPS ladi'ak = avizu #}
+                            <p class="small mb-2" id="foti-info" hidden><i class="fa fa-user text-primary"></i> <span></span>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 ml-1" id="foti-gps" hidden><i class="fa fa-crosshairs"></i> {% t 'uza_gps' %}</button></p>
                         </div>
                         {% endif %}
                         {# Butaun "Mapa boot" iha kanto mapa (la taka kaixa buka) #}
@@ -89,6 +92,10 @@
                             <input type="text" name="destinu_deskrisaun" class="form-control" maxlength="100">
                         </div>
                         <div class="form-group">
+                            <label>{% t 'lbl_patokan' %}</label>
+                            <input type="text" name="patokan" class="form-control" maxlength="150" placeholder="{% t 'patokan_ezemplu' %}">
+                        </div>
+                        <div class="form-group">
                             {# Kliente: viajen "Ba de'it" de'it (otomátiku); "Ba no Fila" hasai ona #}
                             <input type="hidden" name="tipu_viajen" value="ba_deit">
                             <div class="small"><i class="fa fa-arrow-right text-success"></i> {% t 'ba_deit' %}</div>
@@ -118,6 +125,10 @@
             <div class="modal-body">
                 <p class="mb-1"><i class="fa fa-user"></i> <b id="modal-ojek"></b></p>
                 <p class="mb-2"><i class="fa fa-flag-checkered text-danger"></i> <span id="modal-destinu"></span></p>
+                <div class="form-group mb-2">
+                    <label class="small mb-1" for="modal-patokan"><i class="fa fa-map-signs text-primary"></i> {% t 'lbl_patokan' %}</label>
+                    <input type="text" id="modal-patokan" class="form-control" maxlength="150" placeholder="{% t 'patokan_ezemplu' %}">
+                </div>
                 <div class="alert alert-success py-2 mb-0" id="modal-info"></div>
             </div>
             <div class="modal-footer">
@@ -193,7 +204,8 @@
      data-erro-gps="{% t 'lokasaun_la_hetan' %}" data-gps-seguru="{% t 'gps_la_seguru' %}"
      data-perkiraan="{% t 'lokasaun_perkiraan' %}"
      data-eta-ojek="{% t 'eta_ojek' %}" data-rota-destinu="{% t 'rota_destinu' %}"
-     data-hili="{% t 'hili_destinu' %}" data-tandai="{% t 'bokin_tandai_dahuluk' %}" data-destinu-dada="{% t 'destinu_dada' %}" data-hili-ojek="{% t 'bokin_hili_ojek' %}"
+     data-hili="{% t 'hili_destinu' %}" data-tandai="{% t 'bokin_tandai_dahuluk' %}" data-destinu-dada="{% t 'destinu_dada' %}"
+     data-foti-dada="{% t 'foti_dada' %}" data-foti-manual="{% t 'foti_manual' %}" data-gps-ladiak="{% t 'gps_ladiak' %}" data-hili-ojek="{% t 'bokin_hili_ojek' %}"
      data-tarifa="{% t 'tarifa' %}"
      data-la-disponivel="{% t 'driver_la_disponivel' %}"
      data-st-pendente="{% t 'pedidu_pendente' %}" data-st-simu="{% t 'pedidu_simu' %}" data-st-kaer="{% t 'pedidu_kaer' %}"
@@ -238,13 +250,49 @@
     var markaKliente = null;
     var hatudu1 = false;          // mapa hatudu ona ba kliente ho ojek
 
-    // Lokasaun kliente rasik (pontu azul)
+    // Lokasaun kliente rasik (pontu azul) = fatin foti. Kliente bele dada: depois ne'e GPS la muda pontu to'o "Uza GPS fali"
+    var filtruGps = new FiltruGps(), pozisaunGps = null, fotiManual = false;
+    function hatuduFoti() {
+        var el = document.getElementById('foti-info');
+        if (!el || !pozisaun) { return; }
+        var ladiak = !fotiManual && filtruGps.ladiak();
+        el.hidden = false;
+        el.className = 'small mb-2' + (ladiak ? ' text-danger font-weight-bold' : '');
+        el.querySelector('span').textContent = fotiManual ? txt.fotiManual : (ladiak ? txt.gpsLadiak : txt.fotiDada);
+        document.getElementById('foti-gps').hidden = !(fotiManual && pozisaunGps);
+    }
+    // Fatin foti muda: rota no folin sura fali
+    function mudaFoti(pos) {
+        pozisaun = pos;
+        markaKliente.setLatLng(pos);
+        hatuduFoti();
+        if (rotaOjek && bokinDriver) { rotaOjek.tau([bokinDriver.lat, bokinDriver.lng], pozisaun); }
+        if (rotaTujuan && iha_destinu()) {
+            var ba = [parseFloat(formBokin.elements['destinu_lat'].value), parseFloat(formBokin.elements['destinu_lng'].value)];
+            if (rotaTujuan.tau(pozisaun, ba)) { kmTujuan = null; }
+        }
+        if (iha_destinu()) { kalkulaBokin(); }
+    }
     if (navigator.geolocation) {
         navigator.geolocation.watchPosition(function (p) {
-            pozisaun = [p.coords.latitude, p.coords.longitude];
+            if (!filtruGps.simu(p.coords)) { return; }        // GPS sala liu 50 m: la uza
+            pozisaunGps = [p.coords.latitude, p.coords.longitude];
+            if (fotiManual) { hatuduFoti(); return; }
+            pozisaun = pozisaunGps;
+            hatuduFoti();
             if (!markaKliente) {
                 markaKliente = L.marker(pozisaun, { icon: ikonaPontu('pontu-ema', 'fa-user'), zIndexOffset: 1000 })
                     .addTo(mapa).bindPopup(esk(txt.hau));
+                if ('{{ group }}' === 'Kliente') {
+                    markaKliente.dragging.enable();
+                    markaKliente.on('dragstart', function () { fotiManual = true; });
+                    markaKliente.on('dragend', function () { var l = markaKliente.getLatLng(); mudaFoti([l.lat, l.lng]); });
+                    document.getElementById('foti-gps').addEventListener('click', function () {
+                        fotiManual = false;
+                        mudaFoti(pozisaunGps);
+                        mapa.setView(pozisaunGps, Math.max(mapa.getZoom(), 16));
+                    });
+                }
                 mapa.setView(pozisaun, 14);
             } else {
                 markaKliente.setLatLng(pozisaun);
@@ -612,7 +660,8 @@
         var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
         if (!a || !tlat) { return; }
         a.href = a.href.split('&dlat=')[0] + '&dlat=' + encodeURIComponent(tlat) + '&dlng=' + encodeURIComponent(tlng) +
-            (desk.value ? '&dnaran=' + encodeURIComponent(desk.value) : '');
+            (desk.value ? '&dnaran=' + encodeURIComponent(desk.value) : '') +
+            (fotiManual ? '&flat=' + pozisaun[0] + '&flng=' + pozisaun[1] : '');     // fatin foti ne'ebé kliente dada
     }, true);
     listaBesik.addEventListener('click', function (e) {
         var b = e.target.closest('[data-hili-kareta]');
@@ -666,10 +715,12 @@
         document.getElementById('modal-ojek').textContent = bokinDriver.naran;
         document.getElementById('modal-destinu').textContent = desk.value || '...';
         document.getElementById('modal-info').innerHTML = infoBokin.innerHTML;
+        document.getElementById('modal-patokan').value = formBokin.elements['patokan'].value;
         $('#modal-bokin').modal('show');
     }
     document.getElementById('modal-haruka').addEventListener('click', function () {
         $('#modal-bokin').modal('hide');
+        formBokin.elements['patokan'].value = document.getElementById('modal-patokan').value;
         formBokin.requestSubmit();
     });
 
@@ -784,7 +835,7 @@
             return;
         }
         harukaOna = true;     // la haruka pedidu dala rua
-        // Fatin foti = pozisaun GPS agora
+        // Fatin foti = pozisaun GPS agora ka fatin ne'ebé kliente dada
         if (pozisaun) {
             formBokin.elements['foti_lat'].value = pozisaun[0];
             formBokin.elements['foti_lng'].value = pozisaun[1];

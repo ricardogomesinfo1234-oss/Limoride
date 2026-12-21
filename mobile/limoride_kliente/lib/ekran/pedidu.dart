@@ -328,6 +328,7 @@ class _PediduEkranState extends State<PediduEkran> {
         ])),
         _lina(t('lbl_plat_motor'), Text(p.plat)),
         if (p.destinuNaran.isNotEmpty) _lina(t('destinu'), Text(p.destinuNaran)),
+        if (p.patokan.isNotEmpty) _lina(t('patokan', 'Patokan'), Text(p.patokan)),
         _lina(t('tipu_viajen'), Text(p.tipuViajenTeks)),
         _lina(t('distansia'), Text(p.baFila
             ? '${p.distansiaKm.toStringAsFixed(2)} km × 2 = ${p.distansiaTotalKm.toStringAsFixed(2)} km'

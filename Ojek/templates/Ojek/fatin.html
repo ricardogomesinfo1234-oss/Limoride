@@ -1,0 +1,64 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-map-pin"></i> {% t 'menu_fatin' %}</h1>
+    <p class="text-muted mb-0">{% t 'fatin_esplika' %}</p>
+</div>
+<div class="page-content">
+    {# Sujestaun: fatin ne'ebé kliente barak uza beibeik maibé seidauk iha lista #}
+    {% if sujere %}
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-lightbulb-o"></i> {% t 'fatin_sujere' %}</div></div>
+        <div class="ibox-body">
+            <p class="small text-muted mb-2">{% t 'fatin_sujere_esplika' %}</p>
+            {% for s in sujere %}
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                <div><b>{{ s.naran|default:"-" }}</b><br>
+                    <small class="text-muted">{{ s.lat }}, {{ s.lng }} &middot; {{ s.total }}x &middot; {{ s.kliente }} {% t 'kliente' %}</small></div>
+                <a href="{% url 'fatin_tambah' %}?lat={{ s.lat }}&amp;lng={{ s.lng }}&amp;naran={{ s.naran|urlencode }}" class="btn btn-sm btn-primary"><i class="fa fa-plus"></i> {% t 'fatin_tambah' %}</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    <div class="ibox">
+        <div class="ibox-head">
+            <div class="ibox-title"><i class="fa fa-list"></i> {% t 'menu_fatin' %}</div>
+            <a href="{% url 'fatin_tambah' %}" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> {% t 'fatin_tambah' %}</a>
+        </div>
+        <div class="ibox-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th class="la-sorta">{% t 'nu_lista' %}</th>
+                        <th>{% t 'lbl_fatin_naran' %}</th>
+                        <th>{% t 'lbl_fatin_patokan' %}</th>
+                        <th>{% t 'status' %}</th>
+                        <th class="text-right">{% t 'aksaun' %}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% t 'fatin_hamoos_konfirma' as t_hamoos %}
+                    {% for f in lista %}
+                        <tr>
+                            <td class="text-muted">{% numeru lista forloop.counter %}</td>
+                            <td><b>{{ f.naran }}</b>{% if f.naran_seluk %}<br><small class="text-muted">{{ f.naran_seluk }}</small>{% endif %}</td>
+                            <td>{{ f.patokan|default:"-" }}</td>
+                            <td><span class="badge badge-{% if f.status == 'loke' %}success{% else %}secondary{% endif %}">{% tr f.status 'fatin_' %}</span></td>
+                            <td class="text-right text-nowrap">
+                                <a href="{% url 'fatin_edit' f.pk %}" class="btn btn-sm btn-outline-primary" title="{% t 'edit' %}"><i class="fa fa-pencil"></i></a>
+                                <form method="post" action="{% url 'fatin_hamoos' f.pk %}" class="d-inline" onsubmit="return confirm('{{ t_hamoos|escapejs }}');">
+                                    {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">{% t 'fatin_mamuk' %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

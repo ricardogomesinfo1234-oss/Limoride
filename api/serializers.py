@@ -61,6 +61,7 @@ class EstimasaunSerializer(serializers.Serializer):
 class BokinSerializer(EstimasaunSerializer):
     # driver mamuk = sistema hili driver besik liu automatiku (tuir kategoria 'jenis')
     destinu_deskrisaun = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
+    patokan = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
 
 
 class KanselaSerializer(serializers.Serializer):
@@ -148,6 +149,7 @@ def pedidu_dict(request, p, parte):
         'tarifa': float(p.tarifa),
         'foti': {'lat': p.foti_lat, 'lng': p.foti_lng},
         'destinu': {'lat': p.destinu_lat, 'lng': p.destinu_lng, 'naran': p.destinu_deskrisaun},
+        'patokan': p.patokan,        # marka ba driver (ex. "kios azul nia oin")
         'plat': p.plat_hili,
         'kareta_numero': p.kareta_numero,
         'driver': {

@@ -1,5 +1,5 @@
 ﻿from django.urls import path
-from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente, koin_views, komentariu_views
+from . import views, Lviews, Fviews, lokasaun_views, online_views, depozitu_views, chat_views, Oviews, tarifa_kareta, dadus_test, online_kliente, koin_views, komentariu_views, fatin_views
 
 urlpatterns = [
     # Mapa no bokin
@@ -46,6 +46,12 @@ urlpatterns = [
     path('tarifa-kareta/tambah/', tarifa_kareta.tarifa_kareta_tambah, name='tarifa_kareta_tambah'),
     path('tarifa-kareta/<int:pk>/edit/', tarifa_kareta.tarifa_kareta_edit, name='tarifa_kareta_edit'),
     path('tarifa-kareta/<int:pk>/hamoos/', tarifa_kareta.tarifa_kareta_hamoos, name='tarifa_kareta_hamoos'),
+    # Fatin LIMORIDE: database fatin rasik + buka fatin (kliente)
+    path('fatin/', fatin_views.fatin_lista, name='fatin_lista'),
+    path('fatin/json/', fatin_views.fatin_json, name='fatin_json'),
+    path('fatin/tambah/', fatin_views.fatin_tambah, name='fatin_tambah'),
+    path('fatin/<int:pk>/edit/', fatin_views.fatin_edit, name='fatin_edit'),
+    path('fatin/<int:pk>/hamoos/', fatin_views.fatin_hamoos, name='fatin_hamoos'),
     path('dadus-test/', dadus_test.dadus_test, name='dadus_test'),
     path('online/', online_kliente.driver_online_kliente, name='driver_online_kliente'),
     path('dadus-test/<str:tipu>/kria/', dadus_test.dadus_test_kria, name='dadus_test_kria'),

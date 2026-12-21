@@ -334,6 +334,8 @@ class tb_pedidu(models.Model):
     destinu_lat = models.FloatField(verbose_name='Latitude Destinu')
     destinu_lng = models.FloatField(verbose_name='Longitude Destinu')
     destinu_deskrisaun = models.CharField(max_length=100, blank=True, verbose_name='Destinu')
+    # Patokan (marka) ba driver: "kios azul nia oin, besik igreja" (kliente hakerek, opsionál)
+    patokan = models.CharField(max_length=150, blank=True, verbose_name='Patokan ba Driver')
     tipu_viajen = models.CharField(max_length=7, choices=TIPU_VIAJEN, default='ba_deit', verbose_name='Tipu Viajen')
     distansia_km = models.DecimalField(max_digits=6, decimal_places=2, verbose_name='Distansia ba (km)')
     distansia_total_km = models.DecimalField(
@@ -433,6 +435,27 @@ def _chat_dalan(instance, naran):
     """Naran file aleatóriu (la bele adivinha): <pedidu>/<uuid>.<ext>."""
     ext = naran.rsplit('.', 1)[-1].lower() if '.' in naran else 'bin'
     return f'{instance.pedidu_id}/{uuid.uuid4().hex}.{ext}'
+
+
+STATUS_FATIN = [('loke', 'Loke'), ('taka', 'Taka')]
+
+
+class tb_fatin(models.Model):
+    """Fatin LIMORIDE (Admin hatama): merkadu, kampus, ospitál, otél... ho koordenada loos.
+    Kliente buka naran: fatin ne'e mosu uluk, molok rezultadu OpenStreetMap."""
+    naran = models.CharField(max_length=100, unique=True, verbose_name='Naran Fatin')
+    naran_seluk = models.CharField(max_length=200, blank=True, verbose_name='Naran Seluk')
+    patokan = models.CharField(max_length=150, blank=True, verbose_name='Patokan')
+    latitude = models.FloatField(verbose_name='Latitude')
+    longitude = models.FloatField(verbose_name='Longitude')
+    status = models.CharField(max_length=4, choices=STATUS_FATIN, default='loke', verbose_name='Status')
+
+    class Meta:
+        ordering = ['naran']
+        verbose_name = 'Fatin'
+
+    def __str__(self):
+        return self.naran
 
 
 class tb_mensajem(models.Model):

@@ -60,7 +60,11 @@ class Gps {
     return true;
   }
 
-  static void _simu(Position p) => _haruka(LatLng(p.latitude, p.longitude));
+  static final _filtru = FiltruGps();
+
+  static void _simu(Position p) {
+    if (_filtru.simu(p.accuracy)) _haruka(LatLng(p.latitude, p.longitude)); // GPS sala liu 50 m: la haruka
+  }
 
   static Future<void> _haruka(LatLng p, {bool forsa = false}) async {
     ikus = p;

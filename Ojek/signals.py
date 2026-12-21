@@ -32,6 +32,8 @@ def push_pedidu_foun(p):
     ba = p.destinu_deskrisaun or f'{p.destinu_lat:.5f}, {p.destinu_lng:.5f}'
     tipu = ' (ba no fila)' if p.tipu_viajen == 'ba_fila' else ''
     teks = f'Ba: {ba}{tipu}\n{p.distansia_total_km} km · ${p.tarifa}'
+    if p.patokan:
+        teks += f'\n📍 {p.patokan}'
     haruka_push(p.driver.user, f'🚖 Pedidu foun · {naran}', teks, 'pedidu',
                 {'tipu': 'pedidu_foun', 'pedidu_id': p.pk}, penting=True, app='driver')
 

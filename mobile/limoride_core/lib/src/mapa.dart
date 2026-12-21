@@ -330,13 +330,20 @@ class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMix
 }
 
 /// Marker kliente (azul, 36: boot uitoan liu driver 30) / destinu (metan, bandeira) / ojek tuir jenis
-Marker markaKliente(LatLng p, {bool tula = false}) => Marker(
+/// onDada / onDadaHotu (opsional): kliente bele dada pontu ba fatin foti loos
+Marker markaKliente(LatLng p, {bool tula = false, ValueChanged<Offset>? onDada, VoidCallback? onDadaHotu}) => Marker(
       point: p,
       width: tula ? 28 : 38,
       height: tula ? 28 : 38,
       // Kliente sa'e ona: pontu kiik iha kanto kendaraan
       alignment: tula ? const Alignment(-1.6, 1.6) : Alignment.center,
-      child: PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 36),
+      child: onDada == null
+          ? PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 36)
+          : _PontuDada(
+              onDada: onDada,
+              onDadaHotu: onDadaHotu,
+              child: const PontuMapa(kor: Kor.azul, ikon: Icons.person, size: 36),
+            ),
     );
 
 /// onDada / onDadaHotu (opsional): kliente bele dada (geser) bandeira ba fatin loos
@@ -347,21 +354,25 @@ Marker markaDestinu(LatLng p, {String naran = '', ValueChanged<Offset>? onDada, 
       alignment: Alignment.topCenter,
       child: onDada == null
           ? PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: naran)
-          : _BandeiraDada(naran: naran, onDada: onDada, onDadaHotu: onDadaHotu),
+          : _PontuDada(
+              onDada: onDada,
+              onDadaHotu: onDadaHotu,
+              child: PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: naran),
+            ),
     );
 
-/// Bandeira ne'ebé bele dada: kaer (tahan) uitoan, depois dada (mapa la muda bainhira dada bandeira)
-class _BandeiraDada extends StatefulWidget {
-  final String naran;
+/// Pontu (bandeira destinu / kliente) ne'ebé bele dada: kaer (tahan) uitoan, depois dada (mapa la muda)
+class _PontuDada extends StatefulWidget {
+  final Widget child;
   final ValueChanged<Offset> onDada;
   final VoidCallback? onDadaHotu;
-  const _BandeiraDada({required this.naran, required this.onDada, this.onDadaHotu});
+  const _PontuDada({required this.child, required this.onDada, this.onDadaHotu});
 
   @override
-  State<_BandeiraDada> createState() => _BandeiraDadaState();
+  State<_PontuDada> createState() => _PontuDadaState();
 }
 
-class _BandeiraDadaState extends State<_BandeiraDada> {
+class _PontuDadaState extends State<_PontuDada> {
   Offset _ikus = Offset.zero;
   bool _dada = false;
 
@@ -383,7 +394,7 @@ class _BandeiraDadaState extends State<_BandeiraDada> {
         child: AnimatedScale(
           scale: _dada ? 1.25 : 1, // bandeira boot uitoan bainhira kaer -> kliente hatene bele dada
           duration: const Duration(milliseconds: 150),
-          child: PontuMapa(kor: const Color(0xFF111827), ikon: Icons.flag, label: widget.naran),
+          child: widget.child,
         ),
       );
 }

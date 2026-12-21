@@ -15,6 +15,7 @@ from Main.lian import tradus
 from Ojek.chat import CHAT_ATIVU, hamoos_chat_kada_loron, parte_chat
 from Ojek.chat_views import MENSAJEM_KADA_MINUTU
 from Ojek.depozitu import driver_bloku
+from Ojek.fatin_views import buka_fatin
 from Ojek.distansia import kalkula_distansia_dalan_km, kalkula_distansia_km, kalkula_tarifa
 from Ojek.forms import KanselaForm, MensajemForm, PediduForm
 from Ojek.models import (KANSELA_RAZAUN, PEDIDU_LA_O, RAZAUN_DRIVER, RAZAUN_KLIENTE, tb_driver, tb_mensajem,
@@ -73,6 +74,13 @@ def driver_lista(request):
     return Response({'driver': lista, 'total': len(lista)})
 
 
+@api_view(['GET'])
+@permission_classes([EhKliente])
+def fatin(request):
+    """Buka fatin LIMORIDE (?q=naran): Admin hatama, koordenada loos."""
+    return Response({'fatin': buka_fatin(request.GET.get('q'))})
+
+
 @api_view(['POST'])
 @permission_classes([EhKliente])
 def estimasaun(request):
@@ -117,7 +125,7 @@ def bokin(request):
         if kareta_numero not in numeros:
             return erro('dadus_la_kompletu', 400)
     form = PediduForm({k: v[k] for k in ('foti_lat', 'foti_lng', 'destinu_lat', 'destinu_lng',
-                                          'destinu_deskrisaun', 'tipu_viajen')})
+                                          'destinu_deskrisaun', 'patokan', 'tipu_viajen')})
     if not form.is_valid():
         return erro_form(form)
     with transaction.atomic():

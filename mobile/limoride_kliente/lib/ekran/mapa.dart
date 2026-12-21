@@ -54,7 +54,10 @@ class MapaEkran extends StatefulWidget {
 class _MapaEkranState extends State<MapaEkran> {
   final _mapa = MapController();
   bool _mapaPronto = false;
-  LatLng? _hau;
+  LatLng? _hau; // fatin foti: GPS, ka fatin ne'ebé kliente dada (_fotiManual)
+  LatLng? _gpsIkus;
+  bool _fotiManual = false;
+  final _patokan = TextEditingController(); // marka ba driver (opsionál)
   StreamSubscription<LatLng>? _gps;
   Timer? _timer;
   List<DriverHotu> _hotu = [];
@@ -88,6 +91,7 @@ class _MapaEkranState extends State<MapaEkran> {
     _gps?.cancel();
     _bukaTimer?.cancel();
     _buka.dispose();
+    _patokan.dispose();
     super.dispose();
   }
 
@@ -105,10 +109,14 @@ class _MapaEkranState extends State<MapaEkran> {
     if (p == null) {
       hatuduMensajem(context, t('lokasaun_la_hetan'), erro: true);
     } else {
-      setState(() => _hau = p);
+      setState(() => _hau = _gpsIkus = p);
       if (_mapaPronto) _mapa.move(p, 15);
       _gps = pozisaunLive().listen((p) {
-        if (mounted) setState(() => _hau = p);
+        if (!mounted) return;
+        setState(() {
+          _gpsIkus = p;
+          if (!_fotiManual) _hau = p; // kliente dada ona: GPS la troka fatin foti
+        });
       });
     }
     _atualizaDriver();
@@ -623,6 +631,59 @@ class _MapaEkranState extends State<MapaEkran> {
     setState(() => _destinu = cam.offsetToCrs(cam.getOffsetFromOrigin(d) + delta));
   }
 
+  // Kliente dada pontu azul: fatin foti loos (GPS la muda tan to'o klik butaun "Uza GPS fali")
+  void _dadaFoti(Offset delta) {
+    final h = _hau;
+    if (h == null) return;
+    final cam = _mapa.camera;
+    setState(() {
+      _fotiManual = true;
+      _hau = cam.offsetToCrs(cam.getOffsetFromOrigin(h) + delta);
+    });
+  }
+
+  /// Fatin foti muda: rota ba destinu no rota driver sura fali
+  Future<void> _fotiMuda() async {
+    final h = _hau;
+    if (h == null) return;
+    if (_destinu != null) await _rotaDestinu.atualiza(h, _destinu!);
+    if (_hili?.pozisaun != null) await _rotaOjek.atualiza(_hili!.pozisaun!, h);
+    if (mounted) setState(() {});
+  }
+
+  void _uzaGps() {
+    if (_gpsIkus == null) return;
+    setState(() {
+      _fotiManual = false;
+      _hau = _gpsIkus;
+    });
+    _mapa.move(_hau!, 16);
+    _fotiMuda();
+  }
+
+  Widget _infoFoti() => ValueListenableBuilder<double>(
+        valueListenable: gpsMetru,
+        builder: (context, metru, child) {
+          final ladiak = !_fotiManual && metru > gpsMetruMaks;
+          return Row(children: [
+            Icon(ladiak ? Icons.gps_off : Icons.person_pin_circle, size: 20, color: ladiak ? Kor.mean : Kor.azul),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _fotiManual
+                    ? t('foti_manual', 'Fatin foti: ita tau rasik iha mapa.')
+                    : ladiak
+                        ? t('gps_ladiak', "Sinál GPS la di'ak. Dada pontu azul ba ita-nia fatin loos.")
+                        : t('foti_dada_app', 'Pontu azul = fatin foti. Kaer (tahan) depois dada se la loos.'),
+                style: TextStyle(fontSize: 12, color: ladiak ? Kor.mean : Colors.black54),
+              ),
+            ),
+            if (_fotiManual && _gpsIkus != null)
+              TextButton(onPressed: _uzaGps, child: Text(t('uza_gps', 'Uza GPS fali'))),
+          ]);
+        },
+      );
+
   void _hamoosDestinu() {
     setState(() {
       _destinu = null;
@@ -688,7 +749,8 @@ class _MapaEkranState extends State<MapaEkran> {
         }
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+            // Tekladu loke: kampu patokan la subar
+            padding: EdgeInsets.fromLTRB(18, 18, 18, 12 + MediaQuery.viewInsetsOf(ctx).bottom),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(t('bokin_konfirma'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
@@ -709,6 +771,18 @@ class _MapaEkranState extends State<MapaEkran> {
                 const SizedBox(width: 8),
                 Expanded(child: Text(_destinuNaran, style: const TextStyle(fontWeight: FontWeight.w600))),
               ]),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _patokan,
+                maxLength: 150,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  counterText: '',
+                  prefixIcon: const Icon(Icons.signpost, color: Kor.azul),
+                  labelText: t('lbl_patokan', 'Patokan ba driver (opsionál)'),
+                  hintText: t('patokan_ezemplu', 'Ex: kios azul nia oin, besik igreja'),
+                ),
+              ),
               const SizedBox(height: 10),
               Text(t('tipu_viajen'), style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
@@ -792,6 +866,7 @@ class _MapaEkranState extends State<MapaEkran> {
                               'destinu_lat': dest.latitude,
                               'destinu_lng': dest.longitude,
                               'destinu_deskrisaun': _destinuNaran == '...' ? '' : _destinuNaran,
+                              'patokan': _patokan.text.trim(),
                               'tipu_viajen': tipu,
                             });
                           });
@@ -932,7 +1007,7 @@ class _MapaEkranState extends State<MapaEkran> {
               if (_destinu != null)
                 markaDestinu(_destinu!,
                     naran: _destinuNaran, onDada: _dadaDestinu, onDadaHotu: () => _tauDestinu(_destinu!)),
-              if (_hau != null) markaKliente(_hau!),
+              if (_hau != null) markaKliente(_hau!, onDada: _dadaFoti, onDadaHotu: _fotiMuda),
             ]),
           ],
         ),
@@ -1018,7 +1093,7 @@ class _MapaEkranState extends State<MapaEkran> {
               shrinkWrap: true,
               children: _rezultadu
                   .map((f) => ListTile(
-                        leading: const Icon(Icons.place, color: Kor.navy),
+                        leading: Icon(f.limoride ? Icons.star : Icons.place, color: f.limoride ? Kor.kinur : Kor.navy),
                         title: Text(f.naran),
                         subtitle: Text(f.deskrisaun, maxLines: 1, overflow: TextOverflow.ellipsis),
                         onTap: () {
@@ -1166,6 +1241,7 @@ class _MapaEkranState extends State<MapaEkran> {
         ])
       else
         Text(t('bokin_tandai_dahuluk'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+      if (_hau != null) ...[const SizedBox(height: 6), _infoFoti()],
       if (_hili != null && _destinu != null) ...[
         const SizedBox(height: 8),
         ElevatedButton.icon(onPressed: _konfirma, icon: const Icon(Icons.check), label: Text(t('haruka_bokin'))),

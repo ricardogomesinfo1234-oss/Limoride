@@ -1,0 +1,75 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-map-pin"></i> {% if fatin %}{% t 'edit' %}: {{ fatin.naran }}{% else %}{% t 'fatin_tambah' %}{% endif %}</h1>
+</div>
+<div class="page-content">
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-map"></i> {% t 'fatin_klik_mapa' %}</div></div>
+                <div class="ibox-body">
+                    {% include 'Ojek/_buka_fatin.html' with id='buka-fatin' %}
+                    <div id="mapa" class="mapa"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-pencil"></i> {% t 'menu_fatin' %}</div></div>
+                <div class="ibox-body">
+                    <form method="post" id="form-fatin">
+                        {% csrf_token %}
+                        {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+                        {% for c in form %}
+                        <div class="form-group">
+                            <label for="{{ c.id_for_label }}">{{ c.label }}</label>
+                            {{ c }}
+                            {% if c.help_text %}<small class="text-muted">{{ c.help_text }}</small>{% endif %}
+                            {% for e in c.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+                        <a href="{% url 'fatin_lista' %}" class="btn btn-light">{% t 'fila' %}</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var form = document.getElementById('form-fatin');
+        var fLat = form.elements['latitude'], fLng = form.elements['longitude'], fNaran = form.elements['naran'];
+        var mapa = kriaMapa('mapa');
+        tauSatelite(mapa, "{% t 'mapa_normal' %}", "{% t 'mapa_satelite' %}");
+        var marka = null;
+        function hatudu(lat, lng) {
+            if (marka) { marka.setLatLng([lat, lng]); return; }
+            marka = markaFatin(mapa, [lat, lng], '');
+            marka.dragging.enable();
+            marka.on('dragend', function () { var p = marka.getLatLng(); prense(p.lat, p.lng); });
+        }
+        function prense(lat, lng) { fLat.value = lat.toFixed(6); fLng.value = lng.toFixed(6); hatudu(lat, lng); }
+        function husiForm() {
+            var lat = parseFloat(fLat.value), lng = parseFloat(fLng.value);
+            if (isNaN(lat) || isNaN(lng)) { return; }
+            hatudu(lat, lng);
+            mapa.setView([lat, lng], 18);
+        }
+        mapa.on('click', function (e) { prense(e.latlng.lat, e.latlng.lng); });
+        fLat.addEventListener('change', husiForm);
+        fLng.addEventListener('change', husiForm);
+        kaixaBukaFatin('buka-fatin', function (f) {
+            prense(f.lat, f.lng);
+            mapa.setView([f.lat, f.lng], 18);
+            if (!fNaran.value) { fNaran.value = f.naran; }
+        });
+        husiForm();
+    })();
+</script>
+{% endblock %}

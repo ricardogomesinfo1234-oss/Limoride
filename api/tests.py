@@ -64,6 +64,19 @@ class ApiTest(TestCase):
         dadus.update(extra)
         return kc.post(API + 'kliente/bokin/', dadus, format='json')
 
+    def test_patokan_no_buka_fatin_limoride(self):
+        from Ojek.models import tb_fatin
+        tb_fatin.objects.create(naran='Merkadu Test', patokan='Portaun boot', latitude=-8.556, longitude=125.579)
+        driver = self._driver()
+        kc = self._client(self._token_kliente()[0])
+        self.assertEqual(kc.get(API + 'kliente/fatin/', {'q': 'merkadu'}).json()['fatin'],
+                         [{'naran': 'Merkadu Test', 'detalle': 'Portaun boot', 'lat': -8.556, 'lng': 125.579}])
+        self.assertEqual(self.api.get(API + 'kliente/fatin/', {'q': 'merkadu'}).status_code, 401)
+        r = self._bokin(kc, patokan='Kios azul')
+        self.assertEqual((r.status_code, r.json()['patokan']), (201, 'Kios azul'))
+        kd = self._client(self._token_driver(driver))
+        self.assertIn('Kios azul', kd.get(API + 'driver/pedidu/').content.decode())
+
     # ---------- autentikasaun ----------
     def test_email_falha_kodigu_iha_painel_app_ba_ekran_kodigu(self):
         # Email la sai: KODIGU_HATUDU_PAINEL=1 -> 200 + email_falha (kliente husu kodigu ba Admin); lae -> 503

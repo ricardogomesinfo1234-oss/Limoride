@@ -334,6 +334,20 @@ class _ViajenEkranState extends State<ViajenEkran> {
           ),
           Text(folin(p.tarifa), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Kor.navy)),
         ]),
+        // Patokan kliente: hatudu bainhira driver ba foti (la presiza depois kliente sa'e)
+        if (p.patokan.isNotEmpty && !baDestinu)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10)),
+            child: Row(children: [
+              const Icon(Icons.signpost, color: Kor.navy),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text('${t('patokan', 'Patokan')}: ${p.patokan}',
+                      style: const TextStyle(fontWeight: FontWeight.w700))),
+            ]),
+          ),
         const SizedBox(height: 10),
         Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
           BotaunIkon(Icons.call, t('app_telefone', 'Telefone'),
@@ -415,6 +429,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
         _lina(t('ojek'), p.driverNaran),
         _lina(t('lbl_plat_motor'), p.plat),
         if (p.destinuNaran.isNotEmpty) _lina(t('destinu'), p.destinuNaran),
+        if (p.patokan.isNotEmpty) _lina(t('patokan', 'Patokan'), p.patokan),
         _lina(t('tipu_viajen'), p.tipuViajenTeks),
         _lina(t('distansia'), p.baFila
             ? '${p.distansiaKm.toStringAsFixed(2)} km × 2 = ${p.distansiaTotalKm.toStringAsFixed(2)} km'

@@ -12,7 +12,7 @@ from Main.lian import tradus
 from account.seguransa import email_reservadu
 from .models import (KANSELA_RAZAUN, tb_komisaun, tb_modelu_kareta, tb_modelu_kareta_km, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
                      tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta, tb_tempu_simu,
-                     tb_tarifa_km)
+                     tb_tarifa_km, tb_fatin)
 
 TAMANU_MAKS = 5 * 1024 * 1024
 MAKS_KARETA = 10   # kareta hira maksimu kada driver taksi (kareta utama + tambahan)
@@ -275,7 +275,7 @@ class StatusDriverForm(ErroTetunMixin, forms.ModelForm):
 class PediduForm(ErroTetunMixin, forms.ModelForm):
     class Meta:
         model = tb_pedidu
-        fields = ['foti_lat', 'foti_lng', 'destinu_lat', 'destinu_lng', 'destinu_deskrisaun', 'tipu_viajen']
+        fields = ['foti_lat', 'foti_lng', 'destinu_lat', 'destinu_lng', 'destinu_deskrisaun', 'patokan', 'tipu_viajen']
         widgets = {
             'tipu_viajen': forms.RadioSelect(),
             'foti_lat': forms.HiddenInput(),
@@ -283,6 +283,7 @@ class PediduForm(ErroTetunMixin, forms.ModelForm):
             'destinu_lat': forms.HiddenInput(),
             'destinu_lng': forms.HiddenInput(),
             'destinu_deskrisaun': forms.TextInput(attrs={'class': 'form-control'}),
+            'patokan': forms.TextInput(attrs={'class': 'form-control'}),
         }
 
     def clean_tipu_viajen(self):
@@ -298,6 +299,36 @@ class PediduForm(ErroTetunMixin, forms.ModelForm):
 
 
 
+
+
+class FatinForm(ErroTetunMixin, forms.ModelForm):
+    """Fatin LIMORIDE (Admin): naran + koordenada (klik iha mapa)."""
+    class Meta:
+        model = tb_fatin
+        fields = ['naran', 'naran_seluk', 'patokan', 'latitude', 'longitude', 'status']
+        widgets = {
+            'naran': forms.TextInput(attrs={'class': 'form-control'}),
+            'naran_seluk': forms.TextInput(attrs={'class': 'form-control'}),
+            'patokan': forms.TextInput(attrs={'class': 'form-control'}),
+            'latitude': forms.NumberInput(attrs={'class': 'form-control', 'step': 'any'}),
+            'longitude': forms.NumberInput(attrs={'class': 'form-control', 'step': 'any'}),
+            'status': forms.Select(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for naran in ('naran', 'naran_seluk', 'patokan'):
+            self.fields[naran].label = tradus(f'lbl_fatin_{naran}')
+        self.fields['naran_seluk'].help_text = tradus('fatin_naran_seluk_esplika')
+        self.fields['status'].choices = [('loke', tradus('fatin_loke')), ('taka', tradus('fatin_taka'))]
+
+    def clean(self):
+        dadus = super().clean()
+        for naran, limite in (('latitude', 90), ('longitude', 180)):
+            valor = dadus.get(naran)
+            if valor is not None and abs(valor) > limite:
+                self.add_error(naran, tradus('erro_koordenada'))
+        return dadus
 
 
 class KanselaForm(ErroTetunMixin, forms.ModelForm):
