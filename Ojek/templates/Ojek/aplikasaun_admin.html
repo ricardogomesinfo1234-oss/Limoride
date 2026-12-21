@@ -25,7 +25,7 @@
                     <p class="mb-1">{% t 'lbl_apl_versaun' %}: <b>{{ a.versaun|default:"-" }}</b>
                         {% if a.ativu %}<span class="badge badge-success">{% t 'apl_avizu_loke' %}</span>{% else %}<span class="badge badge-secondary">{% t 'apl_avizu_taka' %}</span>{% endif %}
                         {% if a.obrigatoriu %}<span class="badge badge-danger">{% t 'lbl_apl_obrigatoriu' %}</span>{% endif %}</p>
-                    <p class="mb-1 small text-muted">{% if a.link %}Play Store{% elif a.arkivu %}APK{% else %}{% t 'apl_seidauk' %}{% endif %}{% if a.versaun %} &middot; {{ a.data|date:"d/m/Y H:i" }}{% endif %}</p>
+                    <p class="mb-1 small text-muted">{% if a.link_loja %}Play Store{% elif a.arkivu %}APK{% else %}{% t 'apl_seidauk' %}{% endif %}{% if a.versaun %} &middot; {{ a.data|date:"d/m/Y H:i" }}{% endif %}</p>
                     {% if a.mensajem %}<p class="mb-2">{{ a.mensajem }}</p>{% endif %}
                     {% if a.iha_download %}
                     <input type="text" class="form-control mb-2" value="{{ a.link_haruka }}" readonly>

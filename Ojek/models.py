@@ -834,8 +834,13 @@ class tb_aplikasaun(models.Model):
         return f'{self.get_app_display()} {self.versaun}'
 
     @property
+    def link_loja(self):
+        """Link Play Store; mamuk se Admin prense link pájina download rasik (/aplikasaun/...): sei fila ba nia an."""
+        return '' if '/aplikasaun/' in f'{self.link}/' else self.link
+
+    @property
     def iha_download(self):
-        return bool(self.link or self.arkivu)
+        return bool(self.link_loja or self.arkivu)
 
     @property
     def ativu(self):

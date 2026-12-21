@@ -473,6 +473,7 @@ class AplikasaunForm(ErroTetunMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.arkivu_tuan = self.instance.arkivu.name if self.instance.arkivu else ''
+        self.initial['link'] = self.instance.link_loja
         for naran in self.fields:
             self.fields[naran].label = tradus(f'lbl_apl_{naran}')
         for naran in ('arkivu', 'link', 'versaun', 'obrigatoriu'):
@@ -480,6 +481,10 @@ class AplikasaunForm(ErroTetunMixin, forms.ModelForm):
 
     def clean_link(self):
         link = self.cleaned_data['link'].strip()
+        if '/aplikasaun/' in f'{link}/':       # link pájina download rasik, la'ós Play Store
+            if self.files.get('arkivu') or self.arkivu_tuan:
+                return ''                      # iha APK: link la presiza
+            raise forms.ValidationError(tradus('apl_erro_link_rasik'))
         if link and not link.startswith('https://'):
             raise forms.ValidationError(tradus('apl_erro_link'))
         return link

@@ -57,8 +57,8 @@ def aplikasaun_download(request, app):
     a = tb_aplikasaun.objects.filter(app=app).first()
     if not a or not a.iha_download:
         return redirect('aplikasaun')          # Admin seidauk upload: hatudu 'Seidauk iha', la'ós erru 404
-    if a.link:
-        return HttpResponseRedirect(a.link)
+    if a.link_loja:
+        return HttpResponseRedirect(a.link_loja)
     try:
         return FileResponse(a.arkivu.open('rb'), as_attachment=True, filename=f'LIMORIDE-{app.title()}-{a.versaun}.apk',
                             content_type='application/vnd.android.package-archive')

@@ -174,4 +174,4 @@ def aplikasaun(request):
         return Response({'foun': False})
     return Response({
         'foun': True, 'versaun': a.versaun, 'mensajem': a.mensajem, 'obrigatoriu': a.obrigatoriu,
-        'link': a.link or request.build_absolute_uri(reverse('aplikasaun_download', args=[a.app]))})
+        'link': a.link_loja or request.build_absolute_uri(reverse('aplikasaun_download', args=[a.app]))})

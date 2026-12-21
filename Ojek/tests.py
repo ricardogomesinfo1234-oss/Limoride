@@ -4117,6 +4117,27 @@ class AplikasaunUpdateTest(TestCase):
         self.driver.refresh_from_db()
         self.assertEqual(self.driver.versaun, '')
 
+    def test_link_pajina_rasik_la_uza(self):
+        """Admin prense link /aplikasaun/driver/ iha kampu Play Store: la bele fila ba nia an."""
+        rasik = 'https://tulahau.pythonanywhere.com/aplikasaun/driver/'
+        self._tama(self.admin)
+        r = self._rai(link=rasik, versaun='1.0.32')
+        self.assertContains(r, 'Husik mamuk no upload APK')
+        # Dadus tuan ne'ebé sala ona iha server
+        self.driver.link, self.driver.versaun, self.driver.status = rasik, '1.0.32', 'loke'
+        self.driver.save()
+        self.assertRedirects(self.client.get('/aplikasaun/driver/'), '/aplikasaun/', fetch_redirect_response=False)
+        self.assertFalse(self._husu('1.0.1')['foun'])
+        self.assertContains(self.client.get('/painel/aplikasaun/konfig/'), 'upload APK uluk', count=2)
+        self.assertNotContains(self.client.get(f'/painel/aplikasaun/konfig/{self.driver.pk}/'), rasik)
+        # Upload APK ho link sala: link hamoos, APK bele download
+        self.assertEqual(self._rai(link=rasik, arkivu=_apk_test()).status_code, 302)
+        self.driver.refresh_from_db()
+        self.assertEqual((self.driver.link, self.driver.versaun), ('', '1.0.40'))
+        r = self.client.get('/aplikasaun/driver/')
+        self.assertEqual(r['Content-Type'], 'application/vnd.android.package-archive')
+        r.close()
+
     def test_viajen_la_o_hela_la_avizu(self):
         from rest_framework.authtoken.models import Token
         self.driver.versaun, self.driver.link, self.driver.status, self.driver.obrigatoriu = '2.0', 'https://x.com', 'loke', True
