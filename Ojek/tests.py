@@ -2364,6 +2364,41 @@ class ChatTest(TestCase):
         teks_2 = [m['teks'] for m in self.client.get(reverse('chat_json', args=[pedidu_2.pk])).json()['mensajem']]
         self.assertEqual((teks_1, teks_2), (['husi Ana'], ['husi Beatriz']))
 
+    def _hamoos(self, user, pk, modu):
+        self.client.force_login(user)
+        return self.client.post(reverse('chat_hamoos', args=[pk]), {'modu': modu})
+
+    def test_hamoos_mensajem(self):
+        import os
+        teks = self._haruka(self.kliente, tipu='teks', teks='Alamat sala').json()['mensajem']['id']
+        self._haruka(self.kliente, tipu='audio', duru=3, arkivu=SimpleUploadedFile('v.ogg', b'OggS' + b'\x00' * 50, 'audio/ogg'))
+        voz = self.pedidu.mensajem.get(tipu='audio')
+        dalan = voz.arkivu.path
+        # Ema seluk / Admin / parte seluk la bele hamoos ba hotu
+        for user in (self.kliente_seluk, self.driver_seluk.user, self.admin):
+            self.assertEqual(self._hamoos(user, teks, 'hau').status_code, 403)
+        self.assertEqual(self._hamoos(self.driver.user, teks, 'hotu').status_code, 400)
+        # Ba hotu: testu no file lakon, driver haree "hamoos ona", la sura hanesan mensajem foun
+        self.assertEqual(self._hamoos(self.kliente, teks, 'hotu').status_code, 200)
+        self.assertEqual(self._hamoos(self.kliente, voz.pk, 'hotu').status_code, 200)
+        self.assertFalse(os.path.exists(dalan))
+        self.client.force_login(self.driver.user)
+        self.assertEqual(self.client.get(reverse('chat_foun_json')).json()['n'], 0)
+        self.assertContains(self.client.get(reverse('chat_lista')), 'Mensajem hamoos ona')
+        # Hamoos molok driver lee: kliente la haree ✓ sala
+        ok = self._haruka(self.kliente, tipu='teks', teks='Loos').json()['mensajem']['id']
+        self.assertEqual(self._json(self.kliente).json()['lee_to_o'], 0)
+        j = self._json(self.driver.user).json()
+        self.assertEqual([m['hamoos'] for m in j['mensajem']], [True, True, False])
+        self.assertNotContains(self._json(self.driver.user), 'Alamat sala')
+        # Remata ona: ba ha'u de'it
+        self.pedidu.status = 'remata'
+        self.pedidu.save()
+        self.assertEqual(self._hamoos(self.kliente, ok, 'hotu').status_code, 400)
+        self.assertEqual(self._hamoos(self.kliente, ok, 'hau').status_code, 200)
+        self.assertNotIn(ok, [m['id'] for m in self._json(self.kliente).json()['mensajem']])
+        self.assertIn(ok, [m['id'] for m in self._json(self.driver.user).json()['mensajem']])
+
     def test_foto_kompresa_iha_folder_privadu(self):
         import os
         from django.conf import settings

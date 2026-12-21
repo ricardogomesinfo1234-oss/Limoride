@@ -29,6 +29,7 @@ urlpatterns = [
     path('pedidu/<int:pk>/chat/', Kviews.chat, name='api_chat'),
     path('razaun-kansela/', Kviews.razaun_kansela, name='api_razaun_kansela'),
     path('chat/arkivu/<int:pk>/', Kviews.chat_arkivu, name='api_chat_arkivu'),
+    path('chat/mensajem/<int:pk>/hamoos/', Kviews.chat_hamoos, name='api_chat_hamoos'),
     path('foto/driver/<int:pk>/', Kviews.foto_driver, name='api_foto_driver'),
 
     # Driver

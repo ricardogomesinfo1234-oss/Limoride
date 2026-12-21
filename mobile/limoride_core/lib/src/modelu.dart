@@ -161,7 +161,7 @@ class Pedidu {
 
 class Mensajem {
   final int id;
-  final bool ita, leeOna;
+  final bool ita, leeOna, hamoos; // hamoos = hamoos ona ba ema na'in rua
   final String husi, tipu, teks, arkivu, ora;
   final int? duru;
 
@@ -169,10 +169,24 @@ class Mensajem {
       : id = _i(j['id']),
         ita = j['ita'] == true,
         leeOna = j['lee_ona'] == true,
+        hamoos = j['hamoos'] == true,
         husi = _s(j['husi']),
         tipu = _s(j['tipu']),
         teks = _s(j['teks']),
         arkivu = _s(j['arkivu']),
         ora = _s(j['ora']),
         duru = j['duru'] == null ? null : _i(j['duru']);
+
+  /// Mensajem ne'e hamoos ona ba hotu: testu / foto / voz lakon
+  Mensajem.hamoosOna(Mensajem m)
+      : id = m.id,
+        ita = m.ita,
+        leeOna = m.leeOna,
+        hamoos = true,
+        husi = m.husi,
+        tipu = 'teks',
+        teks = '',
+        arkivu = '',
+        ora = m.ora,
+        duru = null;
 }

@@ -467,6 +467,10 @@ class tb_mensajem(models.Model):
     arkivu = models.FileField(storage=_chat_storage, upload_to=_chat_dalan, blank=True, verbose_name='Arkivu (Foto/Voz)')
     duru = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Duru Voz (segundu)')
     lee_ona = models.BooleanField(default=False, verbose_name='Lee Ona')
+    # Hamoos: 'ba ha'u' = subar ba parte ida de'it; 'ba hotu' = testu/arkivu lakon, rua hotu haree "mensajem hamoos ona"
+    subar_kliente = models.BooleanField(default=False, verbose_name='Kliente Hamoos (ba nia de\'it)')
+    subar_driver = models.BooleanField(default=False, verbose_name='Driver Hamoos (ba nia de\'it)')
+    hamoos_hotu = models.BooleanField(default=False, verbose_name='Hamoos ba Hotu')
     data = models.DateTimeField(auto_now_add=True, verbose_name='Data')
 
     class Meta:

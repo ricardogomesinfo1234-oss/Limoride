@@ -25,6 +25,9 @@ class ChatEkran extends StatefulWidget {
   final List<String> lalais; // xave disionáriu (lalais_driver_* / lalais_kliente_*) ka testu
   const ChatEkran({super.key, required this.pediduId, required this.titulu, this.lalais = const []});
 
+  /// Pedidu ne'ebé nia chat loke hela agora (avizu mensajem foun la mosu ba chat ne'e)
+  static int? lokeHela;
+
   @override
   State<ChatEkran> createState() => _ChatEkranState();
 }
@@ -48,6 +51,7 @@ class _ChatEkranState extends State<ChatEkran> {
   @override
   void initState() {
     super.initState();
+    ChatEkran.lokeHela = widget.pediduId;
     _karrega();
     _timer = Timer.periodic(Konfig.polling, (_) => _karrega());
     _toka.onPlayerComplete.listen((_) {
@@ -57,6 +61,7 @@ class _ChatEkranState extends State<ChatEkran> {
 
   @override
   void dispose() {
+    if (ChatEkran.lokeHela == widget.pediduId) ChatEkran.lokeHela = null;
     _timer?.cancel();
     _gravaTimer?.cancel();
     _gravador.dispose();
@@ -73,8 +78,14 @@ class _ChatEkranState extends State<ChatEkran> {
       final foun = (j['mensajem'] as List).map((m) => Mensajem.fromJson((m as Map).cast())).toList();
       if (!mounted) return;
       final husiSeluk = foun.where((m) => !m.ita).isNotEmpty;
+      final hamoos = ((j['hamoos'] as List?) ?? const []).toSet(), subar = ((j['subar'] as List?) ?? const []).toSet();
       setState(() {
         _mensajem.addAll(foun.where((m) => !_mensajem.any((x) => x.id == m.id)));
+        // Hamoos: ba hotu = "mensajem hamoos ona"; ba ha'u de'it = lakon husi lista
+        _mensajem.removeWhere((m) => subar.contains(m.id));
+        for (var i = 0; i < _mensajem.length; i++) {
+          if (!_mensajem[i].hamoos && hamoos.contains(_mensajem[i].id)) _mensajem[i] = Mensajem.hamoosOna(_mensajem[i]);
+        }
         _beleHaruka = j['bele_haruka'] == true;
         _leeToO = (j['lee_to_o'] as num?)?.toInt() ?? 0;
       });
@@ -117,6 +128,58 @@ class _ChatEkranState extends State<ChatEkran> {
     final foto = await ImagePicker().pickImage(source: fonte, maxWidth: 1600, imageQuality: 80);
     if (foto == null) return;
     await _haruka_(() => Api.i.postArkivu('pedidu/${widget.pediduId}/chat/', {'tipu': 'foto'}, 'arkivu', foto.path));
+  }
+
+  // ---------- Hamoos mensajem: ba ha'u de'it / ba hotu ----------
+
+  Future<void> _hamoos(Mensajem m) async {
+    // Ba hotu: mensajem rasik de'it, bainhira pedidu sei la'o
+    final beleHotu = m.ita && !m.hamoos && _beleHaruka;
+    final modu = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(t('chat_hamoos', 'Hamoos mensajem'),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+          if (beleHotu)
+            ListTile(
+              leading: const Icon(Icons.delete_forever, color: Kor.mean),
+              title: Text(t('chat_hamoos_hotu', 'Hamoos ba hotu')),
+              onTap: () => Navigator.pop(ctx, 'hotu'),
+            ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: Kor.mean),
+            title: Text(t('chat_hamoos_hau', "Hamoos ba ha'u de'it")),
+            onTap: () => Navigator.pop(ctx, 'hau'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.close),
+            title: Text(t('fila')),
+            onTap: () => Navigator.pop(ctx),
+          ),
+        ]),
+      ),
+    );
+    if (modu == null) return;
+    try {
+      await Api.i.post('chat/mensajem/${m.id}/hamoos/', {'modu': modu});
+      if (_tokaId == m.id) await _toka.stop();
+      if (!mounted) return;
+      setState(() {
+        final i = _mensajem.indexWhere((x) => x.id == m.id);
+        if (i < 0) return;
+        if (modu == 'hau') {
+          _mensajem.removeAt(i);
+        } else {
+          _mensajem[i] = Mensajem.hamoosOna(m);
+        }
+      });
+    } catch (e) {
+      if (mounted) hatuduMensajem(context, e, erro: true);
+    }
   }
 
   // ---------- Voz (grava max 1:00, hanesan web) ----------
@@ -177,7 +240,16 @@ class _ChatEkranState extends State<ChatEkran> {
     final ita = m.ita;
     final korTeks = ita ? Colors.white : Colors.black87;
     Widget isi;
-    if (m.tipu == 'foto' && m.arkivu.isNotEmpty) {
+    if (m.hamoos) {
+      isi = Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.block, size: 16, color: ita ? Colors.white70 : Colors.black45),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(t('chat_hamoos_ona', 'Mensajem hamoos ona'),
+              style: TextStyle(color: ita ? Colors.white70 : Colors.black45, fontStyle: FontStyle.italic)),
+        ),
+      ]);
+    } else if (m.tipu == 'foto' && m.arkivu.isNotEmpty) {
       isi = GestureDetector(
         onTap: () => showDialog(
           context: context,
@@ -205,7 +277,9 @@ class _ChatEkranState extends State<ChatEkran> {
     }
     return Align(
       alignment: ita ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
+      child: GestureDetector(
+        onLongPress: () => _hamoos(m), // kaer (tahan) mensajem ka klik ikon lixu = hamoos
+        child: Container(
         margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 10),
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
@@ -224,13 +298,22 @@ class _ChatEkranState extends State<ChatEkran> {
           const SizedBox(height: 3),
           Row(mainAxisSize: MainAxisSize.min, children: [
             Text(m.ora, style: TextStyle(fontSize: 10.5, color: ita ? Colors.white70 : Colors.black45)),
-            if (ita) ...[
+            if (ita && !m.hamoos) ...[
               const SizedBox(width: 4),
               Icon(m.id <= _leeToO ? Icons.done_all : Icons.done,
                   size: 14, color: m.id <= _leeToO ? Kor.laranjaKlaru : Colors.white70),
             ],
+            InkWell(
+              onTap: () => _hamoos(m),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 4, 2, 4),
+                child: Icon(Icons.delete_outline,
+                    size: 18, color: ita ? Colors.white70 : Colors.black45, semanticLabel: t('chat_hamoos', 'Hamoos mensajem')),
+              ),
+            ),
           ]),
         ]),
+        ),
       ),
     );
   }

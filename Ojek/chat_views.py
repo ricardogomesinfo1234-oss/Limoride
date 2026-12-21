@@ -10,7 +10,8 @@ from django.views.decorators.http import require_POST
 
 from account.decorators import allowed_users, grupu_user
 from Main.lian import tradus
-from .chat import CHAT_ATIVU, CHAT_LALAIS, hamoos_chat_kada_loron, menu_chat_hatudu, parte_chat
+from .chat import (CHAT_ATIVU, CHAT_LALAIS, hamoos_chat_kada_loron, hamoos_lista, hamoos_mensajem, mensajem_ba,
+                   menu_chat_hatudu, parte_chat)
 from .forms import MensajemForm
 from .models import tb_mensajem, tb_pedidu
 
@@ -23,8 +24,10 @@ def _mensajem_json(m, parte):
         'id': m.pk,
         'ita': m.husi == parte,           # mensajem ita-nia (gelembung karuk/loos)
         'husi': m.husi,
-        'tipu': m.tipu,
-        'teks': m.teks,
+        'tipu': 'teks' if m.hamoos_hotu else m.tipu,
+        'teks': tradus('chat_hamoos_ona') if m.hamoos_hotu else m.teks,
+        'hamoos': m.hamoos_hotu,
+        'url_hamoos': reverse('chat_hamoos', args=[m.pk]),
         'duru': m.duru,
         'url': reverse('chat_arkivu', args=[m.pk]) if m.arkivu else '',
         'ora': timezone.localtime(m.data).strftime('%d/%m %H:%M'),
@@ -60,7 +63,7 @@ def chat_lista(request):
     pedidu = pedidu.order_by(F('mensajem_ikus').desc(nulls_last=True), '-pk')[:50]
     lista = []
     for p in pedidu:
-        ikus = p.mensajem.order_by('-pk').first()
+        ikus = mensajem_ba(p, parte).order_by('-pk').first()
         lista.append({'pedidu': p, 'ikus': ikus})
     return render(request, 'Ojek/chat_lista.html', {'lista': lista, 'parte': parte})
 
@@ -114,13 +117,28 @@ def chat_json(request, pk):
         depois = int(request.GET.get('depois') or 0)
     except ValueError:
         depois = 0
-    lista = pedidu.mensajem.filter(pk__gt=depois)[:200]
-    lee = pedidu.mensajem.filter(husi=parte, lee_ona=True).order_by('-pk').first()
+    lista = mensajem_ba(pedidu, parte).filter(pk__gt=depois)[:200]
+    lee = pedidu.mensajem.filter(husi=parte, lee_ona=True, hamoos_hotu=False).order_by('-pk').first()
     return JsonResponse({
         'mensajem': [_mensajem_json(m, parte) for m in lista],
         'bele_haruka': pedidu.status in CHAT_ATIVU,
         'lee_to_o': lee.pk if lee else 0,     # mensajem ita-nia to'o id ne'e parte seluk lee ona
+        **hamoos_lista(pedidu, parte),
     })
+
+
+@login_required
+@require_POST
+def chat_hamoos(request, pk):
+    """Hamoos mensajem: modu 'hau' (ba ha'u de'it) ka 'hotu' (ba ema na'in rua)."""
+    mensajem = get_object_or_404(tb_mensajem.objects.select_related('pedidu__driver'), pk=pk)
+    parte = parte_chat(request.user, mensajem.pedidu)
+    if not parte:
+        return JsonResponse({'erro': tradus('chat_la_bele')}, status=403)
+    erro = hamoos_mensajem(mensajem, parte, request.POST.get('modu'))
+    if erro:
+        return JsonResponse({'erro': tradus(erro)}, status=400)
+    return JsonResponse({'ok': True})
 
 
 @login_required

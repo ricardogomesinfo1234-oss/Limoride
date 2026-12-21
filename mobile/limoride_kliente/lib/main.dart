@@ -62,8 +62,9 @@ class _KlienteAppState extends State<KlienteApp> {
     final id = int.tryParse('${dadus['pedidu_id'] ?? ''}');
     if (id == null || !Api.i.tamaOna) return;
     if (dadus['tipu'] == 'chat') {
+      if (ChatEkran.lokeHela == id) return; // chat ne'e loke hela ona
       navKey.currentState?.push(MaterialPageRoute(
-          builder: (_) => ChatEkran(pediduId: id, titulu: t('chat'), lalais: lalaisKliente)));
+          builder: (_) => ChatEkran(pediduId: id, titulu: '${dadus['naran'] ?? t('chat')}', lalais: lalaisKliente)));
     } else {
       navKey.currentState?.push(MaterialPageRoute(builder: (_) => PediduEkran(pediduId: id)));
     }

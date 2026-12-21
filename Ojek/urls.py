@@ -18,6 +18,7 @@ urlpatterns = [
     path('pedidu/<int:pk>/chat/', chat_views.chat_json, name='chat_json'),
     path('pedidu/<int:pk>/chat/haruka/', chat_views.chat_haruka, name='chat_haruka'),
     path('chat/arkivu/<int:pk>/', chat_views.chat_arkivu, name='chat_arkivu'),
+    path('chat/mensajem/<int:pk>/hamoos/', chat_views.chat_hamoos, name='chat_hamoos'),
 
     # Driver
     path('driver/', views.driver_dashboard, name='driver_dashboard'),

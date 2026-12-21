@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'chat.dart';
 import 'chat_lista.dart';
 import 'konfig.dart';
 import 'lian.dart';
 import 'nada.dart';
+import 'notif.dart';
 
 /// Butaun globo (hanesan header web): hili lian Tetun / Indonesia / English / Português
 class TrokaLianButaun extends StatelessWidget {
@@ -30,7 +32,8 @@ class TrokaLianButaun extends StatelessWidget {
 }
 
 /// Ikon chat iha header (hanesan web): badge mensajem seidauk lee, mosu de'it bainhira iha chat.
-/// Mensajem foun: toka nada chat. Klik = lista chat.
+/// Mensajem foun: toka nada chat + avizu iha leten (Android la hatudu notifikasaun FCM bainhira aplikasaun
+/// loke hela). Klik ikon = lista chat; klik avizu = loke chat ne'e.
 class ChatIkonButaun extends StatefulWidget {
   final List<String> lalais;
   const ChatIkonButaun({super.key, this.lalais = const []});
@@ -43,17 +46,22 @@ class _ChatIkonButaunState extends State<ChatIkonButaun> {
   int _n = 0;
   bool _hatudu = false;
   Timer? _timer;
+  StreamSubscription? _notif;
+  static int? _avizuIkus; // id mensajem ikus ne'ebé avizu ona (null = seidauk karga dahuluk)
+  static OverlayEntry? _avizu;
 
   @override
   void initState() {
     super.initState();
     _koko();
     _timer = Timer.periodic(const Duration(seconds: 6), (_) => _koko());
+    _notif = Notif.foreground.listen((_) => _koko()); // FCM to'o: la hein segundu 6
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _notif?.cancel();
     super.dispose();
   }
 
@@ -67,7 +75,56 @@ class _ChatIkonButaunState extends State<ChatIkonButaun> {
         _n = n;
         _hatudu = j['hatudu'] == true;
       });
+      final ikus = (j['ikus'] as Map?)?.cast<String, dynamic>();
+      final id = (ikus?['id'] as num?)?.toInt() ?? 0;
+      final foun = _avizuIkus != null && id > _avizuIkus!;
+      if (id > (_avizuIkus ?? -1)) _avizuIkus = id;
+      if (foun && ikus!['pedidu'] != ChatEkran.lokeHela) _hatuduAvizu(ikus);
     } catch (_) {}
+  }
+
+  /// Avizu mensajem foun iha ekran nia leten (segundu 6): naran + testu
+  void _hatuduAvizu(Map<String, dynamic> m) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+    _avizu?.remove();
+    late final OverlayEntry e;
+    void taka() {
+      if (_avizu != e) return;
+      e.remove();
+      _avizu = null;
+    }
+
+    e = OverlayEntry(
+      builder: (ctx) => Positioned(
+        top: MediaQuery.of(ctx).padding.top + 8,
+        left: 10,
+        right: 10,
+        child: Material(
+          elevation: 8,
+          borderRadius: BorderRadius.circular(14),
+          color: Colors.white,
+          child: ListTile(
+            leading: const CircleAvatar(backgroundColor: Kor.navy, child: Icon(Icons.forum, color: Colors.white)),
+            title: Text('${m['naran']}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('${m['teks']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+            trailing: IconButton(icon: const Icon(Icons.close), onPressed: taka),
+            onTap: () {
+              taka();
+              if (!mounted) return;
+              Navigator.push(context, MaterialPageRoute(
+                builder: (_) => ChatEkran(
+                    pediduId: (m['pedidu'] as num).toInt(), titulu: '${m['naran']}', lalais: widget.lalais),
+              )).then((_) => _koko());
+            },
+          ),
+        ),
+      ),
+    );
+    _avizu = e;
+    overlay.insert(e);
+    Timer(const Duration(seconds: 6), taka);
   }
 
   @override

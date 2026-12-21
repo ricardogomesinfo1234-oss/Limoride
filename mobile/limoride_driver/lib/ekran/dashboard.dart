@@ -29,7 +29,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
   Timer? _timer;
   String _status = 'la_aktivu';
   double? _saldo;
-  bool _bloku = false, _setor = false, _muda = false, _pedidufounLoke = false;
+  bool _bloku = false, _setor = false, _muda = false, _pedidufounLoke = false, _chatLoke = false;
   Pedidu? _aktivu;
   List<Pedidu> _pendente = [];
   int _notifFoun = 0; // badge menu okos 'Notifikasaun'
@@ -60,9 +60,26 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     _koko();
     _timer = Timer.periodic(Konfig.polling, (_) => _koko());
     // Notifikasaun pedidu foun / chat: koko kedas (la hein segundu 3)
-    _notifKlik = Notif.klik.listen((_) => _koko());
+    _notifKlik = Notif.klik.listen(_klikNotif);
     _notifFg = Notif.foreground.listen((_) => _koko());
-    if (Notif.inisial != null) _koko();
+    final inisial = Notif.inisial; // aplikasaun loke husi klik notifikasaun
+    if (inisial != null) {
+      Notif.inisial = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _klikNotif(inisial));
+    }
+  }
+
+  /// Klik notifikasaun chat = loke chat kedas; seluk (pedidu) = koko pedidu
+  Future<void> _klikNotif(Map<String, dynamic> dadus) async {
+    final id = int.tryParse('${dadus['pedidu_id'] ?? ''}');
+    if (dadus['tipu'] == 'chat' && id != null && mounted) {
+      if (ChatEkran.lokeHela == id) return;
+      _chatLoke = true; // mapa viajen la bele mosu iha chat nia leten
+      await Navigator.push(context, MaterialPageRoute(
+          builder: (_) => ChatEkran(pediduId: id, titulu: '${dadus['naran'] ?? t('chat')}', lalais: lalaisDriver)));
+      _chatLoke = false;
+    }
+    _koko();
   }
 
   @override
@@ -134,7 +151,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         return;
       }
       // Viajen la'o (ex: depois Simu ka aplikasaun loke fali): loke mapa viajen dala ida
-      if (aktivu != null && _viajenLoke != aktivu.id && !_pedidufounLoke) {
+      if (aktivu != null && _viajenLoke != aktivu.id && !_pedidufounLoke && !_chatLoke) {
         _viajenLoke = aktivu.id;
         await Navigator.push(context, MaterialPageRoute(builder: (_) => ViajenEkran(pediduId: aktivu.id)));
         _koko();

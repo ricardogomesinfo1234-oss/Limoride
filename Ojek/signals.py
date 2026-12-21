@@ -74,7 +74,7 @@ def push_chat(sender, instance, created, **kwargs):
     else:
         alvu, naran, app = pedidu.kliente, pedidu.driver.naran_kompletu, 'kliente'
     teks = instance.teks or {'foto': '📷 Foto', 'audio': '🎤 Mensajem voz'}.get(instance.tipu, '...')
-    haruka_push(alvu, f'Mensajem foun · {naran}', teks, 'chat', {'tipu': 'chat', 'pedidu_id': pedidu.pk}, app=app)
+    haruka_push(alvu, f'Mensajem foun · {naran}', teks, 'chat', {'tipu': 'chat', 'pedidu_id': pedidu.pk, 'naran': naran}, app=app)
 
 
 @receiver(pre_save, sender=tb_pedidu)

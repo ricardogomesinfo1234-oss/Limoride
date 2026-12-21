@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from account.decorators import DRIVER, grupu_user
 from Main.lian import tradus
-from Ojek.chat import CHAT_ATIVU, hamoos_chat_kada_loron, parte_chat
+from Ojek.chat import (CHAT_ATIVU, hamoos_chat_kada_loron, hamoos_lista, hamoos_mensajem, mensajem_ba, parte_chat)
 from Ojek.chat_views import MENSAJEM_KADA_MINUTU
 from Ojek.depozitu import driver_bloku
 from Ojek.fatin_views import buka_fatin
@@ -222,10 +222,11 @@ def chat(request, pk):
             depois = int(request.GET.get('depois') or 0)
         except ValueError:
             depois = 0
-        lista = pedidu.mensajem.filter(pk__gt=depois).order_by('pk')[:200]
-        lee = pedidu.mensajem.filter(husi=parte, lee_ona=True).order_by('-pk').first()
+        lista = mensajem_ba(pedidu, parte).filter(pk__gt=depois).order_by('pk')[:200]
+        lee = pedidu.mensajem.filter(husi=parte, lee_ona=True, hamoos_hotu=False).order_by('-pk').first()
         return Response({'mensajem': [mensajem_dict(request, m, parte) for m in lista],
-                         'bele_haruka': pedidu.status in CHAT_ATIVU, 'lee_to_o': lee.pk if lee else 0})
+                         'bele_haruka': pedidu.status in CHAT_ATIVU, 'lee_to_o': lee.pk if lee else 0,
+                         **hamoos_lista(pedidu, parte)})
     if pedidu.status not in CHAT_ATIVU:
         return erro('chat_taka', 400)
     minutu = timezone.now() - timedelta(minutes=1)
@@ -242,6 +243,18 @@ def chat(request, pk):
     mensajem.save()
     hamoos_chat_kada_loron()
     return Response(mensajem_dict(request, mensajem, parte), status=201)
+
+
+@api_view(['POST'])
+@permission_classes([EhKlienteKaDriver])
+def chat_hamoos(request, pk):
+    """Hamoos mensajem {modu: 'hau' (ba ha'u de'it) / 'hotu' (ba ema na'in rua, mensajem rasik de'it)}."""
+    mensajem = get_object_or_404(tb_mensajem.objects.select_related('pedidu__driver'), pk=pk)
+    parte = parte_chat(request.user, mensajem.pedidu)
+    if not parte:
+        return erro('chat_la_bele', 403)
+    sala = hamoos_mensajem(mensajem, parte, request.data.get('modu'))
+    return erro(sala, 400) if sala else Response({'ok': True})
 
 
 @api_view(['GET'])

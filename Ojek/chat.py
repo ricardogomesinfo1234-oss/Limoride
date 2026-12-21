@@ -55,6 +55,41 @@ def parte_chat(user, pedidu):
     return None
 
 
+def mensajem_ba(pedidu, parte):
+    """Mensajem ne'ebé parte ne'e ('kliente' / 'driver') bele haree (la inklui ne'ebé nia hamoos ba nia de'it)."""
+    return pedidu.mensajem.filter(**{f'subar_{parte}': False})
+
+
+def hamoos_mensajem(mensajem, parte, modu):
+    """Hamoos mensajem ida. modu 'hau' = ba ha'u de'it (mensajem hotu, bainhira de'it);
+    'hotu' = ba ema na'in rua (mensajem rasik de'it, bainhira pedidu sei la'o). Return xave erro ka None."""
+    if modu == 'hau':
+        setattr(mensajem, f'subar_{parte}', True)
+        mensajem.save(update_fields=[f'subar_{parte}'])
+        return None
+    if modu != 'hotu' or mensajem.husi != parte:
+        return 'chat_hamoos_la_bele'
+    if mensajem.pedidu.status not in CHAT_ATIVU:
+        return 'chat_hamoos_taka'
+    if mensajem.arkivu:
+        mensajem.arkivu.delete(save=False)   # foto/voz lakon mós iha disku
+    mensajem.arkivu = ''
+    mensajem.teks = ''
+    mensajem.duru = None
+    mensajem.hamoos_hotu = True
+    mensajem.lee_ona = True                  # la sura tan hanesan mensajem foun
+    mensajem.save(update_fields=['arkivu', 'teks', 'duru', 'hamoos_hotu', 'lee_ona'])
+    return None
+
+
+def hamoos_lista(pedidu, parte):
+    """Ba polling: mensajem ne'ebé hamoos depois ekran chat loke ona (id de'it)."""
+    return {
+        'hamoos': list(pedidu.mensajem.filter(hamoos_hotu=True).values_list('pk', flat=True)),
+        'subar': list(pedidu.mensajem.filter(**{f'subar_{parte}': True}).values_list('pk', flat=True)),
+    }
+
+
 def hamoos_chat_tuan():
     """Hamoos file foto/voz husi pedidu ne'ebé remata ona no liu loron CHAT_LORON_RAI. Return hira mak hamoos."""
     limite = timezone.now() - timedelta(days=settings.CHAT_LORON_RAI)

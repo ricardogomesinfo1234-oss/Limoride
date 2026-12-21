@@ -498,6 +498,9 @@ body.tanpa-menu .content-wrapper { padding-bottom: 0; }
 .chat-foto { display: block; max-width: 220px; max-height: 220px; border-radius: 8px; object-fit: contain; background: #e5e7eb; }
 .chat-msg audio { width: 220px; max-width: 100%; height: 36px; }
 .chat-ora { font-size: 10px; color: #6b7280; text-align: right; margin-top: 2px; }
+.chat-hamoos-btn { border: 0; background: none; color: #6b7280; font-size: 14px; padding: 4px 6px; margin: -4px -6px -4px 2px; cursor: pointer; }
+.chat-msg.hamoos .chat-teks { font-style: italic; color: #6b7280; }
+.chat-msg.hamoos .chat-lee { display: none; }
 .chat-lee { color: #9ca3af; }
 .chat-msg.lee .chat-lee { color: #2563eb; }
 .chat-lalais { display: flex; flex-wrap: wrap; gap: 4px; }

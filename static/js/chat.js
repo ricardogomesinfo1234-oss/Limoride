@@ -10,7 +10,7 @@
     var form = document.getElementById('chat-form');
     var teks = document.getElementById('chat-teks');
     var erroEl = document.getElementById('chat-erro');
-    var ikusId = 0, leeTo = 0, dahuluk = true, harukaHela = false;
+    var ikusId = 0, leeTo = 0, dahuluk = true, harukaHela = false, beleHaruka = false;
 
     function hatuduErro(msg) {
         erroEl.textContent = msg || '';
@@ -18,21 +18,28 @@
     }
 
     // ---------- Hatudu mensajem ----------
+    function teksHamoos() { return '<div class="chat-teks"><i class="fa fa-ban"></i> ' + esk(d.hamoosOna) + '</div>'; }
+
     function gelembung(m) {
         var div = document.createElement('div');
         div.className = 'chat-msg ' + (m.ita ? 'ita' : 'seluk');
         div.dataset.id = m.id;
+        div.dataset.urlHamoos = m.url_hamoos || '';
+        div.dataset.ita = m.ita ? '1' : '';
         var html = '';
-        if (m.tipu === 'foto' && m.url) {
+        if (m.hamoos) {
+            div.classList.add('hamoos');
+        } else if (m.tipu === 'foto' && m.url) {
             html += '<a href="' + esk(m.url) + '" target="_blank" rel="noopener"><img src="' + esk(m.url) + '" alt="" class="chat-foto" loading="lazy"></a>';
         } else if (m.tipu === 'audio' && m.url) {
             html += '<audio controls preload="none" src="' + esk(m.url) + '"></audio>';
         } else if (m.tipu !== 'teks') {   // foto/voz hamoos ona (liu loron 30)
             html += '<i class="text-muted"><i class="fa ' + (m.tipu === 'foto' ? 'fa-camera' : 'fa-microphone') + '"></i> &mdash;</i>';
         }
-        if (m.teks) { html += '<div class="chat-teks">' + esk(m.teks) + '</div>'; }
+        if (m.hamoos) { html += teksHamoos(); } else if (m.teks) { html += '<div class="chat-teks">' + esk(m.teks) + '</div>'; }
         html += '<div class="chat-ora">' + esk(m.ora) +
-            (m.ita ? ' <span class="chat-lee" title="' + esk(d.lee) + '"><i class="fa fa-check"></i></span>' : '') + '</div>';
+            (m.ita ? ' <span class="chat-lee" title="' + esk(d.lee) + '"><i class="fa fa-check"></i></span>' : '') +
+            ' <button type="button" class="chat-hamoos-btn" title="' + esk(d.hamoos) + '" aria-label="' + esk(d.hamoos) + '"><i class="fa fa-trash-o"></i></button></div>';
         div.innerHTML = html;
         return div;
     }
@@ -62,6 +69,19 @@
                 Array.prototype.forEach.call(lista.querySelectorAll('.chat-msg.ita'), function (el) {
                     el.classList.toggle('lee', Number(el.dataset.id) <= leeTo);
                 });
+                // Hamoos: ba hotu = troka ba "hamoos ona"; ba ha'u de'it = lakon husi lista
+                (j.hamoos || []).forEach(function (id) {
+                    var el = lista.querySelector('.chat-msg[data-id="' + id + '"]:not(.hamoos)');
+                    if (!el) { return; }
+                    var ora = el.querySelector('.chat-ora').outerHTML;
+                    el.classList.add('hamoos');
+                    el.innerHTML = teksHamoos() + ora;
+                });
+                (j.subar || []).forEach(function (id) {
+                    var el = lista.querySelector('.chat-msg[data-id="' + id + '"]');
+                    if (el) { el.remove(); }
+                });
+                beleHaruka = j.bele_haruka;
                 input.hidden = !j.bele_haruka;
                 nota.hidden = j.bele_haruka;
                 nota.textContent = d.taka;
@@ -69,6 +89,31 @@
             })
             .catch(function () {});
     }
+
+    // ---------- Hamoos mensajem: ba ha'u de'it / ba hotu ----------
+    var hamoosEl = null;
+    lista.addEventListener('click', function (e) {
+        var b = e.target.closest('.chat-hamoos-btn');
+        if (!b) { return; }
+        hamoosEl = b.closest('.chat-msg');
+        // Ba hotu: mensajem rasik de'it, seidauk hamoos, pedidu sei la'o
+        document.getElementById('chat-hamoos-hotu').hidden =
+            !(hamoosEl.dataset.ita && beleHaruka && !hamoosEl.classList.contains('hamoos'));
+        $('#modal-hamoos-chat').modal('show');
+    });
+    function hamoos(modu) {
+        $('#modal-hamoos-chat').modal('hide');
+        if (!hamoosEl) { return; }
+        hatuduErro('');
+        var dadus = new FormData();
+        dadus.append('modu', modu);
+        fetch(hamoosEl.dataset.urlHamoos, { method: 'POST', headers: { 'X-CSRFToken': csrfToken() }, body: dadus, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { if (j.erro) { hatuduErro(j.erro); } koko(); })
+            .catch(function () { hatuduErro(d.erro); });
+    }
+    document.getElementById('chat-hamoos-hau').addEventListener('click', function () { hamoos('hau'); });
+    document.getElementById('chat-hamoos-hotu').addEventListener('click', function () { hamoos('hotu'); });
 
     // ---------- Haruka ----------
     function haruka(dadus, remata) {

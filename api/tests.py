@@ -287,6 +287,31 @@ class ApiTest(TestCase):
         kc.post(API + 'auth/logout/', {'device': 'fcm-k'}, format='json')
         self.assertFalse(tb_device.objects.filter(token='fcm-k').exists())
 
+    def test_hamoos_mensajem_ba_hau_no_ba_hotu(self):
+        driver = self._driver()
+        kc, dc = self._client(self._token_kliente()[0]), self._client(self._token_driver(driver))
+        pk = self._bokin(kc, driver=driver.pk).json()['id']
+        dc.post(API + f'driver/pedidu/{pk}/simu/')
+        url = API + f'pedidu/{pk}/chat/'
+        a = kc.post(url, {'teks': 'Alamat sala'}, format='json').json()['id']
+        b = kc.post(url, {'teks': 'Alamat loos'}, format='json').json()['id']
+
+        def hamoos(c, m, modu):
+            return c.post(API + f'chat/mensajem/{m}/hamoos/', {'modu': modu}, format='json').status_code
+        self.assertEqual(hamoos(dc, a, 'hotu'), 400)            # mensajem ema seluk nian: la bele ba hotu
+        self.assertEqual(hamoos(kc, a, 'xxx'), 400)
+        self.assertEqual(hamoos(self._client(self._token_kliente('seluk@example.com')[0]), a, 'hau'), 403)
+        self.assertEqual(hamoos(kc, a, 'hotu'), 200)
+        self.assertEqual(dc.get(API + 'chat/foun/').json()['n'], 1)
+        j = dc.get(url).json()
+        self.assertEqual([(m['id'], m['hamoos']) for m in j['mensajem']], [(a, True), (b, False)])
+        self.assertNotIn('Alamat sala', str(j))
+        self.assertEqual(hamoos(dc, b, 'hau'), 200)             # driver de'it la haree tan
+        j = dc.get(url, {'depois': b}).json()
+        self.assertEqual((j['hamoos'], j['subar']), ([a], [b]))
+        self.assertEqual([m['id'] for m in dc.get(url).json()['mensajem']], [a])
+        self.assertEqual([m['id'] for m in kc.get(url).json()['mensajem']], [a, b])
+
     def test_depozitu_bloku_la_bele_simu_no_pedidu_ema_seluk_la_bele_haree(self):
         driver = self._driver()
         token_k, _ = self._token_kliente()
@@ -316,7 +341,11 @@ class ApiTest(TestCase):
         dc = self._client(self._token_driver(okupadu))
         dc.post(API + f'driver/pedidu/{pk}/simu/')
         dc.post(API + f'pedidu/{pk}/chat/', {'teks': 'Hau mai ona'}, format='json')
-        self.assertEqual(kc.get(API + 'chat/foun/').json(), {'n': 1, 'hatudu': True})
+        j = kc.get(API + 'chat/foun/').json()
+        self.assertEqual((j['n'], j['hatudu']), (1, True))
+        # Avizu iha aplikasaun (loke hela): naran + testu + pedidu
+        self.assertEqual({k: j['ikus'][k] for k in ('pedidu', 'naran', 'teks')},
+                         {'pedidu': pk, 'naran': 'Okupadu', 'teks': 'Hau mai ona'})
         chat = kc.get(API + 'chat/').json()['chat'][0]
         self.assertEqual((chat['pedidu'], chat['naran'], chat['teks'], chat['foun']), (pk, 'Okupadu', 'Hau mai ona', 1))
         # Nada (7 opsaun, rai)

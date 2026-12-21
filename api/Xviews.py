@@ -12,6 +12,7 @@ from rest_framework.throttling import AnonRateThrottle
 from account.decorators import DRIVER, grupu_user
 from account.models import NADA_LISTA, tb_nada
 from Main.lian import DISIONARIU, LIAN_BASE, LISTA_LIAN, tradus
+from Ojek.chat import mensajem_ba
 from Ojek.chat_views import _pedidu_chat
 from Ojek.depozitu import driver_bloku
 from Ojek.distansia import kalkula_distansia_km
@@ -69,10 +70,12 @@ def chat_lista(request):
     pedidu = pedidu.order_by(F('mensajem_ikus').desc(nulls_last=True), '-pk')[:50]
     lista = []
     for p in pedidu:
-        ikus = p.mensajem.order_by('-pk').first()
+        ikus = mensajem_ba(p, parte).order_by('-pk').first()
         seluk_naran = p.driver.naran_kompletu if parte == 'kliente' else (p.kliente.get_full_name() or p.kliente.username)
         if ikus is None:
             teks = f"{tradus('pedidu')} #{p.pk} · {tradus('pedidu_' + p.status)}"
+        elif ikus.hamoos_hotu:
+            teks = '🚫 ' + tradus('chat_hamoos_ona')
         elif ikus.teks:
             teks = ikus.teks
         else:
@@ -94,8 +97,15 @@ def chat_foun(request):
     from Ojek.chat import menu_chat_hatudu
     pedidu, parte = _pedidu_chat(request.user)
     seluk = 'driver' if parte == 'kliente' else 'kliente'
-    n = tb_mensajem.objects.filter(pedidu__in=pedidu.values('pk'), husi=seluk, lee_ona=False).count()
-    return Response({'n': n, 'hatudu': menu_chat_hatudu(request.user)})
+    foun = tb_mensajem.objects.filter(pedidu__in=pedidu.values('pk'), husi=seluk, lee_ona=False)
+    m = foun.select_related('pedidu__driver', 'pedidu__kliente').order_by('-pk').first()
+    ikus = None
+    if m:       # aplikasaun loke hela: avizu iha leten (ekran) ho naran no testu; klik = loke chat
+        p = m.pedidu
+        naran = p.driver.naran_kompletu if parte == 'kliente' else (p.kliente.get_full_name() or p.kliente.username)
+        teks = m.teks or ('📷 ' + tradus('chat_foto') if m.tipu == 'foto' else '🎤 ' + tradus('chat_voz'))
+        ikus = {'id': m.pk, 'pedidu': p.pk, 'naran': naran, 'teks': teks[:120]}
+    return Response({'n': foun.count(), 'ikus': ikus, 'hatudu': menu_chat_hatudu(request.user)})
 
 
 @api_view(['GET', 'POST'])

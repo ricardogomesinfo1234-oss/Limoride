@@ -5,6 +5,7 @@
      data-parte="{{ parte_chat }}"
      data-mamuk="{% t 'chat_mamuk' %}" data-taka="{% t 'chat_taka' %}"
      data-erro="{% t 'chat_erro_haruka' %}" data-lee="{% t 'chat_lee' %}"
+     data-hamoos="{% t 'chat_hamoos' %}" data-hamoos-ona="{% t 'chat_hamoos_ona' %}"
      data-voz="{% t 'chat_voz' %}" data-foto="{% t 'chat_foto' %}"
      data-mik-seguru="{% t 'chat_mik_seguru' %}" data-mik-erro="{% t 'chat_mik_erro' %}">
     <div class="ibox-head">
@@ -39,6 +40,20 @@
             <button type="button" class="btn btn-sm btn-primary ml-2" id="chat-grava-haruka"><i class="fa fa-paper-plane"></i> {% t 'chat_haruka' %}</button>
             <button type="button" class="btn btn-sm btn-light border" id="chat-grava-kansela"><i class="fa fa-times"></i></button>
         </div>
-        <div class="small text-danger mt-1" id="chat-erro" hidden></div>
+    </div>
+    <div class="small text-danger px-3 pb-2" id="chat-erro" hidden></div>
+</div>
+
+{# Hamoos mensajem: ba ha'u de'it ka ba hotu (mensajem rasik, pedidu sei la'o) #}
+<div class="modal fade" id="modal-hamoos-chat" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+        <div class="modal-content">
+            <div class="modal-body">
+                <p class="font-weight-bold mb-3"><i class="fa fa-trash text-danger"></i> {% t 'chat_hamoos' %}</p>
+                <button type="button" class="btn btn-danger btn-block" id="chat-hamoos-hotu">{% t 'chat_hamoos_hotu' %}</button>
+                <button type="button" class="btn btn-outline-danger btn-block" id="chat-hamoos-hau">{% t 'chat_hamoos_hau' %}</button>
+                <button type="button" class="btn btn-light btn-block" data-dismiss="modal">{% t 'fila' %}</button>
+            </div>
+        </div>
     </div>
 </div>
