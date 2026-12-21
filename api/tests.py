@@ -182,7 +182,7 @@ class ApiTest(TestCase):
         lista = kc.get(API + 'kliente/driver/?lat=-8.55&lng=125.57').json()['driver']
         self.assertEqual([d['naran'] for d in lista], ['Besik', 'Dook'])
         self.assertIn('bintang', lista[0])
-        self.assertTrue(lista[0]['foto'].endswith(f'/api/v1/foto/driver/{besik.pk}/'))
+        self.assertIn(f'/api/v1/foto/driver/{besik.pk}/?v=', lista[0]['foto'])
         # Estimasaun (tarifa hanesan bokin)
         est = kc.post(API + 'kliente/estimasaun/', {'foti_lat': -8.55, 'foti_lng': 125.57, 'destinu_lat': -8.56,
                                                     'destinu_lng': 125.58}, format='json').json()
@@ -286,6 +286,32 @@ class ApiTest(TestCase):
         self.assertEqual(tb_device.objects.get(token='fcm-d').app, 'driver')
         kc.post(API + 'auth/logout/', {'device': 'fcm-k'}, format='json')
         self.assertFalse(tb_device.objects.filter(token='fcm-k').exists())
+
+    def test_driver_troka_foto_profile(self):
+        import io
+        import shutil
+        import tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new('RGB', (900, 900), 'red').save(buf, 'JPEG')
+        arkivu = lambda b=None: {'foto_driver': SimpleUploadedFile('a.jpg', b or buf.getvalue(), 'image/jpeg')}
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, True)
+        with override_settings(MEDIA_ROOT=media):
+            dc = self._client(self._token_driver(self._driver()))
+            uluk = dc.get(API + 'ime/').json()['foto']
+            r = dc.post(API + 'driver/foto/', arkivu(), format='multipart')
+            self.assertEqual(r.status_code, 200, r.content)
+            foun = dc.get(API + 'ime/').json()['foto']
+            self.assertEqual(r.json()['foto'], foun)
+            self.assertNotEqual(uluk, foun)                # URL muda: aplikasaun la hatudu foto tuan (cache)
+            imajen = dc.get(foun)
+            self.assertEqual(imajen.status_code, 200)
+            imajen.close()
+            self.assertEqual(dc.post(API + 'driver/foto/', arkivu(b'x'), format='multipart').status_code, 400)
+            kc = self._client(self._token_kliente()[0])
+            self.assertEqual(kc.post(API + 'driver/foto/', arkivu(), format='multipart').status_code, 403)
 
     def test_hamoos_mensajem_ba_hau_no_ba_hotu(self):
         driver = self._driver()

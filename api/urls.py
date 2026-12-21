@@ -35,6 +35,7 @@ urlpatterns = [
     # Driver
     path('driver/lokasaun/', Dviews.lokasaun, name='api_driver_lokasaun'),
     path('driver/status/', Dviews.status, name='api_driver_status'),
+    path('driver/foto/', Dviews.foto, name='api_driver_foto'),
     path('driver/pedidu/', Dviews.pedidu, name='api_driver_pedidu'),
     path('driver/pedidu/<int:pk>/simu/', Dviews.simu, name='api_driver_simu'),
     path('driver/pedidu/<int:pk>/rejeita/', Dviews.rejeita, name='api_driver_rejeita'),

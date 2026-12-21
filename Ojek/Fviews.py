@@ -214,6 +214,21 @@ def driver_status(request, pk=None):
 
 
 @login_required
+@allowed_users(allowed_roles=[DRIVER])
+@require_POST
+def driver_foto(request):
+    """Driver troka nia foto profile rasik (kliente haree foto ne'e; kartaun driver mós uza)."""
+    form = FotoDriverForm(request.POST, request.FILES, instance=request.user.driver)
+    if form.is_valid():
+        form.save()
+        tb_log.rai(request, 'driver_foto', 'Driver troka foto profile')
+        messages.success(request, 'foto_driver_ok')
+    else:
+        messages.error(request, 'foto_driver_erro')
+    return redirect('driver_dashboard')
+
+
+@login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def tarifa_km(request):
     """Tarifa Motor: Admin hatama tarifa tuir KM ba Motor Boot no Motor Kiik. Modu otomátiku (folin 1 km + aumenta)

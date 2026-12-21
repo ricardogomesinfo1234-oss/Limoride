@@ -203,6 +203,26 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
     }
   }
 
+  bool _fotoHaruka = false;
+
+  /// Klik foto profile: troka foto (kamera / galeria), kliente haree foto foun
+  Future<void> _trokaFoto() async {
+    if (_fotoHaruka) return;
+    try {
+      final dalan = await hiliFoto(context, titulu: t('foto_driver_troka', 'Troka foto'));
+      if (dalan == null || !mounted) return;
+      setState(() => _fotoHaruka = true);
+      await Api.i.postArkivu('driver/foto/', {}, 'foto_driver', dalan);
+      if (!mounted) return;
+      hatuduMensajem(context, t('foto_driver_ok', 'Foto profile troka ona.'));
+      await _karregaIme();
+    } catch (e) {
+      if (mounted) hatuduMensajem(context, e is ApiErro ? e : t('foto_driver_erro', 'Foto la válidu.'), erro: true);
+    } finally {
+      if (mounted) setState(() => _fotoHaruka = false);
+    }
+  }
+
   /// Status Ojek (hanesan pájina Status iha web): Aktivu / La Aktivu / Moras / Halangan
   Future<void> _statusOjek() async {
     final opsaun = {
@@ -373,20 +393,42 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       child: Column(children: [
         // Foto + naran iha sorin (la iha okos): poupa fatin
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(
-              border: Border.all(color: Kor.navy, width: 2.5),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: ime == null || ime.foto.isEmpty
-                ? const Icon(Icons.two_wheeler, size: 48, color: Kor.navy)
-                : Image.network(ime.foto,
-                    headers: Api.i.headers,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 48, color: Kor.navy)),
+          // Klik foto = troka foto profile
+          GestureDetector(
+            onTap: _trokaFoto,
+            child: Stack(clipBehavior: Clip.none, children: [
+              Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Kor.navy, width: 2.5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ime == null || ime.foto.isEmpty
+                    ? const Icon(Icons.two_wheeler, size: 48, color: Kor.navy)
+                    : Image.network(ime.foto,
+                        headers: Api.i.headers,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 48, color: Kor.navy)),
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                      color: Kor.navy, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                  child: _fotoHaruka
+                      ? const Padding(
+                          padding: EdgeInsets.all(5),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Icon(Icons.photo_camera,
+                          size: 15, color: Colors.white, semanticLabel: t('foto_driver_troka', 'Troka foto')),
+                ),
+              ),
+            ]),
           ),
           const SizedBox(width: 12),
           Expanded(

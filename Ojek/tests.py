@@ -2666,6 +2666,45 @@ class SeguransaTest(TestCase):
         d1.user.refresh_from_db()
         self.assertFalse(d1.user.check_password(settings.DRIVER_PASSWORD_TUAN))
 
+    def test_driver_troka_foto_profile(self):
+        import os
+        d1, _ = self._driver_foun('d1@example.com', 'DL 11')
+        d2, _ = self._driver_foun('d2@example.com', 'DL 22')
+        for d in (d1, d2):
+            tb_driver.objects.filter(pk=d.pk).update(troka_password=False)
+        d1.refresh_from_db()
+        tuan, foto_d2 = d1.foto_driver.path, d2.foto_driver.name
+        from .depozitu import aumenta_depozitu
+        aumenta_depozitu(d1, Decimal('5'))                             # saldo 0 = pajina bloku
+        buf = io.BytesIO()
+        exif = Image.Exif()
+        exif[0x0112] = 6                    # telemovel: foto dada (rotasaun 90)
+        Image.new('RGB', (3000, 2000), 'blue').save(buf, 'JPEG', exif=exif)
+        self.client.force_login(d1.user)
+        r = self.client.post(reverse('driver_foto'), {
+            'foto_driver': SimpleUploadedFile('hau.jpg', buf.getvalue(), 'image/jpeg'), 'plat_motor': 'XX 9'})
+        self.assertRedirects(r, reverse('driver_dashboard'), fetch_redirect_response=False)
+        d1.refresh_from_db()
+        self.assertEqual(d1.plat_motor, 'DL 11')                       # foto de'it mak troka
+        self.assertFalse(os.path.exists(tuan))
+        with Image.open(d1.foto_driver.path) as img:
+            self.assertEqual((img.size, len(img.getexif())), ((533, 800), 0))
+        r = self.client.get(reverse('driver_dashboard'))
+        self.assertEqual((r.status_code, r.headers.get('Location')), (200, None))
+        self.assertContains(r, 'action="%s"' % reverse('driver_foto'))
+        # File la'ós foto: foto uluk nafatin
+        atual = d1.foto_driver.name
+        self.client.post(reverse('driver_foto'), {'foto_driver': SimpleUploadedFile('x.jpg', b'<html>', 'image/jpeg')})
+        self.client.post(reverse('driver_foto'))
+        d1.refresh_from_db()
+        d2.refresh_from_db()
+        self.assertEqual((d1.foto_driver.name, d2.foto_driver.name), (atual, foto_d2))
+        # Kliente la bele
+        self.client.force_login(self.kliente)
+        self.client.post(reverse('driver_foto'), {'foto_driver': foto()})
+        d1.refresh_from_db()
+        self.assertEqual(d1.foto_driver.name, atual)
+
     def test_dokumentu_driver_privadu_naran_aleatoriu(self):
         d1, _ = self._driver_foun('d1@example.com', 'DL 11')
         d2, _ = self._driver_foun('d2@example.com', 'DL 22')

@@ -24,7 +24,7 @@ from Ojek.models import tb_depozitu
 from Ojek.rankin import bintang, total_driver, total_kliente
 from .erro import erro, erro_form
 from .serializers import (DeviceSerializer, DriverLoginSerializer, KlienteKonfirmaSerializer, KlienteTamaSerializer,
-                          naran_user, telefone_kliente, url_abs)
+                          naran_user, telefone_kliente, url_foto_driver)
 
 TELEFONE_FOUN = 'api_telefone_foun:{}'     # telefone foun rai to'o kliente konfirma kodigu (cache)
 
@@ -219,7 +219,7 @@ def _ime_dict(request, user):
         dadus.update({
             'telefone': d.numeru_telefone, 'jenis': d.jenis_kendaraan, 'plat': d.plat_motor, 'kor': d.kor,
             'tipu_motor': d.tipu_motor if d.jenis_kendaraan == 'ojek' else '',
-            'foto': url_abs(request, 'api_foto_driver', d.pk) if d.foto_driver else '',
+            'foto': url_foto_driver(request, d),
             'status': d.status, 'deskrisaun_halangan': d.deskrisaun_halangan,
             'saldo': float(dep.saldo) if dep else None, 'bloku': driver_bloku(d),
             'troka_password': d.troka_password, 'viajen_tinan': n, 'bintang': bintang(n),

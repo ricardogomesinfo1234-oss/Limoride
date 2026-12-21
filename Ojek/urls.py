@@ -30,6 +30,7 @@ urlpatterns = [
     path('driver/gps-erro/', views.driver_gps_erro, name='driver_gps_erro'),
     path('driver/pedidu-json/', views.driver_pedidu_json, name='driver_pedidu_json'),
     path('driver/status/', Fviews.driver_status, name='driver_status'),
+    path('driver/foto/', Fviews.driver_foto, name='driver_foto'),
     path('driver/notifikasaun/<int:pk>/', views.notifikasaun_loke, name='notifikasaun_loke'),
     path('driver/pedidu/<int:pk>/simu/', views.pedidu_simu, name='pedidu_simu'),
     path('driver/pedidu/<int:pk>/rejeita/', views.pedidu_rejeita, name='pedidu_rejeita'),

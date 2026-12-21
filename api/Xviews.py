@@ -19,7 +19,7 @@ from Ojek.distansia import kalkula_distansia_km
 from Ojek.models import PEDIDU_LA_O, tb_driver, tb_mensajem, tb_pedidu
 from .erro import erro
 from .permisaun import EhKliente, EhKlienteKaDriver
-from .serializers import ONLINE_SEGUNDU, driver_dict, url_abs, viajen_tinan_driver
+from .serializers import ONLINE_SEGUNDU, driver_dict, url_foto_driver, viajen_tinan_driver
 
 
 @api_view(['GET'])
@@ -85,7 +85,7 @@ def chat_lista(request):
             'ita': bool(ikus and ikus.husi == parte),
             'ora': timezone.localtime(ikus.data if ikus else p.data_pedidu).strftime('%d/%m %H:%M'),
             'foun': p.chat_foun, 'status': p.status,
-            'foto': (url_abs(request, 'api_foto_driver', p.driver_id) if parte == 'kliente' and p.driver.foto_driver else ''),
+            'foto': url_foto_driver(request, p.driver) if parte == 'kliente' else '',
         })
     return Response({'chat': lista})
 

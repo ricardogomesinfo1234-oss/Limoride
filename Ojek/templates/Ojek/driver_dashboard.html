@@ -41,7 +41,7 @@
                 <div class="ibox-body text-center">
                     {# Foto + naran iha sorin (la iha okos): poupa fatin #}
                     <div class="d-flex align-items-center text-left kartaun-driver-ulun">
-                        {% if driver.foto_driver %}<img src="{{ driver.foto_driver.url }}" alt="" class="foto-driver-boot mr-2 me-2">{% endif %}
+                        {# Klik foto = troka foto profile (kamera ka galeria) #}<form method="post" action="{% url 'driver_foto' %}" enctype="multipart/form-data" class="mr-2 me-2 mb-0">{% csrf_token %}<label class="foto-driver-troka mb-0" title="{% t 'foto_driver_troka' %}">{% if driver.foto_driver %}<img src="{{ driver.foto_driver.url }}" alt="" class="foto-driver-boot">{% else %}<span class="foto-driver-boot d-block"></span>{% endif %}<span class="foto-driver-ikon"><i class="fa fa-camera"></i></span><input type="file" name="foto_driver" accept="image/*" class="sr-only" aria-label="{% t 'foto_driver_troka' %}" onchange="if (this.files.length) { this.form.submit(); }"></label></form>
                         <div class="flex-grow-1" style="min-width:0">
                             <h5 class="mb-1">{{ driver.naran_kompletu }}</h5>
                             <div>{% rankin_driver driver %}</div>

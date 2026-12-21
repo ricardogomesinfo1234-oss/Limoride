@@ -455,6 +455,43 @@ def _tipu_audio(kabesa):
     return None
 
 
+class FotoDriverForm(ErroTetunMixin, forms.ModelForm):
+    """Driver troka nia foto profile rasik: kompresa (maks 800px), rotasaun loos, EXIF (GPS) la rai."""
+    FOTO_MAKS = 10 * 1024 * 1024    # kamera telemovel foun: foto boot
+
+    class Meta:
+        model = tb_driver
+        fields = ['foto_driver']
+
+    def clean_foto_driver(self):
+        from PIL import Image, ImageOps
+        arkivu = self.files.get('foto_driver')
+        if not arkivu or arkivu.size > self.FOTO_MAKS:
+            raise forms.ValidationError(tradus('foto_driver_erro'))
+        try:
+            arkivu.seek(0)
+            img = Image.open(arkivu)
+            img.draft('RGB', (1600, 1600))      # JPEG boot: poupa memória server
+            img = ImageOps.exif_transpose(img).convert('RGB')
+            img.thumbnail((800, 800))
+        except Exception:
+            raise forms.ValidationError(tradus('foto_driver_erro'))
+        buf = io.BytesIO()
+        img.save(buf, 'JPEG', quality=85, optimize=True)
+        return ContentFile(buf.getvalue(), name='foto.jpg')
+
+    def save(self, commit=True):
+        tuan = tb_driver.objects.values_list('foto_driver', flat=True).get(pk=self.instance.pk)
+        self.instance.foto_driver = self.cleaned_data['foto_driver']
+        self.instance.save(update_fields=['foto_driver'])
+        if tuan and tuan != self.instance.foto_driver.name:     # hamoos foto tuan iha disku
+            try:
+                self.instance.foto_driver.storage.delete(tuan)
+            except OSError:
+                pass
+        return self.instance
+
+
 class MensajemForm(ErroTetunMixin, forms.ModelForm):
     """Mensajem chat ida: teks, voz (audio) ka foto. Foto kompresa no hamoos EXIF (lokasaun GPS);
     voz koko husi bytes file (la fiar naran ka content-type)."""

@@ -6,18 +6,19 @@ from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
+from account.models import tb_log
 from account.seguransa import konta_tentativa
 from Main.lian import tradus
 from Ojek.depozitu import driver_bloku, folin_kada_viajen, marka_lunas, rekap_loron
 from Ojek.diagnostiku import hamoos_erro, tanda_dashboard
 from Ojek.distansia import kalkula_distansia_km
-from Ojek.forms import StatusDriverForm
+from Ojek.forms import FotoDriverForm, StatusDriverForm
 from Ojek.models import pedidu_limite_segundu, tb_depozitu, tb_mensajem, tb_pedidu
 from Ojek.multa import multa_hein, selu_multa, solta_multa
 from Ojek.views import _kaer, _pasa_ba_driver_seluk, _remata, liu_tempu, tanda_to_o
 from .erro import erro, erro_form
 from .permisaun import EhDriver
-from .serializers import KoordenadaSerializer, pedidu_dict
+from .serializers import KoordenadaSerializer, pedidu_dict, url_foto_driver
 
 
 def _pedidu_driver(request, pk):
@@ -53,6 +54,20 @@ def status(request):
         return erro_form(form)
     form.save()
     return Response({'ok': True, 'status': driver.status, 'mensajem': tradus('status_ok')})
+
+
+@api_view(['POST'])
+@permission_classes([EhDriver])
+def foto(request):
+    """Driver troka nia foto profile rasik (multipart: foto_driver). Limite 10 kada oras."""
+    if konta_tentativa(f'driver_foto:{request.user.pk}', 3600) > 10:
+        return erro('erro_limite', 429)
+    form = FotoDriverForm({}, request.FILES, instance=request.user.driver)
+    if not form.is_valid():
+        return erro_form(form)
+    driver = form.save()
+    tb_log.rai(request, 'driver_foto', 'Driver troka foto profile (app)')
+    return Response({'ok': True, 'foto': url_foto_driver(request, driver), 'mensajem': tradus('foto_driver_ok')})
 
 
 @api_view(['GET'])

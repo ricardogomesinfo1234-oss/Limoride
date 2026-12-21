@@ -80,6 +80,14 @@ def url_abs(request, naran, *args, query=''):
     return request.build_absolute_uri(reverse(naran, args=args)) + query
 
 
+def url_foto_driver(request, d):
+    """Foto driver. ?v= muda bainhira foto troka: aplikasaun (cache) hatudu kedas foto foun."""
+    if not d.foto_driver:
+        return ''
+    versaun = d.foto_driver.name.rsplit('/', 1)[-1].rsplit('.', 1)[0][:12]
+    return url_abs(request, 'api_foto_driver', d.pk, query=f'?v={versaun}')
+
+
 def naran_user(user):
     return user.get_full_name() or user.first_name or user.username
 
@@ -111,7 +119,7 @@ def driver_dict(request, d, km=None, viajen=None, live=True):
         'plat': d.plat_motor,
         'veikulu': (f'{d.merek_kareta}' if d.jenis_kendaraan == 'taksi' else f'{d.merek_motor} {d.naran_motor}').strip(),
         'kor': d.kor,
-        'foto': url_abs(request, 'api_foto_driver', d.pk) if d.foto_driver else '',
+        'foto': url_foto_driver(request, d),
         'online': driver_online(d),
         'status': d.status,
         'bintang': bintang(n),
@@ -154,7 +162,7 @@ def pedidu_dict(request, p, parte):
         'kareta_numero': p.kareta_numero,
         'driver': {
             'id': d.pk, 'naran': d.naran_kompletu, 'jenis': d.jenis_kendaraan, 'kor': d.kor,
-            'foto': url_abs(request, 'api_foto_driver', d.pk) if d.foto_driver else '',
+            'foto': url_foto_driver(request, d),
             # Pozisaun live driver: kliente haree driver mai foti / la'o hamutuk ba destinu
             'lat': d.latitude if p.ativu else None, 'lng': d.longitude if p.ativu else None,
             'telefone': d.numeru_telefone if ativu else '',
