@@ -92,6 +92,8 @@ class _KlienteAppState extends State<KlienteApp> {
           title: 'LR Ojek Online',
           debugShowCheckedModeBanner: false,
           theme: temaLimoride(nakukun: nakukun),
+          // Menu bulat flutuante (modu naroman / nakukun): bele dada ba fatin hotu
+          builder: (context, child) => MenuFlutua(child: child!),
           home: Api.i.tamaOna ? const MapaEkran() : const TamaEkran(),
         ),
       ),

@@ -127,6 +127,18 @@
         </div>
     </div>
 
+    {# Menu bulat flutuante: bele dada ba fatin hotu; klik = loke menu modu naroman / nakukun #}
+    {% t 'menu_geser' as t_menu_geser %}
+    <div class="menu-flutua" id="menu-flutua" hidden>
+        <div class="menu-flutua-lista" id="menu-flutua-lista" hidden>
+            <button type="button" class="menu-flutua-item" data-tema="light"><i class="fa fa-sun-o"></i> {% t 'tema_naroman' %}</button>
+            <button type="button" class="menu-flutua-item" data-tema="dark"><i class="fa fa-moon-o"></i> {% t 'tema_nakukun' %}</button>
+        </div>
+        <button type="button" class="menu-flutua-butaun" id="menu-flutua-butaun" title="{{ t_menu_geser }}" aria-label="{{ t_menu_geser }}" aria-expanded="false">
+            <i class="fa fa-moon-o"></i><i class="fa fa-sun-o"></i>
+        </button>
+    </div>
+
     {# Testu ba tabela dadus (buka + paginator) #}
     <div id="txt-tabela" hidden data-buka="{% t 'dt_buka' %}" data-hatudu="{% t 'dt_hatudu' %}" data-info="{% t 'dt_info' %}"
          data-info-mamuk="{% t 'dt_info_mamuk' %}" data-filtradu="{% t 'dt_filtradu' %}" data-la-hetan="{% t 'dt_la_hetan' %}"
@@ -142,13 +154,62 @@
     {% if google_mapa and user.is_authenticated %}<script>window.GOOGLE_MAPA = { naran: "{% url 'fatin_naran_json' %}", km: "{% url 'distansia_json' %}" };</script>{% endif %}
     <script>
         // Butaun lua / loron: troka modu nakukun / naroman no rai iha localStorage
-        document.getElementById('butaun-tema').addEventListener('click', function () {
-            var nakukun = document.documentElement.getAttribute('data-tema') !== 'dark';
+        function aplikaTema(nakukun) {
             if (nakukun) { document.documentElement.setAttribute('data-tema', 'dark'); }
             else { document.documentElement.removeAttribute('data-tema'); }
             document.querySelector('meta[name=theme-color]').content = nakukun ? '#16163f' : '#1c1c5e';
             try { localStorage.setItem('tema', nakukun ? 'dark' : 'light'); } catch (e) {}
+        }
+        document.getElementById('butaun-tema').addEventListener('click', function () {
+            aplikaTema(document.documentElement.getAttribute('data-tema') !== 'dark');
         });
+
+        // Menu bulat flutuante: dada (rato / liman) ba fatin seluk; fatin rai iha localStorage
+        (function () {
+            var kaixa = document.getElementById('menu-flutua'), bt = document.getElementById('menu-flutua-butaun'),
+                lista = document.getElementById('menu-flutua-lista'), MEDA = 56;
+            function tama(x, y) {   // la sai husi ekran
+                x = Math.max(6, Math.min(window.innerWidth - MEDA - 6, x));
+                y = Math.max(6, Math.min(window.innerHeight - MEDA - 6, y));
+                kaixa.style.left = x + 'px'; kaixa.style.top = y + 'px';
+                kaixa.classList.toggle('lista-leten', y > window.innerHeight / 2);
+                kaixa.classList.toggle('lista-karuk', x > window.innerWidth / 2);
+                return [x, y];
+            }
+            var fatin = null;
+            try { fatin = JSON.parse(localStorage.getItem('menu_fatin') || 'null'); } catch (e) {}
+            if (fatin) { tama(fatin[0] * window.innerWidth, fatin[1] * window.innerHeight); }
+            else { tama(window.innerWidth - MEDA - 16, window.innerHeight - MEDA - 90); }
+            kaixa.hidden = false;
+            var dada = null;
+            bt.addEventListener('pointerdown', function (e) {
+                dada = { x: e.clientX, y: e.clientY, l: kaixa.offsetLeft, t: kaixa.offsetTop, muda: false };
+                bt.setPointerCapture(e.pointerId);
+            });
+            bt.addEventListener('pointermove', function (e) {
+                if (!dada) { return; }
+                var dx = e.clientX - dada.x, dy = e.clientY - dada.y;
+                if (!dada.muda && Math.abs(dx) + Math.abs(dy) < 6) { return; }   // klik ki'ik = la dada
+                dada.muda = true; kaixa.classList.add('dada'); lista.hidden = true;
+                tama(dada.l + dx, dada.t + dy);
+            });
+            bt.addEventListener('pointerup', function () {
+                if (!dada) { return; }
+                kaixa.classList.remove('dada');
+                if (dada.muda) {
+                    try { localStorage.setItem('menu_fatin', JSON.stringify([kaixa.offsetLeft / window.innerWidth, kaixa.offsetTop / window.innerHeight])); } catch (e) {}
+                } else {
+                    lista.hidden = !lista.hidden; bt.setAttribute('aria-expanded', String(!lista.hidden));
+                }
+                dada = null;
+            });
+            lista.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-tema]'); if (!b) { return; }
+                aplikaTema(b.getAttribute('data-tema') === 'dark'); lista.hidden = true;
+            });
+            document.addEventListener('click', function (e) { if (!kaixa.contains(e.target)) { lista.hidden = true; } });
+            window.addEventListener('resize', function () { tama(kaixa.offsetLeft, kaixa.offsetTop); });
+        })();
     </script>
     <script>
         // Ikon matan iha kampu password hotu (login, troka password): klik = hatudu / subar password

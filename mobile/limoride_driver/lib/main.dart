@@ -63,6 +63,8 @@ class _DriverAppState extends State<DriverApp> {
           title: 'LR Ojek Driver',
           debugShowCheckedModeBanner: false,
           theme: temaLimoride(nakukun: nakukun),
+          // Menu bulat flutuante (modu naroman / nakukun): bele dada ba fatin hotu
+          builder: (context, child) => MenuFlutua(child: child!),
           // Klik notifikasaun: dashboard mak loke pedidu foun / viajen (polling kada segundu 3)
           home: Api.i.tamaOna ? const DashboardEkran() : const LoginEkran(),
         ),
