@@ -159,6 +159,17 @@ def tarifa(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+def server(request):
+    """Aplikasaun loke: server utama mak ida ne'ebé? api = URL API foun (mamuk = kontinua uza server ne'e)."""
+    from django.conf import settings
+    foun = settings.SERVER_API_FOUN.strip()
+    if not (foun.startswith('https://') and foun.endswith('/api/v1/')):
+        foun = ''
+    return Response({'ok': True, 'api': foun})
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def aplikasaun(request):
     """Aplikasaun loke: iha versaun foun? ?app=kliente|driver&versaun=1.0.37.
     Pedidu / viajen la'o hela: la avizu (driver no kliente la bele bloku iha dalan)."""

@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 /// Konfigurasaun aplikasaun. Troka enderesu server bainhira build:
 ///   flutter run --dart-define=API_URL=https://domain-seluk.com/api/v1/
 class Konfig {
-  static const String apiUrl = String.fromEnvironment(
-    'API_URL',
-    defaultValue: 'https://tulahau.pythonanywhere.com/api/v1/',
-  );
+  static const String apiPadraun = 'https://tulahau.pythonanywhere.com/api/v1/';
+  static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: apiPadraun);
+
+  /// Server LIMORIDE hotu (domain rasik prepara ona). Server agora hateten 'api' foun -> aplikasaun muda
+  /// automátiku (Api.verifikaServer). Build ho API_URL seluk (laptop): la muda.
+  static const List<String> serverHotu = [apiPadraun, 'https://dililomidia.com/api/v1/'];
+  static const bool muda = apiUrl == apiPadraun;
 
   /// Rota iha dalan (OSRM públiku, la presiza API key)
   static const String osrmUrl = 'https://router.project-osrm.org/route/v1/driving/';

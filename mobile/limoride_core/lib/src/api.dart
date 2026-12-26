@@ -30,8 +30,14 @@ class Api {
   Api._();
   static final Api i = Api._();
 
-  final http.Client _klien = http.Client();
+  http.Client _klien = http.Client();
   String? token;
+
+  /// URL API ne'ebé uza agora (bele muda ba server foun, haree [verifikaServer])
+  String apiUrl = Konfig.apiUrl;
+
+  @visibleForTesting
+  set klien(http.Client k) => _klien = k;
   String lian = 'tet';
 
   /// Sinyal agora (indikador iha leten ekran). Muda automátiku kada pedidu API.
@@ -61,6 +67,49 @@ class Api {
     final p = await SharedPreferences.getInstance();
     token = p.getString('token');
     lian = p.getString('lian') ?? 'tet';
+    final rai = p.getString('api_url');
+    apiUrl = Konfig.muda && rai != null && _urlValidu(rai) ? rai : Konfig.apiUrl;
+  }
+
+  static bool _urlValidu(String url) => url.startsWith('https://') && url.endsWith('/api/v1/');
+
+  /// Resposta /server/ (ok = server LIMORIDE loos) ka null (la hatán / la'ós LIMORIDE)
+  Future<Map<String, dynamic>?> _husuServer(String url) async {
+    try {
+      final r = await _klien.get(Uri.parse('${url}server/'), headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+      final j = r.statusCode == 200 ? jsonDecode(utf8.decode(r.bodyBytes)) : null;
+      return j is Map && j['ok'] == true ? j.cast<String, dynamic>() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _muda(String url) async {
+    apiUrl = url;
+    final p = await SharedPreferences.getInstance();
+    await p.setString('api_url', url);
+  }
+
+  /// Aplikasaun loke: server utama muda ona (ex. ba domain dililomidia.com)? Server agora hateten 'api' foun no
+  /// server foun hatán -> muda. Server agora la hatán: koko server seluk, maibé muda de'it se server ne'e rasik
+  /// hateten nia mak utama (server foun ne'ebé seidauk prontu la simu ema).
+  Future<void> verifikaServer() async {
+    if (!Konfig.muda) return;
+    final j = await _husuServer(apiUrl);
+    if (j != null) {
+      final foun = '${j['api'] ?? ''}';
+      if (foun != apiUrl && _urlValidu(foun) && await _husuServer(foun) != null) await _muda(foun);
+      return;
+    }
+    for (final s in Konfig.serverHotu) {
+      if (s == apiUrl) continue;
+      final k = await _husuServer(s);
+      if (k != null && k['api'] == s) {
+        await _muda(s);
+        return;
+      }
+    }
   }
 
   Future<void> raiToken(String? valor) async {
@@ -80,7 +129,7 @@ class Api {
       };
 
   Uri _uri(String dalan, [Map<String, String>? query]) {
-    final uri = Uri.parse(Konfig.apiUrl + dalan);
+    final uri = Uri.parse(apiUrl + dalan);
     return query == null ? uri : uri.replace(queryParameters: query);
   }
 

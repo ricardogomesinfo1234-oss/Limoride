@@ -245,6 +245,10 @@ if BREVO_API_KEY:
 # Kódigu script: Main/email_google_script.gs
 GOOGLE_SCRIPT_URL = config('GOOGLE_SCRIPT_URL', default='')
 GOOGLE_SCRIPT_SEGREDU = config('GOOGLE_SCRIPT_SEGREDU', default='')
+
+# Pindah server (ex. ba domain https://dililomidia.com): URL API server UTAMA. Prense iha server tuan NO server foun
+# bainhira server foun prontu (dadus kopia ona): aplikasaun Kliente / Driver hotu muda automátiku (api/v1/server/).
+SERVER_API_FOUN = config('SERVER_API_FOUN', default='')
 if GOOGLE_SCRIPT_URL and GOOGLE_SCRIPT_SEGREDU:
     EMAIL_BACKEND = 'Main.email_google.GoogleScriptBackend'
 

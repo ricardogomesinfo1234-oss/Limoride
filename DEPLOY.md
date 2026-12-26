@@ -163,3 +163,31 @@ rejistu, SRI ba JS/CSS CDN, media ho login, GPS limite 40/minutu/driver, sesaun 
 
 
 
+
+## 12. Pindah ba domain rasik (https://dililomidia.com)
+Aplikasaun Kliente (1.0.39+) no Driver (1.0.33+) hatene ona domain `dililomidia.com`. Kada loke, aplikasaun husu
+`/api/v1/server/` ba server ne'ebé nia uza agora; se server hatán `api` foun no server foun hatán loos, aplikasaun muda
+automátiku (la presiza APK foun). Server tuan mate: aplikasaun koko `dililomidia.com`, maibé muda de'it se server foun
+rasik hateten nia mak utama (`SERVER_API_FOUN` iha nia `.env`). Server foun ne'ebé seidauk prontu (dadus mamuk) la simu ema.
+
+Ordem:
+1. Sosa domain `dililomidia.com` (status **Active**) no prepara server (PythonAnywhere selu ka VPS Asia/Singapura).
+2. Iha provider domain: DNS `A` (VPS) ka `CNAME` (PythonAnywhere: `webapp-xxxx.pythonanywhere.com`) ba `dililomidia.com`
+   no `www`. Ativa HTTPS (Let's Encrypt).
+3. Instala proyetu iha server foun (bagian 1-5). `.env` server foun:
+   ```
+   DJANGO_ALLOWED_HOSTS=dililomidia.com,www.dililomidia.com
+   DJANGO_CSRF_ORIGINS=https://dililomidia.com,https://www.dililomidia.com
+   ZONA_FIXU=jalur
+   ```
+   Kopia `.env` seluk (email, Firebase, SECRET_KEY hanesan) husi server tuan. **Labele** haruka `.env` iha chat/git.
+4. Kopia dadus: `db.sqlite3`, `media/` no `privadu/` husi server tuan ba server foun (token login hanesan: ema la presiza login fali).
+   Kopia dahuluk atu koko; **kopia fali ikus liu** (oras kalma, ex. kalan) momentu molok pasu 6, atu dadus foun la lakon.
+5. Koko `https://dililomidia.com/` no `https://dililomidia.com/painel/` (login Admin).
+6. Bainhira hotu di'ak: hatama iha `.env` server foun **no** server tuan, depois Reload rua-rua:
+   ```
+   SERVER_API_FOUN=https://dililomidia.com/api/v1/
+   ```
+   Hahú momentu ne'e, labele uza server tuan ona ba dadus foun (ema hotu muda ba server foun).
+7. Husik server tuan moris semana balun: aplikasaun versaun tuan (molok Kliente 1.0.39 / Driver 1.0.33) la muda automátiku;
+   haruka sira update (menu **Update Aplikasaun**). Depois mak taka server tuan.

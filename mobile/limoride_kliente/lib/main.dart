@@ -15,6 +15,7 @@ final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.i.karrega();
+  unawaited(Api.i.verifikaServer()); // server foun (domain rasik)? muda automátiku
   await Lian.karrega();
   FirebaseOptions? opsaun;
   try {

@@ -465,3 +465,16 @@ class DadusTestApiTest(TestCase):
         self.assertTrue(kareta['iha'] and kareta['online'])
         self.assertEqual(kareta['veikulu'][0]['tarifa_naran'], 'Kareta Kiik')   # Agya 5 kadeira
         self.assertFalse(next(d for d in j['driver'] if d['tipu'] == 'motor_kiik')['iha'])
+
+
+class ServerUtamaTest(TestCase):
+    """Aplikasaun husu server utama (pindah ba domain rasik, ex. dililomidia.com)."""
+
+    def test_server(self):
+        c = APIClient()
+        self.assertEqual(c.get('/api/v1/server/').json(), {'ok': True, 'api': ''})
+        with override_settings(SERVER_API_FOUN='https://dililomidia.com/api/v1/'):
+            self.assertEqual(c.get('/api/v1/server/').json(), {'ok': True, 'api': 'https://dililomidia.com/api/v1/'})
+        for sala in ('http://dililomidia.com/api/v1/', 'https://dililomidia.com/', 'javascript:x'):
+            with override_settings(SERVER_API_FOUN=sala):
+                self.assertEqual(c.get('/api/v1/server/').json()['api'], '', sala)
