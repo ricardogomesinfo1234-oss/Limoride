@@ -478,3 +478,36 @@ class ServerUtamaTest(TestCase):
         for sala in ('http://dililomidia.com/api/v1/', 'https://dililomidia.com/', 'javascript:x'):
             with override_settings(SERVER_API_FOUN=sala):
                 self.assertEqual(c.get('/api/v1/server/').json()['api'], '', sala)
+
+
+class PasangGoogleTest(TestCase):
+    """python manage.py pasang_google: rai key iha .env, liña seluk la muda, key la mosu iha ekran."""
+
+    def test_pasang(self):
+        import io
+        import tempfile
+        from pathlib import Path
+        from django.core.management import call_command
+        env = Path(tempfile.mkdtemp()) / '.env'
+        env.write_text('DJANGO_DEBUG=0\n# GOOGLE_MAPS_KEY=komentariu\nGOOGLE_TILES_KEY_WEB=AIzaTuan00000000000000000000000000000000\n',
+                       encoding='utf-8')
+        server = 'AIza' + 'S' * 35
+        android = 'AIza' + 'A' * 35
+        out = io.StringIO()
+        with mock.patch('getpass.getpass', side_effect=[server, 'sala', android, '']):
+            call_command('pasang_google', file=str(env), stdout=out)
+        self.assertEqual(env.read_text(encoding='utf-8').splitlines(), [
+            'DJANGO_DEBUG=0', '# GOOGLE_MAPS_KEY=komentariu', 'GOOGLE_TILES_KEY_WEB=AIzaTuan00000000000000000000000000000000',
+            '', '# Google Maps (python manage.py pasang_google)', f'GOOGLE_MAPS_KEY={server}', f'GOOGLE_TILES_KEY_ANDROID={android}'])
+        self.assertNotIn(server, out.getvalue())                 # ekran hatudu key subar de'it
+        self.assertIn('AIzaSS...SSSS', out.getvalue())
+        self.assertIn('Key la loos', out.getvalue())
+        # Troka key ne'ebé iha ona: liña hanesan, la aumenta liña foun
+        with mock.patch('getpass.getpass', side_effect=['', '', 'AIza' + 'W' * 35]):
+            call_command('pasang_google', file=str(env), stdout=io.StringIO())
+        linha = env.read_text(encoding='utf-8').splitlines()
+        self.assertEqual(linha[2], 'GOOGLE_TILES_KEY_WEB=AIza' + 'W' * 35)
+        self.assertEqual(len(linha), 7)
+        out = io.StringIO()
+        call_command('pasang_google', file=str(env), haree=True, stdout=out)
+        self.assertIn('GOOGLE_TILES_KEY_ANDROID = AIzaAA...AAAA', out.getvalue())

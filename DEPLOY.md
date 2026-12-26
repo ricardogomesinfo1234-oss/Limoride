@@ -203,7 +203,8 @@ OpenStreetMap / satelite. `GOOGLE_MAPS_KEY` mamuk ka Google falla: sistema uza O
    - **Application restrictions**: VPS ho IP fixu = **IP addresses** (IP server). PythonAnywhere gratis la iha IP fixu: husik
      "None", maibé API restrictions + limite iha pasu 4 tenke iha.
 4. **Quotas** (kada API) no **Billing -> Budgets & alerts**: tau limite kada loron no avizu email (ex. $10 / fulan).
-5. Iha server (Bash console, la'ós chat): `nano ~/tulahau/.env` -> aumenta `GOOGLE_MAPS_KEY=...` -> Reload.
+5. Iha server (Bash console, la'ós chat): `workon tulahau`, `cd ~/tulahau`, `python manage.py pasang_google` -> tempel key
+   (la mosu iha ekran) -> Reload. Haree: `python manage.py pasang_google --haree`.
 6. Koko: buka "Timor Plaza" iha mapa kliente. Rezultadu mosu: Google la'o.
 
 Poupa osan: rezultadu rai iha cache (buka loron 7, naran fatin loron 30, km loron 1), no uza-na'in ida maksimu
@@ -225,5 +226,5 @@ Tile presiza key iha telemovel / browser, entaun kria key **rua foun**, Map Tile
 3. **Key Web** (`GOOGLE_TILES_KEY_WEB`): API key foun -> Application restrictions: **Websites** ->
    `https://tulahau.pythonanywhere.com/*` (no domain foun, ex. `https://dililomidia.com/*`). API restrictions: Map Tiles API.
 4. **Budgets & alerts** no **Quotas** ba Map Tiles API (ex. limite tile kada loron).
-5. `.env` server (Bash console, la'ós chat): `GOOGLE_TILES_KEY_ANDROID=...` no `GOOGLE_TILES_KEY_WEB=...` -> Reload.
+5. Server (Bash console, la'ós chat): `python manage.py pasang_google` -> tempel key Android no Web -> Reload.
 6. Koko: loke aplikasaun (taka no loke fali) -> mapa iha "Google" iha kanto karuk okos; troka Satelite.
