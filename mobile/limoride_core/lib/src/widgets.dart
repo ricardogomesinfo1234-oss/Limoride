@@ -305,3 +305,6 @@ class Logo extends StatelessWidget {
         child: Image.asset('assets/logo.png', package: 'limoride_core', width: size, height: size),
       );
 }
+
+/// Ikon veíkulu: kareta ba 'taksi', motor ba seluk ('ojek', 'ojek_boot').
+IconData ikonKategoria(String? kategoria) => kategoria == 'taksi' ? Icons.directions_car : Icons.two_wheeler;

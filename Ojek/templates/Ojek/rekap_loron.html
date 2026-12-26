@@ -4,7 +4,7 @@
     <div class="ibox-head"><div class="ibox-title"><i class="fa fa-calendar"></i> {% t 'rekap_loron' %}</div></div>
     <div class="ibox-body p-0">
         {% if folin_viajen is not None %}
-        <div class="px-3 pt-2 small">{% t 'kurangu_kada_viajen' %} ({{ driver.get_jenis_kendaraan_display }}): <b class="text-danger">${{ folin_viajen }}</b>
+        <div class="px-3 pt-2 small">{% t 'kurangu_kada_viajen' %} (<i class="fa {% if driver.jenis_kendaraan == 'taksi' %}fa-car{% else %}fa-motorcycle{% endif %}"></i> {{ driver.get_jenis_kendaraan_display }}): <b class="text-danger">${{ folin_viajen }}</b>
             &middot; <span class="text-muted">{% t 'rekap_formula' %}</span></div>
         {% endif %}
         <div class="table-responsive">

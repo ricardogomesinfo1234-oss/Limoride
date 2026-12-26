@@ -65,6 +65,7 @@ class _DriverOnlineEkranState extends State<DriverOnlineEkran> {
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(
+                  avatar: k == 'hotu' ? null : Icon(ikonKategoria(k), size: 18),
                   label: Text('${t('kategoria_$k')} ${_total(k)}'),
                   selected: _kategoria == k,
                   onSelected: (_) => setState(() => _kategoria = k),

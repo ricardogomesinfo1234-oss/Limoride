@@ -45,7 +45,7 @@
                 <table class="table table-sm table-bordered mb-0">
                     <thead class="thead-light"><tr>
                         <th>#</th>
-                        <th>{% if x.dadus.jenis == 'taksi' %}{% t 'kategoria_taksi' %}{% else %}Motor{% endif %}</th>
+                        <th>{% if x.dadus.jenis == 'taksi' %}<i class="fa fa-car"></i> {% t 'kategoria_taksi' %}{% else %}<i class="fa fa-motorcycle"></i> Motor{% endif %}</th>
                         <th>Plat</th>
                         {% if x.dadus.jenis == 'taksi' %}<th class="text-center">{% t 'lbl_kadeira' %}</th>{% endif %}
                         <th>{% t 'dadus_test_tarifa' %}</th>

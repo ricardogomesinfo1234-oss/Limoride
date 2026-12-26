@@ -100,7 +100,7 @@
                         {% t 'komisaun_hamoos_konfirma' as t_hamoos_konfirma %}
                         {% for k in komisaun_lista %}
                         <tr><td class="text-muted">{% numeru komisaun_lista forloop.counter %}</td>
-                            <td>{% tr k.jenis_kendaraan 'jenis_' %}</td>
+                            <td><i class="fa {% if k.jenis_kendaraan == 'taksi' %}fa-car{% else %}fa-motorcycle{% endif %}"></i> {% tr k.jenis_kendaraan 'jenis_' %}</td>
                             <td><b>${{ k.folin }}</b> <small class="text-muted">{% t 'kada_viajen' %}</small></td>
                             <td class="text-nowrap text-right">
                                 <a href="{% url 'komisaun_edit' k.pk %}" class="btn btn-sm btn-warning"><i class="fa fa-pencil"></i> {% t 'edit' %}</a>

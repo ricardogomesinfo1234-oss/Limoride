@@ -52,7 +52,7 @@
                                 <td>{% if d.foto_driver %}<img src="{{ d.foto_driver.url }}" alt="" width="36" height="44" class="foto-utuh">{% endif %}</td>
                                 <td class="text-nowrap">{{ d.numeru }}</td>
                                 <td>{{ d.naran_kompletu }}</td>
-                                <td>{{ d.get_jenis_kendaraan_display }}</td>
+                                <td><i class="fa {% if d.jenis_kendaraan == 'taksi' %}fa-car{% else %}fa-motorcycle{% endif %}"></i> {{ d.get_jenis_kendaraan_display }}</td>
                                 <td>{{ d.plat_motor }}</td>
                                 <td>
                                     <a class="btn btn-sm btn-outline-primary" target="_blank" title="Imprime ida" href="{% url 'kartaun_imprime' %}?id={{ d.pk }}"><i class="fa fa-print"></i></a>

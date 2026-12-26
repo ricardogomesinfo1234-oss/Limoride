@@ -9,9 +9,9 @@
     {# Kategoria: Hotu / Motor Boot / Motor Kiik / Kareta (filtru iha browser, hili ikus rai) #}
     <div class="btn-group d-flex mb-3" id="online-kategoria">
         <button type="button" class="btn btn-primary flex-fill" data-kategoria="hotu">{% t 'kategoria_hotu' %} <b>{{ lista|length }}</b></button>
-        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek_boot">{% t 'kategoria_ojek_boot' %} <b>{{ total.ojek_boot }}</b></button>
-        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek">{% t 'kategoria_ojek' %} <b>{{ total.ojek }}</b></button>
-        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi">{% t 'kategoria_taksi' %} <b>{{ total.taksi }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'kategoria_ojek_boot' %} <b>{{ total.ojek_boot }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'kategoria_ojek' %} <b>{{ total.ojek }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'kategoria_taksi' %} <b>{{ total.taksi }}</b></button>
     </div>
 
     <div id="online-lista">

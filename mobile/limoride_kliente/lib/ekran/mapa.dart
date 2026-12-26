@@ -1136,14 +1136,23 @@ class _MapaEkranState extends State<MapaEkran> {
         style: const ButtonStyle(
           visualDensity: VisualDensity.compact,
           padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
+          iconSize: WidgetStatePropertyAll(16),
         ),
         segments: [
           ButtonSegment(
               value: 'hotu', label: Text(t('kategoria_hotu', 'Hotu'), style: const TextStyle(fontSize: 12.5))),
-          ButtonSegment(value: 'ojek_boot', label: Text(t('motor_boot'), style: const TextStyle(fontSize: 12.5))),
-          ButtonSegment(value: 'ojek', label: Text(t('motor_kiik'), style: const TextStyle(fontSize: 12.5))),
           ButtonSegment(
-              value: 'taksi', label: Text(t('jenis_taksi', 'Kareta'), style: const TextStyle(fontSize: 12.5))),
+              value: 'ojek_boot',
+              icon: Icon(ikonKategoria('ojek_boot')),
+              label: Text(t('motor_boot'), style: const TextStyle(fontSize: 12.5))),
+          ButtonSegment(
+              value: 'ojek',
+              icon: Icon(ikonKategoria('ojek')),
+              label: Text(t('motor_kiik'), style: const TextStyle(fontSize: 12.5))),
+          ButtonSegment(
+              value: 'taksi',
+              icon: Icon(ikonKategoria('taksi')),
+              label: Text(t('jenis_taksi', 'Kareta'), style: const TextStyle(fontSize: 12.5))),
         ],
         selected: {_jenis},
         onSelectionChanged: (s) {
@@ -1275,8 +1284,11 @@ class _MapaEkranState extends State<MapaEkran> {
   Widget _labelMotor(DriverMapa d) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         decoration: BoxDecoration(color: d.boot ? Kor.navy : Kor.kinur, borderRadius: BorderRadius.circular(6)),
-        child:
-            Text(d.boot ? t('motor_boot') : t('motor_kiik'), style: const TextStyle(color: Colors.white, fontSize: 11)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(ikonKategoria('ojek'), size: 13, color: Colors.white),
+          const SizedBox(width: 3),
+          Text(d.boot ? t('motor_boot') : t('motor_kiik'), style: const TextStyle(color: Colors.white, fontSize: 11)),
+        ]),
       );
 
   /// Lista status driver (hanesan web): bele bokin uluk, offline ikus

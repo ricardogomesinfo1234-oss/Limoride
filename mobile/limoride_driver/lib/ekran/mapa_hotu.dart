@@ -72,7 +72,11 @@ class _MapaHotuEkranState extends State<MapaHotuEkran> {
           Text('${d['naran'] ?? ''}${eu ? ' (${t('ita_rasik', 'Ita')})' : ''}',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
-          Text('${_naranKategoria(d['kategoria'])} · ${d['plat'] ?? ''}'),
+          Row(children: [
+            Icon(ikonKategoria(d['kategoria']), size: 20, color: Kor.navy),
+            const SizedBox(width: 6),
+            Flexible(child: Text('${_naranKategoria(d['kategoria'])} · ${d['plat'] ?? ''}')),
+          ]),
           const SizedBox(height: 6),
           Text(d['estadu'] == 'order' ? t('estadu_order') : t('bele_bokin'),
               style: TextStyle(color: d['estadu'] == 'order' ? Kor.laranja : Kor.matak, fontWeight: FontWeight.w600)),
@@ -103,12 +107,22 @@ class _MapaHotuEkranState extends State<MapaHotuEkran> {
             style: const ButtonStyle(
               visualDensity: VisualDensity.compact,
               padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
+              iconSize: WidgetStatePropertyAll(16),
             ),
             segments: [
               ButtonSegment(value: 'hotu', label: Text(t('kategoria_hotu', 'Hotu'), style: const TextStyle(fontSize: 12.5))),
-              ButtonSegment(value: 'ojek_boot', label: Text(t('motor_boot'), style: const TextStyle(fontSize: 12.5))),
-              ButtonSegment(value: 'ojek', label: Text(t('motor_kiik'), style: const TextStyle(fontSize: 12.5))),
-              ButtonSegment(value: 'taksi', label: Text(t('jenis_taksi', 'Kareta'), style: const TextStyle(fontSize: 12.5))),
+              ButtonSegment(
+                  value: 'ojek_boot',
+                  icon: Icon(ikonKategoria('ojek_boot')),
+                  label: Text(t('motor_boot'), style: const TextStyle(fontSize: 12.5))),
+              ButtonSegment(
+                  value: 'ojek',
+                  icon: Icon(ikonKategoria('ojek')),
+                  label: Text(t('motor_kiik'), style: const TextStyle(fontSize: 12.5))),
+              ButtonSegment(
+                  value: 'taksi',
+                  icon: Icon(ikonKategoria('taksi')),
+                  label: Text(t('jenis_taksi', 'Kareta'), style: const TextStyle(fontSize: 12.5))),
             ],
             selected: {_kategoria},
             onSelectionChanged: (s) => setState(() => _kategoria = s.first),

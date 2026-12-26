@@ -458,8 +458,19 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                               color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1, fontSize: 13)),
                     ),
                   if (ime.jenis == 'ojek')
-                    Text(ime.tipuMotor == 'boot' ? t('motor_boot') : t('motor_kiik'),
-                        style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700, fontSize: 13)),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(ikonKategoria('ojek'), size: 17, color: Kor.navy),
+                      const SizedBox(width: 4),
+                      Text(ime.tipuMotor == 'boot' ? t('motor_boot') : t('motor_kiik'),
+                          style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700, fontSize: 13)),
+                    ])
+                  else if (ime.jenis == 'taksi')
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(ikonKategoria('taksi'), size: 17, color: Kor.navy),
+                      const SizedBox(width: 4),
+                      Text(t('jenis_taksi', 'Kareta'),
+                          style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700, fontSize: 13)),
+                    ]),
                 ]),
               ],
             ]),
