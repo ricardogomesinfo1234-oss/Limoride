@@ -73,7 +73,7 @@ class _MapaHotuEkranState extends State<MapaHotuEkran> {
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Row(children: [
-            Icon(ikonKategoria(d['kategoria']), size: 20, color: Kor.navy),
+            Icon(ikonKategoria(d['kategoria']), size: 20, color: Kor.navyTeks),
             const SizedBox(width: 6),
             Flexible(child: Text('${_naranKategoria(d['kategoria'])} · ${d['plat'] ?? ''}')),
           ]),

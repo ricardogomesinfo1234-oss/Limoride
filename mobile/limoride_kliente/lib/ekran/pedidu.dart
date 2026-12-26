@@ -180,7 +180,7 @@ class _PediduEkranState extends State<PediduEkran> {
   Widget _lina(String label, Widget valor) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 120, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.black87))),
+          SizedBox(width: 120, child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: Kor.teks))),
           Expanded(child: valor),
         ]),
       );
@@ -203,7 +203,7 @@ class _PediduEkranState extends State<PediduEkran> {
     }
     return Material(
       elevation: 10,
-      color: Colors.white,
+      color: Kor.kaixa,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20), children: [
         if (!kansela) PassuViajen(p.status),
@@ -217,7 +217,7 @@ class _PediduEkranState extends State<PediduEkran> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               p.status == 'simu' ? '${t('eta_ojek')} ${_rota.rota!.teks}' : '${t('rota_destinu')}: ${_rota.rota!.teks}',
-              style: const TextStyle(color: Colors.black54),
+              style: TextStyle(color: Kor.teksMamar),
             ),
           ),
         // Driver to'o ona fatin foti (hanesan web): prontu antar ba destinu ne'ebé tandai
@@ -225,15 +225,15 @@ class _PediduEkranState extends State<PediduEkran> {
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFD4EDDA), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFD4EDDA), const Color(0xFF12301F)), borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.check_circle, color: Kor.matak),
                 const SizedBox(width: 6),
                 Text(t('driver_to_o_titulu'),
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF155724))),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Kor.dk(const Color(0xFF155724), const Color(0xFFA7F3C4)))),
               ]),
-              Text(t('driver_to_o_foti'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF155724))),
+              Text(t('driver_to_o_foti'), textAlign: TextAlign.center, style: TextStyle(color: Kor.dk(const Color(0xFF155724), const Color(0xFFA7F3C4)))),
             ]),
           ),
         // Konta-tempu minutu 2 (hanesan web)
@@ -241,7 +241,7 @@ class _PediduEkranState extends State<PediduEkran> {
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFFFF3CD), const Color(0xFF3A2E10)), borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               Text('⏱ ${t('tempu_simu')} ${minutuSegundu(_resta)}',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
@@ -253,18 +253,18 @@ class _PediduEkranState extends State<PediduEkran> {
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFF8D7DA), borderRadius: BorderRadius.circular(10)),
-            child: Text('${t('multa_kliente_selu')} ${folin(p.multaHein)}', style: const TextStyle(color: Color(0xFF721C24))),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFF8D7DA), const Color(0xFF3A1517)), borderRadius: BorderRadius.circular(10)),
+            child: Text('${t('multa_kliente_selu')} ${folin(p.multaHein)}', style: TextStyle(color: Kor.dk(const Color(0xFF721C24), const Color(0xFFFECACA)))),
           ),
         // Kansela: se mak kansela, razaun, data + buka ojek seluk
         if (kansela)
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFF8D7DA), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFF8D7DA), const Color(0xFF3A1517)), borderRadius: BorderRadius.circular(10)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (p.kanselaHusiTeks.isNotEmpty)
-                Text('⊗ ${p.kanselaHusiTeks}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF721C24))),
+                Text('⊗ ${p.kanselaHusiTeks}', style: TextStyle(fontWeight: FontWeight.w800, color: Kor.dk(const Color(0xFF721C24), const Color(0xFFFECACA)))),
               if (p.kanselaRazaun.isNotEmpty) Text('${t('razaun')}: ${p.kanselaRazaun}'),
               if (p.kanselaHusiTeks.isEmpty) Text(t('driver_la_disponivel')),
               if (p.dataKansela.isNotEmpty) Text(p.dataKansela, style: const TextStyle(fontSize: 12)),
@@ -337,7 +337,7 @@ class _PediduEkranState extends State<PediduEkran> {
         if (p.multa > 0)
           _lina(t('multa_kansela'), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             MultaInfo(p),
-            if (p.kanselaHusiTeks.isNotEmpty) Text(p.kanselaHusiTeks, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            if (p.kanselaHusiTeks.isNotEmpty) Text(p.kanselaHusiTeks, style: TextStyle(fontSize: 12, color: Kor.teksMamar)),
           ])),
         _lina(t('data'), Text(p.data)),
         if (!p.ativu)

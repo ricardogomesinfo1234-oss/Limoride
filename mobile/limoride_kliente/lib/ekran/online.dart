@@ -87,7 +87,7 @@ class _DriverOnlineEkranState extends State<DriverOnlineEkran> {
                           Padding(
                             padding: const EdgeInsets.all(32),
                             child: Text(t('driver_online_mamuk'),
-                                textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+                                textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar)),
                           ),
                         ])
                       : ListView(
@@ -119,7 +119,7 @@ class _DriverOnlineEkranState extends State<DriverOnlineEkran> {
                 const SizedBox(height: 2),
                 Text(
                   '${t('kategoria_${d.kategoria}')}${d.taksi ? '' : ' · ${d.veikulu} · ${d.plat}'} · $km',
-                  style: const TextStyle(color: Colors.black54, fontSize: 12.5),
+                  style: TextStyle(color: Kor.teksMamar, fontSize: 12.5),
                 ),
                 if (!d.taksi) _tarifa(Tarifa.ba(d.kategoria)),
               ]),
@@ -140,11 +140,11 @@ class _DriverOnlineEkranState extends State<DriverOnlineEkran> {
                   width: 64,
                   height: 46,
                   child: k.foto.isEmpty
-                      ? const ColoredBox(color: Color(0xFFEEF0FB), child: Icon(Icons.directions_car, color: Colors.black38))
+                      ? ColoredBox(color: Kor.dk(const Color(0xFFEEF0FB), const Color(0xFF23263F)), child: Icon(Icons.directions_car, color: Kor.teksKinur))
                       : Image.network(k.foto,
                           fit: BoxFit.contain,
                           headers: Api.i.headers,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.directions_car, color: Colors.black38)),
+                          errorBuilder: (_, __, ___) => Icon(Icons.directions_car, color: Kor.teksKinur)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -152,7 +152,7 @@ class _DriverOnlineEkranState extends State<DriverOnlineEkran> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('#${k.numero} ${k.merek.isEmpty ? '-' : k.merek}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text('${k.plat} · ${k.kadeira} ${t('lbl_kadeira')}',
-                      style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
+                      style: TextStyle(color: Kor.teksMamar, fontSize: 12.5)),
                   _tarifa(k.tarifa ?? Tarifa.taksi),
                 ]),
               ),

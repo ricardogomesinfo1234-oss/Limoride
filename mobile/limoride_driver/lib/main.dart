@@ -17,6 +17,7 @@ Future<void> main() async {
   unawaited(Api.i.verifikaServer()); // server foun (domain rasik)? muda automátiku
   unawaited(PetaGoogle.karrega()); // peta Google (satelite foun liu) se server iha key
   await Lian.karrega();
+  await Tema.karrega(); // modu nakukun / naroman ne'ebé hili uluk
   FirebaseOptions? opsaun;
   try {
     opsaun = DefaultFirebaseOptions.currentPlatform;
@@ -55,13 +56,16 @@ class _DriverAppState extends State<DriverApp> {
     // Troka lian: aplikasaun tomak hakerek fali ho testu foun (hanesan web)
     return ValueListenableBuilder<String>(
       valueListenable: Lian.notifier,
-      builder: (context, lian, _) => MaterialApp(
-        navigatorKey: navKey,
-        title: 'LR Ojek Driver',
-        debugShowCheckedModeBanner: false,
-        theme: temaLimoride(),
-        // Klik notifikasaun: dashboard mak loke pedidu foun / viajen (polling kada segundu 3)
-        home: Api.i.tamaOna ? const DashboardEkran() : const LoginEkran(),
+      builder: (context, lian, _) => ValueListenableBuilder<bool>(
+        valueListenable: Tema.nakukun,
+        builder: (context, nakukun, _) => MaterialApp(
+          navigatorKey: navKey,
+          title: 'LR Ojek Driver',
+          debugShowCheckedModeBanner: false,
+          theme: temaLimoride(nakukun: nakukun),
+          // Klik notifikasaun: dashboard mak loke pedidu foun / viajen (polling kada segundu 3)
+          home: Api.i.tamaOna ? const DashboardEkran() : const LoginEkran(),
+        ),
       ),
     );
   }

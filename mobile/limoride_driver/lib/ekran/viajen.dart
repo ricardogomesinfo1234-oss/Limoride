@@ -240,7 +240,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
           child: Material(
             elevation: 4,
             borderRadius: BorderRadius.circular(12),
-            color: Colors.white,
+            color: Kor.kaixa,
             child: _instrusaun
                 ? ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 170),
@@ -262,7 +262,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
                               .map((s) => ListTile(
                                     dense: true,
                                     visualDensity: VisualDensity.compact,
-                                    leading: Icon(s.ikon, color: Kor.navy),
+                                    leading: Icon(s.ikon, color: Kor.navyTeks),
                                     title: Text(s.teks, style: const TextStyle(fontSize: 13)),
                                     trailing: Text(km(s.metru / 1000), style: const TextStyle(fontSize: 12)),
                                   ))
@@ -294,7 +294,7 @@ class _ViajenEkranState extends State<ViajenEkran> {
     final alvu = baDestinu ? p.destinu : p.foti;
     return Material(
       elevation: 10,
-      color: Colors.white,
+      color: Kor.kaixa,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20), children: [
         PassuViajen(p.status),
@@ -303,13 +303,13 @@ class _ViajenEkranState extends State<ViajenEkran> {
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFD4EDDA), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFD4EDDA), const Color(0xFF12301F)), borderRadius: BorderRadius.circular(10)),
             child: Row(children: [
               const Icon(Icons.check_circle, color: Kor.matak),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('${t('driver_to_o_titulu')} · ${t('driver_to_o_foti')}',
-                    style: const TextStyle(color: Color(0xFF155724), fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: Kor.dk(const Color(0xFF155724), const Color(0xFFA7F3C4)), fontWeight: FontWeight.w600)),
               ),
             ]),
           ),
@@ -328,20 +328,20 @@ class _ViajenEkranState extends State<ViajenEkran> {
                         : '${t('driver_ba_kliente')}${_rota.rota != null ? ' · ${_rota.rota!.teks}' : ''}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.black54),
+                style: TextStyle(color: Kor.teksMamar),
               ),
             ]),
           ),
-          Text(folin(p.tarifa), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Kor.navy)),
+          Text(folin(p.tarifa), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Kor.navyTeks)),
         ]),
         // Patokan kliente: hatudu bainhira driver ba foti (la presiza depois kliente sa'e)
         if (p.patokan.isNotEmpty && !baDestinu)
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFFFF3CD), const Color(0xFF3A2E10)), borderRadius: BorderRadius.circular(10)),
             child: Row(children: [
-              const Icon(Icons.signpost, color: Kor.navy),
+              Icon(Icons.signpost, color: Kor.navyTeks),
               const SizedBox(width: 8),
               Expanded(
                   child: Text('${t('patokan', 'Patokan')}: ${p.patokan}',
@@ -378,9 +378,9 @@ class _ViajenEkranState extends State<ViajenEkran> {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFF8D7DA), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFF8D7DA), const Color(0xFF3A1517)), borderRadius: BorderRadius.circular(10)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('${t('multa_driver_simu')} ${folin(p.multaHein)}', style: const TextStyle(color: Color(0xFF721C24))),
+              Text('${t('multa_driver_simu')} ${folin(p.multaHein)}', style: TextStyle(color: Kor.dk(const Color(0xFF721C24), const Color(0xFFFECACA)))),
               const SizedBox(height: 6),
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: Kor.matak),

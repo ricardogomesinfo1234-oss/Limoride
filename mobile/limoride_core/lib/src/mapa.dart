@@ -196,10 +196,10 @@ class ButaunSatelite extends StatelessWidget {
         valueListenable: TipuMapa.satelite,
         builder: (_, sat, __) => FloatingActionButton.small(
           heroTag: heroTag,
-          backgroundColor: sat ? Kor.navy : Colors.white,
+          backgroundColor: sat ? Kor.navy : Kor.kaixa,
           tooltip: sat ? t('mapa_normal', 'Mapa') : t('mapa_satelite', 'Satelite'),
           onPressed: TipuMapa.troka,
-          child: Icon(sat ? Icons.map : Icons.satellite_alt, color: sat ? Colors.white : Kor.navy),
+          child: Icon(sat ? Icons.map : Icons.satellite_alt, color: sat ? Colors.white : Kor.navyTeks),
         ),
       );
 }

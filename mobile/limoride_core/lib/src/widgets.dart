@@ -35,7 +35,7 @@ class MenuOkos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Kor.kaixa,
       elevation: 10,
       child: SafeArea(
         top: false,

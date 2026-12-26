@@ -54,7 +54,7 @@ class _NotifikasaunEkranState extends State<NotifikasaunEkran> {
           else if (_notif.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(t('la_iha_notifikasaun'), style: const TextStyle(color: Colors.black54)),
+              child: Text(t('la_iha_notifikasaun'), style: TextStyle(color: Kor.teksMamar)),
             )
           else
             Card(
@@ -62,7 +62,7 @@ class _NotifikasaunEkranState extends State<NotifikasaunEkran> {
                 children: _notif
                     .map((n) => ListTile(
                           leading: Icon(n['kansela'] == true ? Icons.cancel : Icons.notifications,
-                              color: n['kansela'] == true ? Kor.mean : Kor.navy),
+                              color: n['kansela'] == true ? Kor.mean : Kor.navyTeks),
                           title: Text('${n['teks']}', style: const TextStyle(fontSize: 14)),
                           subtitle: Text('${n['data']}'),
                           trailing: n['foun'] == true

@@ -243,7 +243,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
           ...opsaun.entries.map((e) => ListTile(
                 leading: Icon(e.value.$2, color: e.value.$3),
                 title: Text(e.value.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
-                trailing: _status == e.key ? const Icon(Icons.radio_button_checked, color: Kor.navy) : null,
+                trailing: _status == e.key ? Icon(Icons.radio_button_checked, color: Kor.navyTeks) : null,
                 onTap: () => Navigator.pop(ctx, e.key),
               )),
           const SizedBox(height: 8),
@@ -352,7 +352,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
   Widget _kaixa(Widget child, {String? titulu, IconData? ikon, Widget? okos}) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Kor.kaixa,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 1))],
       ),
@@ -360,10 +360,10 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (titulu != null)
           Container(
-            color: const Color(0xFFE8E9F5),
+            color: Kor.dk(const Color(0xFFE8E9F5), const Color(0xFF23263F)),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
-              Icon(ikon, color: Kor.navy, size: 20),
+              Icon(ikon, color: Kor.navyTeks, size: 20),
               const SizedBox(width: 8),
               Text(titulu, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Kor.navyNakukun)),
             ]),
@@ -406,11 +406,11 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: ime == null || ime.foto.isEmpty
-                    ? const Icon(Icons.two_wheeler, size: 48, color: Kor.navy)
+                    ? Icon(Icons.two_wheeler, size: 48, color: Kor.navyTeks)
                     : Image.network(ime.foto,
                         headers: Api.i.headers,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 48, color: Kor.navy)),
+                        errorBuilder: (_, __, ___) => Icon(Icons.person, size: 48, color: Kor.navyTeks)),
               ),
               Positioned(
                 right: 0,
@@ -444,7 +444,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text('${ime.viajenTinan} ${t('rankin_viajen')} ${DateTime.now().year}',
-                        overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                        overflow: TextOverflow.ellipsis, style: TextStyle(color: Kor.teksMamar, fontSize: 13)),
                   ),
                 ]),
                 const SizedBox(height: 5),
@@ -459,17 +459,17 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
                     ),
                   if (ime.jenis == 'ojek')
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(ikonKategoria(ime.tipuMotor == 'boot' ? 'ojek_boot' : 'ojek'), size: 18, color: Kor.navy),
+                      Icon(ikonKategoria(ime.tipuMotor == 'boot' ? 'ojek_boot' : 'ojek'), size: 18, color: Kor.navyTeks),
                       const SizedBox(width: 4),
                       Text(ime.tipuMotor == 'boot' ? t('motor_boot') : t('motor_kiik'),
-                          style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700, fontSize: 13)),
+                          style: TextStyle(color: Kor.navyTeks, fontWeight: FontWeight.w700, fontSize: 13)),
                     ])
                   else if (ime.jenis == 'taksi')
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(ikonKategoria('taksi'), size: 17, color: Kor.navy),
+                      Icon(ikonKategoria('taksi'), size: 17, color: Kor.navyTeks),
                       const SizedBox(width: 4),
                       Text(t('jenis_taksi', 'Kareta'),
-                          style: const TextStyle(color: Kor.navy, fontWeight: FontWeight.w700, fontSize: 13)),
+                          style: TextStyle(color: Kor.navyTeks, fontWeight: FontWeight.w700, fontSize: 13)),
                     ]),
                 ]),
               ],
@@ -481,7 +481,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             width: double.infinity,
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFFFF3CD), const Color(0xFF3A2E10)), borderRadius: BorderRadius.circular(8)),
             child: Text('${t('lbl_deskrisaun_halangan')}: ${ime?.deskrisaunHalangan ?? ''}'),
           ),
         const SizedBox(height: 12),
@@ -539,14 +539,14 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         ]),
         const SizedBox(height: 6),
         Row(children: [
-          const Icon(Icons.gps_fixed, size: 16, color: Colors.black54),
+          Icon(Icons.gps_fixed, size: 16, color: Kor.teksMamar),
           const SizedBox(width: 6),
-          Expanded(child: Text(gpsTeks, style: const TextStyle(color: Colors.black54, fontSize: 13))),
+          Expanded(child: Text(gpsTeks, style: TextStyle(color: Kor.teksMamar, fontSize: 13))),
           TextButton.icon(
             onPressed: _muda ? null : _statusOjek,
             style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
-            icon: const Icon(Icons.monitor_heart, color: Kor.navy, size: 18),
-            label: Text(t('menu_status'), style: const TextStyle(color: Kor.navy, fontSize: 13)),
+            icon: Icon(Icons.monitor_heart, color: Kor.navyTeks, size: 18),
+            label: Text(t('menu_status'), style: TextStyle(color: Kor.navyTeks, fontSize: 13)),
           ),
         ]),
         const SizedBox(height: 8),
@@ -617,7 +617,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             top: 10,
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Kor.kaixa,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: Colors.black26),
               ),
@@ -639,9 +639,9 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
             bottom: 10,
             child: FloatingActionButton.small(
               heroTag: 'hau-driver',
-              backgroundColor: Colors.white,
+              backgroundColor: Kor.kaixa,
               onPressed: () => hau == null ? null : _mapa.move(hau, 16),
-              child: const Icon(Icons.my_location, color: Kor.navy),
+              child: Icon(Icons.my_location, color: Kor.navyTeks),
             ),
           ),
         ]),
@@ -656,7 +656,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
       lista.isEmpty
           ? Padding(
               padding: const EdgeInsets.all(18),
-              child: Text(t('la_iha_pedidu_ativu'), style: const TextStyle(color: Colors.black54)),
+              child: Text(t('la_iha_pedidu_ativu'), style: TextStyle(color: Kor.teksMamar)),
             )
           : Column(children: lista.map(_lianPedidu).toList()),
       titulu: t('pedidu_ativu'),
@@ -674,7 +674,7 @@ class _DashboardEkranState extends State<DashboardEkran> with WidgetsBindingObse
         ]),
         const SizedBox(height: 4),
         Text('${p.destinuNaran.isEmpty ? '-' : p.destinuNaran} · ${km(p.distansiaTotalKm)} · ${folin(p.tarifa)}',
-            style: const TextStyle(color: Colors.black54)),
+            style: TextStyle(color: Kor.teksMamar)),
         if (p.patokan.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),

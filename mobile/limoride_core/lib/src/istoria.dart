@@ -76,12 +76,12 @@ class _IstoriaEkranState extends State<IstoriaEkran> {
                 Container(
                   margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: const Color(0xFFF8D7DA), borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: Kor.dk(const Color(0xFFF8D7DA), const Color(0xFF3A1517)), borderRadius: BorderRadius.circular(10)),
                   child: Row(children: [
                     const Icon(Icons.warning_amber, color: Kor.mean),
                     const SizedBox(width: 8),
                     Expanded(child: Text('${t('multa_deve_lista')} -${folin(widget.multaDeve)}',
-                        style: const TextStyle(color: Color(0xFF721C24), fontWeight: FontWeight.w600))),
+                        style: TextStyle(color: Kor.dk(const Color(0xFF721C24), const Color(0xFFFECACA)), fontWeight: FontWeight.w600))),
                   ]),
                 ),
               // Buka (hanesan tabela web)
@@ -102,7 +102,7 @@ class _IstoriaEkranState extends State<IstoriaEkran> {
                         padding: const EdgeInsets.all(12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
-                            Text('#${p.id}', style: const TextStyle(color: Colors.black45, fontWeight: FontWeight.w700)),
+                            Text('#${p.id}', style: TextStyle(color: Kor.teksKinur, fontWeight: FontWeight.w700)),
                             const SizedBox(width: 8),
                             Container(width: 10, height: 10,
                                 decoration: BoxDecoration(color: korHex(p.driverKor, Kor.navy), shape: BoxShape.circle)),
@@ -119,7 +119,7 @@ class _IstoriaEkranState extends State<IstoriaEkran> {
                           Text('${t('distansia')}: ${p.distansiaTotalKm.toStringAsFixed(2)} km (${p.tipuViajenTeks}) · '
                               '${t('tarifa')}: ${folin(p.tarifa)}'),
                           Row(children: [
-                            Expanded(child: Text(p.data, style: const TextStyle(color: Colors.black45, fontSize: 12.5))),
+                            Expanded(child: Text(p.data, style: TextStyle(color: Kor.teksKinur, fontSize: 12.5))),
                             MultaInfo(p),
                           ]),
                         ]),

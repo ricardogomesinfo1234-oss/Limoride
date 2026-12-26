@@ -18,7 +18,7 @@ class _DepozituEkranState extends State<DepozituEkran> {
     final estilu = TextStyle(
         fontSize: ulun ? 11 : 13,
         fontWeight: ulun ? FontWeight.w700 : FontWeight.w500,
-        color: ulun ? Colors.black54 : null);
+        color: ulun ? Kor.teksMamar : null);
     Widget sel(String teks, {int flex = 2, TextAlign align = TextAlign.right, TextStyle? st}) =>
         Expanded(flex: flex, child: Text(teks, textAlign: align, style: st ?? estilu));
     return Container(
@@ -40,7 +40,7 @@ class _DepozituEkranState extends State<DepozituEkran> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
             child: Column(children: [
-              Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
+              Text(label, textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar, fontSize: 12.5)),
               const SizedBox(height: 4),
               Text(valor, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: kor)),
             ]),
@@ -129,7 +129,7 @@ class _DepozituEkranState extends State<DepozituEkran> {
                     TextSpan(
                         text: folin(folinViajen),
                         style: const TextStyle(color: Kor.mean, fontWeight: FontWeight.w800)),
-                    TextSpan(text: '\n${t('rekap_formula')}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                    TextSpan(text: '\n${t('rekap_formula')}', style: TextStyle(color: Kor.teksMamar, fontSize: 12)),
                   ])),
                 ),
               const SizedBox(height: 6),

@@ -86,23 +86,23 @@ class _KodiguEkranState extends State<KodiguEkran> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Icon(Icons.mark_email_read, size: 72, color: Kor.navy),
+          Icon(Icons.mark_email_read, size: 72, color: Kor.navyTeks),
           const SizedBox(height: 12),
           Text(t('kodigu_haruka_ba'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
           Text(widget.email, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text('${t('kodigu_validu_ba')} ${minutuSegundu(_validu)}',
-              textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+              textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar)),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFFFF3CD), const Color(0xFF3A2E10)), borderRadius: BorderRadius.circular(10)),
             child: Row(children: [
-              const Icon(Icons.warning_amber_rounded, color: Color(0xFF856404)),
+              Icon(Icons.warning_amber_rounded, color: Kor.dk(const Color(0xFF856404), const Color(0xFFFDE68A))),
               const SizedBox(width: 8),
               Expanded(
                   child: Text(t('kodigu_haree_spam'),
-                      style: const TextStyle(color: Color(0xFF856404), fontSize: 13))),
+                      style: TextStyle(color: Kor.dk(const Color(0xFF856404), const Color(0xFFFDE68A)), fontSize: 13))),
             ]),
           ),
           const SizedBox(height: 22),

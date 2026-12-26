@@ -65,7 +65,7 @@ class UpdateDialog extends StatelessWidget {
     return PopScope(
       canPop: !tenke,
       child: AlertDialog(
-        icon: const Icon(Icons.system_update, size: 44, color: Kor.navy),
+        icon: Icon(Icons.system_update, size: 44, color: Kor.navyTeks),
         title: Text(t('apl_update_titulu', 'Versaun foun iha ona')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('$versaunAgora  →  ${dadus['versaun']}', style: const TextStyle(fontWeight: FontWeight.w800)),

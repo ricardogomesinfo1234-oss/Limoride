@@ -151,7 +151,7 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
                 const SizedBox(height: 10),
                 Center(
                   child: Text(folin(p.tarifa),
-                      style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Kor.navy)),
+                      style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Kor.navyTeks)),
                 ),
               ]),
             ),
@@ -198,9 +198,9 @@ class _PediduFounEkranState extends State<PediduFounEkran> {
   Widget _lina(IconData ikon, String label, String valor) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
-          Icon(ikon, color: Kor.navy, size: 22),
+          Icon(ikon, color: Kor.navyTeks, size: 22),
           const SizedBox(width: 10),
-          Text('$label: ', style: const TextStyle(color: Colors.black54, fontSize: 15)),
+          Text('$label: ', style: TextStyle(color: Kor.teksMamar, fontSize: 15)),
           Expanded(child: Text(valor, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
         ]),
       );

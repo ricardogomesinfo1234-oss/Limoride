@@ -55,7 +55,7 @@ class _TrokaPasswordEkranState extends State<TrokaPasswordEkran> {
           Container(
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Kor.dk(const Color(0xFFFFF3CD), const Color(0xFF3A2E10)), borderRadius: BorderRadius.circular(12)),
             child: Text(t('tenke_troka_password')),
           ),
         _kampu(0, _tuan, t('lbl_old_password')),

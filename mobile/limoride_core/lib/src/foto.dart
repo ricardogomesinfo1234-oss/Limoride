@@ -15,12 +15,12 @@ Future<String?> hiliFoto(BuildContext context, {required String titulu}) async {
           child: Text(titulu, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         ),
         ListTile(
-          leading: const Icon(Icons.photo_camera, color: Kor.navy),
+          leading: Icon(Icons.photo_camera, color: Kor.navyTeks),
           title: Text(t('foto_driver_kamera', 'Foti ho kamera')),
           onTap: () => Navigator.pop(ctx, ImageSource.camera),
         ),
         ListTile(
-          leading: const Icon(Icons.photo_library, color: Kor.navy),
+          leading: Icon(Icons.photo_library, color: Kor.navyTeks),
           title: Text(t('chat_galeria', 'Hili foto husi galeria')),
           onTap: () => Navigator.pop(ctx, ImageSource.gallery),
         ),

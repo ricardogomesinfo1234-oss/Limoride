@@ -164,11 +164,11 @@ class _TamaEkranState extends State<TamaEkran> {
             const Align(alignment: Alignment.topRight, child: TrokaLianButaun()),
             const Logo(size: 180),
             const SizedBox(height: 10),
-            const Text('OJEK ONLINE',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Kor.navy, letterSpacing: 1)),
+            Text('OJEK ONLINE',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Kor.navyTeks, letterSpacing: 1)),
             const SizedBox(height: 10),
             TabBar(
-              labelColor: Kor.navy,
+              labelColor: Kor.navyTeks,
               indicatorColor: Kor.laranja,
               labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               tabs: [Tab(text: t('tab_tama')), Tab(text: t('menu_daftar_kliente'))],  // Login uluk, depois Rejistu
@@ -179,7 +179,7 @@ class _TamaEkranState extends State<TamaEkran> {
                 SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(t('tama_instrusaun'), style: const TextStyle(color: Colors.black54)),
+                    Text(t('tama_instrusaun'), style: TextStyle(color: Kor.teksMamar)),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _emailTama,
@@ -209,7 +209,7 @@ class _TamaEkranState extends State<TamaEkran> {
                   child: Form(
                     key: _formRejistu,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(t('rejistu_instrusaun'), style: const TextStyle(color: Colors.black54)),
+                      Text(t('rejistu_instrusaun'), style: TextStyle(color: Kor.teksMamar)),
                       const SizedBox(height: 14),
                       TextFormField(
                         controller: _naran,

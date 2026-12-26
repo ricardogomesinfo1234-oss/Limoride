@@ -19,14 +19,25 @@ class TrokaLianButaun extends StatelessWidget {
     return PopupMenuButton<String>(
       tooltip: 'Lian',
       icon: const Icon(Icons.language),
-      onSelected: Lian.troka,
-      itemBuilder: (_) => Lian.lista
-          .map((l) => CheckedPopupMenuItem<String>(
-                value: l['kodigu']!,
-                checked: Lian.kodigu == l['kodigu'],
-                child: Text(l['naran']!),
-              ))
-          .toList(),
+      onSelected: (v) => v == '_tema' ? Tema.troka() : Lian.troka(v),
+      itemBuilder: (ctx) => [
+        ...Lian.lista.map((l) => CheckedPopupMenuItem<String>(
+              value: l['kodigu']!,
+              checked: Lian.kodigu == l['kodigu'],
+              child: Text(l['naran']!),
+            )),
+        const PopupMenuDivider(),
+        // Modu nakukun / naroman (hanesan butaun lua / loron iha web)
+        PopupMenuItem<String>(
+          value: '_tema',
+          child: Row(children: [
+            Icon(Tema.nakukun.value ? Icons.light_mode : Icons.dark_mode,
+                size: 20, color: Theme.of(ctx).colorScheme.onSurface),
+            const SizedBox(width: 12),
+            Text(t('tema_troka', 'Modu nakukun / naroman')),
+          ]),
+        ),
+      ],
     );
   }
 }

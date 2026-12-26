@@ -74,7 +74,7 @@ class _KoinEkranState extends State<KoinEkran> {
       body: d == null
           ? const Center(child: CircularProgressIndicator())
           : d['ativu'] != true
-              ? Center(child: Text(t('koin_status_la_ativu'), style: const TextStyle(color: Colors.black54)))
+              ? Center(child: Text(t('koin_status_la_ativu'), style: TextStyle(color: Kor.teksMamar)))
               : RefreshIndicator(
                   onRefresh: _karrega,
                   child: ListView(
@@ -82,15 +82,15 @@ class _KoinEkranState extends State<KoinEkran> {
                     children: [
                       _viajen(d),
                       if (d['nakonu_hotu'] == true)
-                        _banner(Icons.emoji_events, t('premiu_nakonu_hotu'), const Color(0xFFDCFCE7), const Color(0xFF166534)),
+                        _banner(Icons.emoji_events, t('premiu_nakonu_hotu'), Kor.dk(const Color(0xFFDCFCE7), const Color(0xFF12301F)), Kor.dk(const Color(0xFF166534), const Color(0xFF86EFAC))),
                       for (final n in (d['pendente'] as List))
-                        _banner(Icons.hourglass_top, '${t('premiu_hein_entrega')}: $n', const Color(0xFFFFF3CD),
-                            const Color(0xFF92400E)),
+                        _banner(Icons.hourglass_top, '${t('premiu_hein_entrega')}: $n', Kor.dk(const Color(0xFFFFF3CD), const Color(0xFF3A2E10)),
+                            Kor.dk(const Color(0xFF92400E), const Color(0xFFFDBA74))),
                       _titulu(Icons.emoji_events, t('menu_koin')),
                       if ((d['premiu'] as List).isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Text(t('premiu_mamuk'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+                          child: Text(t('premiu_mamuk'), textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar)),
                         )
                       else
                         for (final (i, p) in (d['premiu'] as List).indexed) _premiu((p as Map).cast(), i + 1, d),
@@ -100,7 +100,7 @@ class _KoinEkranState extends State<KoinEkran> {
                             ? Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Text(t('premiu_hetan_mamuk'), textAlign: TextAlign.center,
-                                    style: const TextStyle(color: Colors.black54)),
+                                    style: TextStyle(color: Kor.teksMamar)),
                               )
                             : Column(children: [
                                 for (final h in (d['hetan'] as List))
@@ -152,9 +152,9 @@ class _KoinEkranState extends State<KoinEkran> {
   Widget _titulu(IconData ikon, String teks) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
         child: Row(children: [
-          Icon(ikon, size: 20, color: Kor.navy),
+          Icon(ikon, size: 20, color: Kor.navyTeks),
           const SizedBox(width: 6),
-          Text(teks, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: Kor.navy)),
+          Text(teks, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: Kor.navyTeks)),
         ]),
       );
 
@@ -184,11 +184,11 @@ class _KoinEkranState extends State<KoinEkran> {
               width: 68,
               height: 68,
               child: '${p['foto']}'.isEmpty
-                  ? const ColoredBox(color: Color(0xFFEEF0FB), child: Icon(Icons.card_giftcard, color: Colors.black38))
+                  ? ColoredBox(color: Kor.dk(const Color(0xFFEEF0FB), const Color(0xFF23263F)), child: Icon(Icons.card_giftcard, color: Kor.teksKinur))
                   : Image.network('${p['foto']}',
                       fit: BoxFit.cover,
                       headers: Api.i.headers,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.card_giftcard, color: Colors.black38)),
+                      errorBuilder: (_, __, ___) => Icon(Icons.card_giftcard, color: Kor.teksKinur)),
             ),
           ),
           const SizedBox(width: 10),
@@ -199,7 +199,7 @@ class _KoinEkranState extends State<KoinEkran> {
               ]),
               Text('$orden. ${p['naran']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               if ('${p['deskrisaun'] ?? ''}'.isNotEmpty)
-                Text('${p['deskrisaun']}', style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
+                Text('${p['deskrisaun']}', style: TextStyle(color: Kor.teksMamar, fontSize: 12.5)),
               const SizedBox(height: 3),
               Text(
                 '$viajen / ${p['viajen']} ${t('premiu_viajen')}'
@@ -216,7 +216,7 @@ class _KoinEkranState extends State<KoinEkran> {
               child: Text(t('premiu_foti')),
             )
           else
-            const Icon(Icons.lock, color: Colors.black38),
+            Icon(Icons.lock, color: Kor.teksKinur),
         ]),
       ),
     );

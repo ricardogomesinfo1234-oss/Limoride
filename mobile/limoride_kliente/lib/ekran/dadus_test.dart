@@ -88,7 +88,7 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(12, 10, 12, 16 + MediaQuery.of(context).padding.bottom),
                 children: [
-                  Text(t('dadus_test_hp_esplika'), style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                  Text(t('dadus_test_hp_esplika'), style: TextStyle(color: Kor.teksMamar, fontSize: 13)),
                   const SizedBox(height: 10),
                   _kalkula(),
                   _titulu(Icons.event_seat, t('dadus_test_tarifa_kadeira')),
@@ -112,7 +112,7 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
                     onPressed: _haruka ? null : _online,
                   ),
                   const SizedBox(height: 4),
-                  Text(t('dadus_test_online_esplika'), style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                  Text(t('dadus_test_online_esplika'), style: TextStyle(color: Kor.teksMamar, fontSize: 12)),
                   const SizedBox(height: 8),
                   for (final d in (_dadus!['driver'] as List)) _kartaunDriver((d as Map).cast()),
                 ],
@@ -124,9 +124,9 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
   Widget _titulu(IconData ikon, String teks) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
         child: Row(children: [
-          Icon(ikon, size: 18, color: Kor.navy),
+          Icon(ikon, size: 18, color: Kor.navyTeks),
           const SizedBox(width: 6),
-          Expanded(child: Text(teks, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Kor.navy))),
+          Expanded(child: Text(teks, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Kor.navyTeks))),
         ]),
       );
 
@@ -135,7 +135,7 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
     final km = double.tryParse(_kmKalkula.text.replaceAll(',', '.'));
     final lista = [..._kategoria, ..._merek, ..._jeral];
     return Card(
-      color: const Color(0xFFEFF6FF),
+      color: Kor.dk(const Color(0xFFEFF6FF), const Color(0xFF17243D)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -193,7 +193,7 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
             ]),
-            Text(k.tabela.teks(), style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
+            Text(k.tabela.teks(), style: TextStyle(color: Kor.teksMamar, fontSize: 12.5)),
             const SizedBox(height: 6),
             _kmFolin(k.tabela),
           ]),
@@ -207,7 +207,7 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(color: Kor.fundu, borderRadius: BorderRadius.circular(8)),
             child: Text.rich(TextSpan(children: [
-              TextSpan(text: '${TabelaTarifa.km(km)} km  ', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              TextSpan(text: '${TabelaTarifa.km(km)} km  ', style: TextStyle(fontSize: 12, color: Kor.teksMamar)),
               TextSpan(text: _dolar(tabela.folin(km)), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
             ])),
           ),
@@ -224,7 +224,7 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
         padding: const EdgeInsets.all(10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Icon(d['tipu'] == 'kareta' ? Icons.local_taxi : Icons.two_wheeler, color: Kor.navy),
+            Icon(d['tipu'] == 'kareta' ? Icons.local_taxi : Icons.two_wheeler, color: Kor.navyTeks),
             const SizedBox(width: 8),
             Expanded(child: Text('${d['naran']}', style: const TextStyle(fontWeight: FontWeight.w800))),
             Container(
@@ -245,7 +245,7 @@ class _DadusTestEkranState extends State<DadusTestEkran> {
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                 ),
                 Text('${t('dadus_test_tarifa')}: ${k['tarifa_naran']} (${tabela.teks()})',
-                    style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                    style: TextStyle(color: Kor.teksMamar, fontSize: 12)),
                 const SizedBox(height: 4),
                 _kmFolin(tabela),
               ]);

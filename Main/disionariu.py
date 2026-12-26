@@ -4,6 +4,7 @@ DATA = [
     ('menu_mapa', 'Mapa Ojek', 'Peta Ojek', 'Ojek Map', 'Mapa de Ojek'),
     ('menu_login', 'Tama (Login)', 'Masuk (Login)', 'Login', 'Entrar'),
     ('menu_sai', 'Sai (Logout)', 'Keluar (Logout)', 'Logout', 'Sair'),
+    ('tema_troka', 'Modu nakukun / naroman', 'Mode gelap / terang', 'Dark / light mode', 'Modo escuro / claro'),
     ('menu_akun', 'Konta', 'Akun', 'Account', 'Conta'),
     ('menu_daftar_kliente', 'Rejistu Kliente', 'Daftar Klien', 'Register as Customer', 'Registar Cliente'),
     ('menu_daftar_driver', 'Rejistu Driver Ojek', 'Daftar Driver Ojek', 'Register as Ojek Driver', 'Registar Motorista de Ojek'),

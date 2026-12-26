@@ -40,9 +40,9 @@ class _ChatListaEkranState extends State<ChatListaEkran> {
                 Padding(
                   padding: const EdgeInsets.all(40),
                   child: Column(children: [
-                    const Icon(Icons.forum_outlined, size: 48, color: Colors.black38),
+                    Icon(Icons.forum_outlined, size: 48, color: Kor.teksKinur),
                     const SizedBox(height: 8),
-                    Text(t('chat_lista_mamuk'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+                    Text(t('chat_lista_mamuk'), textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar)),
                   ]),
                 ),
               ]);
@@ -54,14 +54,14 @@ class _ChatListaEkranState extends State<ChatListaEkran> {
                 final c = lista[i];
                 final foun = (c['foun'] as num?)?.toInt() ?? 0;
                 return ListTile(
-                  tileColor: Colors.white,
+                  tileColor: Kor.kaixa,
                   leading: FotoRede('${c['foto']}', size: 46),
                   title: Row(children: [
                     Expanded(child: Text('${c['naran']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    Text('${c['ora']}', style: const TextStyle(fontSize: 12, color: Colors.black45)),
+                    Text('${c['ora']}', style: TextStyle(fontSize: 12, color: Kor.teksKinur)),
                   ]),
                   subtitle: Row(children: [
-                    if (c['ita'] == true) const Icon(Icons.done, size: 15, color: Colors.black45),
+                    if (c['ita'] == true) Icon(Icons.done, size: 15, color: Kor.teksKinur),
                     Expanded(child: Text('${c['teks']}', maxLines: 1, overflow: TextOverflow.ellipsis)),
                     if (foun > 0)
                       Container(

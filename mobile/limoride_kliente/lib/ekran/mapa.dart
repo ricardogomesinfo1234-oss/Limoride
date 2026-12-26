@@ -193,7 +193,7 @@ class _MapaEkranState extends State<MapaEkran> {
             FotoRede(d.foto, size: 96, ikon: d.taksi ? Icons.local_taxi : Icons.two_wheeler, kor: Kor.matak),
             const SizedBox(height: 10),
             Text(d.naran, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            Text('${d.veikulu} · ${d.plat}', style: const TextStyle(color: Colors.black54)),
+            Text('${d.veikulu} · ${d.plat}', style: TextStyle(color: Kor.teksMamar)),
             if (!d.taksi) Padding(padding: const EdgeInsets.only(top: 4), child: _labelMotor(d)),
             const SizedBox(height: 6),
             Bintang(d.bintang, size: 18),
@@ -204,7 +204,7 @@ class _MapaEkranState extends State<MapaEkran> {
             ]),
             const SizedBox(height: 6),
             Text(t('otomatiku_info'),
-                textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar, fontSize: 13)),
           ]),
           actions: [
             if (lista.length > 1)
@@ -318,7 +318,7 @@ class _MapaEkranState extends State<MapaEkran> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
-                    color: const Color(0xFFF3F4F6),
+                    color: Kor.dk(const Color(0xFFF3F4F6), const Color(0xFF23263F)),
                     child: Image.network(d.fotoMotor,
                         headers: Api.i.headers,
                         height: 150,
@@ -335,7 +335,7 @@ class _MapaEkranState extends State<MapaEkran> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(d.naran, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                    Text('${d.veikulu} · ${d.plat}', style: const TextStyle(color: Colors.black54)),
+                    Text('${d.veikulu} · ${d.plat}', style: TextStyle(color: Kor.teksMamar)),
                     if (!d.taksi) ...[const SizedBox(height: 3), _labelMotor(d)],
                     Bintang(d.bintang),
                   ]),
@@ -349,7 +349,7 @@ class _MapaEkranState extends State<MapaEkran> {
               if (!h.bele)
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: Kor.dk(const Color(0xFFFFF3CD), const Color(0xFF3A2E10)), borderRadius: BorderRadius.circular(8)),
                   child: Text(t('driver_la_disponivel')),
                 )
               else if (d.taksi)
@@ -373,7 +373,7 @@ class _MapaEkranState extends State<MapaEkran> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFF4F6FB),
+      backgroundColor: Kor.dk(const Color(0xFFF4F6FB), const Color(0xFF10121C)),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
@@ -384,15 +384,15 @@ class _MapaEkranState extends State<MapaEkran> {
             padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.of(ctx).padding.bottom),
             children: [
               Row(children: [
-                const Icon(Icons.local_taxi, color: Kor.navy, size: 28),
+                Icon(Icons.local_taxi, color: Kor.navyTeks, size: 28),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('${t('hili_kareta', 'Hili Kareta')} · ${d.naran}',
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Kor.navy)),
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Kor.navyTeks)),
                 ),
               ]),
               const SizedBox(height: 4),
-              Text(t('hili_kareta_esplika'), style: const TextStyle(color: Colors.black54)),
+              Text(t('hili_kareta_esplika'), style: TextStyle(color: Kor.teksMamar)),
               ..._kartaunKareta(d, fecha: () => Navigator.pop(ctx)),
             ]),
       ),
@@ -417,8 +417,8 @@ class _MapaEkranState extends State<MapaEkran> {
       return Container(
         margin: const EdgeInsets.only(top: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE3E6F3), width: 1.5),
+          color: Kor.kaixa,
+          border: Border.all(color: Kor.dk(const Color(0xFFE3E6F3), const Color(0xFF343852)), width: 1.5),
           borderRadius: BorderRadius.circular(14),
           boxShadow: const [BoxShadow(color: Color(0x101C1C5E), blurRadius: 10, offset: Offset(0, 3))],
         ),
@@ -437,7 +437,7 @@ class _MapaEkranState extends State<MapaEkran> {
                     Container(
                       width: 112,
                       height: 84,
-                      color: const Color(0xFFEEF0FB),
+                      color: Kor.dk(const Color(0xFFEEF0FB), const Color(0xFF23263F)),
                       child: k.foto.isEmpty
                           ? ikonKareta
                           : Image.network(k.foto,
@@ -462,7 +462,7 @@ class _MapaEkranState extends State<MapaEkran> {
                     Text(k.merek.isEmpty ? '-' : k.merek,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Kor.navy)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Kor.navyTeks)),
                     const SizedBox(height: 4),
                     Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       Container(
@@ -474,9 +474,9 @@ class _MapaEkranState extends State<MapaEkran> {
                       ),
                       if (k.kadeira > 0)
                         Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.event_seat, size: 15, color: Colors.black54),
+                          Icon(Icons.event_seat, size: 15, color: Kor.teksMamar),
                           Text(' ${k.kadeira} ${t('lbl_kadeira', 'Kadeira')}',
-                              style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                              style: TextStyle(color: Kor.teksMamar, fontSize: 13)),
                         ]),
                     ]),
                     if (total != null) ...[
@@ -484,7 +484,7 @@ class _MapaEkranState extends State<MapaEkran> {
                       Text.rich(TextSpan(children: [
                         TextSpan(
                             text: '${t('total_selu')} (${kmD!.toStringAsFixed(2)} km): ',
-                            style: const TextStyle(fontSize: 13, color: Colors.black87)),
+                            style: TextStyle(fontSize: 13, color: Kor.teks)),
                         TextSpan(
                             text: folin(total),
                             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.black)),
@@ -568,9 +568,9 @@ class _MapaEkranState extends State<MapaEkran> {
         visualDensity: VisualDensity.compact,
         selectedColor: Kor.navy,
         label: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ikonKategoria('taksi'), size: 26, color: hili ? Colors.white : Kor.navy),
+          Icon(ikonKategoria('taksi'), size: 26, color: hili ? Colors.white : Kor.navyTeks),
           const SizedBox(height: 2),
-          Text('$naran ($n)', style: TextStyle(fontWeight: FontWeight.w700, color: hili ? Colors.white : Kor.navy)),
+          Text('$naran ($n)', style: TextStyle(fontWeight: FontWeight.w700, color: hili ? Colors.white : Kor.navyTeks)),
         ]),
         onSelected: (_) {
           setState(() {
@@ -586,10 +586,10 @@ class _MapaEkranState extends State<MapaEkran> {
       padding: const EdgeInsets.only(top: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(t('hili_naran_kareta', 'Hili naran kareta (online agora) atu haree iha mapa:'),
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+            style: TextStyle(fontSize: 12.5, color: Kor.teksMamar)),
         const SizedBox(height: 4),
         if (total == 0 && _karetaNaran.isEmpty)
-          Text(t('la_iha_kareta_online', 'Agora la iha kareta online.'), style: const TextStyle(color: Colors.black54))
+          Text(t('la_iha_kareta_online', 'Agora la iha kareta online.'), style: TextStyle(color: Kor.teksMamar))
         else
           Wrap(spacing: 6, runSpacing: 6, children: [
             chip('', t('kareta_hotu', 'Kareta hotu'), total),
@@ -677,7 +677,7 @@ class _MapaEkranState extends State<MapaEkran> {
                     : ladiak
                         ? t('gps_ladiak', "Sinál GPS la di'ak. Dada pontu azul ba ita-nia fatin loos.")
                         : t('foti_dada_app', 'Pontu azul = fatin foti. Kaer (tahan) depois dada se la loos.'),
-                style: TextStyle(fontSize: 12, color: ladiak ? Kor.mean : Colors.black54),
+                style: TextStyle(fontSize: 12, color: ladiak ? Kor.mean : Kor.teksMamar),
               ),
             ),
             if (_fotiManual && _gpsIkus != null)
@@ -762,14 +762,14 @@ class _MapaEkranState extends State<MapaEkran> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(d.naran, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    Text('${d.veikulu} · ${d.plat}', style: const TextStyle(color: Colors.black54)),
+                    Text('${d.veikulu} · ${d.plat}', style: TextStyle(color: Kor.teksMamar)),
                   ]),
                 ),
                 Bintang(d.bintang),
               ]),
               const Divider(height: 22),
               Row(children: [
-                const Icon(Icons.flag, color: Colors.black87),
+                Icon(Icons.flag, color: Kor.teks),
                 const SizedBox(width: 8),
                 Expanded(child: Text(_destinuNaran, style: const TextStyle(fontWeight: FontWeight.w600))),
               ]),
@@ -814,19 +814,19 @@ class _MapaEkranState extends State<MapaEkran> {
                 Container(
                   margin: const EdgeInsets.only(top: 12),
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: const Color(0xFFF8D7DA), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: Kor.dk(const Color(0xFFF8D7DA), const Color(0xFF3A1517)), borderRadius: BorderRadius.circular(8)),
                   child: Row(children: [
                     const Icon(Icons.warning_amber, color: Kor.mean),
                     const SizedBox(width: 6),
                     Expanded(
                         child: Text('${t('multa_deve_bokin')} ${folin(multaDeve)}',
-                            style: const TextStyle(color: Color(0xFF721C24)))),
+                            style: TextStyle(color: Kor.dk(const Color(0xFF721C24), const Color(0xFFFECACA))))),
                   ]),
                 ),
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: const Color(0xFFD4EDDA), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: Kor.dk(const Color(0xFFD4EDDA), const Color(0xFF12301F)), borderRadius: BorderRadius.circular(14)),
                 child: est == null
                     ? const Center(
                         child: SizedBox(height: 26, width: 26, child: CircularProgressIndicator(strokeWidth: 3)))
@@ -1020,9 +1020,9 @@ class _MapaEkranState extends State<MapaEkran> {
           bottom: MediaQuery.of(context).size.height * 0.36,
           child: FloatingActionButton.small(
             heroTag: 'hau',
-            backgroundColor: Colors.white,
+            backgroundColor: Kor.kaixa,
             onPressed: () => _hau == null ? null : _mapa.move(_hau!, 16),
-            child: const Icon(Icons.my_location, color: Kor.navy),
+            child: Icon(Icons.my_location, color: Kor.navyTeks),
           ),
         ),
         // Troka Mapa / Satelite
@@ -1037,7 +1037,7 @@ class _MapaEkranState extends State<MapaEkran> {
           maxChildSize: 0.92,
           builder: (context, scroll) => Material(
             elevation: 12,
-            color: Colors.white,
+            color: Kor.kaixa,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
             child: ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 24), children: _panel()),
           ),
@@ -1051,9 +1051,9 @@ class _MapaEkranState extends State<MapaEkran> {
           margin: const EdgeInsets.only(right: 6),
           padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
           decoration: BoxDecoration(
-              color: Colors.white,
+              color: Kor.kaixa,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFD5D8EA))),
+              border: Border.all(color: Kor.dk(const Color(0xFFD5D8EA), const Color(0xFF343852)))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             CircleAvatar(
                 radius: 10,
@@ -1095,7 +1095,7 @@ class _MapaEkranState extends State<MapaEkran> {
               shrinkWrap: true,
               children: _rezultadu
                   .map((f) => ListTile(
-                        leading: Icon(f.limoride ? Icons.star : Icons.place, color: f.limoride ? Kor.kinur : Kor.navy),
+                        leading: Icon(f.limoride ? Icons.star : Icons.place, color: f.limoride ? Kor.kinur : Kor.navyTeks),
                         title: Text(f.naran),
                         subtitle: Text(f.deskrisaun, maxLines: 1, overflow: TextOverflow.ellipsis),
                         onTap: () {
@@ -1161,13 +1161,13 @@ class _MapaEkranState extends State<MapaEkran> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(t('tarifa_tuir_driver'),
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Kor.teksMamar)),
         ),
       if (tabela != null && tabela.teks().isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text('${t('tarifa')}: ${tabela.teks()}',
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: Kor.teksMamar)),
         ),
       const SizedBox(height: 10),
       Row(children: [
@@ -1192,8 +1192,8 @@ class _MapaEkranState extends State<MapaEkran> {
         Container(
           margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: const Color(0xFFF8D7DA), borderRadius: BorderRadius.circular(8)),
-          child: Text('${t('multa_deve_bokin')} ${folin(multaDeve)}', style: const TextStyle(color: Color(0xFF721C24))),
+          decoration: BoxDecoration(color: Kor.dk(const Color(0xFFF8D7DA), const Color(0xFF3A1517)), borderRadius: BorderRadius.circular(8)),
+          child: Text('${t('multa_deve_bokin')} ${folin(multaDeve)}', style: TextStyle(color: Kor.dk(const Color(0xFF721C24), const Color(0xFFFECACA)))),
         ),
       if (_hili != null) ...[
         const SizedBox(height: 10),
@@ -1229,7 +1229,7 @@ class _MapaEkranState extends State<MapaEkran> {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(t('destinu_dada', 'Kaer (tahan) bandeira, depois dada (geser) ba fatin loos'),
-                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11, color: Kor.teksMamar)),
             ]),
           ),
           TextButton.icon(
@@ -1240,7 +1240,7 @@ class _MapaEkranState extends State<MapaEkran> {
           ),
         ])
       else
-        Text(t('bokin_tandai_dahuluk'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+        Text(t('bokin_tandai_dahuluk'), textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar)),
       if (_hau != null) ...[const SizedBox(height: 6), _infoFoti()],
       if (_hili != null && _destinu != null) ...[
         const SizedBox(height: 8),
@@ -1249,7 +1249,7 @@ class _MapaEkranState extends State<MapaEkran> {
       // ---------- Lista status driver ----------
       const SizedBox(height: 16),
       Row(children: [
-        const Icon(Icons.info_outline, color: Kor.navy),
+        Icon(Icons.info_outline, color: Kor.navyTeks),
         const SizedBox(width: 6),
         Text(t('lista_status_driver'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       ]),
@@ -1284,7 +1284,7 @@ class _MapaEkranState extends State<MapaEkran> {
 
   /// Lista status driver (hanesan web): bele bokin uluk, offline ikus
   List<Widget> _listaStatus() {
-    if (_hotu.isEmpty) return [Text(t('la_iha_ojek'), style: const TextStyle(color: Colors.black54))];
+    if (_hotu.isEmpty) return [Text(t('la_iha_ojek'), style: TextStyle(color: Kor.teksMamar))];
     int orden(DriverHotu h) {
       final sp = h.statusPedidu;
       if (sp != null) return {'pendente': 1, 'simu': 2, 'kaer': 3}[sp] ?? 4;
@@ -1306,7 +1306,7 @@ class _MapaEkranState extends State<MapaEkran> {
             Expanded(
               child: Text.rich(TextSpan(children: [
                 TextSpan(text: h.d.naran, style: const TextStyle(fontWeight: FontWeight.w700)),
-                TextSpan(text: '  ${h.d.plat}', style: const TextStyle(color: Colors.black45, fontSize: 12)),
+                TextSpan(text: '  ${h.d.plat}', style: TextStyle(color: Kor.teksKinur, fontSize: 12)),
               ])),
             ),
             _status(h),

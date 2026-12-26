@@ -59,21 +59,21 @@ class _NadaEkranState extends State<NadaEkran> {
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          color: const Color(0xFFE8E9F5),
+          color: Kor.dk(const Color(0xFFE8E9F5), const Color(0xFF23263F)),
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            Icon(ikon, color: Kor.navy),
+            Icon(ikon, color: Kor.navyTeks),
             const SizedBox(width: 8),
             Expanded(child: Text(titulu, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
           ]),
         ),
         ..._opsaun.map((o) => ListTile(
               leading: Icon(atual == o['valor'] ? Icons.radio_button_checked : Icons.radio_button_off,
-                  color: atual == o['valor'] ? Kor.navy : Colors.black38),
+                  color: atual == o['valor'] ? Kor.navyTeks : Kor.teksKinur),
               title: Text('${o['teks']}'),
               trailing: IconButton(
                 tooltip: t('nada_rona'),
-                icon: const Icon(Icons.play_circle_outline, color: Kor.navy),
+                icon: Icon(Icons.play_circle_outline, color: Kor.navyTeks),
                 onPressed: () => Nada.rona(o['valor'] as String),
               ),
               onTap: () => _rai(kampu, o['valor'] as String),
@@ -92,11 +92,11 @@ class _NadaEkranState extends State<NadaEkran> {
               Container(
                 margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFFD1ECF1), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: Kor.dk(const Color(0xFFD1ECF1), const Color(0xFF17243D)), borderRadius: BorderRadius.circular(10)),
                 child: Row(children: [
-                  const Icon(Icons.info_outline, color: Color(0xFF0C5460)),
+                  Icon(Icons.info_outline, color: Kor.dk(const Color(0xFF0C5460), const Color(0xFFA5F3FC))),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(t('nada_info'), style: const TextStyle(color: Color(0xFF0C5460)))),
+                  Expanded(child: Text(t('nada_info'), style: TextStyle(color: Kor.dk(const Color(0xFF0C5460), const Color(0xFFA5F3FC))))),
                 ]),
               ),
               _grupu(t('nada_titulu_pedidu'), Icons.notifications, 'nada_pedidu', _pedidu),

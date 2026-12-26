@@ -109,14 +109,14 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(12, 12, 12, 16 + MediaQuery.of(context).padding.bottom),
                 children: [
-                  Text(t('komentariu_esplika'), style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                  Text(t('komentariu_esplika'), style: TextStyle(color: Kor.teksMamar, fontSize: 13)),
                   const SizedBox(height: 10),
                   _formulariu(d),
                   _titulu(Icons.history, t('komentariu_hau_lista')),
                   if ((d['lista'] as List).isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(t('komentariu_mamuk'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+                      child: Text(t('komentariu_mamuk'), textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar)),
                     )
                   else
                     for (final k in (d['lista'] as List)) _kartaun((k as Map).cast()),
@@ -216,9 +216,9 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
   Widget _titulu(IconData ikon, String teks) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
         child: Row(children: [
-          Icon(ikon, size: 20, color: Kor.navy),
+          Icon(ikon, size: 20, color: Kor.navyTeks),
           const SizedBox(width: 6),
-          Text(teks, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: Kor.navy)),
+          Text(teks, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: Kor.navyTeks)),
         ]),
       );
 
@@ -246,7 +246,7 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
             _badge('${k['status_teks']}', _korStatus('${k['status']}')),
           ]),
           Text('${k['data']}'.replaceFirst('T', ' ').substring(0, 16),
-              style: const TextStyle(color: Colors.black45, fontSize: 12)),
+              style: TextStyle(color: Kor.teksKinur, fontSize: 12)),
           const SizedBox(height: 6),
           Text('${k['mensajem']}'),
           if ('${k['foto']}'.isNotEmpty)
@@ -258,7 +258,7 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
                     height: 110,
                     fit: BoxFit.cover,
                     headers: Api.i.headers,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.black38)),
+                    errorBuilder: (_, __, ___) => Icon(Icons.broken_image, color: Kor.teksKinur)),
               ),
             ),
           if (resposta.isNotEmpty)
@@ -266,13 +266,13 @@ class _KomentariuEkranState extends State<KomentariuEkran> {
               width: double.infinity,
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: const Color(0xFFEEF6FF), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: Kor.dk(const Color(0xFFEEF6FF), const Color(0xFF17243D)), borderRadius: BorderRadius.circular(8)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Icon(Icons.reply, size: 16, color: Kor.navy),
+                  Icon(Icons.reply, size: 16, color: Kor.navyTeks),
                   const SizedBox(width: 4),
                   Text(t('komentariu_resposta_admin'),
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: Kor.navy, fontSize: 12.5)),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: Kor.navyTeks, fontSize: 12.5)),
                 ]),
                 const SizedBox(height: 2),
                 Text(resposta),

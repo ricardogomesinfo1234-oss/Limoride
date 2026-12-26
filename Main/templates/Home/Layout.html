@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="{% static 'vendor/leaflet-routing-machine/3.2.12/leaflet-routing-machine.css' %}">
     {% endblock %}
     <link rel="stylesheet" href="{% static 'css/tulahau.css' %}?v={{ aset_versi }}">
+    <link rel="stylesheet" href="{% static 'css/tema-nakukun.css' %}?v={{ aset_versi }}">
+    {# Modu nakukun / naroman: aplika molok pájina hatudu (la iha kedip branku) #}
+    <script>try { if (localStorage.getItem('tema') === 'dark') { document.documentElement.setAttribute('data-tema', 'dark'); document.querySelector('meta[name=theme-color]').content = '#16163f'; } } catch (e) {}</script>
     {% block extra_head %}{% endblock %}
 </head>
 
@@ -58,6 +61,11 @@
                     <i class="fa fa-comments"></i> <span class="badge badge-danger" id="chat-header-n" hidden>0</span>
                 </a>
                 {% endif %}
+                {# Troka modu nakukun / naroman (rai iha browser) #}
+                {% t 'tema_troka' as t_tema %}
+                <button type="button" class="btn-header butaun-tema" id="butaun-tema" title="{{ t_tema }}" aria-label="{{ t_tema }}">
+                    <i class="fa fa-moon-o"></i><i class="fa fa-sun-o"></i>
+                </button>
                 <!-- Pilihan lian: klik, sistema tuir lian ne'ebé hili -->
                 <div class="dropdown">
                     <button class="btn-header dropdown-toggle" data-toggle="dropdown">
@@ -132,6 +140,16 @@
     {% if peta_google %}{{ peta_google|json_script:"peta-google" }}{% endif %}
     <script src="{% static 'js/mapa.js' %}?v={{ aset_versi }}"></script>
     {% if google_mapa and user.is_authenticated %}<script>window.GOOGLE_MAPA = { naran: "{% url 'fatin_naran_json' %}", km: "{% url 'distansia_json' %}" };</script>{% endif %}
+    <script>
+        // Butaun lua / loron: troka modu nakukun / naroman no rai iha localStorage
+        document.getElementById('butaun-tema').addEventListener('click', function () {
+            var nakukun = document.documentElement.getAttribute('data-tema') !== 'dark';
+            if (nakukun) { document.documentElement.setAttribute('data-tema', 'dark'); }
+            else { document.documentElement.removeAttribute('data-tema'); }
+            document.querySelector('meta[name=theme-color]').content = nakukun ? '#16163f' : '#1c1c5e';
+            try { localStorage.setItem('tema', nakukun ? 'dark' : 'light'); } catch (e) {}
+        });
+    </script>
     <script>
         // Ikon matan iha kampu password hotu (login, troka password): klik = hatudu / subar password
         {% t 'hatudu_password' as t_matan %}

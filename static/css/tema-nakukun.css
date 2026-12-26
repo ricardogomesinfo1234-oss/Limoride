@@ -1,0 +1,162 @@
+/* Modu nakukun (dark mode) LIMORIDE: aktivu bainhira <html data-tema="dark">.
+   Butaun lua / loron iha header troka; hili rai iha localStorage ('tema').
+   Kór logo hela: navy + laranja; fundu sai nakukun, testu sai naroman. */
+html[data-tema="dark"] {
+    color-scheme: dark;
+    --matak-forte: #2a2a7c;     /* navy: header, butaun (naroman uitoan atu haree iha fundu metan) */
+    --matak-nakukun: #c7caf5;   /* titulu: navy klaru */
+    --matak: #7c80e0;
+    --matak-klaru: #23263f;     /* fundu ulun ibox / tabela */
+    --matak-fundu: #10121c;
+    --testu: #e5e7eb;
+    --linha: #343852;
+    --nk-kaixa: #181b2a;        /* kartaun / ibox */
+    --nk-kaixa-2: #1f2336;      /* input, hover */
+    --nk-mamar: #a3a8c3;        /* testu kinur */
+}
+
+html[data-tema="dark"] body {
+    background: linear-gradient(rgba(12, 14, 24, .9), rgba(12, 14, 24, .9)), url('../img/bg-logo.jpg?v=4') center / cover no-repeat fixed, var(--matak-fundu);
+    color: var(--testu);
+}
+html[data-tema="dark"] body.tanpa-menu {
+    background: linear-gradient(rgba(12, 14, 24, .6), rgba(12, 14, 24, .6)), url('../img/bg-logo.jpg?v=4') center / cover no-repeat fixed, var(--matak-fundu);
+}
+html[data-tema="dark"] body.tanpa-menu .kaixa-login .ibox,
+html[data-tema="dark"] body.tanpa-menu .kartaun-rejistu { background: rgba(24, 27, 42, .92); }
+html[data-tema="dark"] body.tanpa-menu .kartaun-rejistu .ibox-head { background: rgba(35, 38, 63, .92); }
+
+html[data-tema="dark"] a { color: #aab0ff; }
+html[data-tema="dark"] a:hover { color: #ffd28a; }
+html[data-tema="dark"] .header a, html[data-tema="dark"] .header .nav-link,
+html[data-tema="dark"] .header .brand { color: #fff; }
+html[data-tema="dark"] .header { background: #16163f; }
+html[data-tema="dark"] .page-footer { background: #16163f; border-top-color: #0b0b26; }
+html[data-tema="dark"] .sidebar-admin { background: linear-gradient(180deg, #16163f 0%, #0b0b26 100%); }
+
+/* Kaixa / kartaun */
+html[data-tema="dark"] .ibox, html[data-tema="dark"] .card, html[data-tema="dark"] .kartaun-ojek,
+html[data-tema="dark"] .kartaun-total, html[data-tema="dark"] .kartaun-pedidu, html[data-tema="dark"] .kareta-kartaun,
+html[data-tema="dark"] .guia-passu span, html[data-tema="dark"] .list-group-item, html[data-tema="dark"] .modal-content,
+html[data-tema="dark"] .dropdown-menu, html[data-tema="dark"] .popover, html[data-tema="dark"] .toast,
+html[data-tema="dark"] .tooltip-grafiku, html[data-tema="dark"] .mapa-kaixa.penuh, html[data-tema="dark"] .menu-okos,
+html[data-tema="dark"] .bg-white, html[data-tema="dark"] .chat-msg {
+    background: var(--nk-kaixa) !important; color: var(--testu); border-color: var(--linha);
+}
+html[data-tema="dark"] .card-header, html[data-tema="dark"] .card-footer, html[data-tema="dark"] .modal-header,
+html[data-tema="dark"] .modal-footer, html[data-tema="dark"] .ibox-head, html[data-tema="dark"] .notif-ulun,
+html[data-tema="dark"] .bg-light, html[data-tema="dark"] .kartaun-total-boot, html[data-tema="dark"] .nada-opsaun:has(input:checked) {
+    background: var(--matak-klaru) !important; color: var(--testu); border-color: var(--linha);
+}
+html[data-tema="dark"] .ibox-title, html[data-tema="dark"] .page-title, html[data-tema="dark"] .kartaun-valor,
+html[data-tema="dark"] .kareta-merek { color: var(--matak-nakukun); }
+html[data-tema="dark"] .border, html[data-tema="dark"] .border-top, html[data-tema="dark"] .border-bottom,
+html[data-tema="dark"] .border-left, html[data-tema="dark"] .border-right, html[data-tema="dark"] hr,
+html[data-tema="dark"] .dropdown-divider { border-color: var(--linha) !important; }
+html[data-tema="dark"] .close { color: #fff; text-shadow: none; }
+
+/* Testu */
+html[data-tema="dark"] .text-muted, html[data-tema="dark"] .kartaun-label, html[data-tema="dark"] .kartaun-sub,
+html[data-tema="dark"] .lenda-mapa, html[data-tema="dark"] .mamuk-pedidu, html[data-tema="dark"] .chat-ora,
+html[data-tema="dark"] .chat-mamuk, html[data-tema="dark"] .menu-okos-item, html[data-tema="dark"] .tooltip-grafiku span,
+html[data-tema="dark"] .small.text-secondary, html[data-tema="dark"] .text-secondary { color: var(--nk-mamar) !important; }
+html[data-tema="dark"] .text-dark, html[data-tema="dark"] .total-osan, html[data-tema="dark"] .total-osan span,
+html[data-tema="dark"] .bd-naran, html[data-tema="dark"] .bd-valor, html[data-tema="dark"] .kareta-total,
+html[data-tema="dark"] .kareta-total b, html[data-tema="dark"] .kareta-folin b, html[data-tema="dark"] .notif-ulun,
+html[data-tema="dark"] .dropdown-item, html[data-tema="dark"] .header .dropdown-menu a,
+html[data-tema="dark"] .list-group-item-action { color: var(--testu) !important; }
+html[data-tema="dark"] .text-primary { color: #aab0ff !important; }
+html[data-tema="dark"] .menu-okos-item.ativu, html[data-tema="dark"] .menu-okos-item:hover { color: #ffd28a !important; }
+html[data-tema="dark"] .dropdown-item:hover, html[data-tema="dark"] .dropdown-item:focus,
+html[data-tema="dark"] .list-group-item-action:hover, html[data-tema="dark"] .header .dropdown-item.ativu {
+    background: var(--nk-kaixa-2) !important;
+}
+
+/* Tabela */
+html[data-tema="dark"] .table { color: var(--testu); }
+html[data-tema="dark"] .table td, html[data-tema="dark"] .table th { border-color: var(--linha); }
+html[data-tema="dark"] .table thead th, html[data-tema="dark"] .thead-light th {
+    background: var(--matak-klaru) !important; color: var(--matak-nakukun) !important; border-color: var(--matak);
+}
+html[data-tema="dark"] .table-striped tbody tr:nth-of-type(odd) { background: rgba(255, 255, 255, .03); }
+html[data-tema="dark"] .table-hover tbody tr:hover { background: var(--nk-kaixa-2); color: var(--testu); }
+html[data-tema="dark"] .table-light, html[data-tema="dark"] .table-light > td, html[data-tema="dark"] .table-light > th {
+    background: var(--matak-klaru); color: var(--testu);
+}
+html[data-tema="dark"] .page-link { background: var(--nk-kaixa); border-color: var(--linha); color: #aab0ff; }
+html[data-tema="dark"] .page-item.disabled .page-link { background: var(--nk-kaixa); color: var(--nk-mamar); }
+html[data-tema="dark"] .page-item.active .page-link { background: var(--matak-forte); border-color: var(--matak); color: #fff; }
+
+/* Formuláriu */
+html[data-tema="dark"] .form-control, html[data-tema="dark"] .custom-select, html[data-tema="dark"] .input-group-text,
+html[data-tema="dark"] .custom-file-label, html[data-tema="dark"] select, html[data-tema="dark"] textarea {
+    background-color: var(--nk-kaixa-2); color: var(--testu); border-color: var(--linha);
+}
+html[data-tema="dark"] .form-control:focus { background-color: var(--nk-kaixa-2); color: #fff; border-color: var(--matak); }
+html[data-tema="dark"] .form-control:disabled, html[data-tema="dark"] .form-control[readonly] { background-color: #151827; color: var(--nk-mamar); }
+html[data-tema="dark"] .form-control::placeholder { color: #7d829e; }
+html[data-tema="dark"] .custom-control-label::before { background-color: var(--nk-kaixa-2); border-color: var(--linha); }
+html[data-tema="dark"] .password-matan .btn { border-color: var(--linha); color: var(--testu); }
+
+/* Butaun */
+html[data-tema="dark"] .btn-primary, html[data-tema="dark"] .btn-success { border-color: #3a3aa0; }
+html[data-tema="dark"] .btn-success { background: #15803d; border-color: #166534; }
+html[data-tema="dark"] .btn-outline-primary { color: #aab0ff; border-color: #5a5fc8; }
+html[data-tema="dark"] .btn-outline-primary:hover, html[data-tema="dark"] .btn-outline-primary.active { background: var(--matak-forte); color: #fff; }
+html[data-tema="dark"] .btn-outline-secondary, html[data-tema="dark"] .btn-outline-dark { color: #d1d5db; border-color: #4b5063; }
+html[data-tema="dark"] .btn-outline-secondary:hover, html[data-tema="dark"] .btn-outline-dark:hover { background: #2b2f45; color: #fff; }
+html[data-tema="dark"] .btn-light { background: var(--nk-kaixa-2); border-color: var(--linha); color: var(--testu); }
+html[data-tema="dark"] .btn-secondary { background: #3b4057; border-color: #4b5063; }
+html[data-tema="dark"] .badge-light { background: #2b2f45; color: var(--testu); }
+
+/* Alerta: fundu nakukun, testu naroman */
+html[data-tema="dark"] .alert-success { background: #12301f; color: #a7f3c4; border-color: #1d5233; }
+html[data-tema="dark"] .alert-danger { background: #3a1517; color: #fecaca; border-color: #5c2226; }
+html[data-tema="dark"] .alert-warning { background: #3a2e10; color: #fde68a; border-color: #5c4a1a; }
+html[data-tema="dark"] .alert-info, html[data-tema="dark"] .alert-primary { background: #17243d; color: #bfdbfe; border-color: #26406a; }
+html[data-tema="dark"] .alert-secondary, html[data-tema="dark"] .alert-light { background: #22263a; color: var(--testu); border-color: var(--linha); }
+
+/* Chat */
+html[data-tema="dark"] .chat-lista { background: #0f1120; }
+html[data-tema="dark"] .chat-msg.ita { background: #1d4d32 !important; }
+html[data-tema="dark"] .chat-item:hover { background: var(--nk-kaixa-2); }
+html[data-tema="dark"] .chat-item.foun { background: #13291d; }
+html[data-tema="dark"] .chat-avatar, html[data-tema="dark"] .chat-foto { background: #2b2f45; color: var(--nk-mamar); }
+
+/* Seluk */
+html[data-tema="dark"] .kareta-foto { background: linear-gradient(135deg, #1f2336, #262a40); }
+html[data-tema="dark"] .kareta-folin { background: #12301f; border-color: #1d5233; }
+html[data-tema="dark"] .kareta-folin small { color: #86efac; }
+html[data-tema="dark"] .kareta-folin.aumenta { background: #3a2410; border-color: #5c3a1a; }
+html[data-tema="dark"] .kareta-folin.aumenta small { color: #fdba74; }
+html[data-tema="dark"] .kartaun-driver .foto-driver-boot, html[data-tema="dark"] .kartaun-ojek img { background: #23263f; }
+html[data-tema="dark"] .passu span { background: #2b2f45; color: var(--nk-mamar); }
+html[data-tema="dark"] .passu:not(:first-child)::before { background: #2b2f45; }
+html[data-tema="dark"] .nav-tabs { border-color: var(--linha); }
+html[data-tema="dark"] .nav-tabs .nav-link.active { background: var(--nk-kaixa); color: var(--testu); border-color: var(--linha) var(--linha) var(--nk-kaixa); }
+html[data-tema="dark"] .nav-pills .nav-link.active { background: var(--matak-forte); }
+html[data-tema="dark"] .progress { background: #2b2f45; }
+html[data-tema="dark"] .note-editor, html[data-tema="dark"] .note-editable { background: var(--nk-kaixa-2); color: var(--testu); }
+html[data-tema="dark"] code, html[data-tema="dark"] pre { color: #fbcfe8; }
+
+/* Mapa: kontrolu Leaflet nakukun; mapa rasik la troka (satelite / OSM tenke hatudu loos) */
+html[data-tema="dark"] .leaflet-bar a, html[data-tema="dark"] .leaflet-control-layers,
+html[data-tema="dark"] .leaflet-popup-content-wrapper, html[data-tema="dark"] .leaflet-popup-tip,
+html[data-tema="dark"] .leaflet-routing-container {
+    background: var(--nk-kaixa); color: var(--testu); border-color: var(--linha);
+}
+html[data-tema="dark"] .leaflet-control-attribution { background: rgba(24, 27, 42, .8) !important; color: var(--nk-mamar); }
+html[data-tema="dark"] .leaflet-control-attribution a { color: #aab0ff; }
+
+/* Butaun troka tema iha header */
+.butaun-tema .fa-sun-o { display: none; }
+html[data-tema="dark"] .butaun-tema .fa-sun-o { display: inline-block; color: #ffd28a; }
+html[data-tema="dark"] .butaun-tema .fa-moon-o { display: none; }
+
+/* --matak-nakukun sai naroman (ba titulu); bordu / hover navy tenke nakukun nafatin */
+html[data-tema="dark"] .header { border-bottom-color: #0b0b26; }
+html[data-tema="dark"] .btn-primary, html[data-tema="dark"] .btn-success { border-color: #3a3aa0; }
+html[data-tema="dark"] .btn-primary:hover, html[data-tema="dark"] .btn-primary:focus, html[data-tema="dark"] .btn-primary:active,
+html[data-tema="dark"] .btn-primary.active { background: #1c1c5e !important; border-color: #5a5fc8 !important; color: #fff !important; }
+html[data-tema="dark"] .btn-success:hover, html[data-tema="dark"] .btn-success:focus, html[data-tema="dark"] .btn-success:active { background: #166534 !important; border-color: #15803d !important; color: #fff !important; }
+html[data-tema="dark"] .page-footer { border-top-color: #0b0b26; }

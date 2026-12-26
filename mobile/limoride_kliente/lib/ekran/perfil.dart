@@ -27,7 +27,7 @@ class PerfilEkran extends StatelessWidget {
             Center(child: Bintang(ime.bintang, size: 24)),
             Center(
               child: Text('${ime.viajenTinan} ${t('rankin_viajen')} ${DateTime.now().year}',
-                  style: const TextStyle(color: Colors.black54)),
+                  style: TextStyle(color: Kor.teksMamar)),
             ),
             const SizedBox(height: 20),
             Card(

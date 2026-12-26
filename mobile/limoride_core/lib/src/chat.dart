@@ -238,15 +238,15 @@ class _ChatEkranState extends State<ChatEkran> {
 
   Widget _gelembung(Mensajem m) {
     final ita = m.ita;
-    final korTeks = ita ? Colors.white : Colors.black87;
+    final korTeks = ita ? Colors.white : Kor.teks;
     Widget isi;
     if (m.hamoos) {
       isi = Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.block, size: 16, color: ita ? Colors.white70 : Colors.black45),
+        Icon(Icons.block, size: 16, color: ita ? Colors.white70 : Kor.teksKinur),
         const SizedBox(width: 6),
         Flexible(
           child: Text(t('chat_hamoos_ona', 'Mensajem hamoos ona'),
-              style: TextStyle(color: ita ? Colors.white70 : Colors.black45, fontStyle: FontStyle.italic)),
+              style: TextStyle(color: ita ? Colors.white70 : Kor.teksKinur, fontStyle: FontStyle.italic)),
         ),
       ]);
     } else if (m.tipu == 'foto' && m.arkivu.isNotEmpty) {
@@ -284,7 +284,7 @@ class _ChatEkranState extends State<ChatEkran> {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
         decoration: BoxDecoration(
-          color: ita ? Kor.navy : Colors.white,
+          color: ita ? Kor.navy : Kor.kaixa,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -297,7 +297,7 @@ class _ChatEkranState extends State<ChatEkran> {
           isi,
           const SizedBox(height: 3),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(m.ora, style: TextStyle(fontSize: 10.5, color: ita ? Colors.white70 : Colors.black45)),
+            Text(m.ora, style: TextStyle(fontSize: 10.5, color: ita ? Colors.white70 : Kor.teksKinur)),
             if (ita && !m.hamoos) ...[
               const SizedBox(width: 4),
               Icon(m.id <= _leeToO ? Icons.done_all : Icons.done,
@@ -308,7 +308,7 @@ class _ChatEkranState extends State<ChatEkran> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 4, 2, 4),
                 child: Icon(Icons.delete_outline,
-                    size: 18, color: ita ? Colors.white70 : Colors.black45, semanticLabel: t('chat_hamoos', 'Hamoos mensajem')),
+                    size: 18, color: ita ? Colors.white70 : Kor.teksKinur, semanticLabel: t('chat_hamoos', 'Hamoos mensajem')),
               ),
             ),
           ]),
@@ -319,7 +319,7 @@ class _ChatEkranState extends State<ChatEkran> {
   }
 
   Widget _barGrava() => Container(
-        color: const Color(0xFFFFF1F2),
+        color: Kor.dk(const Color(0xFFFFF1F2), const Color(0xFF3A1517)),
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
         child: Row(children: [
           const Icon(Icons.fiber_manual_record, color: Kor.mean),
@@ -348,7 +348,7 @@ class _ChatEkranState extends State<ChatEkran> {
       body: Column(children: [
         Expanded(
           child: _mensajem.isEmpty
-              ? Center(child: Text(t('chat_mamuk'), style: const TextStyle(color: Colors.black45)))
+              ? Center(child: Text(t('chat_mamuk'), style: TextStyle(color: Kor.teksKinur)))
               : ListView.builder(
                   controller: _scroll,
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -376,7 +376,7 @@ class _ChatEkranState extends State<ChatEkran> {
           child: !_beleHaruka
               ? Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Text(t('chat_taka'), style: const TextStyle(color: Colors.black45)),
+                  child: Text(t('chat_taka'), style: TextStyle(color: Kor.teksKinur)),
                 )
               : _grava
                   ? _barGrava()
@@ -385,11 +385,11 @@ class _ChatEkranState extends State<ChatEkran> {
                       child: Row(children: [
                         IconButton(
                             tooltip: t('chat_foto'),
-                            icon: const Icon(Icons.photo_camera, color: Kor.navy),
+                            icon: Icon(Icons.photo_camera, color: Kor.navyTeks),
                             onPressed: _haruka ? null : () => _harukaFoto(ImageSource.camera)),
                         IconButton(
                             tooltip: t('chat_galeria'),
-                            icon: const Icon(Icons.photo, color: Kor.navy),
+                            icon: Icon(Icons.photo, color: Kor.navyTeks),
                             onPressed: _haruka ? null : () => _harukaFoto(ImageSource.gallery)),
                         Expanded(
                           child: TextField(
@@ -404,7 +404,7 @@ class _ChatEkranState extends State<ChatEkran> {
                         ),
                         IconButton(
                             tooltip: t('chat_voz'),
-                            icon: const Icon(Icons.mic, color: Kor.navy),
+                            icon: Icon(Icons.mic, color: Kor.navyTeks),
                             onPressed: _haruka ? null : _hahuGrava),
                         CircleAvatar(
                           backgroundColor: Kor.navy,
