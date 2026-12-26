@@ -392,6 +392,10 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
     km_hahu = forms.DecimalField(
         min_value=Decimal('0.01'), max_digits=5, decimal_places=2, required=False,
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}))
+    # Otomátiku: distansia dahuluk iha METRU (ex. 500 m = 0.50 km) -> km_hahu
+    metru_hahu = forms.IntegerField(
+        min_value=10, max_value=999990, required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '10', 'min': '10', 'inputmode': 'numeric'}))
 
     def __init__(self, *args, jenis, **kwargs):
         super().__init__(*args, prefix=jenis, **kwargs)
@@ -414,6 +418,9 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
             if not folin_hahu or folin_hahu <= 0:
                 raise forms.ValidationError(tradus('erro_tarifa_km'))
             dadus['lista'] = [(Decimal('1'), folin_hahu)]
+            if dadus.get('metru_hahu'):
+                # 500 m = 0.50 km (metru sa'e ba 10 m)
+                dadus['km_hahu'] = (Decimal(dadus['metru_hahu']) / 1000).quantize(Decimal('0.01'))
             dadus['km_hahu'] = dadus.get('km_hahu') or Decimal('1')
             return dadus
         lista = []

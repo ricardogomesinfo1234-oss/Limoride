@@ -2298,7 +2298,26 @@ class TarifaKmTest(TestCase):
             self.assertEqual(kalkula_tarifa(Decimal(km), 'ba_deit', 'ojek')[1], Decimal(folin), km)
         self.assertEqual(json.loads(tarifa_json('ojek'))['km_hahu'], 1.5)
         self.assertNotIn('km_hahu', json.loads(tarifa_json('taksi')))   # manuál: la muda
-        self.assertContains(self.client.get(reverse('tarifa_km')), 'name="ojek-km_hahu" value="1.50"')
+        self.assertContains(self.client.get(reverse('tarifa_km')), 'name="ojek-metru_hahu" value="1500"')
+
+    def test_otomatiku_distansia_dahuluk_metru_500m(self):
+        # Motor otomátiku iha metru: 500 m dahuluk = $0.50, depois +$0.50 kada km tan
+        from .distansia import kalkula_tarifa
+        from .models import tb_tarifa_aumenta
+        Group.objects.get_or_create(name='Admin')
+        admin = User.objects.create_user('adm-mh', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'otomatiku', 'ojek-metru_hahu': '500', 'ojek-folin_hahu': '0.50', 'ojek-aumenta': '0.50',
+        })
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        self.assertEqual(tb_tarifa_aumenta.objects.get(jenis_kendaraan='ojek').km_hahu, Decimal('0.50'))
+        for km, folin in {'0.3': '0.50', '0.5': '0.50', '0.8': '1.00', '1.5': '1.00', '1.6': '1.50'}.items():
+            self.assertEqual(kalkula_tarifa(Decimal(km), 'ba_deit', 'ojek')[1], Decimal(folin), km)
+        r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'name="ojek-metru_hahu" value="500"')
+        self.assertNotContains(r, 'name="ojek-km_hahu"')
 
 
 CHAT_TEST = tempfile.mkdtemp()
