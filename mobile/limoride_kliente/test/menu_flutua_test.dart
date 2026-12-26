@@ -4,7 +4,7 @@ import 'package:limoride_core/limoride_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Menu bulat: toka loke menu, hili Nakukun troka tema', (tester) async {
+  testWidgets('Butaun bulat: toka troka kedas nakukun / naroman', (tester) async {
     SharedPreferences.setMockInitialValues({});
     Tema.nakukun.value = false;
     await tester.pumpWidget(ValueListenableBuilder<bool>(
@@ -16,14 +16,13 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Nakukun'), findsNothing);
     await tester.tap(find.byIcon(Icons.dark_mode));
     await tester.pumpAndSettle();
-    expect(find.text('Nakukun'), findsOneWidget);
-    await tester.tap(find.text('Nakukun'));
+    expect(Tema.nakukun.value, isTrue); // toka dala ida = nakukun kedas (la iha menu)
+    expect(find.byIcon(Icons.light_mode), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.light_mode));
     await tester.pumpAndSettle();
-    expect(Tema.nakukun.value, isTrue);
-    expect(find.text('Nakukun'), findsNothing);
+    expect(Tema.nakukun.value, isFalse); // toka fali = naroman
   });
 
   testWidgets('Menu bulat: bele dada ba fatin seluk', (tester) async {

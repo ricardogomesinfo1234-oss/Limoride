@@ -127,14 +127,10 @@
         </div>
     </div>
 
-    {# Menu bulat flutuante: bele dada ba fatin hotu; klik = loke menu modu naroman / nakukun #}
-    {% t 'menu_geser' as t_menu_geser %}
+    {# Butaun bulat flutuante: bele dada ba fatin hotu; klik = troka kedas modu naroman / nakukun #}
+    {% t 'tema_troka' as t_menu_geser %}
     <div class="menu-flutua" id="menu-flutua" hidden>
-        <div class="menu-flutua-lista" id="menu-flutua-lista" hidden>
-            <button type="button" class="menu-flutua-item" data-tema="light"><i class="fa fa-sun-o"></i> {% t 'tema_naroman' %}</button>
-            <button type="button" class="menu-flutua-item" data-tema="dark"><i class="fa fa-moon-o"></i> {% t 'tema_nakukun' %}</button>
-        </div>
-        <button type="button" class="menu-flutua-butaun" id="menu-flutua-butaun" title="{{ t_menu_geser }}" aria-label="{{ t_menu_geser }}" aria-expanded="false">
+        <button type="button" class="menu-flutua-butaun" id="menu-flutua-butaun" title="{{ t_menu_geser }}" aria-label="{{ t_menu_geser }}">
             <i class="fa fa-moon-o"></i><i class="fa fa-sun-o"></i>
         </button>
     </div>
@@ -166,14 +162,11 @@
 
         // Menu bulat flutuante: dada (rato / liman) ba fatin seluk; fatin rai iha localStorage
         (function () {
-            var kaixa = document.getElementById('menu-flutua'), bt = document.getElementById('menu-flutua-butaun'),
-                lista = document.getElementById('menu-flutua-lista'), MEDA = 56;
+            var kaixa = document.getElementById('menu-flutua'), bt = document.getElementById('menu-flutua-butaun'), MEDA = 56;
             function tama(x, y) {   // la sai husi ekran
                 x = Math.max(6, Math.min(window.innerWidth - MEDA - 6, x));
                 y = Math.max(6, Math.min(window.innerHeight - MEDA - 6, y));
                 kaixa.style.left = x + 'px'; kaixa.style.top = y + 'px';
-                kaixa.classList.toggle('lista-leten', y > window.innerHeight / 2);
-                kaixa.classList.toggle('lista-karuk', x > window.innerWidth / 2);
                 return [x, y];
             }
             var fatin = null;
@@ -190,7 +183,7 @@
                 if (!dada) { return; }
                 var dx = e.clientX - dada.x, dy = e.clientY - dada.y;
                 if (!dada.muda && Math.abs(dx) + Math.abs(dy) < 6) { return; }   // klik ki'ik = la dada
-                dada.muda = true; kaixa.classList.add('dada'); lista.hidden = true;
+                dada.muda = true; kaixa.classList.add('dada');
                 tama(dada.l + dx, dada.t + dy);
             });
             bt.addEventListener('pointerup', function () {
@@ -199,15 +192,10 @@
                 if (dada.muda) {
                     try { localStorage.setItem('menu_fatin', JSON.stringify([kaixa.offsetLeft / window.innerWidth, kaixa.offsetTop / window.innerHeight])); } catch (e) {}
                 } else {
-                    lista.hidden = !lista.hidden; bt.setAttribute('aria-expanded', String(!lista.hidden));
+                    aplikaTema(document.documentElement.getAttribute('data-tema') !== 'dark');   // klik = troka kedas
                 }
                 dada = null;
             });
-            lista.addEventListener('click', function (e) {
-                var b = e.target.closest('[data-tema]'); if (!b) { return; }
-                aplikaTema(b.getAttribute('data-tema') === 'dark'); lista.hidden = true;
-            });
-            document.addEventListener('click', function (e) { if (!kaixa.contains(e.target)) { lista.hidden = true; } });
             window.addEventListener('resize', function () { tama(kaixa.offsetLeft, kaixa.offsetTop); });
         })();
     </script>
