@@ -50,16 +50,19 @@
                             </div>
                         </div>
 
-                        {# Manuál: folin kada km (1 km, 2 km, 3 km...) #}
+                        {# Manuál: KM no folin kada liña (0.5 km = 500 m, 1 km, 1.5 km, 2 km...) #}
                         <div class="bloku-manual">
                             <p class="small text-muted mb-2">{% t 'modu_manual_esplika' %}</p>
                             <table class="table table-sm mb-2">
                                 <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th><th style="width:35%">{% t 'distansia' %}</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
                                 <tbody class="tarifa-lista">
-                                    {% for folin in s.lista %}
-                                    <tr><td class="text-muted">{% numeru s.lista forloop.counter %}</td>
-                                        <td class="align-middle"><b>{{ forloop.counter }}</b> km</td>
-                                        <td><input type="number" name="{{ s.jenis }}-folin" value="{{ folin }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
+                                    {% for km, folin in s.lista %}
+                                    <tr><td class="text-muted align-middle">{% numeru s.lista forloop.counter %}</td>
+                                        <td><div class="input-group input-group-sm">
+                                            <input type="number" name="{{ s.jenis }}-km" value="{{ km }}" class="form-control km" step="0.01" min="0.01" required>
+                                            <div class="input-group-append"><span class="input-group-text">km</span></div>
+                                        </div><small class="text-muted metru"></small></td>
+                                        <td><input type="number" name="{{ s.jenis }}-folin" value="{{ folin }}" class="form-control form-control-sm folin" step="0.01" min="0.01" required></td>
                                     </tr>
                                     {% endfor %}
                                 </tbody>
@@ -161,7 +164,12 @@
         lbl.textContent = oto ? lbl.dataset.oto : lbl.dataset.man;
 
         // Ezemplu: hanesan kalkulasaun iha bokin (km liu tabela = folin ikus + aumenta x km tan)
-        var folin = oto ? [valor(hahu)] : Array.prototype.map.call(sek.querySelectorAll('.tarifa-lista input'), valor);
+        var linhas = Array.prototype.map.call(sek.querySelectorAll('.tarifa-lista tr'), function (tr) {
+            var km = valor(tr.querySelector('.km'));
+            tr.querySelector('.metru').textContent = km > 0 && km < 1 ? '= ' + Math.round(km * 1000) + ' m' : '';
+            return [km, valor(tr.querySelector('.folin'))];
+        });
+        var folin = oto ? [valor(hahu)] : linhas.map(function (l) { return l[1]; });
         var aumenta = valor(sek.querySelector('[name="' + jenis + '-aumenta"]'));
         var el = sek.querySelector('.ezemplu');
         if (!folin.length || !folin[0]) { el.textContent = ''; return; }
@@ -175,10 +183,19 @@
             el.textContent = txt.ezemplu + ': ' + partes.join(' · ') + ' ...';
             return;
         }
-        for (var km = 1; km <= Math.max(folin.length + 3, 6); km++) {
-            var f = km <= folin.length ? folin[km - 1] : folin[folin.length - 1] + aumenta * (km - folin.length);
-            partes.push(km + ' km $' + f.toFixed(2));
+        // Manuál: liña dahuluk ne'ebé km >= distánsia; liu liña ikus = folin ikus + aumenta x km tan
+        var ikus = linhas[linhas.length - 1];
+        var kadaKm = aumenta > 0 ? aumenta : (ikus[0] > 0 ? ikus[1] / ikus[0] : 0);
+        function folinBa(d) {
+            if (linhas.length === 1 && aumenta <= 0) { return kadaKm * Math.max(1, Math.ceil(d - 0.000001)); }
+            for (var i = 0; i < linhas.length; i++) { if (linhas[i][0] >= d - 0.000001) { return linhas[i][1]; } }
+            return ikus[1] + kadaKm * Math.max(0, Math.ceil(d - 0.000001 - ikus[0]));
         }
+        var distansia = linhas.map(function (l) { return l[0]; }).filter(function (d) { return d > 0; });
+        for (var t = 1; t <= 3; t++) { distansia.push(Math.floor(ikus[0]) + t); }
+        distansia.forEach(function (d) {
+            partes.push((d < 1 ? Math.round(d * 1000) + ' m' : +d.toFixed(2) + ' km') + ' $' + folinBa(d).toFixed(2));
+        });
         el.textContent = txt.ezemplu + ': ' + partes.join(' · ') + ' ...';
     }
 
@@ -187,12 +204,18 @@
         sek.querySelector('.aumenta-km').addEventListener('click', function () {
             var n = tbody.rows.length;
             if (n >= MAKS) { return; }
-            var ikus = n ? valor(tbody.rows[n - 1].querySelector('input')) : 0;
+            var ikus = n ? valor(tbody.rows[n - 1].querySelector('.folin')) : 0;
+            // Sujestaun KM: km ikus + pasu hanesan (0.5 -> 1 -> 1.5...); tabela mamuk: 1 km
+            var kmIkus = n ? valor(tbody.rows[n - 1].querySelector('.km')) : 0;
+            var pasu = n > 1 ? kmIkus - valor(tbody.rows[n - 2].querySelector('.km')) : 1;
             var tr = document.createElement('tr');
-            tr.innerHTML = '<td class="align-middle"><b>' + (n + 1) + '</b> km</td>' +
-                '<td><input type="number" name="' + jenis + '-folin" class="form-control form-control-sm" step="0.01" min="0.01" required></td>';
-            // Sujestaun: folin ikus + aumenta
-            tr.querySelector('input').value = (ikus + valor(sek.querySelector('[name="' + jenis + '-aumenta"]'))).toFixed(2);
+            tr.innerHTML = '<td class="text-muted align-middle">' + (n + 1) + '</td>' +
+                '<td><div class="input-group input-group-sm"><input type="number" name="' + jenis + '-km" class="form-control km" step="0.01" min="0.01" required>' +
+                '<div class="input-group-append"><span class="input-group-text">km</span></div></div><small class="text-muted metru"></small></td>' +
+                '<td><input type="number" name="' + jenis + '-folin" class="form-control form-control-sm folin" step="0.01" min="0.01" required></td>';
+            tr.querySelector('.km').value = +(kmIkus + (pasu > 0 ? pasu : 1)).toFixed(2);
+            // Sujestaun folin: folin ikus + aumenta
+            tr.querySelector('.folin').value = (ikus + valor(sek.querySelector('[name="' + jenis + '-aumenta"]'))).toFixed(2);
             tbody.appendChild(tr);
             atualiza(sek);
         });

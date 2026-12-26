@@ -43,7 +43,7 @@ def tabela_tarifa(jenis_kendaraan):
     """Tarifa KM ne'ebé Admin hatama: {'lista': [[km, folin], ...], 'aumenta': folin kada km tan}.
     None se seidauk iha (uza tarifa husi settings)."""
     from .models import tb_tarifa_aumenta, tb_tarifa_km
-    lista = [[r.km, float(r.folin)] for r in tb_tarifa_km.objects.filter(jenis_kendaraan=jenis_kendaraan)]
+    lista = [[float(r.km), float(r.folin)] for r in tb_tarifa_km.objects.filter(jenis_kendaraan=jenis_kendaraan)]
     if not lista and jenis_kendaraan == 'ojek_boot':
         return tabela_tarifa('ojek')          # Motor Boot seidauk iha tabela: uza tarifa Motor Kiik
     if not lista:

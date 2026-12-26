@@ -49,13 +49,16 @@ class TabelaTarifa {
     final kadaKm = folinKadaKm;
     if (kadaKm != null) return '\$${kadaKm.toStringAsFixed(2)}/km';
     final partes = kmHahu != null
-        ? ['${km(kmHahu!)} km \$${lista[0][1].toStringAsFixed(2)}']
-        : lista.take(maks).map((r) => '${km(r[0])} km \$${r[1].toStringAsFixed(2)}').toList();
+        ? ['${teksKm(kmHahu!)} \$${lista[0][1].toStringAsFixed(2)}']
+        : lista.take(maks).map((r) => '${teksKm(r[0])} \$${r[1].toStringAsFixed(2)}').toList();
     if (aumenta > 0) partes.add('+\$${aumenta.toStringAsFixed(2)}/km');
     return partes.join(' · ');
   }
 
   static String km(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+
+  /// Distánsia badak: 0.5 -> '500 m', 1.5 -> '1.5 km' (hanesan teksKm iha mapa.js)
+  static String teksKm(double v) => v < 1 ? '${(v * 1000).round()} m' : '${km(v)} km';
 }
 
 class Tarifa {

@@ -354,7 +354,8 @@ MAKS_KM_TARIFA = 30   # liña hira maksimu iha tabela tarifa (1 km to'o 30 km)
 class TarifaKmForm(ErroTetunMixin, forms.Form):
     """Tarifa KM ba jenis kendaraan ida. Prefix = jenis kendaraan (ojek / taksi). Modu rua:
     - otomátiku: folin 1 km (folin_hahu) + aumenta kada km tan -> km seluk kalkula automátiku;
-    - manuál: folin ba 1 km, 2 km, 3 km... (lista <jenis>-folin) + aumenta kada km tan depois km ikus."""
+    - manuál: KM no folin kada liña (lista <jenis>-km / <jenis>-folin, ex. 0.5 km = 500 m, 1 km, 1.5 km, 2 km)
+      + aumenta kada km tan depois km ikus."""
     modu = forms.ChoiceField(choices=MODU_TARIFA, initial='manual', widget=forms.RadioSelect)
     folin_hahu = forms.DecimalField(
         min_value=0, max_digits=8, decimal_places=2, required=False,
@@ -372,10 +373,12 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
         self.jenis = jenis
 
     def folin_lista(self):
-        """Folin ba km 1, 2, 3... (teks) ba template: husi POST karik erru, husi database karik la."""
+        """Liña [(km, folin), ...] (teks) ba template: husi POST karik erru, husi database karik la."""
         if self.is_bound:
-            return self.data.getlist(f'{self.jenis}-folin')
-        return [str(r.folin) for r in tb_tarifa_km.objects.filter(jenis_kendaraan=self.jenis)]
+            folin = self.data.getlist(f'{self.jenis}-folin')
+            km = self.data.getlist(f'{self.jenis}-km') or [str(i) for i in range(1, len(folin) + 1)]
+            return list(zip(km, folin))
+        return [(_km_teks(r.km), str(r.folin)) for r in tb_tarifa_km.objects.filter(jenis_kendaraan=self.jenis)]
 
     def clean(self):
         dadus = super().clean()
@@ -385,18 +388,25 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
             folin_hahu = dadus.get('folin_hahu')
             if not folin_hahu or folin_hahu <= 0:
                 raise forms.ValidationError(tradus('erro_tarifa_km'))
-            dadus['lista'] = [folin_hahu]
+            dadus['lista'] = [(Decimal('1'), folin_hahu)]
             dadus['km_hahu'] = dadus.get('km_hahu') or Decimal('1')
             return dadus
         lista = []
-        for valor in self.data.getlist(f'{self.jenis}-folin'):
+        folin_lista = self.data.getlist(f'{self.jenis}-folin')
+        # KM kada liña (bele 0.5 = 500 m, 1.5...). La haruka KM: 1, 2, 3... (hanesan uluk)
+        km_lista = self.data.getlist(f'{self.jenis}-km') or [str(i) for i in range(1, len(folin_lista) + 1)]
+        if len(km_lista) != len(folin_lista):
+            raise forms.ValidationError(tradus('erro_tarifa_km'))
+        for km_teks, valor in zip(km_lista, folin_lista):
             try:
+                km = Decimal(km_teks.strip().replace(',', '.')).quantize(Decimal('0.01'))
                 folin = Decimal(valor.strip().replace(',', '.')).quantize(Decimal('0.01'))
             except InvalidOperation:
                 raise forms.ValidationError(tradus('erro_tarifa_km'))
-            if folin <= 0:
-                raise forms.ValidationError(tradus('erro_tarifa_km'))
-            lista.append(folin)
+            # KM tenke sa'e (0.5, 1, 1.5, 2...) no folin pozitivu
+            if km <= 0 or km > 999 or folin <= 0 or (lista and km <= lista[-1][0]):
+                raise forms.ValidationError(tradus('erro_tarifa_km_kareta'))
+            lista.append((km, folin))
         if not 1 <= len(lista) <= MAKS_KM_TARIFA:
             raise forms.ValidationError(tradus('erro_tarifa_km'))
         dadus['lista'] = lista
@@ -407,7 +417,7 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
             tb_tarifa_km.objects.filter(jenis_kendaraan=self.jenis).delete()
             tb_tarifa_km.objects.bulk_create([
                 tb_tarifa_km(jenis_kendaraan=self.jenis, km=km, folin=folin)
-                for km, folin in enumerate(self.cleaned_data['lista'], start=1)
+                for km, folin in self.cleaned_data['lista']
             ])
             tb_tarifa_aumenta.objects.update_or_create(
                 jenis_kendaraan=self.jenis,

@@ -395,13 +395,16 @@ function folinTarifa(tabela, km) {
     return Math.round((ikus[1] + aumenta * Math.max(0, Math.ceil(dist - ikus[0]))) * 100) / 100;
 }
 
-// Tekstu badak: "1 km $1.50 · 2 km $2.00 · 3 km $2.50 · +$0.50/km"
+// Distánsia badak: 0.5 -> "500 m", 1.5 -> "1.5 km"
+function teksKm(km) { return km < 1 ? Math.round(km * 1000) + ' m' : +(+km).toFixed(2) + ' km'; }
+
+// Tekstu badak: "500 m $1.00 · 1 km $1.50 · 2 km $2.00 · +$0.50/km"
 function teksTarifa(tabela, maks) {
     var kadaKm = folinKadaKm(tabela);
     if (kadaKm !== null) { return '$' + kadaKm.toFixed(2) + '/km'; }
     var lista = tabela.km_hahu
-        ? [tabela.km_hahu + ' km $' + tabela.lista[0][1].toFixed(2)]
-        : tabela.lista.slice(0, maks || 3).map(function (r) { return r[0] + ' km $' + r[1].toFixed(2); });
+        ? [teksKm(tabela.km_hahu) + ' $' + tabela.lista[0][1].toFixed(2)]
+        : tabela.lista.slice(0, maks || 3).map(function (r) { return teksKm(r[0]) + ' $' + r[1].toFixed(2); });
     if (tabela.aumenta > 0) { lista.push('+$' + tabela.aumenta.toFixed(2) + '/km'); }
     return lista.join(' · ');
 }

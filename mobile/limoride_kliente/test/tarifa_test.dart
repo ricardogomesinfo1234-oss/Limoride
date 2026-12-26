@@ -24,4 +24,11 @@ void main() {
   test('Manuál KM barak ho aumenta \$0: liu liña ikus sura ho folin kada km liña ikus', () {
     expect(folin(tb({'lista': [[1, 2.0], [2, 3.0], [3, 4.0]], 'aumenta': 0.0})), ['2.00', '4.00', '6.67', '8.00', '13.33']);
   });
+
+  test('Manuál metru: 500 m, 1 km, 1.5 km, 2 km + \$0.50/km', () {
+    final t = tb({'lista': [[0.5, 0.5], [1, 1.0], [1.5, 1.25], [2, 1.5]], 'aumenta': 0.5});
+    expect([0.3, 0.5, 0.8, 1.2, 2, 2.4, 4].map((km) => t.folin(km.toDouble()).toStringAsFixed(2)).toList(),
+        ['0.50', '0.50', '1.00', '1.25', '1.50', '2.00', '2.50']);
+    expect(t.teks(4), '500 m \$0.50 · 1 km \$1.00 · 1.5 km \$1.25 · 2 km \$1.50 · +\$0.50/km');
+  });
 }

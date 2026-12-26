@@ -512,9 +512,9 @@ class tb_multa_kansela(models.Model):
 
 
 class tb_tarifa_km(models.Model):
-    """Tarifa tuir km (Admin hatama): folin ba viajen 1 km, 2 km, 3 km... kada jenis kendaraan."""
+    """Tarifa tuir km (Admin hatama): folin ba viajen 0.5 km (500 m), 1 km, 1.5 km, 2 km... kada jenis kendaraan."""
     jenis_kendaraan = models.CharField(max_length=10, choices=KATEGORIA_TARIFA, verbose_name='Kategoria Tarifa')
-    km = models.PositiveSmallIntegerField(verbose_name='KM')
+    km = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='KM')
     folin = models.DecimalField(max_digits=8, decimal_places=2, verbose_name='Folin (USD)')
 
     class Meta:
@@ -522,7 +522,7 @@ class tb_tarifa_km(models.Model):
         unique_together = [('jenis_kendaraan', 'km')]
 
     def __str__(self):
-        return f'{self.jenis_kendaraan} | {self.km} km | ${self.folin}'
+        return f'{self.jenis_kendaraan} | {self.km.normalize():f} km | ${self.folin}'
 
 
 MODU_TARIFA = [

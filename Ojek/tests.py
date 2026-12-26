@@ -2242,6 +2242,35 @@ class TarifaKmTest(TestCase):
                                                  'taksi-modu': 'manual', 'taksi-folin': ['3.00'], 'taksi-aumenta': '1'})
         self.assertEqual(kalkula_tarifa(2, 'ba_deit', 'ojek')[1], Decimal('2.00'))
 
+    def test_manual_metru_500m_1km_1_5km_2km(self):
+        # Motor manuál: 500 m $0.50, 1 km $1.00, 1.5 km $1.25, 2 km $1.50, depois +$0.50 kada km tan
+        import json
+        from .distansia import kalkula_tarifa, tarifa_json
+        from .models import tb_tarifa_km
+        Group.objects.get_or_create(name='Admin')
+        admin = User.objects.create_user('adm-m', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'manual', 'ojek-km': ['0.5', '1', '1.5', '2'],
+            'ojek-folin': ['0.50', '1.00', '1.25', '1.50'], 'ojek-aumenta': '0.50',
+        })
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        self.assertEqual(list(tb_tarifa_km.objects.filter(jenis_kendaraan='ojek').values_list('km', flat=True)),
+                         [Decimal('0.50'), Decimal('1.00'), Decimal('1.50'), Decimal('2.00')])
+        for km, folin in {0.3: '0.50', 0.5: '0.50', 0.8: '1.00', 1: '1.00', 1.2: '1.25', 2: '1.50',
+                          2.4: '2.00', 4: '2.50'}.items():
+            self.assertEqual(kalkula_tarifa(km, 'ba_deit', 'ojek')[1], Decimal(folin), km)
+        self.assertEqual(json.loads(tarifa_json('ojek'))['lista'][0], [0.5, 0.5])
+        # Formuláriu loke fali ho KM 0.5 (500 m)
+        r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'name="ojek-km" value="0.5"')
+        self.assertContains(r, 'name="ojek-km" value="1.5"')
+        # KM la sa'e (1 depois 0.5): la aseita, tarifa uluk hela
+        self.client.post(reverse('tarifa_km'), {'ojek-modu': 'manual', 'ojek-km': ['1', '0.5'],
+                                                 'ojek-folin': ['1.00', '0.50'], 'ojek-aumenta': '0.50'})
+        self.assertEqual(tb_tarifa_km.objects.filter(jenis_kendaraan='ojek').count(), 4)
+
     def test_otomatiku_distansia_dahuluk_bele_edit(self):
         # Motor otomátiku: 1.50 km dahuluk = $1.50, depois +$0.50 kada km tan
         from .distansia import kalkula_tarifa, tarifa_json
