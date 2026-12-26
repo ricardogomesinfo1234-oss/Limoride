@@ -129,6 +129,7 @@
     <script src="{% static 'vendor/leaflet/1.9.4/leaflet.min.js' %}"></script>
     <script src="{% static 'vendor/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js' %}"></script>
     {% endblock %}
+    {% if peta_google %}{{ peta_google|json_script:"peta-google" }}{% endif %}
     <script src="{% static 'js/mapa.js' %}?v={{ aset_versi }}"></script>
     {% if google_mapa and user.is_authenticated %}<script>window.GOOGLE_MAPA = { naran: "{% url 'fatin_naran_json' %}", km: "{% url 'distansia_json' %}" };</script>{% endif %}
     <script>

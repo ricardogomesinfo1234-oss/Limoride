@@ -17,13 +17,26 @@ function csrfToken() {
 // Mapa ba Timor-Leste tomak (inklui Oecusse no Atauro): [sul-oeste], [norte-leste]. Mapa loke iha Dili.
 var LIMITE_TL = [[-9.55, 124.0], [-8.10, 127.40]];
 
+// Peta Google (server fó: Layout.html #peta-google): satelite no mapa foun liu. Mamuk = OpenStreetMap / Esri de'it.
+var PETA_GOOGLE = (function () {
+    try { var el = document.getElementById('peta-google'); return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; }
+})();
+// Layer Google iha leten layer grátis: tile Google falla -> layer grátis iha okos mak mosu
+function lapisGoogle(tipu, okos) {
+    if (!PETA_GOOGLE || !PETA_GOOGLE[tipu]) { return null; }
+    return L.layerGroup(okos.concat([L.tileLayer(PETA_GOOGLE[tipu], {
+        maxZoom: 20, maxNativeZoom: 20, attribution: 'Map data &copy; Google'
+    })]));
+}
+
 function kriaMapa(id, sentru, zoom) {
     var mapa = L.map(id, { minZoom: 8, maxBounds: LIMITE_TL, maxBoundsViscosity: 1.0 })
         .setView(sentru || SENTRU_DILI, zoom || 13);
-    mapa._osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 20, maxNativeZoom: 19,
         attribution: '&copy; OpenStreetMap'
-    }).addTo(mapa);
+    });
+    mapa._osm = (lapisGoogle('mapa', [osm]) || osm).addTo(mapa);
     return mapa;
 }
 
@@ -31,10 +44,12 @@ function kriaMapa(id, sentru, zoom) {
 // Hili ikus rai iha browser (localStorage), nune'e loke fali ho tipu hanesan.
 function tauSatelite(mapa, naranMapa, naranSatelite) {
     var esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
-    var satelite = L.layerGroup([
-        L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 20, maxNativeZoom: 18, attribution: 'Imagery &copy; Esri'
-        }),
+    var esriFoto = L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 20, maxNativeZoom: 18, attribution: 'Imagery &copy; Esri'
+    });
+    // Google satelite (foun liu, ho naran dalan) iha leten Esri; la iha Google: Esri + naran fatin
+    var satelite = lapisGoogle('satelite', [esriFoto]) || L.layerGroup([
+        esriFoto,
         L.tileLayer(esri + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 20, maxNativeZoom: 18
         })

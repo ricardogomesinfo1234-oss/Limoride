@@ -137,3 +137,61 @@ def distansia_km(lat1, lng1, lat2, lng2):
         return None
     cache.set(xave, km, CACHE_KM)
     return km
+
+
+# ---------- Peta Google (Map Tiles API): satelite no mapa foun liu (Esri satelite Dili = 2020) ----------
+# Tile presiza key iha aplikasaun / browser: key ESPESIAL ba Map Tiles API de'it, kunci ba aplikasaun LIMORIDE
+# (Android: pakote + SHA-1) ka domain (web). Key mai husi server kada aplikasaun loke (la iha APK, troka la presiza APK foun).
+TILES_URL = 'https://tile.googleapis.com/v1/createSession'
+TILE_URL = 'https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}'
+PAKOTE_ANDROID = 'tl.limoride.limoride_kliente'
+SESAUN_TIPU = {
+    'mapa': {'mapType': 'roadmap', 'language': 'pt-PT', 'region': 'TL'},
+    'satelite': {'mapType': 'satellite', 'layerTypes': ['layerRoadmap'], 'language': 'pt-PT', 'region': 'TL'},
+}
+
+
+def _key_peta(kanal):
+    return settings.GOOGLE_TILES_KEY_ANDROID if kanal == 'android' else settings.GOOGLE_TILES_KEY_WEB
+
+
+def sesaun_peta(kanal, tipu, host=''):
+    """Sesaun Map Tiles (validu ~semana 2) rai iha cache. None = la iha key / Google falla (koko fali minutu 5)."""
+    import time
+    key = _key_peta(kanal)
+    if not key:
+        return None
+    xave = _xave('peta', kanal, tipu, host if kanal == 'web' else '')
+    sesaun = cache.get(xave)
+    if sesaun is not None:
+        return sesaun or None
+    headers = ({'X-Android-Package': PAKOTE_ANDROID, 'X-Android-Cert': settings.GOOGLE_ANDROID_SHA1}
+               if kanal == 'android' else {'Referer': f'https://{host}/'})
+    j = _pedidu(f'{TILES_URL}?key={urllib.parse.quote(key)}', SESAUN_TIPU[tipu], headers)
+    if not j or not j.get('session'):
+        cache.set(xave, '', 300)
+        return None
+    try:
+        expiry = int(j.get('expiry') or 0)
+    except (TypeError, ValueError):
+        expiry = 0
+    resta = expiry - time.time() if expiry else 86400 * 7
+    sesaun = {'sesaun': j['session'], 'expiry': expiry or int(time.time() + resta)}
+    cache.set(xave, sesaun, int(max(60, min(resta - 86400, 86400 * 7))))     # troka loron ida molok hotu
+    return sesaun
+
+
+def peta_konfig(kanal, host=''):
+    """Konfigurasaun peta Google ba aplikasaun ('android') ka web. {'google': False} = uza OpenStreetMap / Esri."""
+    mapa = sesaun_peta(kanal, 'mapa', host)
+    satelite = sesaun_peta(kanal, 'satelite', host) if mapa else None
+    if not (mapa and satelite):
+        return {'google': False}
+    key = urllib.parse.quote(_key_peta(kanal))
+    dadus = {'google': True, 'expiry': min(mapa['expiry'], satelite['expiry']),
+             'mapa': f"{TILE_URL}?session={mapa['sesaun']}&key={key}",
+             'satelite': f"{TILE_URL}?session={satelite['sesaun']}&key={key}",
+             'atribuisaun': 'Google'}
+    if kanal == 'android':
+        dadus['android_cert'] = settings.GOOGLE_ANDROID_SHA1
+    return dadus

@@ -8,9 +8,11 @@ import 'package:flutter_map_cache/flutter_map_cache.dart';
 import 'package:http_cache_file_store/http_cache_file_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api.dart';
 import 'konfig.dart';
 import 'lian.dart';
 
@@ -34,6 +36,52 @@ class CacheMapa {
     if (store == null) return NetworkTileProvider();
     return CachedTileProvider(store: store, maxStale: const Duration(days: 30));
   }
+
+  /// Provider tile Google: header aplikasaun (key kunci ba LIMORIDE); cache tuir regra Google (Cache-Control)
+  static TileProvider providerGoogle(Map<String, String> headers) {
+    final store = _store;
+    if (store == null) return NetworkTileProvider(headers: headers);
+    return CachedTileProvider(store: store, headers: headers, cachePolicy: CachePolicy.request);
+  }
+}
+
+/// Peta Google (satelite / mapa foun liu: Esri satelite Dili = 2020). Server fó URL tile ho sesaun (api/v1/peta/).
+/// Server la iha key / Google falla: null -> OpenStreetMap / Esri hanesan uluk.
+class PetaGoogle {
+  static final konfig = ValueNotifier<Map<String, dynamic>?>(null);
+  static String _pakote = '';
+
+  static bool _validu(Map<String, dynamic>? j) =>
+      j != null && j['google'] == true && j['mapa'] is String && j['satelite'] is String &&
+      ((j['expiry'] as num?) ?? 0) * 1000 > DateTime.now().millisecondsSinceEpoch + 3600 * 1000;
+
+  static Future<void> karrega() async {
+    try {
+      _pakote = (await PackageInfo.fromPlatform()).packageName;
+    } catch (_) {}
+    SharedPreferences? p;
+    try {
+      p = await SharedPreferences.getInstance();
+      final rai = p.getString('peta_google');
+      final j = rai == null ? null : (jsonDecode(rai) as Map).cast<String, dynamic>();
+      if (_validu(j)) konfig.value = j;
+    } catch (_) {}
+    try {
+      final j = await Api.i.get('peta/');
+      if (_validu(j)) {
+        konfig.value = j;
+        await p?.setString('peta_google', jsonEncode(j));
+      } else {
+        konfig.value = null;
+        await p?.remove('peta_google');
+      }
+    } catch (_) {} // la iha internet: uza konfigurasaun rai ona (se sei validu)
+  }
+
+  static Map<String, String> get headers => {
+        if (_pakote.isNotEmpty) 'X-Android-Package': _pakote,
+        if (konfig.value?['android_cert'] is String) 'X-Android-Cert': konfig.value!['android_cert'] as String,
+      };
 }
 
 /// Layer mapa OpenStreetMap
@@ -66,22 +114,52 @@ class TipuMapa {
 }
 
 /// Layer mapa tuir TipuMapa: Mapa (OSM) ka Satelite + naran fatin. Uza iha FlutterMap children (troka tileOsm()).
+/// Peta Google iha: Google iha leten (foun liu); tile Google falla -> mapa grátis iha okos mak mosu.
 class TileMapa extends StatelessWidget {
   const TileMapa({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: TipuMapa.satelite,
-        builder: (_, sat, __) => sat
-            ? TileLayer(
-                key: const ValueKey('satelite'),
-                urlTemplate: Konfig.tileSatelite,
+  Widget build(BuildContext context) => ValueListenableBuilder<Map<String, dynamic>?>(
+        valueListenable: PetaGoogle.konfig,
+        builder: (_, google, __) => ValueListenableBuilder<bool>(
+          valueListenable: TipuMapa.satelite,
+          builder: (_, sat, __) {
+            final gratis = sat
+                ? TileLayer(
+                    key: const ValueKey('satelite'),
+                    urlTemplate: Konfig.tileSatelite,
+                    userAgentPackageName: Konfig.userAgent,
+                    tileProvider: CacheMapa.provider(),
+                    maxNativeZoom: 18,
+                    maxZoom: 20, // zoom besik liu (±50 m) hodi tandai fatin loos
+                  )
+                : tileOsm();
+            final url = google?[sat ? 'satelite' : 'mapa'];
+            if (url is! String) return gratis;
+            return Stack(children: [
+              gratis,
+              TileLayer(
+                key: ValueKey('google_$sat'),
+                urlTemplate: url,
                 userAgentPackageName: Konfig.userAgent,
-                tileProvider: CacheMapa.provider(),
-                maxNativeZoom: 18,
-                maxZoom: 20, // zoom besik liu (±50 m) hodi tandai fatin loos
-              )
-            : tileOsm(),
+                tileProvider: CacheMapa.providerGoogle(PetaGoogle.headers),
+                maxNativeZoom: 20,
+                maxZoom: 20,
+              ),
+              const IgnorePointer(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(6, 0, 0, 4),
+                    child: Text('Google',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white,
+                            shadows: [Shadow(blurRadius: 3, color: Colors.black87)])),
+                  ),
+                ),
+              ),
+            ]);
+          },
+        ),
       );
 }
 
@@ -90,9 +168,11 @@ class TileNaranSatelite extends StatelessWidget {
   const TileNaranSatelite({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+  Widget build(BuildContext context) => ValueListenableBuilder<Map<String, dynamic>?>(
+        valueListenable: PetaGoogle.konfig, // satelite Google iha naran dalan ona
+        builder: (_, google, __) => ValueListenableBuilder<bool>(
         valueListenable: TipuMapa.satelite,
-        builder: (_, sat, __) => sat
+        builder: (_, sat, __) => sat && google == null
             ? TileLayer(
                 key: const ValueKey('naran'),
                 urlTemplate: Konfig.tileNaranFatin,
@@ -102,6 +182,7 @@ class TileNaranSatelite extends StatelessWidget {
                 maxZoom: 20, // zoom besik liu (±50 m) hodi tandai fatin loos
               )
             : const SizedBox.shrink(),
+        ),
       );
 }
 

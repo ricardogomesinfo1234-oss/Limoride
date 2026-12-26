@@ -16,6 +16,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.i.karrega();
   unawaited(Api.i.verifikaServer()); // server foun (domain rasik)? muda automátiku
+  unawaited(PetaGoogle.karrega()); // peta Google (satelite foun liu) se server iha key
   await Lian.karrega();
   FirebaseOptions? opsaun;
   try {

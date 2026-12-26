@@ -17,6 +17,7 @@ urlpatterns = [
     path('device/', views.device, name='api_device'),
     path('aplikasaun/', Xviews.aplikasaun, name='api_aplikasaun'),
     path('server/', Xviews.server, name='api_server'),
+    path('peta/', Xviews.peta, name='api_peta'),
 
     # Kliente
     path('kliente/driver/', Kviews.driver_lista, name='api_driver_lista'),

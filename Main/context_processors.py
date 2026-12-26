@@ -57,6 +57,14 @@ def _menu_chat(user, group):
     return menu_chat_hatudu(user)
 
 
+def _peta_google(request):
+    if not settings.GOOGLE_TILES_KEY_WEB:
+        return None
+    from .google_mapa import peta_konfig
+    konfig = peta_konfig('web', request.get_host())
+    return konfig if konfig.get('google') else None
+
+
 def lian(request):
     kodigu = request.session.get('lian', LIAN_BASE)
     group = grupu_user(request.user)
@@ -73,6 +81,7 @@ def lian(request):
     return {
         'aset_versi': versi_aset(),
         'google_mapa': bool(settings.GOOGLE_MAPS_KEY),     # buka / naran / km liu husi server (Google)
+        'peta_google': _peta_google(request),            # satelite / mapa Google (mapa.js kriaMapa)
         'kliente_foun': kliente_foun,
         'notif_driver_foun': notif_driver_foun,
         'lian_ativu': kodigu,

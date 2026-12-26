@@ -208,3 +208,22 @@ OpenStreetMap / satelite. `GOOGLE_MAPS_KEY` mamuk ka Google falla: sistema uza O
 
 Poupa osan: rezultadu rai iha cache (buka loron 7, naran fatin loron 30, km loron 1), no uza-na'in ida maksimu
 buka 120 / naran 200 / km 300 kada oras.
+
+## 14. Peta Google foun liu (satelite no mapa)
+Satelite Esri ba Dili mai husi 2020. Peta Google (Map Tiles API) hatudu iha leten mapa grátis iha aplikasaun Kliente
+(1.0.41+), Driver (1.0.34+) no web; tile Google falla -> OpenStreetMap / Esri iha okos mak mosu. Key mai husi server
+(la iha APK), troka key la presiza APK foun.
+
+Tile presiza key iha telemovel / browser, entaun kria key **rua foun**, Map Tiles API de'it (la'ós `GOOGLE_MAPS_KEY`):
+1. Google Cloud -> **APIs & Services -> Library** -> ativa **Map Tiles API**.
+2. **Key Android** (`GOOGLE_TILES_KEY_ANDROID`): Credentials -> Create credentials -> API key -> Edit:
+   - Application restrictions: **Android apps** -> aumenta rua:
+     `tl.limoride.limoride_kliente` no `tl.limoride.limoride_driver`, SHA-1 `CE:E8:65:D6:39:81:17:F7:01:99:6B:A4:DC:69:D6:53:8B:4A:D7:36`
+   - API restrictions: **Map Tiles API** de'it.
+   - Play Store (Play App Signing): Play Console -> App integrity -> kopia SHA-1 "App signing key" no aumenta mós
+     (pakote rua). Iha `.env`, `GOOGLE_ANDROID_SHA1` = SHA-1 ne'ebé APK ema uza (APK husi website: valór default).
+3. **Key Web** (`GOOGLE_TILES_KEY_WEB`): API key foun -> Application restrictions: **Websites** ->
+   `https://tulahau.pythonanywhere.com/*` (no domain foun, ex. `https://dililomidia.com/*`). API restrictions: Map Tiles API.
+4. **Budgets & alerts** no **Quotas** ba Map Tiles API (ex. limite tile kada loron).
+5. `.env` server (Bash console, la'ós chat): `GOOGLE_TILES_KEY_ANDROID=...` no `GOOGLE_TILES_KEY_WEB=...` -> Reload.
+6. Koko: loke aplikasaun (taka no loke fali) -> mapa iha "Google" iha kanto karuk okos; troka Satelite.

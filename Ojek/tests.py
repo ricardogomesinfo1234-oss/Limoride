@@ -4324,3 +4324,58 @@ class GoogleMapaTest(TestCase):
             for i in range(120):
                 self.assertTrue(self.client.get('/fatin/json/', {'q': f'x{i}', 'google': 1}).json()['google_ativu'])
             self.assertFalse(self.client.get('/fatin/json/', {'q': 'y', 'google': 1}).json()['google_ativu'])
+
+
+@override_settings(ZONA_PISAH=False, GOOGLE_TILES_KEY_ANDROID='xave-android', GOOGLE_TILES_KEY_WEB='xave-web',
+                   GOOGLE_ANDROID_SHA1='AB12')
+class PetaGoogleTest(TestCase):
+    """Peta Google (satelite / mapa foun liu): server kria sesaun, aplikasaun / web simu URL tile."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.husu = []
+
+    def _google(self, dadus):
+        def urlopen(pedidu, timeout=None):
+            self.husu.append(pedidu)
+            if dadus is None:
+                import urllib.error
+                raise urllib.error.URLError('x')
+            return _RespostaGoogle(dadus)
+        return mock.patch('Main.google_mapa.urllib.request.urlopen', side_effect=urlopen)
+
+    def test_aplikasaun_simu_url_tile(self):
+        import time
+        expiry = int(time.time()) + 86400 * 14
+        with self._google({'session': 'SES', 'expiry': str(expiry)}):
+            j = self.client.get('/api/v1/peta/').json()
+            self.client.get('/api/v1/peta/')                     # cache: sesaun la kria fali
+        self.assertEqual(j, {'google': True, 'expiry': expiry, 'atribuisaun': 'Google', 'android_cert': 'AB12',
+                             'mapa': 'https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=SES&key=xave-android',
+                             'satelite': 'https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=SES&key=xave-android'})
+        self.assertEqual(len(self.husu), 2)                          # mapa + satelite
+        tipu = [json.loads(p.data)['mapType'] for p in self.husu]
+        self.assertEqual(tipu, ['roadmap', 'satellite'])
+        self.assertEqual(json.loads(self.husu[1].data)['layerTypes'], ['layerRoadmap'])   # naran dalan iha satelite
+        self.assertEqual((self.husu[0].get_header('X-android-package'), self.husu[0].get_header('X-android-cert')),
+                         ('tl.limoride.limoride_kliente', 'AB12'))
+
+    def test_google_falla_ka_la_iha_key(self):
+        with self._google(None), self.assertLogs('Main.google_mapa', 'WARNING'):
+            self.assertEqual(self.client.get('/api/v1/peta/').json(), {'google': False})
+            self.assertEqual(self.client.get('/api/v1/peta/').json(), {'google': False})
+        self.assertEqual(len(self.husu), 1)                          # falla rai minutu 5: la husu Google beibeik
+        with override_settings(GOOGLE_TILES_KEY_ANDROID=''), self._google({'session': 'x'}):
+            self.assertEqual(self.client.get('/api/v1/peta/').json(), {'google': False})
+        self.assertEqual(len(self.husu), 1)
+
+    def test_web(self):
+        import time
+        with self._google({'session': 'WEB', 'expiry': str(int(time.time()) + 86400 * 14)}):
+            r = self.client.get('/aplikasaun/')
+        self.assertContains(r, 'id="peta-google"')
+        self.assertContains(r, 'session=WEB')
+        self.assertEqual(self.husu[0].get_header('Referer'), 'https://testserver/')
+        with override_settings(GOOGLE_TILES_KEY_WEB=''):
+            self.assertNotContains(self.client.get('/aplikasaun/'), 'peta-google')

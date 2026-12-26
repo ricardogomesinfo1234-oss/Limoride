@@ -159,6 +159,14 @@ def tarifa(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+def peta(request):
+    """Peta Google (satelite / mapa foun liu) ba aplikasaun: URL tile ho sesaun. google = False: OSM / Esri."""
+    from Main.google_mapa import peta_konfig
+    return Response(peta_konfig('android'))
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def server(request):
     """Aplikasaun loke: server utama mak ida ne'ebé? api = URL API foun (mamuk = kontinua uza server ne'e)."""
     from django.conf import settings

@@ -253,6 +253,12 @@ SERVER_API_FOUN = config('SERVER_API_FOUN', default='')
 # Google Maps Platform (Places, Geocoding, Routes) liu husi server de'it (Main/google_mapa.py). Key iha .env,
 # LABELE iha git / chat / aplikasaun. Mamuk = OpenStreetMap + OSRM (grátis) hanesan uluk.
 GOOGLE_MAPS_KEY = '' if 'test' in sys.argv else config('GOOGLE_MAPS_KEY', default='')
+# Peta Google (Map Tiles API): satelite / mapa foun liu. Key rua, Map Tiles API de'it (DEPLOY.md bagian 14):
+#  ANDROID = kunci ba aplikasaun LIMORIDE (pakote + SHA-1), WEB = kunci ba domain (HTTP referrer). Mamuk = OSM / Esri.
+GOOGLE_TILES_KEY_ANDROID = '' if 'test' in sys.argv else config('GOOGLE_TILES_KEY_ANDROID', default='')
+GOOGLE_TILES_KEY_WEB = '' if 'test' in sys.argv else config('GOOGLE_TILES_KEY_WEB', default='')
+# SHA-1 sertifikadu APK (keystore LIMORIDE; la'ós segredu). Play Store (Play App Signing) iha SHA-1 seluk: aumenta iha Google Cloud.
+GOOGLE_ANDROID_SHA1 = config('GOOGLE_ANDROID_SHA1', default='CEE865D6398117F701996BA4DC69D6538B4AD736')
 if GOOGLE_SCRIPT_URL and GOOGLE_SCRIPT_SEGREDU:
     EMAIL_BACKEND = 'Main.email_google.GoogleScriptBackend'
 
