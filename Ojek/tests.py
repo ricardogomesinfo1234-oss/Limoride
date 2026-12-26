@@ -2262,10 +2262,21 @@ class TarifaKmTest(TestCase):
                           2.4: '2.00', 4: '2.50'}.items():
             self.assertEqual(kalkula_tarifa(km, 'ba_deit', 'ojek')[1], Decimal(folin), km)
         self.assertEqual(json.loads(tarifa_json('ojek'))['lista'][0], [0.5, 0.5])
-        # Formuláriu loke fali ho KM 0.5 (500 m)
+        # Formuláriu loke fali ho 0.5 km hatudu hanesan 500 m
         r = self.client.get(reverse('tarifa_km'))
-        self.assertContains(r, 'name="ojek-km" value="0.5"')
+        self.assertContains(r, 'name="ojek-km" value="500"')
         self.assertContains(r, 'name="ojek-km" value="1.5"')
+        # Unidade metru: 500 m = 0.50 km (formuláriu loke fali ho 500 m)
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'manual', 'ojek-km': ['500', '1', '1.5', '2'], 'ojek-unidade': ['m', 'km', 'km', 'km'],
+            'ojek-folin': ['0.50', '1.00', '1.25', '1.50'], 'ojek-aumenta': '0.50',
+        })
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        self.assertEqual(tb_tarifa_km.objects.filter(jenis_kendaraan='ojek').first().km, Decimal('0.50'))
+        self.assertEqual(kalkula_tarifa(0.4, 'ba_deit', 'ojek')[1], Decimal('0.50'))
+        r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'name="ojek-km" value="500"')
+        self.assertContains(r, '<option value="m" selected>m</option>')
         # KM la sa'e (1 depois 0.5): la aseita, tarifa uluk hela
         self.client.post(reverse('tarifa_km'), {'ojek-modu': 'manual', 'ojek-km': ['1', '0.5'],
                                                  'ojek-folin': ['1.00', '0.50'], 'ojek-aumenta': '0.50'})
@@ -3095,6 +3106,21 @@ class TarifaKaretaTest(TestCase):
                  'modu': 'manual', 'folin': list(folin), 'km': list(km or [str(i) for i in range(1, len(folin) + 1)])}
         dadus.update(extra)
         return self.client.post(reverse('tarifa_kareta_tambah'), dadus)
+
+    def test_tarifa_metru_500m(self):
+        # Kareta manuál: 500 m $0.50, 1 km $1.00, depois +$1/km
+        from .distansia import folin_tuir_tabela
+        from .models import tb_modelu_kareta
+        r = self._tambah(naran='Kareta Metru', folin=('0.50', '1.00'), km=('500', '1'), unidade=['m', 'km'])
+        self.assertEqual(r.status_code, 302)
+        m = tb_modelu_kareta.objects.get(merek_modelu='Kareta Metru')
+        self.assertEqual([r.km for r in m.tarifa.all()], [Decimal('0.50'), Decimal('1.00')])
+        self.assertEqual(folin_tuir_tabela(0.3, m.tabela()), Decimal('0.50'))
+        self.assertEqual(folin_tuir_tabela(0.8, m.tabela()), Decimal('1.00'))
+        self.assertEqual(folin_tuir_tabela(3, m.tabela()), Decimal('3.00'))
+        self.assertContains(self.client.get(reverse('tarifa_kareta')), '500 m')
+        r = self.client.get(reverse('tarifa_kareta_edit', args=[m.pk]))
+        self.assertContains(r, 'name="km" value="500"')
 
     def test_tarifa_foun_loke_ho_modu_manual(self):
         # Tarifa kareta foun: modu Hatama kada km (manuál) hili ona, la'ós otomátiku

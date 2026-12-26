@@ -56,11 +56,11 @@
                             <table class="table table-sm mb-2">
                                 <thead><tr><th class="la-sorta">{% t 'nu_lista' %}</th><th style="width:35%">{% t 'distansia' %}</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
                                 <tbody class="tarifa-lista">
-                                    {% for km, folin in s.lista %}
+                                    {% for km, unidade, folin in s.lista %}
                                     <tr><td class="text-muted align-middle">{% numeru s.lista forloop.counter %}</td>
                                         <td><div class="input-group input-group-sm">
                                             <input type="number" name="{{ s.jenis }}-km" value="{{ km }}" class="form-control km" step="0.01" min="0.01" required>
-                                            <div class="input-group-append"><span class="input-group-text">km</span></div>
+                                            <div class="input-group-append"><select name="{{ s.jenis }}-unidade" class="custom-select custom-select-sm unidade"><option value="km"{% if unidade != 'm' %} selected{% endif %}>km</option><option value="m"{% if unidade == 'm' %} selected{% endif %}>m</option></select></div>
                                         </div><small class="text-muted metru"></small></td>
                                         <td><input type="number" name="{{ s.jenis }}-folin" value="{{ folin }}" class="form-control form-control-sm folin" step="0.01" min="0.01" required></td>
                                     </tr>
@@ -147,6 +147,8 @@
     var MAKS = parseInt(txt.maks, 10);
 
     function valor(el) { return parseFloat(el && el.value) || 0; }
+    // KM husi liña: valor + unidade (500 m = 0.5 km)
+    function kmLinha(tr) { var v = valor(tr.querySelector('.km')); return tr.querySelector('.unidade').value === 'm' ? v / 1000 : v; }
 
     // Seksaun ida (Motor ka Kareta): hatudu bloku tuir modu no hakerek ezemplu folin
     function atualiza(sek) {
@@ -155,7 +157,7 @@
         sek.querySelector('.bloku-otomatiku').hidden = !oto;
         sek.querySelector('.bloku-manual').hidden = oto;
         // Kampu ne'ebé subar: disabled (la haruka, la bloku formuláriu ho 'required')
-        sek.querySelectorAll('.bloku-manual input').forEach(function (i) { i.disabled = oto; });
+        sek.querySelectorAll('.bloku-manual input, .bloku-manual select').forEach(function (i) { i.disabled = oto; });
         var hahu = sek.querySelector('[name="' + jenis + '-folin_hahu"]');
         hahu.disabled = !oto; hahu.required = oto;
         var kmHahu = sek.querySelector('[name="' + jenis + '-km_hahu"]');
@@ -165,8 +167,9 @@
 
         // Ezemplu: hanesan kalkulasaun iha bokin (km liu tabela = folin ikus + aumenta x km tan)
         var linhas = Array.prototype.map.call(sek.querySelectorAll('.tarifa-lista tr'), function (tr) {
-            var km = valor(tr.querySelector('.km'));
-            tr.querySelector('.metru').textContent = km > 0 && km < 1 ? '= ' + Math.round(km * 1000) + ' m' : '';
+            var km = kmLinha(tr), metru = tr.querySelector('.unidade').value === 'm';
+            tr.querySelector('.metru').textContent = km > 0 && metru ? '= ' + +km.toFixed(2) + ' km'
+                : (km > 0 && km < 1 ? '= ' + Math.round(km * 1000) + ' m' : '');
             return [km, valor(tr.querySelector('.folin'))];
         });
         var folin = oto ? [valor(hahu)] : linhas.map(function (l) { return l[1]; });
@@ -206,14 +209,17 @@
             if (n >= MAKS) { return; }
             var ikus = n ? valor(tbody.rows[n - 1].querySelector('.folin')) : 0;
             // Sujestaun KM: km ikus + pasu hanesan (0.5 -> 1 -> 1.5...); tabela mamuk: 1 km
-            var kmIkus = n ? valor(tbody.rows[n - 1].querySelector('.km')) : 0;
-            var pasu = n > 1 ? kmIkus - valor(tbody.rows[n - 2].querySelector('.km')) : 1;
+            var kmIkus = n ? kmLinha(tbody.rows[n - 1]) : 0;
+            var pasu = n > 1 ? kmIkus - kmLinha(tbody.rows[n - 2]) : 1;
             var tr = document.createElement('tr');
             tr.innerHTML = '<td class="text-muted align-middle">' + (n + 1) + '</td>' +
                 '<td><div class="input-group input-group-sm"><input type="number" name="' + jenis + '-km" class="form-control km" step="0.01" min="0.01" required>' +
-                '<div class="input-group-append"><span class="input-group-text">km</span></div></div><small class="text-muted metru"></small></td>' +
+                '<div class="input-group-append"><select name="' + jenis + '-unidade" class="custom-select custom-select-sm unidade">' +
+                '<option value="km">km</option><option value="m">m</option></select></div></div><small class="text-muted metru"></small></td>' +
                 '<td><input type="number" name="' + jenis + '-folin" class="form-control form-control-sm folin" step="0.01" min="0.01" required></td>';
-            tr.querySelector('.km').value = +(kmIkus + (pasu > 0 ? pasu : 1)).toFixed(2);
+            var kmFoun = kmIkus + (pasu > 0 ? pasu : 1);
+            if (kmFoun < 1) { tr.querySelector('.km').value = Math.round(kmFoun * 1000); tr.querySelector('.unidade').value = 'm'; }
+            else { tr.querySelector('.km').value = +kmFoun.toFixed(2); }
             // Sujestaun folin: folin ikus + aumenta
             tr.querySelector('.folin').value = (ikus + valor(sek.querySelector('[name="' + jenis + '-aumenta"]'))).toFixed(2);
             tbody.appendChild(tr);

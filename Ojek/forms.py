@@ -351,6 +351,31 @@ class KanselaForm(ErroTetunMixin, forms.ModelForm):
 MAKS_KM_TARIFA = 30   # liña hira maksimu iha tabela tarifa (1 km to'o 30 km)
 
 
+def _km_unidade(valor, unidade):
+    """Distánsia husi valor + unidade: 'm' = metru (500 m = 0.50 km), seluk = km."""
+    try:
+        km = Decimal(str(valor).strip().replace(',', '.'))
+    except InvalidOperation:
+        raise forms.ValidationError(tradus('erro_tarifa_km'))
+    if unidade == 'm':
+        km = km / 1000
+    return km.quantize(Decimal('0.01'))
+
+
+def _linha_teks(km):
+    """KM -> (valor, unidade) ba input: 0.50 -> ('500', 'm'), 1.50 -> ('1.5', 'km')."""
+    km = Decimal(km)
+    if 0 < km < 1:
+        return format((km * 1000).normalize(), 'f'), 'm'
+    return _km_teks(km), 'km'
+
+
+def _unidade_lista(data, naran, total):
+    """Lista unidade (m / km) kada liña; la haruka (formuláriu tuan) = km."""
+    lista = data.getlist(naran)
+    return lista + ['km'] * (total - len(lista))
+
+
 class TarifaKmForm(ErroTetunMixin, forms.Form):
     """Tarifa KM ba jenis kendaraan ida. Prefix = jenis kendaraan (ojek / taksi). Modu rua:
     - otomátiku: folin 1 km (folin_hahu) + aumenta kada km tan -> km seluk kalkula automátiku;
@@ -377,8 +402,8 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
         if self.is_bound:
             folin = self.data.getlist(f'{self.jenis}-folin')
             km = self.data.getlist(f'{self.jenis}-km') or [str(i) for i in range(1, len(folin) + 1)]
-            return list(zip(km, folin))
-        return [(_km_teks(r.km), str(r.folin)) for r in tb_tarifa_km.objects.filter(jenis_kendaraan=self.jenis)]
+            return list(zip(km, _unidade_lista(self.data, f'{self.jenis}-unidade', len(km)), folin))
+        return [(*_linha_teks(r.km), str(r.folin)) for r in tb_tarifa_km.objects.filter(jenis_kendaraan=self.jenis)]
 
     def clean(self):
         dadus = super().clean()
@@ -397,9 +422,10 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
         km_lista = self.data.getlist(f'{self.jenis}-km') or [str(i) for i in range(1, len(folin_lista) + 1)]
         if len(km_lista) != len(folin_lista):
             raise forms.ValidationError(tradus('erro_tarifa_km'))
-        for km_teks, valor in zip(km_lista, folin_lista):
+        unidade_lista = _unidade_lista(self.data, f'{self.jenis}-unidade', len(km_lista))
+        for km_teks, unidade, valor in zip(km_lista, unidade_lista, folin_lista):
+            km = _km_unidade(km_teks, unidade)    # 500 m = 0.50 km
             try:
-                km = Decimal(km_teks.strip().replace(',', '.')).quantize(Decimal('0.01'))
                 folin = Decimal(valor.strip().replace(',', '.')).quantize(Decimal('0.01'))
             except InvalidOperation:
                 raise forms.ValidationError(tradus('erro_tarifa_km'))
@@ -711,10 +737,11 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
     def linhas(self):
         """Liña KM + folin (teks) ba template: husi POST karik erru, husi database karik edit (manuál)."""
         if self.is_bound:
-            return list(zip(self.data.getlist('km'), self.data.getlist('folin')))
+            km = self.data.getlist('km')
+            return list(zip(km, _unidade_lista(self.data, 'unidade', len(km)), self.data.getlist('folin')))
         if self.instance.pk and self.instance.modu == 'manual':
-            return [(_km_teks(r.km), str(r.folin)) for r in self.instance.tarifa.all()]
-        return [('1', ''), ('2', ''), ('3', '')]
+            return [(*_linha_teks(r.km), str(r.folin)) for r in self.instance.tarifa.all()]
+        return [('1', 'km', ''), ('2', 'km', ''), ('3', 'km', '')]
 
     def clean_merek_modelu(self):
         naran = ' '.join(self.cleaned_data['merek_modelu'].split())
@@ -764,8 +791,10 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         if dadus['aumenta_kada_km'] <= 0:
             self.add_error('aumenta_kada_km', tradus('erro_aumenta_zero'))
         lista = []
-        for km_teks, folin_teks in zip(self.data.getlist('km'), self.data.getlist('folin')):
-            km, folin = self._desimal(km_teks), self._desimal(folin_teks)
+        km_lista = self.data.getlist('km')
+        for km_teks, unidade, folin_teks in zip(km_lista, _unidade_lista(self.data, 'unidade', len(km_lista)),
+                                                self.data.getlist('folin')):
+            km, folin = _km_unidade(km_teks, unidade), self._desimal(folin_teks)   # 500 m = 0.50 km
             # KM tenke sa'e (1.50, 3, 5...) no folin pozitivu
             if km <= 0 or folin <= 0 or (lista and km <= lista[-1][0]):
                 raise forms.ValidationError(tradus('erro_tarifa_km_kareta'))

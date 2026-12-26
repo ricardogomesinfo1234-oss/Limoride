@@ -80,11 +80,12 @@
                         <div id="bloku-manual">
                             <p class="small text-muted mb-2">{% t 'tarifa_kareta_manual_esplika' %}</p>
                             <table class="table table-sm mb-2">
-                                <thead><tr><th style="width:40%">{% t 'distansia' %} (KM)</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
+                                <thead><tr><th style="width:45%">{% t 'distansia' %} (km / m)</th><th>{% t 'tarifa' %} ($)</th></tr></thead>
                                 <tbody id="tarifa-lista">
-                                    {% for km, folin in form.linhas %}
+                                    {% for km, unidade, folin in form.linhas %}
                                     <tr>
-                                        <td><input type="number" name="km" value="{{ km }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
+                                        <td><div class="input-group input-group-sm"><input type="number" name="km" value="{{ km }}" class="form-control" step="0.01" min="0.01" required>
+                                            <div class="input-group-append"><select name="unidade" class="custom-select custom-select-sm unidade"><option value="km"{% if unidade != 'm' %} selected{% endif %}>km</option><option value="m"{% if unidade == 'm' %} selected{% endif %}>m</option></select></div></div></td>
                                         <td><input type="number" name="folin" value="{{ folin }}" class="form-control form-control-sm" step="0.01" min="0.01" required></td>
                                     </tr>
                                     {% endfor %}
@@ -140,6 +141,7 @@
             otoBloku.style.display = oto ? '' : 'none';
             manBloku.style.display = oto ? 'none' : '';
             Array.prototype.forEach.call(manBloku.querySelectorAll('input'), function (i) { i.required = !oto; i.disabled = oto; });
+            Array.prototype.forEach.call(manBloku.querySelectorAll('select'), function (s) { s.disabled = oto; });
             var lbl = document.getElementById('lbl-aumenta');
             lbl.textContent = oto ? lbl.dataset.oto : lbl.dataset.manual;
             ezemplu();
@@ -153,24 +155,31 @@
                 return { lista: [[1, kadaKm]], aumenta: aumenta > 0 ? aumenta : kadaKm, km_hahu: 1 };
             }
             var kms = form.querySelectorAll('#tarifa-lista input[name=km]'), fs = form.querySelectorAll('#tarifa-lista input[name=folin]');
+            var us = form.querySelectorAll('#tarifa-lista select[name=unidade]');
             var l = [];
-            for (var i = 0; i < kms.length; i++) { l.push([num(kms[i].value), num(fs[i].value)]); }
+            // Unidade m: 500 m = 0.5 km
+            for (var i = 0; i < kms.length; i++) { l.push([num(kms[i].value) / (us[i].value === 'm' ? 1000 : 1), num(fs[i].value)]); }
             return { lista: l, aumenta: aumenta };
         }
-        // Ezemplu: 1 km, 2.5 km, 5 km, 10 km
+        // Ezemplu: 500 m, 1 km, 2 km, 3 km, 5 km, 10 km
         function ezemplu() {
             var t = tabela();
             if (!t.lista.length || !t.lista[0][1]) { document.getElementById('ezemplu').textContent = ''; return; }
-            document.getElementById('ezemplu').innerHTML = '<b>' + esk(dt.ezemplu) + ':</b> ' + [1, 2, 3, 5, 10].map(function (km) {
-                return km + ' km = <b>$' + folinTarifa(t, km).toFixed(2) + '</b>';
+            document.getElementById('ezemplu').innerHTML = '<b>' + esk(dt.ezemplu) + ':</b> ' + [0.5, 1, 2, 3, 5, 10].map(function (km) {
+                return teksKm(km) + ' = <b>$' + folinTarifa(t, km).toFixed(2) + '</b>';
             }).join(' &middot; ');
         }
         document.getElementById('aumenta-km').addEventListener('click', function () {
             var n = lista.rows.length;
             if (n >= maks) { return; }
-            var ikus = n ? num(lista.rows[n - 1].querySelector('input[name=km]').value) : 0;
+            var ikus = 0;
+            if (n) {
+                var r = lista.rows[n - 1];
+                ikus = num(r.querySelector('input[name=km]').value) / (r.querySelector('select[name=unidade]').value === 'm' ? 1000 : 1);
+            }
             var tr = document.createElement('tr');
-            tr.innerHTML = '<td><input type="number" name="km" value="' + (Math.floor(ikus) + 1) + '" class="form-control form-control-sm" step="0.01" min="0.01" required></td>' +
+            tr.innerHTML = '<td><div class="input-group input-group-sm"><input type="number" name="km" value="' + (Math.floor(ikus) + 1) + '" class="form-control" step="0.01" min="0.01" required>' +
+                '<div class="input-group-append"><select name="unidade" class="custom-select custom-select-sm unidade"><option value="km">km</option><option value="m">m</option></select></div></div></td>' +
                 '<td><input type="number" name="folin" class="form-control form-control-sm" step="0.01" min="0.01" required></td>';
             lista.appendChild(tr);
             tr.querySelector('input[name=folin]').focus();
