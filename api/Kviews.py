@@ -15,7 +15,7 @@ from Main.lian import tradus
 from Ojek.chat import (CHAT_ATIVU, hamoos_chat_kada_loron, hamoos_lista, hamoos_mensajem, mensajem_ba, parte_chat)
 from Ojek.chat_views import MENSAJEM_KADA_MINUTU
 from Ojek.depozitu import driver_bloku
-from Ojek.fatin_views import buka_fatin
+from Ojek.fatin_views import resposta_buka, resposta_naran
 from Ojek.distansia import kalkula_distansia_dalan_km, kalkula_distansia_km, kalkula_tarifa
 from Ojek.forms import KanselaForm, MensajemForm, PediduForm
 from Ojek.models import (KANSELA_RAZAUN, PEDIDU_LA_O, RAZAUN_DRIVER, RAZAUN_KLIENTE, tb_driver, tb_mensajem,
@@ -77,8 +77,15 @@ def driver_lista(request):
 @api_view(['GET'])
 @permission_classes([EhKliente])
 def fatin(request):
-    """Buka fatin LIMORIDE (?q=naran): Admin hatama, koordenada loos."""
-    return Response({'fatin': buka_fatin(request.GET.get('q'))})
+    """Buka fatin LIMORIDE (?q=naran): Admin hatama, koordenada loos. ?google=1: mós fatin Google."""
+    return Response(resposta_buka(request, request.GET.get('q')))
+
+
+@api_view(['GET'])
+@permission_classes([EhKlienteKaDriver])
+def fatin_naran(request):
+    """Naran fatin husi koordenada (?lat=&lng=), Google; google_ativu = False: aplikasaun uza OpenStreetMap."""
+    return Response(resposta_naran(request))
 
 
 @api_view(['POST'])

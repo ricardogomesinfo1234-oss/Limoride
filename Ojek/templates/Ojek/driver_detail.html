@@ -150,11 +150,23 @@
         if (!foti || !tlat) { return; }
         if (!rotaDestinu) {
             rotaDestinu = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) {
-                kmDalan = r.loos ? r.km : null;
+                kmDalan = rotaDestinu.kmServer || (r.loos ? r.km : null);
                 kalkula();
             } });
         }
-        if (rotaDestinu.tau(foti, [parseFloat(tlat), parseFloat(tlng)])) { kmDalan = null; }
+        var ba = [parseFloat(tlat), parseFloat(tlng)];
+        if (rotaDestinu.tau(foti, ba)) {
+            kmDalan = null;
+            rotaDestinu.kmServer = null;
+            // Google iha server: km hanesan server sura tarifa
+            kmServer(foti, ba, function (km) {
+                if (km === null || ba[0] !== parseFloat(form.elements['destinu_lat'].value) ||
+                    ba[1] !== parseFloat(form.elements['destinu_lng'].value)) { return; }   // destinu muda ona
+                rotaDestinu.kmServer = km;
+                kmDalan = km;
+                kalkula();
+            });
+        }
     }
 
     function kalkula() {

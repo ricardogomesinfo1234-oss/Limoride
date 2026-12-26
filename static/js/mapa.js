@@ -203,13 +203,12 @@ function tauLabelFatin(marka, naran) {
     else { marka.bindTooltip(esk(naran), { permanent: true, direction: 'top', offset: [0, -20], className: 'label-fatin' }); }
 }
 
-// Naran fatin husi koordenada (OpenStreetMap Nominatim). callback(naran) ka callback('') se la hetan / >4 segundu.
+// Naran fatin husi koordenada (Google liu husi server, ka OpenStreetMap Nominatim). callback(naran) ka callback('') se la hetan / >4 segundu.
 var NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse';
 var _naranFatin = {};
 function buscaNaranFatin(lat, lng, callback) {
     var xave = Number(lat).toFixed(5) + ',' + Number(lng).toFixed(5);
     if (_naranFatin[xave] !== undefined) { callback(_naranFatin[xave]); return; }
-    var lian = { tet: 'pt,id,en', id: 'id,en', en: 'en', pt: 'pt,en' }[document.documentElement.lang] || 'en';
     var remata = false;
     function fim(naran) {
         if (remata) { return; }
@@ -217,6 +216,18 @@ function buscaNaranFatin(lat, lng, callback) {
         callback(naran);
     }
     var tempu = setTimeout(function () { fim(''); }, 4000);
+    var osm = function () { buscaNaranOsm(lat, lng, xave, fim); };
+    if (!window.GOOGLE_MAPA) { osm(); return; }
+    // Google (liu husi server, key la iha browser); la hetan / falla: OpenStreetMap
+    fetch(window.GOOGLE_MAPA.naran + '?lat=' + lat + '&lng=' + lng, { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+            if (j.google_ativu && j.naran) { _naranFatin[xave] = j.naran; fim(j.naran); } else { osm(); }
+        })
+        .catch(osm);
+}
+function buscaNaranOsm(lat, lng, xave, fim) {
+    var lian = { tet: 'pt,id,en', id: 'id,en', en: 'en', pt: 'pt,en' }[document.documentElement.lang] || 'en';
     fetch(NOMINATIM_URL + '?format=jsonv2&zoom=18&addressdetails=1&lat=' + lat + '&lon=' + lng +
           '&accept-language=' + encodeURIComponent(lian))
         .then(function (r) { return r.json(); })
@@ -239,11 +250,16 @@ var _bukaCache = {};
 function buscaFatin(teks, callback, url) {
     var xave = teks.toLowerCase();
     if (_bukaCache[xave]) { callback(_bukaCache[xave]); return; }
-    var rasik = !url ? Promise.resolve([]) : fetch(url + '?q=' + encodeURIComponent(teks))
+    var google = null;      // Google iha server: substitui OpenStreetMap
+    var rasik = !url ? Promise.resolve([]) : fetch(url + '?q=' + encodeURIComponent(teks) + (window.GOOGLE_MAPA ? '&google=1' : ''))
         .then(function (r) { return r.json(); })
-        .then(function (j) { return (j.fatin || []).map(function (f) { f.limoride = true; return f; }); })
+        .then(function (j) {
+            if (j.google_ativu) { google = j.google || []; }
+            return (j.fatin || []).map(function (f) { f.limoride = true; return f; });
+        })
         .catch(function () { return []; });
     rasik.then(function (fatin) {
+        if (google && google.length) { _bukaCache[xave] = fatin.concat(google); callback(_bukaCache[xave]); return; }
         buscaOsm(teks, function (osm) {
             if (osm === null) { callback(fatin.length ? fatin : null); return; }
             _bukaCache[xave] = fatin.concat(osm);
@@ -264,6 +280,16 @@ function buscaOsm(teks, callback) {
             });
             callback(lista);
         })
+        .catch(function () { callback(null); });
+}
+// Km tuir dalan husi server (Google Routes: hanesan folin ne'ebé server sura bainhira bokin).
+// callback(km) ka callback(null): la iha Google / falla -> pájina uza km OSRM.
+function kmServer(husi, ba, callback) {
+    if (!window.GOOGLE_MAPA) { callback(null); return; }
+    fetch(window.GOOGLE_MAPA.km + '?lat1=' + husi[0] + '&lng1=' + husi[1] + '&lat2=' + ba[0] + '&lng2=' + ba[1],
+          { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { callback(typeof j.km === 'number' ? j.km : null); })
         .catch(function () { callback(null); });
 }
 // Kaixa buka (Ojek/_buka_fatin.html): hakerek naran -> lista rezultadu -> klik ida = onHili({lat, lng, naran})

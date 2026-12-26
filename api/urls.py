@@ -21,6 +21,7 @@ urlpatterns = [
     # Kliente
     path('kliente/driver/', Kviews.driver_lista, name='api_driver_lista'),
     path('kliente/fatin/', Kviews.fatin, name='api_fatin'),
+    path('fatin/naran/', Kviews.fatin_naran, name='api_fatin_naran'),
     path('kliente/estimasaun/', Kviews.estimasaun, name='api_estimasaun'),
     path('kliente/bokin/', Kviews.bokin, name='api_bokin'),
 

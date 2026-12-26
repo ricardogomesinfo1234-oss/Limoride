@@ -21,7 +21,11 @@ def kalkula_distansia_km(lat1, lng1, lat2, lng2):
 
 
 def kalkula_distansia_dalan_km(lat1, lng1, lat2, lng2):
-    """Distansia tuir dalan (OSRM, driving) iha km. Se OSRM la iha/falla: liña-lurus (haversine)."""
+    """Distansia tuir dalan iha km: Google Routes (se GOOGLE_MAPS_KEY iha), OSRM, ka liña-lurus (haversine)."""
+    from Main.google_mapa import distansia_km
+    km = distansia_km(lat1, lng1, lat2, lng2)
+    if km is not None:
+        return km
     if settings.OSRM_URL:
         url = (f'{settings.OSRM_URL}/driving/{float(lng1)},{float(lat1)};{float(lng2)},{float(lat2)}'
                '?overview=false')

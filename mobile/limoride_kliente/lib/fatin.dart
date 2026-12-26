@@ -4,7 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:limoride_core/limoride_core.dart';
 
-/// Buka naran fatin: fatin LIMORIDE (Admin hatama) uluk, depois OpenStreetMap Nominatim. Ex. "Aimutin", "Pasar Comoro".
+/// Buka naran fatin: fatin LIMORIDE (Admin hatama) uluk, depois Google (liu husi server, key la iha aplikasaun)
+/// ka OpenStreetMap Nominatim (server la iha Google / server tuan). Ex. "Aimutin", "Pasar Comoro".
 class Fatin {
   final String naran, deskrisaun;
   final LatLng pozisaun;
@@ -16,21 +17,26 @@ const _nominatim = 'https://nominatim.openstreetmap.org';
 
 Future<List<Fatin>> bukaFatin(String teks, {LatLng? besik}) async {
   if (teks.trim().length < 2) return [];
-  final r = await Future.wait([_bukaLimoride(teks.trim()), _bukaOsm(teks, besik)]);
-  return [...r[0], ...r[1]];
+  final server = await _bukaServer(teks.trim());
+  final google = server.google;
+  if (google != null && google.isNotEmpty) return [...server.limoride, ...google];
+  return [...server.limoride, ...await _bukaOsm(teks, besik)];
 }
 
-Future<List<Fatin>> _bukaLimoride(String teks) async {
-  try {
-    final j = await Api.i.get('kliente/fatin/', query: {'q': teks});
-    return (j['fatin'] as List).map((f) {
+List<Fatin> _lista(dynamic lista, {bool limoride = false}) => ((lista as List?) ?? []).map((f) {
       final m = (f as Map).cast<String, dynamic>();
       return Fatin(m['naran'] as String, (m['detalle'] as String?) ?? '',
           LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
-          limoride: true);
+          limoride: limoride);
     }).toList();
+
+/// Fatin LIMORIDE + Google husi server. google = null: server la iha Google (uza OpenStreetMap).
+Future<({List<Fatin> limoride, List<Fatin>? google})> _bukaServer(String teks) async {
+  try {
+    final j = await Api.i.get('kliente/fatin/', query: {'q': teks, 'google': '1'});
+    return (limoride: _lista(j['fatin'], limoride: true), google: j['google_ativu'] == true ? _lista(j['google']) : null);
   } catch (_) {
-    return []; // server tuan / la iha internet: rezultadu OpenStreetMap de'it
+    return (limoride: <Fatin>[], google: null); // la iha internet: rezultadu OpenStreetMap de'it
   }
 }
 
@@ -60,8 +66,17 @@ Future<List<Fatin>> _bukaOsm(String teks, LatLng? besik) async {
   }
 }
 
-/// Naran fatin husi koordenada (klik iha mapa)
+/// Naran fatin husi koordenada (klik iha mapa): Google liu husi server, ka OpenStreetMap
 Future<String> naranFatin(LatLng p) async {
+  try {
+    final j = await Api.i.get('fatin/naran/', query: {'lat': '${p.latitude}', 'lng': '${p.longitude}'});
+    final naran = '${j['naran'] ?? ''}';
+    if (j['google_ativu'] == true && naran.isNotEmpty) return naran;
+  } catch (_) {} // server tuan (la iha endpoint) / la iha internet
+  return _naranOsm(p);
+}
+
+Future<String> _naranOsm(LatLng p) async {
   try {
     final r = await http
         .get(

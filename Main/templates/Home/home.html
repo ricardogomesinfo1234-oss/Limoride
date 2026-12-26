@@ -269,7 +269,7 @@
         if (rotaOjek && bokinDriver) { rotaOjek.tau([bokinDriver.lat, bokinDriver.lng], pozisaun); }
         if (rotaTujuan && iha_destinu()) {
             var ba = [parseFloat(formBokin.elements['destinu_lat'].value), parseFloat(formBokin.elements['destinu_lng'].value)];
-            if (rotaTujuan.tau(pozisaun, ba)) { kmTujuan = null; }
+            if (rotaTujuan.tau(pozisaun, ba)) { kmTujuan = null; tauKmServer(); }
         }
         if (iha_destinu()) { kalkulaBokin(); }
     }
@@ -477,6 +477,21 @@
     var desk = formBokin.elements['destinu_deskrisaun'];
 
     function iha_destinu() { return !!formBokin.elements['destinu_lat'].value; }
+
+    // Google iha server: km hanesan server sura tarifa (OSRM ba rota iha mapa de'it). Resposta tuan (fatin muda ona) la uza.
+    function tauKmServer() {
+        if (!rotaTujuan || !pozisaun || !iha_destinu()) { return; }
+        rotaTujuan.kmServer = null;
+        var rota = rotaTujuan, husi = pozisaun;
+        var ba = [parseFloat(formBokin.elements['destinu_lat'].value), parseFloat(formBokin.elements['destinu_lng'].value)];
+        kmServer(husi, ba, function (km) {
+            if (km === null || rota !== rotaTujuan || husi !== pozisaun ||
+                ba[0] !== parseFloat(formBokin.elements['destinu_lat'].value) || ba[1] !== parseFloat(formBokin.elements['destinu_lng'].value)) { return; }
+            rota.kmServer = km;
+            kmTujuan = km;
+            kalkulaBokin();
+        });
+    }
 
     // Butaun "Hamoos fatin" mosu de'it bainhira destinu tandai ona
     function hatuduHamoos(hatudu) {
@@ -794,7 +809,7 @@
         if (pozisaun) {
             if (!rotaTujuan) {
                 rotaTujuan = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) {
-                    kmTujuan = r.loos ? r.km : null;
+                    kmTujuan = rotaTujuan.kmServer || (r.loos ? r.km : null);
                     var teks = txt.rotaDestinu + ': ' + rotaTeks(r);
                     rotaTeksEl.hidden = false;
                     rotaTeksEl.querySelector('span').textContent = teks;
@@ -803,6 +818,7 @@
             }
             kmTujuan = null;
             rotaTujuan.tau(pozisaun, [latlng.lat, latlng.lng]);
+            tauKmServer();
         }
         if (naranBuka) {
             var ba = [latlng.lat, latlng.lng];

@@ -191,3 +191,20 @@ Ordem:
    Hahú momentu ne'e, labele uza server tuan ona ba dadus foun (ema hotu muda ba server foun).
 7. Husik server tuan moris semana balun: aplikasaun versaun tuan (molok Kliente 1.0.39 / Driver 1.0.33) la muda automátiku;
    haruka sira update (menu **Update Aplikasaun**). Depois mak taka server tuan.
+
+## 13. Google Maps (buka fatin, naran fatin, km tarifa)
+Server mak husu Google (Main/google_mapa.py); key **la iha** aplikasaun, AndroidManifest ka browser. Mapa (tile) kontinua
+OpenStreetMap / satelite. `GOOGLE_MAPS_KEY` mamuk ka Google falla: sistema uza OpenStreetMap + OSRM hanesan uluk.
+
+1. https://console.cloud.google.com -> projetu foun (ex. `limoride`) -> **Billing** (kartaun).
+2. **APIs & Services -> Library**, ativa: **Places API (New)**, **Geocoding API**, **Routes API**.
+3. **Credentials -> Create credentials -> API key**. Edit key:
+   - **API restrictions**: hili de'it API 3 iha leten.
+   - **Application restrictions**: VPS ho IP fixu = **IP addresses** (IP server). PythonAnywhere gratis la iha IP fixu: husik
+     "None", maibé API restrictions + limite iha pasu 4 tenke iha.
+4. **Quotas** (kada API) no **Billing -> Budgets & alerts**: tau limite kada loron no avizu email (ex. $10 / fulan).
+5. Iha server (Bash console, la'ós chat): `nano ~/tulahau/.env` -> aumenta `GOOGLE_MAPS_KEY=...` -> Reload.
+6. Koko: buka "Timor Plaza" iha mapa kliente. Rezultadu mosu: Google la'o.
+
+Poupa osan: rezultadu rai iha cache (buka loron 7, naran fatin loron 30, km loron 1), no uza-na'in ida maksimu
+buka 120 / naran 200 / km 300 kada oras.

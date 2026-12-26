@@ -12,7 +12,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from account.decorators import GRUPU_KELOLA, allowed_users
-from .distansia import kalkula_distansia_km
+from Main import google_mapa
+from .distansia import kalkula_distansia_dalan_km, kalkula_distansia_km
 from .forms import FatinForm
 from .models import tb_fatin, tb_pedidu
 
@@ -31,9 +32,48 @@ def buka_fatin(teks, maks=5):
     return [{'naran': f.naran, 'detalle': f.patokan, 'lat': f.latitude, 'lng': f.longitude} for f in lista[:maks]]
 
 
+def resposta_buka(request, teks):
+    """Fatin LIMORIDE + (?google=1, aplikasaun / pájina foun) fatin Google. google_ativu = False: uza OpenStreetMap."""
+    dadus = {'fatin': buka_fatin(teks)}
+    if request.GET.get('google'):
+        ativu = google_mapa.ativu() and not google_mapa.liu_limite(request.user, 'buka', 120)
+        dadus['google_ativu'] = ativu
+        dadus['google'] = google_mapa.buka(teks, getattr(request, 'LANGUAGE_CODE', 'tet')) if ativu else []
+    return dadus
+
+
+def _koordenada(request, *naran):
+    try:
+        valor = [float(request.GET[n]) for n in naran]
+    except (KeyError, ValueError):
+        return None
+    return valor if all(-180 <= v <= 180 for v in valor) else None
+
+
+def resposta_naran(request):
+    """Naran fatin husi koordenada (Google). google_ativu = False: uza OpenStreetMap."""
+    p = _koordenada(request, 'lat', 'lng')
+    ativu = bool(p) and google_mapa.ativu() and not google_mapa.liu_limite(request.user, 'naran', 200)
+    return {'google_ativu': ativu, 'naran': google_mapa.naran(*p, getattr(request, 'LANGUAGE_CODE', 'tet')) if ativu else ''}
+
+
 @login_required
 def fatin_json(request):
-    return JsonResponse({'fatin': buka_fatin(request.GET.get('q'))})
+    return JsonResponse(resposta_buka(request, request.GET.get('q')))
+
+
+@login_required
+def fatin_naran_json(request):
+    return JsonResponse(resposta_naran(request))
+
+
+@login_required
+def distansia_json(request):
+    """Km tuir dalan hanesan server sura tarifa (pájina hatudu folin loos ne'ebé kliente sei selu)."""
+    p = _koordenada(request, 'lat1', 'lng1', 'lat2', 'lng2')
+    if not p or google_mapa.liu_limite(request.user, 'km', 300):
+        return JsonResponse({'km': None})
+    return JsonResponse({'km': round(kalkula_distansia_dalan_km(*p), 2)})
 
 
 def sujere_fatin(maks=10):

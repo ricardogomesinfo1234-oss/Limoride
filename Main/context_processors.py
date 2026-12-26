@@ -72,6 +72,7 @@ def lian(request):
         notif_driver_foun = request.user.driver.notifikasaun.filter(lee_ona=False).count()
     return {
         'aset_versi': versi_aset(),
+        'google_mapa': bool(settings.GOOGLE_MAPS_KEY),     # buka / naran / km liu husi server (Google)
         'kliente_foun': kliente_foun,
         'notif_driver_foun': notif_driver_foun,
         'lian_ativu': kodigu,

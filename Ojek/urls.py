@@ -51,6 +51,8 @@ urlpatterns = [
     # Fatin LIMORIDE: database fatin rasik + buka fatin (kliente)
     path('fatin/', fatin_views.fatin_lista, name='fatin_lista'),
     path('fatin/json/', fatin_views.fatin_json, name='fatin_json'),
+    path('fatin/naran/json/', fatin_views.fatin_naran_json, name='fatin_naran_json'),
+    path('distansia/json/', fatin_views.distansia_json, name='distansia_json'),
     path('fatin/tambah/', fatin_views.fatin_tambah, name='fatin_tambah'),
     path('fatin/<int:pk>/edit/', fatin_views.fatin_edit, name='fatin_edit'),
     path('fatin/<int:pk>/hamoos/', fatin_views.fatin_hamoos, name='fatin_hamoos'),

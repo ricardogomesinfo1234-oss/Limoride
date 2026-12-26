@@ -130,6 +130,7 @@
     <script src="{% static 'vendor/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js' %}"></script>
     {% endblock %}
     <script src="{% static 'js/mapa.js' %}?v={{ aset_versi }}"></script>
+    {% if google_mapa and user.is_authenticated %}<script>window.GOOGLE_MAPA = { naran: "{% url 'fatin_naran_json' %}", km: "{% url 'distansia_json' %}" };</script>{% endif %}
     <script>
         // Ikon matan iha kampu password hotu (login, troka password): klik = hatudu / subar password
         {% t 'hatudu_password' as t_matan %}

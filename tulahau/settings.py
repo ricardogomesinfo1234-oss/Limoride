@@ -249,6 +249,10 @@ GOOGLE_SCRIPT_SEGREDU = config('GOOGLE_SCRIPT_SEGREDU', default='')
 # Pindah server (ex. ba domain https://dililomidia.com): URL API server UTAMA. Prense iha server tuan NO server foun
 # bainhira server foun prontu (dadus kopia ona): aplikasaun Kliente / Driver hotu muda automátiku (api/v1/server/).
 SERVER_API_FOUN = config('SERVER_API_FOUN', default='')
+
+# Google Maps Platform (Places, Geocoding, Routes) liu husi server de'it (Main/google_mapa.py). Key iha .env,
+# LABELE iha git / chat / aplikasaun. Mamuk = OpenStreetMap + OSRM (grátis) hanesan uluk.
+GOOGLE_MAPS_KEY = '' if 'test' in sys.argv else config('GOOGLE_MAPS_KEY', default='')
 if GOOGLE_SCRIPT_URL and GOOGLE_SCRIPT_SEGREDU:
     EMAIL_BACKEND = 'Main.email_google.GoogleScriptBackend'
 

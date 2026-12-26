@@ -4217,3 +4217,110 @@ class AplikasaunUpdateTest(TestCase):
         for url in ('/painel/fatin/', '/painel/fatin/tambah/', '/painel/aplikasaun/konfig/'):
             self.assertEqual(self.client.get(url).status_code, 200, url)
         self.assertEqual(self.client.get('/fatin/').status_code, 404)          # zona kliente: la iha
+
+
+class _RespostaGoogle:
+    def __init__(self, dadus):
+        self.dadus = json.dumps(dadus).encode()
+
+    def read(self):
+        return self.dadus
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+@override_settings(ZONA_PISAH=False, GOOGLE_MAPS_KEY='xave-test')
+class GoogleMapaTest(TestCase):
+    """Google Maps liu husi server: key la sai ba browser / aplikasaun; Google falla = OpenStreetMap / OSRM."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        from .models import tb_fatin
+        tb_fatin.objects.create(naran='Plaza LIMORIDE', patokan='Oin', latitude=-8.55, longitude=125.55)
+        self.kliente = User.objects.create_user('kli-g', email='kli-g@example.com', password='x-Pass-12345')
+        self.kliente.groups.add(Group.objects.get_or_create(name='Kliente')[0])
+        self.client.force_login(self.kliente)
+        self.husu = []
+
+    def _google(self, dadus):
+        def urlopen(pedidu, timeout=None):
+            self.husu.append(pedidu)
+            if isinstance(dadus, Exception):
+                raise dadus
+            return _RespostaGoogle(dadus)
+        return mock.patch('Main.google_mapa.urllib.request.urlopen', side_effect=urlopen)
+
+    def test_buka_fatin_google(self):
+        places = {'places': [{'displayName': {'text': 'Timor Plaza'}, 'formattedAddress': 'Comoro, Dili, Timor-Leste',
+                              'location': {'latitude': -8.5531234, 'longitude': 125.5412345}}]}
+        with self._google(places):
+            j = self.client.get('/fatin/json/', {'q': 'plaza', 'google': 1}).json()
+            self.client.get('/fatin/json/', {'q': 'Plaza', 'google': 1})      # cache: la husu Google dala rua
+        self.assertEqual([f['naran'] for f in j['fatin']], ['Plaza LIMORIDE'])
+        self.assertEqual((j['google_ativu'], j['google']), (True, [
+            {'naran': 'Timor Plaza', 'detalle': 'Comoro, Dili, Timor-Leste', 'lat': -8.553123, 'lng': 125.541235}]))
+        self.assertEqual(len(self.husu), 1)
+        p = self.husu[0]
+        corpo = json.loads(p.data)
+        self.assertEqual((p.get_header('X-goog-api-key'), corpo['regionCode'], corpo['languageCode']), ('xave-test', 'TL', 'pt'))
+        self.assertIn('rectangle', corpo['locationRestriction'])
+        # Pájina / aplikasaun tuan (la haruka google=1): resposta hanesan uluk
+        self.assertEqual(set(self.client.get('/fatin/json/', {'q': 'plaza'}).json()), {'fatin'})
+        # API aplikasaun
+        from rest_framework.authtoken.models import Token
+        h = {'HTTP_AUTHORIZATION': f'Token {Token.objects.create(user=self.kliente).key}'}
+        j = self.client.get('/api/v1/kliente/fatin/', {'q': 'plaza', 'google': 1}, **h).json()
+        self.assertEqual(j['google'][0]['naran'], 'Timor Plaza')
+
+    def test_google_falla_ka_la_iha_key(self):
+        import urllib.error
+        with self._google(urllib.error.URLError('x')), self.assertLogs('Main.google_mapa', 'WARNING'):
+            j = self.client.get('/fatin/json/', {'q': 'plaza', 'google': 1}).json()
+        self.assertEqual((j['google_ativu'], j['google']), (True, []))           # JS uza OpenStreetMap
+        with override_settings(GOOGLE_MAPS_KEY=''), self._google({}):
+            j = self.client.get('/fatin/json/', {'q': 'plaza', 'google': 1}).json()
+            self.assertEqual(self.client.get('/fatin/naran/json/', {'lat': -8.5, 'lng': 125.5}).json(),
+                             {'google_ativu': False, 'naran': ''})
+            self.assertNotContains(self.client.get('/'), 'GOOGLE_MAPA')
+        self.assertFalse(j['google_ativu'])
+        self.assertEqual(len(self.husu), 1)
+
+    def test_naran_fatin_google(self):
+        geo = {'status': 'OK', 'results': [
+            {'types': ['plus_code'], 'formatted_address': 'QH4G+2X Dili'},
+            {'types': ['route'], 'formatted_address': 'Rua de Comoro, Dili, Timor-Leste'}]}
+        with self._google(geo):
+            j = self.client.get('/fatin/naran/json/', {'lat': -8.55, 'lng': 125.56}).json()
+            r = self.client.get('/')
+        self.assertEqual(j, {'google_ativu': True, 'naran': 'Rua de Comoro, Dili'})
+        self.assertIn('key=xave-test', self.husu[0].full_url)
+        self.assertContains(r, 'window.GOOGLE_MAPA')
+        self.assertNotContains(r, 'xave-test')                                 # key la sai ba browser
+        self.assertEqual(self.client.get('/fatin/naran/json/', {'lat': 'x'}).json()['google_ativu'], False)
+
+    def test_distansia_tarifa_google(self):
+        from .distansia import kalkula_distansia_dalan_km
+        with self._google({'routes': [{'distanceMeters': 4321}]}):
+            self.assertEqual(kalkula_distansia_dalan_km(-8.55, 125.55, -8.56, 125.58), 4.321)
+            j = self.client.get('/distansia/json/', {'lat1': -8.55, 'lng1': 125.55, 'lat2': -8.56, 'lng2': 125.58}).json()
+        self.assertEqual(j, {'km': 4.32})
+        self.assertEqual(len(self.husu), 1)                                    # cache
+        corpo = json.loads(self.husu[0].data)
+        self.assertEqual((corpo['travelMode'], self.husu[0].get_header('X-goog-fieldmask')), ('DRIVE', 'routes.distanceMeters'))
+        # Google la hatán: liña-lurus (OSRM mamuk iha tes)
+        with self._google({'error': {'code': 403}}):
+            km = kalkula_distansia_dalan_km(-8.50, 125.50, -8.51, 125.51)
+        self.assertAlmostEqual(km, 1.56, places=1)
+        self.assertEqual(self.client.get('/distansia/json/', {'lat1': 'a'}).json(), {'km': None})
+
+    def test_limite_kada_uza_nain(self):
+        from Main import google_mapa
+        with mock.patch.object(google_mapa, 'buka', return_value=[]):
+            for i in range(120):
+                self.assertTrue(self.client.get('/fatin/json/', {'q': f'x{i}', 'google': 1}).json()['google_ativu'])
+            self.assertFalse(self.client.get('/fatin/json/', {'q': 'y', 'google': 1}).json()['google_ativu'])
