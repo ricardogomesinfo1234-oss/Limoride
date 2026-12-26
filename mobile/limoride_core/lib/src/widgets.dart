@@ -308,3 +308,18 @@ class Logo extends StatelessWidget {
 
 /// Ikon veíkulu: kareta ba 'taksi', motor ba seluk ('ojek', 'ojek_boot').
 IconData ikonKategoria(String? kategoria) => kategoria == 'taksi' ? Icons.directions_car : Icons.two_wheeler;
+
+/// Label ba butaun hili veíkulu: ikon boot iha leten, testu iha okos.
+/// kategoria == null (Hotu) -> ikon lista.
+Widget labelKategoria(String? kategoria, String teks) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(kategoria == null ? Icons.apps : ikonKategoria(kategoria), size: 28),
+        const SizedBox(height: 2),
+        Text(teks,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+      ]),
+    );

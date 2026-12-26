@@ -107,22 +107,12 @@ class _MapaHotuEkranState extends State<MapaHotuEkran> {
             style: const ButtonStyle(
               visualDensity: VisualDensity.compact,
               padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
-              iconSize: WidgetStatePropertyAll(16),
             ),
             segments: [
-              ButtonSegment(value: 'hotu', label: Text(t('kategoria_hotu', 'Hotu'), style: const TextStyle(fontSize: 12.5))),
-              ButtonSegment(
-                  value: 'ojek_boot',
-                  icon: Icon(ikonKategoria('ojek_boot')),
-                  label: Text(t('motor_boot'), style: const TextStyle(fontSize: 12.5))),
-              ButtonSegment(
-                  value: 'ojek',
-                  icon: Icon(ikonKategoria('ojek')),
-                  label: Text(t('motor_kiik'), style: const TextStyle(fontSize: 12.5))),
-              ButtonSegment(
-                  value: 'taksi',
-                  icon: Icon(ikonKategoria('taksi')),
-                  label: Text(t('jenis_taksi', 'Kareta'), style: const TextStyle(fontSize: 12.5))),
+              ButtonSegment(value: 'hotu', label: labelKategoria(null, t('kategoria_hotu', 'Hotu'))),
+              ButtonSegment(value: 'ojek_boot', label: labelKategoria('ojek_boot', t('motor_boot'))),
+              ButtonSegment(value: 'ojek', label: labelKategoria('ojek', t('motor_kiik'))),
+              ButtonSegment(value: 'taksi', label: labelKategoria('taksi', t('jenis_taksi', 'Kareta'))),
             ],
             selected: {_kategoria},
             onSelectionChanged: (s) => setState(() => _kategoria = s.first),
