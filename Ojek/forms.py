@@ -690,7 +690,7 @@ class ModeluKaretaForm(ErroTetunMixin, forms.ModelForm):
         self.fields['tipu'].required = False          # la haruka = merek (formuláriu / app tuan)
         if not self.instance.pk and not self.is_bound:
             self.fields['tipu'].initial = 'kadeira'
-            self.fields['modu'].initial = 'otomatiku'       # tarifa foun: folin kada 1 KM (1 KM $3, 2 KM $6...)
+            self.fields['modu'].initial = 'manual'          # tarifa foun: Hatama kada km (Admin hatama KM no folin rasik)
         self.fields['modu'].choices = [('otomatiku', tradus('modu_otomatiku')), ('manual', tradus('modu_manual'))]
         self.fields['km_hahu'].required = False
         self.fields['aumenta_kada_km'].required = False

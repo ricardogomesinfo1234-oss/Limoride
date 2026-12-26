@@ -3096,6 +3096,13 @@ class TarifaKaretaTest(TestCase):
         dadus.update(extra)
         return self.client.post(reverse('tarifa_kareta_tambah'), dadus)
 
+    def test_tarifa_foun_loke_ho_modu_manual(self):
+        # Tarifa kareta foun: modu Hatama kada km (manuál) hili ona, la'ós otomátiku
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse('tarifa_kareta_tambah'))
+        self.assertContains(r, 'id="modu-manual" name="modu" value="manual" checked')
+        self.assertNotContains(r, 'value="otomatiku" checked')
+
     def test_admin_tambah_edit_hamoos(self):
         from .models import tb_modelu_kareta
         r = self._tambah()
