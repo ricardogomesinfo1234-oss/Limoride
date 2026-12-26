@@ -31,4 +31,9 @@ void main() {
         ['0.50', '0.50', '1.00', '1.25', '1.50', '2.00', '2.50']);
     expect(t.teks(4), '500 m \$0.50 · 1 km \$1.00 · 1.5 km \$1.25 · 2 km \$1.50 · +\$0.50/km');
   });
+
+  test('teksDistansia: la to\'o 1000 m = metru, 1000 m ba leten = km', () {
+    expect([0.1, 0.35, 0.999, 1.0, 1.25, 2.5, 10].map(teksDistansia).toList(),
+        ['100 m', '350 m', '999 m', '1 km', '1.25 km', '2.5 km', '10 km']);
+  });
 }

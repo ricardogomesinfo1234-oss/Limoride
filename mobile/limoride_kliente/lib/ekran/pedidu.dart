@@ -331,8 +331,8 @@ class _PediduEkranState extends State<PediduEkran> {
         if (p.patokan.isNotEmpty) _lina(t('patokan', 'Patokan'), Text(p.patokan)),
         _lina(t('tipu_viajen'), Text(p.tipuViajenTeks)),
         _lina(t('distansia'), Text(p.baFila
-            ? '${p.distansiaKm.toStringAsFixed(2)} km × 2 = ${p.distansiaTotalKm.toStringAsFixed(2)} km'
-            : '${p.distansiaKm.toStringAsFixed(2)} km')),
+            ? '${teksDistansia(p.distansiaKm)} × 2 = ${teksDistansia(p.distansiaTotalKm)}'
+            : teksDistansia(p.distansiaKm))),
         _lina(t('tarifa'), Text(folin(p.tarifa), style: const TextStyle(fontWeight: FontWeight.w800))),
         if (p.multa > 0)
           _lina(t('multa_kansela'), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

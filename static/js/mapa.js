@@ -395,8 +395,8 @@ function folinTarifa(tabela, km) {
     return Math.round((ikus[1] + aumenta * Math.max(0, Math.ceil(dist - ikus[0]))) * 100) / 100;
 }
 
-// Distánsia badak: 0.5 -> "500 m", 1.5 -> "1.5 km"
-function teksKm(km) { return km < 1 ? Math.round(km * 1000) + ' m' : +(+km).toFixed(2) + ' km'; }
+// Distánsia: la to'o 1000 m = metru (100 m, 350 m); 1000 m ba leten = km (1 km, 1.25 km)
+function teksKm(km) { var m = Math.round(km * 1000); return m < 1000 ? m + ' m' : +(+km).toFixed(2) + ' km'; }
 
 // Tekstu badak: "500 m $1.00 · 1 km $1.50 · 2 km $2.00 · +$0.50/km"
 function teksTarifa(tabela, maks) {
@@ -520,7 +520,7 @@ function linkNavigasaun(ba) {
 
 // Tekstu badak: "~12 min · 5.3 km"
 function rotaTeks(r) {
-    return '~' + r.menit + ' min \u00b7 ' + r.km.toFixed(1) + ' km' + (r.loos ? '' : ' (liña-lurus)');
+    return '~' + r.menit + ' min \u00b7 ' + teksKm(r.km) + (r.loos ? '' : ' (liña-lurus)');
 }
 
 // Mapa layar tomak: butaun "Mapa boot" (.mapa-btn-penuh) loke, butaun "Fila ba Mapa" (.mapa-btn-fila) ka

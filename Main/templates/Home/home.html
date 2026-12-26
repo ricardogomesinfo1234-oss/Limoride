@@ -617,7 +617,7 @@
                 '<div class="text-muted small mb-1"><span class="badge badge-dark mr-1">' + esk(k.plat) + '</span>' +
                 (k.kadeira ? '<i class="fa fa-users"></i> ' + esk(txt.kadeira) + ' ' + esk(String(k.kadeira)) : '') +
                 '</div>' +
-                (kmD !== null ? '<div class="kareta-total mb-1">' + esk(txt.totalSelu) + ' (' + kmD.toFixed(2) + ' km): <b>$' +
+                (kmD !== null ? '<div class="kareta-total mb-1">' + esk(txt.totalSelu) + ' (' + teksKm(kmD) + '): <b>$' +
                     folinTarifa(k.tarifa || TARIFA_TAKSI, kmD).toFixed(2) + '</b></div>' : '') +
                 '<a href="' + esk(d.url) + '?kareta=' + k.numero + '" class="btn btn-success btn-sm"><i class="fa fa-check"></i> ' + esk(txt.hiliKaretaNee) + '</a>' +
                 '</div></div></div>';
@@ -779,8 +779,8 @@
         var baFila = formBokin.elements['tipu_viajen'].value === 'ba_fila';
         var total = baFila ? km * 2 : km;
         var tarifa = folinTarifa(tarifaKategoria(bokinDriver && bokinDriver.kategoria), total);   // tabela KM tuir tipu motor
-        infoBokin.innerHTML = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
-            (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') +
+        infoBokin.innerHTML = esk(txt.distansia) + ': <b>' + teksKm(km) + '</b>' +
+            (baFila ? ' &times; 2 = <b>' + teksKm(total) + '</b>' : '') +
             '<div class="total-osan mt-1">' + esk(txt.totalSelu) + ': <span>$' + tarifa.toFixed(2) + '</span></div>';
         butaunBokin.disabled = false;
     }

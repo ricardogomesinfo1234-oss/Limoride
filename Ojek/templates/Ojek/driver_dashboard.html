@@ -98,7 +98,7 @@
                             <div class="flex-fill">
                                 <b>{{ p.kliente.get_full_name|default:p.kliente.username }}</b><br>
                                 <small class="text-muted">{{ p.plat_hili }} &middot;
-                                    {% tr p.tipu_viajen '' %} &middot; {{ p.distansia_total_km }} km</small>
+                                    {% tr p.tipu_viajen '' %} &middot; {{ p.distansia_total_km|distansia }}</small>
                             </div>
                             {% with tel=p.kliente.kliente_perfil %}{% if tel.numeru_telefone %}
                             <a href="tel:{{ tel.kodigu_nasaun }}{{ tel.numeru_telefone }}" class="btn btn-sm btn-success butaun-telefone" title="Telefone kliente"><i class="fa fa-phone"></i></a>

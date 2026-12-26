@@ -432,8 +432,8 @@ class _ViajenEkranState extends State<ViajenEkran> {
         if (p.patokan.isNotEmpty) _lina(t('patokan', 'Patokan'), p.patokan),
         _lina(t('tipu_viajen'), p.tipuViajenTeks),
         _lina(t('distansia'), p.baFila
-            ? '${p.distansiaKm.toStringAsFixed(2)} km × 2 = ${p.distansiaTotalKm.toStringAsFixed(2)} km'
-            : '${p.distansiaKm.toStringAsFixed(2)} km'),
+            ? '${teksDistansia(p.distansiaKm)} × 2 = ${teksDistansia(p.distansiaTotalKm)}'
+            : teksDistansia(p.distansiaKm)),
         _lina(t('tarifa'), folin(p.tarifa), forte: true),
         if (p.multa > 0)
           Padding(

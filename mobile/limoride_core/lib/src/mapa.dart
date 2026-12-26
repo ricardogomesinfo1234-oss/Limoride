@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'konfig.dart';
 import 'lian.dart';
+import 'tarifa.dart';
 
 /// Cache mapa iha telemovel: mapa (no satelite) ne'ebé ita haree ona rai iha HP to'o loron 30.
 /// Sinyal lakon: mapa sei mosu husi cache (la mosu mutin). Karrega dala ida iha main() molok runApp.
@@ -226,7 +227,7 @@ class Rota {
   final List<Passu> passu;
   const Rota(this.pontu, this.km, this.minutu, this.loos, [this.passu = const []]);
 
-  String get teks => '${km.toStringAsFixed(1)} km · $minutu min';
+  String get teks => '${teksDistansia(km)} · $minutu min';   // 350 m / 1.25 km
 }
 
 /// Rota tuir dalan (OSRM). Falla: liña-lurus (~25 km/oras).

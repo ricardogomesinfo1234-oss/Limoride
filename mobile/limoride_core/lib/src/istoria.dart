@@ -5,6 +5,7 @@ import 'konfig.dart';
 import 'lian.dart';
 import 'mapa.dart';
 import 'modelu.dart';
+import 'tarifa.dart';
 import 'widgets.dart';
 
 /// Multa kansela (hanesan kolom multa iha lista pedidu web): lunas $0.00 / depozitu driver / seidauk selu
@@ -116,7 +117,7 @@ class _IstoriaEkranState extends State<IstoriaEkran> {
                           const SizedBox(height: 6),
                           if (p.destinuNaran.isNotEmpty)
                             Text('${t('destinu')}: ${p.destinuNaran}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text('${t('distansia')}: ${p.distansiaTotalKm.toStringAsFixed(2)} km (${p.tipuViajenTeks}) · '
+                          Text('${t('distansia')}: ${teksDistansia(p.distansiaTotalKm)} (${p.tipuViajenTeks}) · '
                               '${t('tarifa')}: ${folin(p.tarifa)}'),
                           Row(children: [
                             Expanded(child: Text(p.data, style: TextStyle(color: Kor.teksKinur, fontSize: 12.5))),

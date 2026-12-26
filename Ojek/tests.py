@@ -2300,6 +2300,14 @@ class TarifaKmTest(TestCase):
         self.assertNotIn('km_hahu', json.loads(tarifa_json('taksi')))   # manuál: la muda
         self.assertContains(self.client.get(reverse('tarifa_km')), 'name="ojek-metru_hahu" value="1500"')
 
+    def test_filtru_distansia_metru_no_km(self):
+        # La to'o 1000 m: metru (100 m, 350 m); 1000 m ba leten: km (1 km, 1.25 km)
+        from Main.templatetags.lian_tags import distansia
+        for km, teks in {Decimal('0.1'): '100 m', Decimal('0.35'): '350 m', Decimal('0.999'): '999 m',
+                         Decimal('1.00'): '1 km', Decimal('1.25'): '1.25 km', Decimal('2.50'): '2.5 km',
+                         Decimal('10'): '10 km', None: '-'}.items():
+            self.assertEqual(distansia(km), teks, km)
+
     def test_otomatiku_distansia_dahuluk_metru_500m(self):
         # Motor otomátiku iha metru: 500 m dahuluk = $0.50, depois +$0.50 kada km tan
         from .distansia import kalkula_tarifa

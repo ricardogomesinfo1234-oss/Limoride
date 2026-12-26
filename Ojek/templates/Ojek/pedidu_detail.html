@@ -20,7 +20,7 @@
                         {% if pedidu.destinu_deskrisaun %}<tr><th>{% t 'destinu' %}</th><td>{{ pedidu.destinu_deskrisaun }}</td></tr>{% endif %}
                         {% if pedidu.patokan %}<tr class="table-warning"><th>{% t 'patokan' %}</th><td><b>{{ pedidu.patokan }}</b></td></tr>{% endif %}
                         <tr><th>{% t 'tipu_viajen' %}</th><td>{% tr pedidu.tipu_viajen '' %}</td></tr>
-                        <tr><th>{% t 'distansia' %}</th><td>{{ pedidu.distansia_km }} km{% if pedidu.tipu_viajen == 'ba_fila' %} &times; 2 = <b>{{ pedidu.distansia_total_km }} km</b>{% endif %}</td></tr>
+                        <tr><th>{% t 'distansia' %}</th><td>{{ pedidu.distansia_km|distansia }}{% if pedidu.tipu_viajen == 'ba_fila' %} &times; 2 = <b>{{ pedidu.distansia_total_km|distansia }}</b>{% endif %}</td></tr>
                         <tr><th>{% t 'tarifa' %}</th><td><b>${{ pedidu.tarifa }}</b></td></tr>
                         {% if pedidu.multa %}
                         <tr><th>{% t 'multa_kansela' %}</th><td>

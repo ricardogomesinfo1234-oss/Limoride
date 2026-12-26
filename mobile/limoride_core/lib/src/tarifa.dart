@@ -61,6 +61,18 @@ class TabelaTarifa {
   static String teksKm(double v) => v < 1 ? '${(v * 1000).round()} m' : '${km(v)} km';
 }
 
+/// Distánsia viajen / rota: la to'o 1000 m = metru (100 m, 350 m); 1000 m ba leten = km (1 km, 1.25 km).
+/// Hanesan teksKm() iha static/js/mapa.js no filtru |distansia iha Django.
+String teksDistansia(num? km) {
+  if (km == null) return '-';
+  final v = km.toDouble();
+  final m = (v * 1000).round();
+  if (m < 1000) return '$m m';
+  var s = v.toStringAsFixed(2);
+  if (s.contains('.')) s = s.replaceFirst(RegExp(r'\.?0+$'), '');
+  return '$s km';
+}
+
 class Tarifa {
   static TabelaTarifa? ojek, ojekBoot, taksi; // ojek = Motor Kiik
 

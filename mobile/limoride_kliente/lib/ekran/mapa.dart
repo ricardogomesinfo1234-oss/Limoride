@@ -483,7 +483,7 @@ class _MapaEkranState extends State<MapaEkran> {
                       const SizedBox(height: 4),
                       Text.rich(TextSpan(children: [
                         TextSpan(
-                            text: '${t('total_selu')} (${kmD!.toStringAsFixed(2)} km): ',
+                            text: '${t('total_selu')} (${teksDistansia(kmD)}): ',
                             style: TextStyle(fontSize: 13, color: Kor.teks)),
                         TextSpan(
                             text: folin(total),
@@ -831,7 +831,7 @@ class _MapaEkranState extends State<MapaEkran> {
                     ? const Center(
                         child: SizedBox(height: 26, width: 26, child: CircularProgressIndicator(strokeWidth: 3)))
                     : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('${t('distansia')}: ${(est!['distansia_total_km'] as num).toStringAsFixed(2)} km',
+                        Text('${t('distansia')}: ${teksDistansia(est!['distansia_total_km'] as num)}',
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black)),
                         const SizedBox(height: 6),
                         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [

@@ -23,7 +23,7 @@
                         <td>{{ p.pk }}</td>
                         <td>{{ p.kliente.get_full_name|default:p.kliente.username }}</td>
                         <td><span class="pontu-kor" style="background: {{ p.driver.kor }}"></span>{{ p.driver.naran_kompletu }}</td>
-                        <td>{{ p.distansia_total_km }} km<br><small class="text-muted">{% tr p.tipu_viajen '' %}</small></td>
+                        <td>{{ p.distansia_total_km|distansia }}<br><small class="text-muted">{% tr p.tipu_viajen '' %}</small></td>
                         <td>${{ p.tarifa }}</td>
                         {# Multa kansela: kliente haree multa rasik; driver haree multa rasik; admin haree hotu #}
                         <td class="text-nowrap">

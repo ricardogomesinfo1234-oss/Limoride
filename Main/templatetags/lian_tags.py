@@ -28,6 +28,19 @@ def dolar(valor):
     return f'-${abs(v):.2f}' if v < 0 else f'${v:.2f}'
 
 
+@register.filter
+def distansia(km):
+    """{{ p.distansia_total_km|distansia }} -> '350 m' (la to'o 1000 m) ka '1.25 km'. Hanesan teksKm() iha mapa.js."""
+    if km is None or km == '':
+        return '-'
+    from decimal import Decimal, ROUND_HALF_UP
+    v = Decimal(str(km))
+    metru = int((v * 1000).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+    if metru < 1000:
+        return f'{metru} m'
+    return f"{format(v.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP).normalize(), 'f')} km"
+
+
 @register.simple_tag
 def tr(valor, awalan='', cadangan=''):
     """{% tr s.status 'status_' %} -> tradusaun ba valor dinámiku (status, label kampu).

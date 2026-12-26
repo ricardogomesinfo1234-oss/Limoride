@@ -183,11 +183,11 @@
             // Kartaun kareta ida-idak: total selu ba distansia ne'e (kareta kiik / boot folin la hanesan)
             Array.prototype.forEach.call(document.querySelectorAll('.kareta-total'), function (el) {
                 var tab = TARIFA_KARETA[el.dataset.numero] || TARIFA;
-                el.innerHTML = esk(txt.totalSelu) + ' (' + total.toFixed(2) + ' km): <b>$' + folinTarifa(tab, total).toFixed(2) + '</b>';
+                el.innerHTML = esk(txt.totalSelu) + ' (' + teksKm(total) + '): <b>$' + folinTarifa(tab, total).toFixed(2) + '</b>';
                 el.hidden = false;
             });
-            teks = esk(txt.distansia) + ': <b>' + km.toFixed(2) + ' km</b>' +
-                (baFila ? ' &times; 2 = <b>' + total.toFixed(2) + ' km</b>' : '') +
+            teks = esk(txt.distansia) + ': <b>' + teksKm(km) + '</b>' +
+                (baFila ? ' &times; 2 = <b>' + teksKm(total) + '</b>' : '') +
                 '<div class="total-osan mt-1">' + esk(txt.totalSelu) + ': <span>$' + tarifa.toFixed(2) + '</span></div>';
         }
         // Saida mak sei falta
