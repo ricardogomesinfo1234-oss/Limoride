@@ -1276,7 +1276,7 @@ class _MapaEkranState extends State<MapaEkran> {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         decoration: BoxDecoration(color: d.boot ? Kor.navy : Kor.kinur, borderRadius: BorderRadius.circular(6)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ikonKategoria('ojek'), size: 13, color: Colors.white),
+          Icon(ikonKategoria(d.boot ? 'ojek_boot' : 'ojek'), size: 14, color: Colors.white),
           const SizedBox(width: 3),
           Text(d.boot ? t('motor_boot') : t('motor_kiik'), style: const TextStyle(color: Colors.white, fontSize: 11)),
         ]),

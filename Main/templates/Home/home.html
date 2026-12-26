@@ -37,9 +37,9 @@
                             {# Kliente hili kategoria: Motor Boot / Motor Kiik / Kareta (tarifa la hanesan) #}
                             <div class="btn-group btn-group-sm d-flex mb-2" role="group" id="kategoria-hili">
                                 <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'motor_boot' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><i class="ik ik-motor-boot"></i> {% t 'motor_boot' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><i class="ik ik-motor-kiik"></i> {% t 'motor_kiik' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><i class="ik ik-kareta"></i> {% t 'jenis_taksi' %}</button>
                             </div>
                             {# Kareta: butaun naran kareta ne'ebé online agora; klik naran = mapa hatudu kareta naran ne'e de'it #}
                             <div class="mb-2" id="tipu-kareta" hidden>
@@ -416,7 +416,7 @@
                     '<a href="' + esk(d.url) + '" class="btn btn-sm btn-outline-secondary mt-1">' + esk(txt.detail) + '</a>'
                     // Motor: foto motor (rejistu) + naran + plat
                     : (d.foto_motor ? '<img src="' + esk(d.foto_motor) + '" alt="' + esk(d.plat) + '" style="display:block;width:100%;height:120px;object-fit:contain;background:#f3f4f6;border-radius:8px;margin-bottom:6px;">' : '') +
-                    '<b>' + esk(d.naran) + '</b><br><i class="fa fa-motorcycle"></i> ' + esk(d.plat) +
+                    '<b>' + esk(d.naran) + '</b><br><i class="ik ik-motor-' + (d.tipu_motor === 'boot' ? 'boot' : 'kiik') + '"></i> ' + esk(d.plat) +
                     (d.tipu_motor ? ' &middot; <span class="badge badge-' + (d.tipu_motor === 'boot' ? 'primary' : 'secondary') + '">' +
                         esk(d.tipu_motor === 'boot' ? txt.motorBoot : txt.motorKiik) + '</span>' : '') + '<br>' +
                     (d.bele && !offline
@@ -645,7 +645,7 @@
         function butaun(xave, naran, n) {
             var hili = KARETA_NARAN === xave;
             return '<button type="button" class="btn btn-sm ' + (hili ? 'btn-primary' : 'btn-outline-primary') +
-                ' btn-ikon" data-naran-kareta="' + esk(xave) + '"><i class="fa fa-car"></i> ' + esk(naran) +
+                ' btn-ikon" data-naran-kareta="' + esk(xave) + '"><i class="ik ik-kareta"></i> ' + esk(naran) +
                 ' <span class="badge badge-' + (hili ? 'light' : 'success') + '">' + n + '</span></button>';
         }
         var html = total || KARETA_NARAN
@@ -688,7 +688,7 @@
     function hatuduKategoria() {
         Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (b) {
             var hili = b.getAttribute('data-kategoria') === KATEGORIA;
-            b.className = 'btn flex-fill ' + (hili ? 'btn-primary' : 'btn-outline-primary');
+            b.className = 'btn flex-fill btn-ikon ' + (hili ? 'btn-primary' : 'btn-outline-primary');
         });
         document.getElementById('tarifa-teks').textContent = KATEGORIA === 'hotu' ? txt.tarifaHotu : teksTarifa(tarifaKategoria(KATEGORIA), 3);
     }

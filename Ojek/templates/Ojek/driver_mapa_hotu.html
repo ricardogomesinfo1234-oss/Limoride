@@ -14,9 +14,9 @@
             {# Filtru: Hotu / Motor Boot / Motor Kiik / Kareta #}
             <div class="btn-group btn-group-sm d-flex mb-2" role="group" id="kategoria-hili">
                 <button type="button" class="btn btn-primary flex-fill btn-ikon" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %}</button>
-                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'motor_boot' %}</button>
-                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
-                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
+                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><i class="ik ik-motor-boot"></i> {% t 'motor_boot' %}</button>
+                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><i class="ik ik-motor-kiik"></i> {% t 'motor_kiik' %}</button>
+                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><i class="ik ik-kareta"></i> {% t 'jenis_taksi' %}</button>
             </div>
             <div id="mapa" class="mapa mapa-boot"></div>
             <p class="small text-muted mt-2 mb-0">
@@ -70,7 +70,7 @@
         b.addEventListener('click', function () {
             kategoria = b.getAttribute('data-kategoria');
             Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (x) {
-                x.className = 'btn flex-fill ' + (x === b ? 'btn-primary' : 'btn-outline-primary');
+                x.className = 'btn flex-fill btn-ikon ' + (x === b ? 'btn-primary' : 'btn-outline-primary');
             });
             hatudu();
         });

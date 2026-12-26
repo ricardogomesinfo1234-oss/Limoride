@@ -306,8 +306,12 @@ class Logo extends StatelessWidget {
       );
 }
 
-/// Ikon veíkulu: kareta ba 'taksi', motor ba seluk ('ojek', 'ojek_boot').
-IconData ikonKategoria(String? kategoria) => kategoria == 'taksi' ? Icons.directions_car : Icons.two_wheeler;
+/// 'taksi' = kareta, 'ojek_boot' = motor boot (sport), 'ojek' = motor kiik (skuter).
+IconData ikonKategoria(String? kategoria) => switch (kategoria) {
+      'taksi' => Icons.directions_car,
+      'ojek_boot' => Icons.two_wheeler,
+      _ => Icons.moped,
+    };
 
 /// Label ba butaun hili veíkulu: ikon boot iha leten, testu iha okos.
 /// kategoria == null (Hotu) -> ikon lista.

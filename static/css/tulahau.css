@@ -755,3 +755,11 @@ body.iha-sidebar .content-wrapper { padding-bottom: 0; }
 .btn-ikon { line-height: 1.2; padding-top: .4rem; padding-bottom: .4rem; }
 .btn-ikon > .fa { display: block; font-size: 1.6rem; margin: 0 auto 3px; }
 .btn-ikon .badge { vertical-align: middle; }
+
+/* Ikon veíkulu (Material, Apache 2.0): Motor Boot / Motor Kiik / Kareta; kor tuir testu */
+.ik { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; background-color: currentColor;
+      -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.ik-motor-boot { -webkit-mask-image: url("../img/ikon/motor_boot.svg"); mask-image: url("../img/ikon/motor_boot.svg"); }
+.ik-motor-kiik { -webkit-mask-image: url("../img/ikon/motor_kiik.svg"); mask-image: url("../img/ikon/motor_kiik.svg"); }
+.ik-kareta { -webkit-mask-image: url("../img/ikon/kareta.svg"); mask-image: url("../img/ikon/kareta.svg"); }
+.btn-ikon > .ik { display: block; width: 2.1rem; height: 2.1rem; margin: 0 auto 2px; }
