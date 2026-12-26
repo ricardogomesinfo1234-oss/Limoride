@@ -750,3 +750,8 @@ body.iha-sidebar .content-wrapper { padding-bottom: 0; }
         width: auto; max-width: none; max-height: calc(100vh - var(--aas-header) - 16px);
         max-height: calc(100dvh - var(--aas-header) - 16px); }
 }
+
+/* Butaun hili veíkulu: ikon boot iha leten, naran iha okos */
+.btn-ikon { line-height: 1.2; padding-top: .4rem; padding-bottom: .4rem; }
+.btn-ikon > .fa { display: block; font-size: 1.6rem; margin: 0 auto 3px; }
+.btn-ikon .badge { vertical-align: middle; }

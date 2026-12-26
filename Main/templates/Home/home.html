@@ -36,10 +36,10 @@
                             {# Hili driver besik liu (lista) ka sistema buka otomátiku driver besik liu #}
                             {# Kliente hili kategoria: Motor Boot / Motor Kiik / Kareta (tarifa la hanesan) #}
                             <div class="btn-group btn-group-sm d-flex mb-2" role="group" id="kategoria-hili">
-                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'motor_boot' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><i class="fa fa-motorcycle"></i> {% t 'motor_boot' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><i class="fa fa-motorcycle"></i> {% t 'motor_kiik' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><i class="fa fa-car"></i> {% t 'jenis_taksi' %}</button>
                             </div>
                             {# Kareta: butaun naran kareta ne'ebé online agora; klik naran = mapa hatudu kareta naran ne'e de'it #}
                             <div class="mb-2" id="tipu-kareta" hidden>
@@ -645,7 +645,7 @@
         function butaun(xave, naran, n) {
             var hili = KARETA_NARAN === xave;
             return '<button type="button" class="btn btn-sm ' + (hili ? 'btn-primary' : 'btn-outline-primary') +
-                '" data-naran-kareta="' + esk(xave) + '"><i class="fa fa-car"></i> ' + esk(naran) +
+                ' btn-ikon" data-naran-kareta="' + esk(xave) + '"><i class="fa fa-car"></i> ' + esk(naran) +
                 ' <span class="badge badge-' + (hili ? 'light' : 'success') + '">' + n + '</span></button>';
         }
         var html = total || KARETA_NARAN

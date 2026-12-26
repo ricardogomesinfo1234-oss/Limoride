@@ -567,9 +567,11 @@ class _MapaEkranState extends State<MapaEkran> {
         showCheckmark: false,
         visualDensity: VisualDensity.compact,
         selectedColor: Kor.navy,
-        avatar: Icon(Icons.local_taxi, size: 18, color: hili ? Colors.white : Kor.navy),
-        label:
-            Text('$naran ($n)', style: TextStyle(fontWeight: FontWeight.w700, color: hili ? Colors.white : Kor.navy)),
+        label: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(ikonKategoria('taksi'), size: 26, color: hili ? Colors.white : Kor.navy),
+          const SizedBox(height: 2),
+          Text('$naran ($n)', style: TextStyle(fontWeight: FontWeight.w700, color: hili ? Colors.white : Kor.navy)),
+        ]),
         onSelected: (_) {
           setState(() {
             _karetaNaran = xave;
