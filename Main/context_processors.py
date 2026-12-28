@@ -11,7 +11,8 @@ from .lian import LISTA_LIAN, LIAN_BASE
 from .middleware import tenke_troka_password
 
 
-ARKIVU_ASET = ('css/tulahau.css', 'js/mapa.js', 'js/chat.js', 'img/logo-limoride.png')
+ARKIVU_ASET = ('css/tulahau.css', 'css/tema-nakukun.css', 'css/landing.css', 'js/mapa.js', 'js/chat.js',
+               'img/logo-limoride.png')   # file hotu ne'ebé uza ?v={{ aset_versi }}
 _versi_cache = {}
 
 
