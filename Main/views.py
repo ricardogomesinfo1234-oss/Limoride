@@ -20,11 +20,34 @@ from django.utils import timezone
 from account.models import tb_log
 from account.seguransa import KOOKIE_SAI, kliente_perangkat
 from account.views import tama_perangkat
-from Ojek.distansia import tarifa_json
+from Ojek.distansia import tabela_tarifa, tarifa_json
 from Ojek.multa import total_deve
 from .context_processors import versi_aset
 from .lian import LISTA_LIAN
 from .zona import MEDIA_KLIEN, bele_haree_media
+
+
+def landing(request):
+    """Landing page públiku (ema seidauk login): download aplikasaun (Google Play / APK, App Store) no tarifa agora."""
+    from Ojek.distansia import folin_kada_km_tabela
+    from Ojek.models import tb_aplikasaun
+    tarifa = []
+    for jenis in ('ojek_boot', 'ojek', 'taksi'):
+        t = tabela_tarifa(jenis) or json.loads(tarifa_json(jenis))
+        kada_km = folin_kada_km_tabela(t)
+        if t.get('km_hahu'):
+            linhas = [(t['km_hahu'], t['lista'][0][1])]
+        else:
+            linhas = [tuple(r) for r in t['lista'][:6]]
+        tarifa.append({'jenis': jenis, 'linhas': linhas, 'aumenta': t.get('aumenta') or 0,
+                       'kada_km': kada_km, 'barak_tan': len(t['lista']) > 6})
+    apps = {a.app: a for a in tb_aplikasaun.objects.all()}
+    return render(request, 'Home/landing.html', {
+        'tarifa': tarifa,
+        'tarifa_mapa': json.loads(tarifa_json('ojek')),   # meter iha hero: tarifa Motor Kiik agora
+        'kliente_app': apps.get('kliente'),
+        'driver_app': apps.get('driver'),
+    })
 
 
 def home(request):
@@ -43,7 +66,9 @@ def home(request):
                 # Depois logout: kodigu de'it, la husu naran + email fali
                 request.session['konfirma_user'] = kliente.pk
                 return redirect('konfirma_kodigu')
-        return redirect('login' if painel else 'rejistu_kliente')
+        if painel:
+            return redirect('login')
+        return landing(request)      # Ema foun: landing page (download aplikasaun / uza iha web)
     grupu = grupu_user(request.user)
     if painel:
         # Superadmin mós tama pájina sistema; Django admin liu husi menu ka /admin/ (login rasik)

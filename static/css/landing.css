@@ -1,0 +1,204 @@
+/* Landing page LIMORIDE (ema seidauk login). Letra: Archivo (OFL, static/vendor/fonts/archivo). */
+@font-face {
+    font-family: 'Archivo';
+    src: url('../vendor/fonts/archivo/Archivo-var.woff2') format('woff2');
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+}
+
+/* Header / rodapé Layout la uza iha landing */
+.header, .page-footer { display: none !important; }
+.content-wrapper { padding: 0 !important; min-height: 0; }
+
+.lp {
+    --navy: #1c1c5e;        /* kór LIMORIDE (logo / aplikasaun) */
+    --loron: #f5b301;       /* loron iha logo */
+    --tasi: #0f7c8c;        /* tasi Dili */
+    --papel: #f6f7fb;
+    --tinta: #17183d;
+    --mamar: #565a7a;
+    --liña: #dcdfeb;
+    --kaixa: #ffffff;
+    --mapa-tasi: #cfe8ec;
+    --mapa-rai: #eef0f5;
+    --mapa-dalan: #ffffff;
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-stretch: 100%;
+    color: var(--tinta);
+    background: var(--papel);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+html[data-tema="dark"] .lp {
+    --papel: #12143a;
+    --tinta: #eef0fa;
+    --mamar: #b4b8d6;
+    --liña: #2c3066;
+    --kaixa: #1a1d4d;
+    --mapa-tasi: #0f3346;
+    --mapa-rai: #1d2154;
+    --mapa-dalan: #2c3170;
+}
+.lp h1, .lp h2, .lp h3 { font-family: inherit; color: inherit; margin: 0; }
+.lp p { margin: 0; }
+.lp a { color: inherit; }
+.lp a:focus-visible, .lp .lp-btn:focus-visible { outline: 3px solid var(--loron); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- Nav ---------- */
+.lp-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    max-width: 1180px; margin: 0 auto; padding: 18px 24px;
+}
+.lp-marka { display: inline-flex; align-items: center; gap: 10px; text-decoration: none !important; }
+.lp-marka span { font-weight: 800; font-stretch: 125%; font-size: 1.25rem; letter-spacing: .01em; color: var(--navy); }
+html[data-tema="dark"] .lp-marka span { color: var(--tinta); }
+.lp-nav-direita { display: flex; align-items: center; gap: 18px; }
+.lp-lian { display: flex; gap: 12px; list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.lp-lian a { color: var(--mamar); text-decoration: none; }
+.lp-lian a[aria-current] { color: var(--tinta); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.lp-nav-web { font-weight: 700; text-decoration: none !important; border-bottom: 2px solid var(--loron); }
+
+/* ---------- Hero ---------- */
+.lp-hero {
+    max-width: 1180px; margin: 0 auto; padding: 32px 24px 72px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center;
+}
+.lp-hero h1 {
+    font-size: clamp(2.3rem, 5.2vw, 4.25rem);
+    font-weight: 850; font-stretch: 125%;
+    line-height: 1.02; letter-spacing: -.015em;
+    color: var(--navy); max-width: 14ch;
+}
+html[data-tema="dark"] .lp-hero h1 { color: var(--tinta); }
+.lp .lp-sub { margin-top: 28px; font-size: 1.2rem; color: var(--mamar); max-width: 42ch; }
+
+/* Mapa Dili + meter */
+.lp-mapa { position: relative; margin: 0; }
+.lp-mapa svg { display: block; width: 100%; height: auto; border-radius: 28px; }
+.lp-tasi { fill: var(--mapa-tasi); }
+.lp-atauro, .lp-rai { fill: var(--mapa-rai); }
+.lp-dalan path { fill: none; stroke: var(--mapa-dalan); stroke-width: 7; stroke-linecap: round; }
+.lp-rota {
+    fill: none; stroke: var(--navy); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1000; stroke-dashoffset: 1000;
+}
+html[data-tema="dark"] .lp-rota { stroke: var(--loron); }
+.lp-pino-hahu circle { fill: #2563eb; stroke: #fff; stroke-width: 4; }
+.lp-pino-to path { fill: #d92d20; } .lp-pino-to circle { fill: #fff; }
+.lp-motor { fill: var(--loron); stroke: var(--navy); stroke-width: 3; }
+.lp-fatin { font: 600 15px 'Archivo', sans-serif; fill: var(--mamar); }
+.lp-fatin-tasi { font-style: italic; fill: var(--tasi); }
+html[data-tema="dark"] .lp-fatin-tasi { fill: #7cc7d2; }
+
+.lp-meter {
+    position: absolute; left: 20px; bottom: 20px;
+    display: grid; grid-template-columns: auto auto; column-gap: 26px; row-gap: 6px;
+    padding: 14px 20px; border-radius: 16px;
+    background: var(--navy); color: #fff;
+    box-shadow: 0 10px 30px rgba(28, 28, 94, .28);
+}
+.lp-meter-kaixa small { display: block; font-size: .8rem; color: #c5c8ec; }
+.lp-meter-kaixa b {
+    display: block; font-size: 1.9rem; font-weight: 800; font-stretch: 112%;
+    font-variant-numeric: tabular-nums; line-height: 1.1; min-width: 4.6ch;
+}
+.lp-meter-kaixa + .lp-meter-kaixa b { color: var(--loron); }
+.lp-meter-nota { grid-column: 1 / -1; font-size: .78rem; color: #c5c8ec; }
+
+/* ---------- Butaun download ---------- */
+.lp-loja { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+.lp-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    min-height: 52px; padding: 12px 20px; border-radius: 14px;
+    font-weight: 700; font-size: 1rem; text-decoration: none !important; line-height: 1.2;
+}
+.lp-btn .fa { font-size: 1.35rem; }
+.lp-btn-loja { background: #000; color: #fff !important; }
+.lp-btn-loja:hover { background: #23244f; }
+html[data-tema="dark"] .lp-btn-loja { background: #fff; color: #000 !important; }
+.lp-btn-lalais { border: 2px dashed var(--liña); color: var(--mamar); font-weight: 600; cursor: default; }
+.lp-btn-web { color: var(--navy) !important; padding-left: 6px; padding-right: 6px; border-bottom: 2px solid var(--loron); border-radius: 0; min-height: 0; }
+html[data-tema="dark"] .lp-btn-web { color: var(--tinta) !important; }
+.lp-loja-nota { flex-basis: 100%; font-size: .92rem; color: var(--mamar); }
+.lp-btn-mean { background: var(--loron); color: var(--navy) !important; }
+.lp-btn-mean:hover { background: #ffc629; }
+
+/* ---------- Folin (tabela tarifa agora) ---------- */
+.lp-folin {
+    max-width: 1180px; margin: 0 auto; padding: 72px 24px;
+    border-top: 1px solid var(--liña);
+    display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); gap: 48px;
+}
+.lp h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 800; font-stretch: 118%; line-height: 1.1; }
+.lp-folin-ulun p { margin-top: 14px; color: var(--mamar); max-width: 34ch; }
+.lp-folin-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.lp-tabela h3 { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; font-weight: 750; padding-bottom: 10px; border-bottom: 3px solid var(--navy); }
+html[data-tema="dark"] .lp-tabela h3 { border-bottom-color: var(--loron); }
+.lp-tabela h3 .ik { width: 30px; height: 30px; color: var(--tasi); }
+.lp-tabela dl { margin: 0; }
+.lp-tabela dl div { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--liña); font-variant-numeric: tabular-nums; }
+.lp-tabela dt { font-weight: 500; color: var(--mamar); }
+.lp-tabela dd { margin: 0; font-weight: 750; }
+.lp-tabela-depois { margin-top: 10px !important; font-weight: 700; color: var(--tasi); }
+html[data-tema="dark"] .lp-tabela-depois { color: #7cc7d2; }
+.lp-tabela-nota { margin-top: 8px !important; font-size: .9rem; color: var(--mamar); }
+
+/* ---------- Oinsá uza (pasu 1-2-3: sekuénsia loos) ---------- */
+.lp-oinsa { max-width: 1180px; margin: 0 auto; padding: 72px 24px; border-top: 1px solid var(--liña); }
+.lp-oinsa ol { list-style: none; counter-reset: pasu; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.lp-oinsa li { counter-increment: pasu; }
+.lp-oinsa li::before {
+    content: counter(pasu); display: block;
+    font-size: 4rem; font-weight: 900; font-stretch: 125%; line-height: 1; color: var(--loron);
+    margin-bottom: 12px;
+}
+.lp-oinsa h3 { font-size: 1.25rem; font-weight: 750; }
+.lp-oinsa p { margin-top: 8px; color: var(--mamar); max-width: 34ch; }
+
+/* ---------- Driver ---------- */
+.lp-driver {
+    background: var(--navy); color: #fff;
+    padding: 64px max(24px, calc((100% - 1132px) / 2));
+    display: flex; align-items: center; justify-content: space-between; gap: 40px; flex-wrap: wrap;
+}
+.lp-driver h2 { color: #fff; max-width: 20ch; }
+.lp-driver p { margin-top: 14px; color: #c9cbf0; max-width: 52ch; }
+
+/* ---------- Download ikus ---------- */
+.lp-ikus { max-width: 1180px; margin: 0 auto; padding: 80px 24px 64px; text-align: center; }
+.lp-ikus img { border-radius: 50%; }
+.lp-ikus h2 { margin-top: 18px; }
+.lp-ikus .lp-loja { justify-content: center; }
+.lp-rodape { text-align: center; padding: 24px; font-size: .9rem; color: var(--mamar); border-top: 1px solid var(--liña); }
+
+/* ---------- Telemóvel ---------- */
+@media (max-width: 900px) {
+    .lp-hero { grid-template-columns: 1fr; gap: 36px; padding-bottom: 56px; }
+    .lp-folin { grid-template-columns: 1fr; gap: 28px; }
+    .lp-folin-lista, .lp-oinsa ol { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 560px) {
+    .lp-nav { padding: 14px 18px; flex-wrap: wrap; row-gap: 8px; }
+    .lp-nav-direita { display: contents; }
+    .lp-lian { order: 3; flex-basis: 100%; gap: 14px; font-size: .85rem; }
+    .lp-hero, .lp-folin, .lp-oinsa, .lp-ikus { padding-left: 18px; padding-right: 18px; }
+    .lp-meter { left: 10px; bottom: 10px; padding: 10px 14px; column-gap: 18px; }
+    .lp-meter-kaixa b { font-size: 1.4rem; }
+    .lp-mapa svg { border-radius: 20px; }
+    .lp-btn { width: 100%; justify-content: center; }
+    .lp-btn-web { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-rota { stroke-dashoffset: 0; } }
+
+/* Fundu body Layout (imajen) la hatudu iha okos rodapé */
+body { background: #f6f7fb !important; }
+html[data-tema="dark"] body { background: #12143a !important; }
+
+/* Modu nakukun: link landing la tuir kór link jerál (tema-nakukun.css) */
+html[data-tema="dark"] .lp a { color: inherit; }
+html[data-tema="dark"] .lp .lp-lian a { color: var(--mamar); }
+html[data-tema="dark"] .lp .lp-lian a[aria-current] { color: var(--tinta); }
+html[data-tema="dark"] .lp-meter { background: #0c0e2c; border: 1px solid #3a3f86; }
+html[data-tema="dark"] .lp-driver { background: #23266e; }

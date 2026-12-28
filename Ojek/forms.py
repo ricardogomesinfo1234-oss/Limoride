@@ -503,10 +503,11 @@ class AplikasaunForm(ErroTetunMixin, forms.ModelForm):
     """Versaun foun aplikasaun. APK upload: versaun lee husi file rasik (Admin la bele sala hakerek)."""
     class Meta:
         model = tb_aplikasaun
-        fields = ['arkivu', 'link', 'versaun', 'mensajem', 'obrigatoriu', 'status']
+        fields = ['arkivu', 'link', 'link_app_store', 'versaun', 'mensajem', 'obrigatoriu', 'status']
         widgets = {
             'arkivu': forms.FileInput(attrs={'class': 'form-control-file', 'accept': '.apk'}),
             'link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://play.google.com/store/apps/details?id=...'}),
+            'link_app_store': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://apps.apple.com/app/...'}),
             'versaun': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '1.0.38'}),
             'mensajem': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'maxlength': 300}),
             'obrigatoriu': forms.CheckboxInput(),
@@ -519,8 +520,14 @@ class AplikasaunForm(ErroTetunMixin, forms.ModelForm):
         self.initial['link'] = self.instance.link_loja
         for naran in self.fields:
             self.fields[naran].label = tradus(f'lbl_apl_{naran}')
-        for naran in ('arkivu', 'link', 'versaun', 'obrigatoriu'):
+        for naran in ('arkivu', 'link', 'link_app_store', 'versaun', 'obrigatoriu'):
             self.fields[naran].help_text = tradus(f'apl_{naran}_bantuan')
+
+    def clean_link_app_store(self):
+        link = (self.cleaned_data.get('link_app_store') or '').strip()
+        if link and not link.startswith('https://apps.apple.com/'):
+            raise forms.ValidationError(tradus('apl_erro_link_app_store'))
+        return link
 
     def clean_link(self):
         link = self.cleaned_data['link'].strip()

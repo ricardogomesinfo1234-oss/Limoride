@@ -1,0 +1,23 @@
+{% load lian_tags %}
+{# Butaun download: Google Play (se Admin prense link) ka APK; App Store (iPhone) ka 'lalais'; uza iha web #}
+<div class="lp-loja">
+    {% if kliente_app and kliente_app.link_loja %}
+    <a class="lp-btn lp-btn-loja" href="{{ kliente_app.link_loja }}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#34A853" d="M3.6 1.8 13.5 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#FBBC04" d="m17 8.4-3.5 3.6 3.5 3.6 4-2.3c1-.6 1-1.9 0-2.5z"/><path fill="#4285F4" d="M13.5 12 3.6 22.2c.3.2.8.2 1.2 0L17 15.6z"/><path fill="#EA4335" d="M3.6 1.8 13.5 12 17 8.4 4.8 1.8c-.4-.2-.9-.2-1.2 0z"/></svg>
+        {% t 'lp_google_play' %}
+    </a>
+    {% elif kliente_app and kliente_app.iha_download %}
+    <a class="lp-btn lp-btn-loja" href="{% url 'aplikasaun_download' 'kliente' %}">
+        <i class="fa fa-android" aria-hidden="true"></i> {% t 'lp_apk' %}
+    </a>
+    {% endif %}
+    {% if kliente_app and kliente_app.link_app_store %}
+    <a class="lp-btn lp-btn-loja" href="{{ kliente_app.link_app_store }}" target="_blank" rel="noopener">
+        <i class="fa fa-apple" aria-hidden="true"></i> {% t 'lp_app_store' %}
+    </a>
+    {% else %}
+    <span class="lp-btn lp-btn-lalais"><i class="fa fa-apple" aria-hidden="true"></i> {% t 'lp_app_store_lalais' %}</span>
+    {% endif %}
+    <a class="lp-btn lp-btn-web" href="{% url 'rejistu_kliente' %}">{% t 'lp_uza_web' %}</a>
+    {% if not kliente_app or not kliente_app.iha_download %}<p class="lp-loja-nota">{% t 'lp_seidauk_apk' %}</p>{% endif %}
+</div>

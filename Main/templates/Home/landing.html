@@ -1,0 +1,159 @@
+{% extends "Home/Layout.html" %}
+{% load static lian_tags %}
+{# Landing page públiku (ema seidauk login): download aplikasaun + tarifa agora. Header/rodapé Layout subar. #}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block extra_head %}
+<link rel="preload" href="{% static 'vendor/fonts/archivo/Archivo-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/landing.css' %}?v={{ aset_versi }}">
+<meta name="description" content="{% t 'lp_sub' %}">
+{% endblock %}
+
+{% block content %}
+<div class="lp">
+    <nav class="lp-nav" aria-label="LIMORIDE">
+        <a class="lp-marka" href="{% url 'home' %}">
+            <img src="{% static 'img/logo-limoride.png' %}?v={{ aset_versi }}" alt="" width="44" height="44">
+            <span>LIMORIDE</span>
+        </a>
+        <div class="lp-nav-direita">
+            <ul class="lp-lian">
+                {% for kodigu, naran in lista_lian %}
+                <li><a href="{% url 'troka_lian' kodigu %}" lang="{{ kodigu }}"{% if kodigu == lian_ativu %} aria-current="true"{% endif %}>{{ naran }}</a></li>
+                {% endfor %}
+            </ul>
+            <a class="lp-nav-web" href="{% url 'rejistu_kliente' %}">{% t 'lp_uza_web' %}</a>
+        </div>
+    </nav>
+
+    <header class="lp-hero">
+        <div class="lp-hero-teks">
+            <h1>{% t 'lp_titulu' %}</h1>
+            <p class="lp-sub">{% t 'lp_sub' %}</p>
+            {% include "Home/_landing_loja.html" %}
+        </div>
+
+        {# Mapa Dili: dalan Comoro -> Cristo Rei; meter sura distánsia no folin tuir tarifa agora #}
+        <figure class="lp-mapa" role="img" aria-label="{% t 'lp_mapa_label' %}">
+            <svg viewBox="0 0 640 440" aria-hidden="true" focusable="false">
+                <rect class="lp-tasi" width="640" height="440"/>
+                <path class="lp-atauro" d="M402 34c22-10 58-12 80-2 14 7 8 18-10 21-28 5-60 4-76-4-9-5-4-11 6-15z"/>
+                <path class="lp-rai" d="M0 214c40-6 74 4 112 0 46-5 70-24 116-26 52-2 76 16 128 12 44-3 70-28 112-40 34-10 58-4 78-22 18-16 24-44 46-50 22-6 40 10 48 30V440H0z"/>
+                <g class="lp-dalan">
+                    <path d="M0 262c90-8 170 0 250-10s160-2 230-36 110-56 160-64"/>
+                    <path d="M120 440l30-180M260 440l-6-190M380 440l20-200M520 440l-30-246"/>
+                    <path d="M0 330c120-14 260-6 400-22s170-40 240-48"/>
+                </g>
+                <path id="lp-rota" class="lp-rota" pathLength="1000"
+                      d="M58 250c60-6 110 2 168-4 62-6 110-6 170-12 54-6 96-30 140-52 26-13 44-26 58-52 8-16 14-34 24-46"/>
+                <g class="lp-pino lp-pino-hahu" transform="translate(58 250)"><circle r="9"/></g>
+                <g class="lp-pino lp-pino-to" transform="translate(618 84)"><path d="M0 0c-9-12-14-20-14-27a14 14 0 0128 0c0 7-5 15-14 27z"/><circle cy="-27" r="5"/></g>
+                <circle id="lp-motor" class="lp-motor" r="7" cx="58" cy="250"/>
+                <text x="40" y="282" class="lp-fatin">Comoro</text>
+                <text x="300" y="282" class="lp-fatin">Dili</text>
+                <text x="548" y="132" class="lp-fatin">Cristo Rei</text>
+                <text x="420" y="70" class="lp-fatin lp-fatin-tasi">Ataúru</text>
+            </svg>
+            <figcaption class="lp-meter" aria-live="off">
+                <span class="lp-meter-kaixa">
+                    <small>{% t 'distansia' %}</small>
+                    <b id="lp-km">0 m</b>
+                </span>
+                <span class="lp-meter-kaixa">
+                    <small>{% t 'tarifa' %}</small>
+                    <b id="lp-folin">$0.00</b>
+                </span>
+                <span class="lp-meter-nota">{% t 'lp_meter_nota' %}</span>
+            </figcaption>
+        </figure>
+    </header>
+
+    <section class="lp-folin" aria-labelledby="lp-folin-t">
+        <div class="lp-folin-ulun">
+            <h2 id="lp-folin-t">{% t 'lp_folin_titulu' %}</h2>
+            <p>{% t 'lp_folin_esplika' %}</p>
+        </div>
+        <div class="lp-folin-lista">
+            {% for k in tarifa %}
+            <div class="lp-tabela">
+                <h3><i class="ik {% if k.jenis == 'taksi' %}ik-kareta{% elif k.jenis == 'ojek_boot' %}ik-motor-boot{% else %}ik-motor-kiik{% endif %}" aria-hidden="true"></i> {% tr k.jenis 'kategoria_' %}</h3>
+                {% if k.kada_km %}
+                <dl><div><dt>1 km</dt><dd>{{ k.kada_km|dolar }}</dd></div></dl>
+                <p class="lp-tabela-depois">{{ k.kada_km|dolar }} / km</p>
+                {% else %}
+                <dl>
+                    {% for km, folin in k.linhas %}
+                    <div><dt>{{ km|distansia }}</dt><dd>{{ folin|dolar }}</dd></div>
+                    {% endfor %}
+                </dl>
+                {% if k.aumenta %}<p class="lp-tabela-depois">{% t 'lp_depois' %}: +{{ k.aumenta|dolar }} / km</p>{% endif %}
+                {% endif %}
+                {% if k.jenis == 'taksi' %}<p class="lp-tabela-nota">{% t 'lp_kareta_nota' %}</p>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="lp-oinsa" aria-labelledby="lp-oinsa-t">
+        <h2 id="lp-oinsa-t">{% t 'lp_oinsa_titulu' %}</h2>
+        <ol>
+            <li><h3>{% t 'lp_pasu1_t' %}</h3><p>{% t 'lp_pasu1' %}</p></li>
+            <li><h3>{% t 'lp_pasu2_t' %}</h3><p>{% t 'lp_pasu2' %}</p></li>
+            <li><h3>{% t 'lp_pasu3_t' %}</h3><p>{% t 'lp_pasu3' %}</p></li>
+        </ol>
+    </section>
+
+    <section class="lp-driver" aria-labelledby="lp-driver-t">
+        <div>
+            <h2 id="lp-driver-t">{% t 'lp_driver_titulu' %}</h2>
+            <p>{% t 'lp_driver_testu' %}</p>
+        </div>
+        {% if driver_app and driver_app.iha_download %}
+        <a class="lp-btn lp-btn-mean" href="{% url 'aplikasaun_download' 'driver' %}">
+            <i class="fa fa-android" aria-hidden="true"></i> {% t 'lp_driver_download' %}
+        </a>
+        {% endif %}
+    </section>
+
+    <section class="lp-ikus" aria-labelledby="lp-ikus-t">
+        <img src="{% static 'img/logo-limoride.png' %}?v={{ aset_versi }}" alt="" width="96" height="96" loading="lazy">
+        <h2 id="lp-ikus-t">{% t 'lp_download_titulu' %}</h2>
+        {% include "Home/_landing_loja.html" %}
+    </section>
+
+    <footer class="lp-rodape">&copy; 2026 LIMORIDE - {% t 'rodape' %}</footer>
+</div>
+{{ tarifa_mapa|json_script:"lp-tarifa" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    // Meter hero: motor la'o tuir dalan Comoro -> Cristo Rei (~9.6 km); distánsia (m / km) no folin tuir tarifa agora
+    var TOTAL_KM = 9.6, DURASAUN = 6500;
+    var tarifa = JSON.parse(document.getElementById('lp-tarifa').textContent);
+    var rota = document.getElementById('lp-rota'), motor = document.getElementById('lp-motor');
+    var elKm = document.getElementById('lp-km'), elFolin = document.getElementById('lp-folin');
+    var naruk = rota.getTotalLength();
+    function hatudu(p) {
+        var km = Math.max(0.1, TOTAL_KM * p);
+        rota.style.strokeDashoffset = String(1000 * (1 - p));
+        var pt = rota.getPointAtLength(naruk * p);
+        motor.setAttribute('cx', pt.x); motor.setAttribute('cy', pt.y);
+        elKm.textContent = teksKm(Math.round(km * 100) / 100);
+        elFolin.textContent = '$' + folinTarifa(tarifa, km).toFixed(2);
+    }
+    var la_muda = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (la_muda) { hatudu(1); return; }
+    hatudu(0);
+    var hahu = null;
+    function la_o(t) {
+        if (hahu === null) { hahu = t; }
+        var p = Math.min(1, (t - hahu) / DURASAUN);
+        hatudu(p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);   // neineik iha hahú no remata
+        if (p < 1) { requestAnimationFrame(la_o); }
+    }
+    setTimeout(function () { requestAnimationFrame(la_o); }, 500);
+})();
+</script>
+{% endblock %}

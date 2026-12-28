@@ -821,6 +821,8 @@ class tb_aplikasaun(models.Model):
     versaun = models.CharField(max_length=20, blank=True, verbose_name='Versaun Foun')
     arkivu = models.FileField(storage=_apk_storage, upload_to=_apk_dalan, blank=True, verbose_name='Arkivu APK')
     link = models.URLField(max_length=300, blank=True, verbose_name='Link Play Store')
+    # Aplikasaun iPhone (App Store): mamuk = landing page hatudu 'lalais'
+    link_app_store = models.URLField(max_length=300, blank=True, verbose_name='Link App Store')
     mensajem = models.CharField(max_length=300, blank=True, verbose_name='Saida Mak Foun')
     obrigatoriu = models.BooleanField(default=False, verbose_name='Tenke Update')
     status = models.CharField(max_length=4, choices=STATUS_FATIN, default='taka', verbose_name='Avizu Update')

@@ -229,8 +229,7 @@ class KodigguKlienteTest(TestCase):
         # Kliente blokeadu la bele tama liu husi kookie perangkat
         del self.client.cookies['sessionid']
         User.objects.filter(pk=kliente.pk).update(is_active=False)
-        self.assertRedirects(self.client.get(reverse('home'), **KLIEN), reverse('rejistu_kliente'),
-                             fetch_redirect_response=False)
+        self.assertTemplateUsed(self.client.get(reverse('home'), **KLIEN), 'Home/landing.html')   # landing page
 
     def test_perangkat_hatene_kliente_logout_la_ba_formularia_rejistu(self):
         kliente = self._rejistu()
@@ -247,14 +246,12 @@ class KodigguKlienteTest(TestCase):
         self.assertEqual(self.client.get(reverse('rejistu_kliente') + '?foun=1', **KLIEN).status_code, 200)
         # Perangkat foun (kookie la iha): husu naran + email
         self.client.cookies.clear()
-        self.assertRedirects(self.client.get(reverse('home'), **KLIEN), reverse('rejistu_kliente'),
-                             fetch_redirect_response=False)
+        self.assertTemplateUsed(self.client.get(reverse('home'), **KLIEN), 'Home/landing.html')   # landing page
         self.assertEqual(self.client.get(reverse('rejistu_kliente'), **KLIEN).status_code, 200)
 
     def test_kookie_perangkat_falsu_la_vale(self):
         self.client.cookies['tl_perangkat'] = 'xyz:palsu'
-        self.assertRedirects(self.client.get(reverse('home'), **KLIEN), reverse('rejistu_kliente'),
-                             fetch_redirect_response=False)
+        self.assertTemplateUsed(self.client.get(reverse('home'), **KLIEN), 'Home/landing.html')   # landing page
     def test_kodigu_validu_10_minutu_no_haruka_email(self):
         kliente = self._rejistu()
         self.assertEqual(len(mail.outbox), 1)

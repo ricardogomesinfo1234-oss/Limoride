@@ -37,7 +37,9 @@ class ZonaTest(TestCase):
     # ---- Zona kliente ----
     def test_klien_hanya_tampilkan_rejistu(self):
         r = self.client.get('/', **KLIEN)
-        self.assertRedirects(r, reverse('rejistu_kliente'), fetch_redirect_response=False)
+        self.assertTemplateUsed(r, 'Home/landing.html')      # ema foun: landing page
+        for url in (reverse('login'), reverse('lista_driver')):
+            self.assertNotIn(url, r.content.decode())     # landing la hatudu link zona painel
         r = self.client.get(reverse('rejistu_kliente'), **KLIEN)
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
@@ -325,3 +327,48 @@ class ZonaUrlHotuTest(TestCase):
                 elif p.name:
                     yield p.name
         self.assertEqual(set(naran(get_resolver().url_patterns)) - zona.BELE_KLIEN - zona.BELE_PAINEL, set())
+
+
+class LandingTest(TestCase):
+    """Ema seidauk login loke website: landing page (la'ós login), ho link download no tarifa agora."""
+
+    def test_ema_foun_hetan_landing(self):
+        r = self.client.get(reverse('home'), **KLIEN)
+        self.assertEqual(r.status_code, 200)
+        self.assertTemplateUsed(r, 'Home/landing.html')
+        self.assertContains(r, 'id="lp-km"')                       # meter distánsia / folin iha hero
+        self.assertContains(r, reverse('rejistu_kliente'))           # uza iha web
+        self.assertContains(r, 'lp-btn-lalais')                      # App Store seidauk iha: 'lalais'
+        self.assertNotContains(r, 'lp-btn-loja')                     # Admin seidauk upload aplikasaun
+        # Painel: ema seidauk login sei ba login (la'ós landing)
+        self.assertRedirects(self.client.get(reverse('home'), **PAINEL), reverse('login'), fetch_redirect_response=False)
+
+    def test_link_google_play_no_app_store(self):
+        from Ojek.models import tb_aplikasaun
+        tb_aplikasaun.objects.create(app='kliente', versaun='1.0.52',
+                                     link='https://play.google.com/store/apps/details?id=tl.limoride.limoride_kliente',
+                                     link_app_store='https://apps.apple.com/app/limoride/id123')
+        r = self.client.get(reverse('home'), **KLIEN)
+        self.assertContains(r, 'https://play.google.com/store/apps/details?id=tl.limoride.limoride_kliente')
+        self.assertContains(r, 'https://apps.apple.com/app/limoride/id123')
+        self.assertNotContains(r, 'lp-btn-lalais')
+
+    def test_tarifa_metru_hatudu(self):
+        from Ojek.models import tb_tarifa_aumenta, tb_tarifa_km
+        tb_tarifa_km.objects.filter(jenis_kendaraan='ojek').delete()
+        tb_tarifa_aumenta.objects.filter(jenis_kendaraan='ojek').update(modu='manual')
+        tb_tarifa_km.objects.create(jenis_kendaraan='ojek', km='0.50', folin='0.50')
+        tb_tarifa_km.objects.create(jenis_kendaraan='ojek', km='1.00', folin='1.00')
+        r = self.client.get(reverse('home'), **KLIEN)
+        self.assertContains(r, '<dt>500 m</dt><dd>$0.50</dd>', html=True)
+        self.assertContains(r, '<dt>1 km</dt><dd>$1.00</dd>', html=True)
+
+    def test_form_link_app_store_validu(self):
+        from Ojek.forms import AplikasaunForm
+        dadus = {'link': 'https://play.google.com/store/apps/details?id=x', 'link_app_store': 'https://example.com/x',
+                 'versaun': '1.0.1', 'status': 'taka'}
+        form = AplikasaunForm(dadus)
+        self.assertFalse(form.is_valid())
+        self.assertIn('link_app_store', form.errors)
+        dadus['link_app_store'] = 'https://apps.apple.com/app/limoride/id123'
+        self.assertNotIn('link_app_store', AplikasaunForm(dadus).errors)
