@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:limoride_core/limoride_core.dart';
 
 import 'mapa.dart';
@@ -15,8 +16,9 @@ class KodiguEkran extends StatefulWidget {
   State<KodiguEkran> createState() => _KodiguEkranState();
 }
 
-class _KodiguEkranState extends State<KodiguEkran> {
+class _KodiguEkranState extends State<KodiguEkran> with WidgetsBindingObserver {
   final _kodigu = TextEditingController();
+  String? _kolaIkus; // kodigu husi clipboard ne'ebé koko ona (la koko dala rua)
   late int _espera = widget.espera;
   late int _validu = widget.validu;
   Timer? _timer;
@@ -25,6 +27,8 @@ class _KodiguEkranState extends State<KodiguEkran> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _kolaAuto();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {
@@ -36,9 +40,32 @@ class _KodiguEkranState extends State<KodiguEkran> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _kodigu.dispose();
     super.dispose();
+  }
+
+  /// Kliente kopia kodigu iha Gmail (butaun 'Copy code' / kopia), fila ba aplikasaun: kodigu tama automátiku.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _kolaAuto();
+  }
+
+  /// Kodigu 6 dígitu iha clipboard -> hakerek iha kampu no konfirma. butaun = kliente klik 'Kola kodigu'.
+  Future<void> _kolaAuto({bool butaun = false}) async {
+    if (_hein) return;
+    final teks = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    final k = RegExp(r'(?<!\d)\d{6}(?!\d)').firstMatch(teks)?.group(0);
+    if (!mounted) return;
+    if (k == null) {
+      if (butaun) hatuduMensajem(context, t('kodigu_la_iha_kopia'), erro: true);
+      return;
+    }
+    if (!butaun && k == _kolaIkus) return;
+    _kolaIkus = k;
+    _kodigu.text = k;
+    _konfirma();
   }
 
   Future<void> _konfirma() async {
@@ -118,6 +145,13 @@ class _KodiguEkranState extends State<KodiguEkran> {
             onChanged: (v) {
               if (v.length == 6) _konfirma();
             },
+          ),
+          Text(t('kodigu_kopia_auto'), textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar, fontSize: 12.5)),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: _hein ? null : () => _kolaAuto(butaun: true),
+            icon: const Icon(Icons.content_paste),
+            label: Text(t('kola_kodigu')),
           ),
           const SizedBox(height: 20),
           ElevatedButton(
