@@ -1,4 +1,5 @@
 ﻿import io
+import re
 from decimal import Decimal, InvalidOperation
 
 from django import forms
@@ -11,7 +12,7 @@ from Main.forms_tetun import ErroTetunMixin
 from Main.lian import tradus
 from account.seguransa import email_reservadu
 from .models import (KANSELA_RAZAUN, tb_komisaun, tb_modelu_kareta, tb_modelu_kareta_km, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
-                     tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta, tb_tempu_simu,
+                     tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta, tb_tempu_simu, tb_kontaktu,
                      tb_tarifa_km, tb_fatin, tb_aplikasaun)
 from .apk import ApkSala, lee_apk, versaun_num
 
@@ -677,6 +678,31 @@ class TempuSimuForm(ErroTetunMixin, forms.ModelForm):
         if minutu < 1 or minutu > 30:
             raise forms.ValidationError(tradus('tempu_simu_erro'))
         return minutu
+
+
+class KontaktuForm(ErroTetunMixin, forms.ModelForm):
+    """Kontaktu LIMORIDE ne'ebé hatudu iha website (landing page): telefone, email, fatin, WhatsApp."""
+    class Meta:
+        model = tb_kontaktu
+        fields = ['telefone', 'whatsapp', 'email', 'enderesu']
+        widgets = {
+            'telefone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+670 7xxx xxxx', 'inputmode': 'tel'}),
+            'whatsapp': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+670 7xxx xxxx', 'inputmode': 'tel'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'info@dililimodia.com'}),
+            'enderesu': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Dili, Timor-Leste'}),
+        }
+
+    def _numeru(self, naran):
+        valor = (self.cleaned_data.get(naran) or '').strip()
+        if valor and not re.fullmatch(r'\+?[0-9 ()-]{6,30}', valor):
+            raise forms.ValidationError(tradus('kontaktu_erro_telefone'))
+        return valor
+
+    def clean_telefone(self):
+        return self._numeru('telefone')
+
+    def clean_whatsapp(self):
+        return self._numeru('whatsapp')
 
 
 class MultaKanselaForm(ErroTetunMixin, forms.ModelForm):

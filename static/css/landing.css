@@ -46,33 +46,120 @@ html[data-tema="dark"] .lp {
 .lp a { color: inherit; }
 .lp a:focus-visible, .lp .lp-btn:focus-visible { outline: 3px solid var(--loron); outline-offset: 3px; border-radius: 6px; }
 
-/* ---------- Nav ---------- */
-.lp-nav {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    max-width: 1180px; margin: 0 auto; padding: 18px 24px;
+.lp-kaixa { max-width: 1180px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+.lp [id] { scroll-margin-top: 84px; }
+
+/* ---------- Topbar: kontaktu (karuk) + bandeira lian (loos) ---------- */
+.lp-topbar { background: var(--navy); color: #d9dbf5; font-size: .875rem; }
+.lp-topbar-kaixa { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 42px; }
+.lp-top-kontaktu { display: flex; flex-wrap: wrap; gap: 4px 22px; list-style: none; margin: 0; padding: 6px 0; }
+.lp-top-kontaktu li { display: inline-flex; align-items: center; gap: 8px; }
+.lp-top-kontaktu a { color: #fff !important; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.lp-top-kontaktu a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lp-top-kontaktu .fa { color: var(--loron); width: 1em; text-align: center; }
+.lp-bandeira { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.lp-bandeira a { display: block; padding: 6px 4px; border-radius: 6px; }
+.lp-bandeira img { display: block; width: 30px; height: 20px; object-fit: cover; border-radius: 3px; opacity: .6; transition: opacity .15s; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.lp-bandeira a:hover img { opacity: 1; }
+.lp-bandeira a[aria-current] img { opacity: 1; box-shadow: 0 0 0 2px var(--navy), 0 0 0 4px var(--loron); }
+
+/* ---------- Navbar (hela iha leten) ---------- */
+.lp-navbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(246, 247, 251, .94); backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--liña);
 }
+html[data-tema="dark"] .lp-navbar { background: rgba(18, 20, 58, .94); }
+.lp-navbar-kaixa { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 70px; position: relative; }
 .lp-marka { display: inline-flex; align-items: center; gap: 10px; text-decoration: none !important; }
 .lp-marka span { font-weight: 800; font-stretch: 125%; font-size: 1.25rem; letter-spacing: .01em; color: var(--navy); }
 html[data-tema="dark"] .lp-marka span { color: var(--tinta); }
-.lp-nav-direita { display: flex; align-items: center; gap: 18px; }
-.lp-lian { display: flex; gap: 12px; list-style: none; margin: 0; padding: 0; font-size: .9rem; }
-.lp-lian a { color: var(--mamar); text-decoration: none; }
-.lp-lian a[aria-current] { color: var(--tinta); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.lp-menu { display: flex; align-items: center; gap: 22px; }
+.lp-menu ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
+.lp-menu ul a { font-weight: 600; font-size: .98rem; text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+.lp-menu ul a:hover { border-bottom-color: var(--loron); }
 .lp-nav-web { font-weight: 700; text-decoration: none !important; border-bottom: 2px solid var(--loron); }
-
-/* ---------- Hero ---------- */
-.lp-hero {
-    max-width: 1180px; margin: 0 auto; padding: 32px 24px 72px;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center;
+.lp .lp-nav-cta { min-height: 44px; padding: 8px 16px; font-size: .95rem; }
+.lp-menu-butaun {
+    display: none; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
+    border: 1px solid var(--liña); border-radius: 12px; background: var(--kaixa); color: var(--tinta);
+    font: 700 .95rem 'Archivo', sans-serif;
 }
-.lp-hero h1 {
+.lp-menu-butaun:focus-visible { outline: 3px solid var(--loron); outline-offset: 2px; }
+
+/* ---------- Slider ---------- */
+.lp-slider { padding: 40px 0 56px; }
+.lp-slides { display: grid; }
+.lp-slide {
+    grid-area: 1 / 1;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center;
+    visibility: hidden; opacity: 0; transition: opacity .6s ease, visibility 0s linear .6s;
+    width: 100%;
+}
+.lp-slide.is-ativu { visibility: visible; opacity: 1; transition: opacity .6s ease; }
+.lp-slide h1, .lp-slide-h {
     font-size: clamp(2.3rem, 5.2vw, 4.25rem);
     font-weight: 850; font-stretch: 125%;
     line-height: 1.02; letter-spacing: -.015em;
     color: var(--navy); max-width: 14ch;
 }
-html[data-tema="dark"] .lp-hero h1 { color: var(--tinta); }
+.lp .lp-slide-h { font-size: clamp(2.1rem, 4.6vw, 3.7rem); }
+html[data-tema="dark"] .lp-slide h1, html[data-tema="dark"] .lp-slide-h { color: var(--tinta); }
 .lp .lp-sub { margin-top: 28px; font-size: 1.2rem; color: var(--mamar); max-width: 42ch; }
+.lp-slide-teks > .lp-btn { margin-top: 32px; }
+
+/* Slide 2: kendaraan + folin 'hahú husi' (hanesan meter) */
+.lp-kendaraan {
+    list-style: none; margin: 0; padding: 10px 28px; border-radius: 28px;
+    background: var(--navy); color: #fff; box-shadow: 0 18px 40px rgba(28, 28, 94, .25);
+}
+.lp-kendaraan li { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 16px; padding: 22px 0; }
+.lp-kendaraan li + li { border-top: 1px solid rgba(255, 255, 255, .14); }
+.lp-kendaraan .ik { width: 52px; height: 52px; color: var(--loron); }
+.lp-kendaraan-naran { font-size: 1.25rem; font-weight: 750; }
+.lp-kendaraan-folin { text-align: right; font-size: 2.2rem; font-weight: 800; font-stretch: 112%; color: var(--loron); font-variant-numeric: tabular-nums; line-height: 1; }
+.lp-kendaraan-folin small { display: block; font-size: .8rem; font-weight: 500; font-stretch: 100%; color: #c5c8ec; margin-bottom: 4px; }
+
+/* Slide 3: ezemplu pedidu iha aplikasaun Driver */
+.lp-pedidu {
+    justify-self: center; width: min(100%, 360px);
+    background: var(--kaixa); color: var(--tinta); border-radius: 26px; overflow: hidden;
+    border: 1px solid var(--liña); box-shadow: 0 24px 50px rgba(28, 28, 94, .22);
+}
+.lp-pedidu-ulun { background: var(--loron); color: var(--navy); font-weight: 800; padding: 14px 22px; font-size: 1.05rem; }
+.lp-pedidu-ulun .fa { margin-right: 6px; }
+.lp-pedidu-dalan { list-style: none; margin: 0; padding: 22px 22px 6px; position: relative; }
+.lp-pedidu-dalan li { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-weight: 650; font-size: 1.1rem; }
+.lp-pedidu-dalan::before { content: ''; position: absolute; left: 28px; top: 44px; height: 30px; border-left: 2px dashed var(--liña); }
+.lp-pt { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.lp-pt-hahu { background: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .2); }
+.lp-pt-to { background: #d92d20; box-shadow: 0 0 0 3px rgba(217, 45, 32, .2); }
+.lp-pedidu-folin { display: flex; align-items: baseline; justify-content: space-between; margin: 10px 22px 0; padding: 14px 0; border-top: 1px solid var(--liña); color: var(--mamar); font-weight: 600; }
+.lp-pedidu-folin b { font-size: 2.3rem; font-weight: 850; font-stretch: 112%; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.lp-pedidu-butaun { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; padding: 8px 22px 22px; }
+.lp-pedidu-butaun span { text-align: center; padding: 13px; border-radius: 14px; font-weight: 750; background: var(--papel); color: var(--mamar); }
+.lp-pedidu-butaun .lp-pedidu-simu { background: #15803d; color: #fff; }
+
+/* Kontrolu slider */
+.lp-slider-kontrolu { display: flex; align-items: center; gap: 12px; margin-top: 36px; }
+.lp-slider-seta, .lp-slider-pausa {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--liña);
+    background: var(--kaixa); color: var(--tinta); display: inline-grid; place-items: center; cursor: pointer;
+}
+.lp-slider-seta:hover, .lp-slider-pausa:hover { border-color: var(--navy); }
+.lp-slider-pausa { margin-left: 8px; }
+.lp-slider-pontu { display: flex; gap: 4px; }
+.lp-slider-pontu button { width: 30px; height: 44px; border: 0; padding: 0; background: none; cursor: pointer; position: relative; }
+.lp-slider-pontu button::before { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 6px; background: var(--liña); transition: width .25s, margin .25s, background .25s; }
+.lp-slider-pontu button[aria-current]::before { width: 26px; margin-left: -13px; background: var(--loron); }
+.lp-slider button:focus-visible { outline: 3px solid var(--loron); outline-offset: 2px; border-radius: 22px; }
+
+/* ---------- Butaun extra ---------- */
+.lp-btn-navy { background: var(--navy); color: #fff !important; }
+.lp-btn-navy:hover { background: #2a2a7a; }
+html[data-tema="dark"] .lp-btn-navy { background: var(--loron); color: var(--navy) !important; }
+.lp-btn-liña { border: 2px solid rgba(255, 255, 255, .45); color: #fff !important; }
+.lp-btn-liña:hover { border-color: #fff; }
 
 /* Mapa Dili + meter */
 .lp-mapa { position: relative; margin: 0; }
@@ -166,31 +253,110 @@ html[data-tema="dark"] .lp-tabela-depois { color: #7cc7d2; }
 .lp-driver h2 { color: #fff; max-width: 20ch; }
 .lp-driver p { margin-top: 14px; color: #c9cbf0; max-width: 52ch; }
 
+/* ---------- Tansá LIMORIDE ---------- */
+.lp-tansa { padding-top: 72px; padding-bottom: 72px; border-top: 1px solid var(--liña); }
+.lp-tansa ul { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px; }
+.lp-tansa .fa { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--navy); color: var(--loron); font-size: 1.45rem; }
+html[data-tema="dark"] .lp-tansa .fa { background: var(--loron); color: var(--navy); }
+.lp-tansa h3 { margin-top: 18px; font-size: 1.15rem; font-weight: 750; }
+.lp-tansa p { margin-top: 8px; color: var(--mamar); }
+
+.lp-driver-butaun { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Pergunta (FAQ) ---------- */
+.lp-faq { padding-top: 80px; padding-bottom: 72px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); gap: 48px; }
+.lp-faq h2 { max-width: 14ch; }
+.lp-faq details { border-bottom: 1px solid var(--liña); }
+.lp-faq details:first-child { border-top: 1px solid var(--liña); }
+.lp-faq summary {
+    list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 20px 0; font-size: 1.15rem; font-weight: 700;
+}
+.lp-faq summary::-webkit-details-marker { display: none; }
+.lp-faq summary::after { content: '+'; flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--kaixa); border: 1px solid var(--liña); font-weight: 600; font-size: 1.3rem; line-height: 1; }
+.lp-faq details[open] summary::after { content: '\2212'; background: var(--loron); border-color: var(--loron); color: var(--navy); }
+.lp-faq summary:focus-visible { outline: 3px solid var(--loron); outline-offset: 4px; border-radius: 6px; }
+.lp-faq details p { padding: 0 48px 22px 0; color: var(--mamar); max-width: 68ch; }
+
 /* ---------- Download ikus ---------- */
-.lp-ikus { max-width: 1180px; margin: 0 auto; padding: 80px 24px 64px; text-align: center; }
+.lp-ikus { max-width: 1180px; margin: 0 auto; padding: 80px 24px 72px; text-align: center; border-top: 1px solid var(--liña); }
 .lp-ikus img { border-radius: 50%; }
 .lp-ikus h2 { margin-top: 18px; }
 .lp-ikus .lp-loja { justify-content: center; }
-.lp-rodape { text-align: center; padding: 24px; font-size: .9rem; color: var(--mamar); border-top: 1px solid var(--liña); }
+
+/* ---------- Kontaktu ---------- */
+.lp-kontaktu { background: var(--kaixa); border-top: 1px solid var(--liña); padding: 64px 0; }
+.lp-kontaktu-kaixa { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); gap: 48px; align-items: start; }
+.lp-kontaktu-kaixa p { margin-top: 14px; color: var(--mamar); max-width: 34ch; }
+.lp-kontaktu-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 36px; }
+.lp-kontaktu-lista li { display: grid; grid-template-columns: 48px 1fr; column-gap: 14px; align-items: center; }
+.lp-kontaktu-lista .fa { grid-row: span 2; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--papel); color: var(--tasi); font-size: 1.3rem; }
+.lp-kontaktu-lista small { color: var(--mamar); font-size: .85rem; }
+.lp-kontaktu-lista a, .lp-kontaktu-lista span { font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
+.lp-kontaktu-lista a { text-decoration: none; border-bottom: 2px solid var(--loron); justify-self: start; }
+
+/* ---------- Rodapé ---------- */
+.lp-rodape { background: var(--navy); color: #c9cbf0; padding: 56px 0 0; font-size: .95rem; }
+html[data-tema="dark"] .lp-rodape { background: #0c0e2c; }
+.lp-rodape-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 36px; padding-bottom: 40px; }
+.lp-rodape .lp-marka span { color: #fff; }
+.lp-rodape-marka p { margin-top: 14px; max-width: 30ch; }
+.lp-rodape h3 { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 12px; }
+.lp-rodape ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lp-rodape a { color: #fff !important; text-decoration: none; }
+.lp-rodape a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lp-rodape .lp-mamar { color: #c9cbf0; }
+.lp-rodape-ikus { border-top: 1px solid rgba(255, 255, 255, .14); padding-top: 18px; padding-bottom: 22px; font-size: .85rem; }
 
 /* ---------- Telemóvel ---------- */
-@media (max-width: 900px) {
-    .lp-hero { grid-template-columns: 1fr; gap: 36px; padding-bottom: 56px; }
-    .lp-folin { grid-template-columns: 1fr; gap: 28px; }
-    .lp-folin-lista, .lp-oinsa ol { grid-template-columns: 1fr; gap: 32px; }
+@media (max-width: 1060px) {
+    .lp-menu-butaun { display: inline-flex; }
+    .lp-menu {
+        display: none; position: absolute; left: 0; right: 0; top: 100%;
+        flex-direction: column; align-items: stretch; gap: 14px;
+        padding: 16px 24px 22px; background: var(--kaixa); border-bottom: 1px solid var(--liña);
+        box-shadow: 0 16px 30px rgba(28, 28, 94, .12);
+    }
+    .lp-menu.loke { display: flex; }
+    .lp-menu ul { flex-direction: column; gap: 0; }
+    .lp-menu ul a { display: block; padding: 12px 0; border-bottom: 1px solid var(--liña); }
+    .lp-nav-web { align-self: flex-start; }
+    .lp .lp-nav-cta { justify-content: center; }
+    .lp-tansa ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 560px) {
-    .lp-nav { padding: 14px 18px; flex-wrap: wrap; row-gap: 8px; }
-    .lp-nav-direita { display: contents; }
-    .lp-lian { order: 3; flex-basis: 100%; gap: 14px; font-size: .85rem; }
+@media (max-width: 900px) {
+    .lp-slide { grid-template-columns: 1fr; gap: 36px; }
+    .lp-folin, .lp-faq, .lp-kontaktu-kaixa { grid-template-columns: 1fr; gap: 28px; }
+    .lp-folin-lista, .lp-oinsa ol { grid-template-columns: 1fr; gap: 32px; }
+    .lp-rodape-grid { grid-template-columns: 1fr 1fr; }
+    .lp-rodape-marka { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+    .lp-kaixa { padding-left: 18px; padding-right: 18px; }
+    .lp-top-email, .lp-top-fatin { display: none !important; }
+    .lp-bandeira { gap: 2px; }
+    .lp-slider { padding-top: 28px; }
     .lp-hero, .lp-folin, .lp-oinsa, .lp-ikus { padding-left: 18px; padding-right: 18px; }
     .lp-meter { left: 10px; bottom: 10px; padding: 10px 14px; column-gap: 18px; }
     .lp-meter-kaixa b { font-size: 1.4rem; }
     .lp-mapa svg { border-radius: 20px; }
     .lp-btn { width: 100%; justify-content: center; }
     .lp-btn-web { width: auto; }
+    .lp-slider-seta, .lp-slider-pausa { flex: none; }
+    .lp-kendaraan { padding: 4px 18px; }
+    .lp-kendaraan li { grid-template-columns: 40px 1fr auto; gap: 12px; padding: 16px 0; }
+    .lp-kendaraan .ik { width: 40px; height: 40px; }
+    .lp-kendaraan-folin { font-size: 1.7rem; }
+    .lp-tansa ul, .lp-kontaktu-lista { grid-template-columns: 1fr; gap: 26px; }
+    .lp-tansa li { display: grid; grid-template-columns: 52px 1fr; column-gap: 16px; align-items: start; }
+    .lp-tansa .fa { grid-row: span 2; }
+    .lp-tansa h3 { margin-top: 2px; }
+    .lp-faq details p { padding-right: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .lp-rota { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .lp-rota { stroke-dashoffset: 0; }
+    .lp-slide, .lp-slide.is-ativu, .lp-slider-pontu button::before { transition: none; }
+}
 
 /* Fundu body Layout (imajen) la hatudu iha okos rodapé */
 body { background: #f6f7fb !important; }
@@ -198,7 +364,6 @@ html[data-tema="dark"] body { background: #12143a !important; }
 
 /* Modu nakukun: link landing la tuir kór link jerál (tema-nakukun.css) */
 html[data-tema="dark"] .lp a { color: inherit; }
-html[data-tema="dark"] .lp .lp-lian a { color: var(--mamar); }
-html[data-tema="dark"] .lp .lp-lian a[aria-current] { color: var(--tinta); }
 html[data-tema="dark"] .lp-meter { background: #0c0e2c; border: 1px solid #3a3f86; }
 html[data-tema="dark"] .lp-driver { background: #23266e; }
+html[data-tema="dark"] .lp-topbar { background: #0c0e2c; border-bottom: 1px solid #2c3066; }

@@ -372,3 +372,42 @@ class LandingTest(TestCase):
         self.assertIn('link_app_store', form.errors)
         dadus['link_app_store'] = 'https://apps.apple.com/app/limoride/id123'
         self.assertNotIn('link_app_store', AplikasaunForm(dadus).errors)
+
+    def test_topbar_navbar_slider_faq(self):
+        from django.conf import settings
+        r = self.client.get(reverse('home'), **KLIEN)
+        for kodigu in ('tet', 'id', 'en', 'pt'):                       # lian hili ho bandeira
+            self.assertContains(r, f'img/bandeira/{kodigu}.svg')
+            self.assertContains(r, reverse('troka_lian', args=[kodigu]))
+        self.assertContains(r, 'Dili, Timor-Leste')                    # fatin padraun
+        self.assertNotContains(r, 'href="tel:')                         # Admin seidauk hatama telefone
+        self.assertContains(r, 'aria-roledescription="slide"', count=3)
+        for ancora in ('inisiu', 'folin', 'oinsa', 'driver', 'pergunta', 'kontaktu', 'download'):
+            self.assertContains(r, f'id="{ancora}"')
+        self.assertContains(r, '<details>', count=5)
+        self.assertContains(r, f' {settings.KODIGU_VALIDU_MINUTU};')      # kodigu validu minutu hira
+
+    def test_admin_hatama_kontaktu_website(self):
+        from django.contrib.auth.models import Group, User
+        from Ojek.models import tb_kontaktu
+        admin = User.objects.create_user('adm-k', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get_or_create(name='Admin')[0])
+        self.client.force_login(admin)
+        self.client.cookies['painel_sessionid'] = self.client.cookies['sessionid'].value
+        self.assertContains(self.client.get(reverse('kontaktu_website'), **PAINEL), 'name="telefone"')
+        r = self.client.post(reverse('kontaktu_website'), {'telefone': 'abc', 'email': '', 'enderesu': 'Dili', 'whatsapp': ''}, **PAINEL)
+        self.assertEqual(r.status_code, 200)                            # númeru la loos: la rai
+        self.assertEqual(tb_kontaktu.atual().telefone, '')
+        r = self.client.post(reverse('kontaktu_website'), {'telefone': '+670 7712 3456', 'email': 'info@dililimodia.com',
+                                                           'enderesu': 'Comoro, Dili', 'whatsapp': '+670 7712 3456'}, **PAINEL)
+        self.assertRedirects(r, reverse('kontaktu_website'), fetch_redirect_response=False)
+        self.client.logout()
+        r = self.client.get(reverse('home'), **KLIEN)
+        self.assertContains(r, 'href="tel:+67077123456"')
+        self.assertContains(r, 'href="https://wa.me/67077123456"')
+        self.assertContains(r, 'mailto:info@dililimodia.com')
+        self.assertContains(r, 'Comoro, Dili')
+        kliente = User.objects.create_user('kli-k', password='x-Kli-12345')
+        self.client.force_login(kliente)
+        self.client.cookies['painel_sessionid'] = self.client.cookies['sessionid'].value
+        self.assertNotEqual(self.client.get(reverse('kontaktu_website'), **PAINEL).status_code, 200)

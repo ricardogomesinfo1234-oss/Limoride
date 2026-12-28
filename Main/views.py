@@ -23,14 +23,14 @@ from account.views import tama_perangkat
 from Ojek.distansia import tabela_tarifa, tarifa_json
 from Ojek.multa import total_deve
 from .context_processors import versi_aset
-from .lian import LISTA_LIAN
+from .lian import LISTA_LIAN, tradus
 from .zona import MEDIA_KLIEN, bele_haree_media
 
 
 def landing(request):
     """Landing page públiku (ema seidauk login): download aplikasaun (Google Play / APK, App Store) no tarifa agora."""
-    from Ojek.distansia import folin_kada_km_tabela
-    from Ojek.models import tb_aplikasaun
+    from Ojek.distansia import folin_kada_km_tabela, folin_tuir_tabela
+    from Ojek.models import tb_aplikasaun, tb_kontaktu
     tarifa = []
     for jenis in ('ojek_boot', 'ojek', 'taksi'):
         t = tabela_tarifa(jenis) or json.loads(tarifa_json(jenis))
@@ -40,13 +40,20 @@ def landing(request):
         else:
             linhas = [tuple(r) for r in t['lista'][:6]]
         tarifa.append({'jenis': jenis, 'linhas': linhas, 'aumenta': t.get('aumenta') or 0,
-                       'kada_km': kada_km, 'barak_tan': len(t['lista']) > 6})
+                       'kada_km': kada_km, 'barak_tan': len(t['lista']) > 6,
+                       'hahu': kada_km or linhas[0][1]})        # folin 'hahú husi' iha slider
     apps = {a.app: a for a in tb_aplikasaun.objects.all()}
+    tarifa_motor = json.loads(tarifa_json('ojek'))
+    kontaktu = tb_kontaktu.atual()
     return render(request, 'Home/landing.html', {
         'tarifa': tarifa,
-        'tarifa_mapa': json.loads(tarifa_json('ojek')),   # meter iha hero: tarifa Motor Kiik agora
+        'tarifa_mapa': tarifa_motor,   # meter iha hero: tarifa Motor Kiik agora
+        'folin_ezemplu': folin_tuir_tabela(9.6, tarifa_motor),   # slider driver: Comoro -> Cristo Rei 9.6 km
         'kliente_app': apps.get('kliente'),
         'driver_app': apps.get('driver'),
+        'kontaktu': kontaktu,
+        'whatsapp_link': ''.join(c for c in kontaktu.whatsapp if c.isdigit()),
+        'resposta_kodigu': tradus('lp_r3').replace('{minutu}', str(settings.KODIGU_VALIDU_MINUTU)),
     })
 
 

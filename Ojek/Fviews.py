@@ -321,6 +321,23 @@ def tempu_simu(request):
 
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
+def kontaktu_website(request):
+    """Admin hatama telefone, email no fatin LIMORIDE ne'ebé hatudu iha landing page (topbar no rodapé)."""
+    instance = tb_kontaktu.atual()
+    if request.method == 'POST':
+        form = KontaktuForm(request.POST, instance=instance)
+        if form.is_valid():
+            form.save()
+            tb_log.rai(request, 'kontaktu_website', f'Kontaktu website: {instance.telefone} / {instance.email}')
+            messages.success(request, 'kontaktu_rai_ok')
+            return redirect('kontaktu_website')
+    else:
+        form = KontaktuForm(instance=instance)
+    return render(request, 'Ojek/kontaktu_website.html', {'form': form})
+
+
+@login_required
+@allowed_users(allowed_roles=GRUPU_KELOLA)
 def multa_kansela(request):
     """Admin hatama multa kansela kada jenis kendaraan (Motor no Kareta): kliente ka driver ne'ebé kansela
     depois driver simu ona pedidu. Driver: kurangu husi depozitu. Kliente: deve, selu iha viajen tuir mai."""

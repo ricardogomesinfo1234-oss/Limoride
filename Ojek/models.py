@@ -494,6 +494,21 @@ class tb_tempu_simu(models.Model):
         return cls.objects.get_or_create(pk=1)[0]
 
 
+class tb_kontaktu(models.Model):
+    """Kontaktu LIMORIDE iha website (topbar / rodapé landing page). Admin mak hatama (rejistu ida de'it)."""
+    telefone = models.CharField(max_length=30, blank=True, default='', verbose_name='Númeru Telefone')
+    email = models.EmailField(blank=True, default='', verbose_name='Email')
+    enderesu = models.CharField(max_length=150, blank=True, default='Dili, Timor-Leste', verbose_name='Enderesu / Fatin')
+    whatsapp = models.CharField(max_length=30, blank=True, default='', verbose_name='Númeru WhatsApp')
+
+    def __str__(self):
+        return f'Kontaktu website: {self.telefone or "-"} / {self.email or "-"}'
+
+    @classmethod
+    def atual(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
 def pedidu_limite_segundu():
     """Segundu driver tenke simu pedidu (husi Admin; padraun minutu 2)."""
     return max(1, tb_tempu_simu.atual().minutu) * 60

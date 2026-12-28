@@ -11,64 +11,151 @@
 
 {% block content %}
 <div class="lp">
-    <nav class="lp-nav" aria-label="LIMORIDE">
-        <a class="lp-marka" href="{% url 'home' %}">
-            <img src="{% static 'img/logo-limoride.png' %}?v={{ aset_versi }}" alt="" width="44" height="44">
-            <span>LIMORIDE</span>
-        </a>
-        <div class="lp-nav-direita">
-            <ul class="lp-lian">
+    {# Topbar: kontaktu (Admin hatama iha 'Kontaktu website') iha karuk, lian ho bandeira iha loos #}
+    <div class="lp-topbar">
+        <div class="lp-kaixa lp-topbar-kaixa">
+            <ul class="lp-top-kontaktu">
+                {% if kontaktu.telefone %}<li><a href="tel:{{ kontaktu.telefone|cut:' ' }}"><i class="fa fa-phone" aria-hidden="true"></i><span class="sr-only">{% t 'lp_telefone' %}: </span>{{ kontaktu.telefone }}</a></li>{% endif %}
+                {% if kontaktu.email %}<li class="lp-top-email"><a href="mailto:{{ kontaktu.email }}"><i class="fa fa-envelope" aria-hidden="true"></i><span class="sr-only">Email: </span>{{ kontaktu.email }}</a></li>{% endif %}
+                {% if kontaktu.enderesu %}<li class="lp-top-fatin"><i class="fa fa-map-marker" aria-hidden="true"></i><span class="sr-only">{% t 'lp_fatin' %}: </span>{{ kontaktu.enderesu }}</li>{% endif %}
+            </ul>
+            <ul class="lp-bandeira" aria-label="{% t 'lp_lian_hili' %}">
                 {% for kodigu, naran in lista_lian %}
-                <li><a href="{% url 'troka_lian' kodigu %}" lang="{{ kodigu }}"{% if kodigu == lian_ativu %} aria-current="true"{% endif %}>{{ naran }}</a></li>
+                <li><a href="{% url 'troka_lian' kodigu %}" lang="{{ kodigu }}" title="{{ naran }}"{% if kodigu == lian_ativu %} aria-current="true"{% endif %}>
+                    <img src="{% static 'img/bandeira/'|add:kodigu|add:'.svg' %}" alt="{{ naran }}" width="30" height="20">
+                </a></li>
                 {% endfor %}
             </ul>
-            <a class="lp-nav-web" href="{% url 'rejistu_kliente' %}">{% t 'lp_uza_web' %}</a>
+        </div>
+    </div>
+
+    {# Navbar: hela iha leten bainhira scroll; telemóvel: butaun menu #}
+    <nav class="lp-navbar" aria-label="LIMORIDE">
+        <div class="lp-kaixa lp-navbar-kaixa">
+            <a class="lp-marka" href="{% url 'home' %}">
+                <img src="{% static 'img/logo-limoride.png' %}?v={{ aset_versi }}" alt="" width="42" height="42">
+                <span>LIMORIDE</span>
+            </a>
+            <button type="button" class="lp-menu-butaun" id="lp-menu-butaun" aria-expanded="false" aria-controls="lp-menu">
+                <i class="fa fa-bars" aria-hidden="true"></i><span>{% t 'lp_menu' %}</span>
+            </button>
+            <div class="lp-menu" id="lp-menu">
+                <ul>
+                    <li><a href="#inisiu">{% t 'lp_nav_inisiu' %}</a></li>
+                    <li><a href="#folin">{% t 'lp_nav_folin' %}</a></li>
+                    <li><a href="#oinsa">{% t 'lp_nav_oinsa' %}</a></li>
+                    <li><a href="#driver">{% t 'lp_nav_driver' %}</a></li>
+                    <li><a href="#pergunta">{% t 'lp_nav_pergunta' %}</a></li>
+                    <li><a href="#kontaktu">{% t 'lp_nav_kontaktu' %}</a></li>
+                </ul>
+                <a class="lp-nav-web" href="{% url 'rejistu_kliente' %}">{% t 'lp_uza_web' %}</a>
+                <a class="lp-btn lp-btn-mean lp-nav-cta" href="#download"><i class="fa fa-download" aria-hidden="true"></i> {% t 'lp_nav_download' %}</a>
+            </div>
         </div>
     </nav>
 
-    <header class="lp-hero">
-        <div class="lp-hero-teks">
-            <h1>{% t 'lp_titulu' %}</h1>
-            <p class="lp-sub">{% t 'lp_sub' %}</p>
-            {% include "Home/_landing_loja.html" %}
+    {# Slider: 3 slide (mapa + meter, kendaraan + folin, driver). Muda mesak kada 7 s; para bainhira rato / fokus iha leten #}
+    <section class="lp-slider" id="inisiu" aria-roledescription="carousel" aria-label="{% t 'lp_slider_label' %}">
+        <div class="lp-slides">
+            <div class="lp-slide lp-kaixa is-ativu" role="group" aria-roledescription="slide" aria-label="1 / 3">
+                <div class="lp-slide-teks">
+                    <h1>{% t 'lp_titulu' %}</h1>
+                    <p class="lp-sub">{% t 'lp_sub' %}</p>
+                    {% include "Home/_landing_loja.html" %}
+                </div>
+                {# Mapa Dili: dalan Comoro -> Cristo Rei; meter sura distánsia no folin tuir tarifa agora #}
+                <figure class="lp-mapa" role="img" aria-label="{% t 'lp_mapa_label' %}">
+                    <svg viewBox="0 0 640 440" aria-hidden="true" focusable="false">
+                        <rect class="lp-tasi" width="640" height="440"/>
+                        <path class="lp-atauro" d="M402 34c22-10 58-12 80-2 14 7 8 18-10 21-28 5-60 4-76-4-9-5-4-11 6-15z"/>
+                        <path class="lp-rai" d="M0 214c40-6 74 4 112 0 46-5 70-24 116-26 52-2 76 16 128 12 44-3 70-28 112-40 34-10 58-4 78-22 18-16 24-44 46-50 22-6 40 10 48 30V440H0z"/>
+                        <g class="lp-dalan">
+                            <path d="M0 262c90-8 170 0 250-10s160-2 230-36 110-56 160-64"/>
+                            <path d="M120 440l30-180M260 440l-6-190M380 440l20-200M520 440l-30-246"/>
+                            <path d="M0 330c120-14 260-6 400-22s170-40 240-48"/>
+                        </g>
+                        <path id="lp-rota" class="lp-rota" pathLength="1000"
+                              d="M58 250c60-6 110 2 168-4 62-6 110-6 170-12 54-6 96-30 140-52 26-13 44-26 58-52 8-16 14-34 24-46"/>
+                        <g class="lp-pino lp-pino-hahu" transform="translate(58 250)"><circle r="9"/></g>
+                        <g class="lp-pino lp-pino-to" transform="translate(618 84)"><path d="M0 0c-9-12-14-20-14-27a14 14 0 0128 0c0 7-5 15-14 27z"/><circle cy="-27" r="5"/></g>
+                        <circle id="lp-motor" class="lp-motor" r="7" cx="58" cy="250"/>
+                        <text x="40" y="282" class="lp-fatin">Comoro</text>
+                        <text x="300" y="282" class="lp-fatin">Dili</text>
+                        <text x="548" y="132" class="lp-fatin">Cristo Rei</text>
+                        <text x="420" y="70" class="lp-fatin lp-fatin-tasi">Ataúru</text>
+                    </svg>
+                    <figcaption class="lp-meter" aria-live="off">
+                        <span class="lp-meter-kaixa">
+                            <small>{% t 'distansia' %}</small>
+                            <b id="lp-km">0 m</b>
+                        </span>
+                        <span class="lp-meter-kaixa">
+                            <small>{% t 'tarifa' %}</small>
+                            <b id="lp-folin">$0.00</b>
+                        </span>
+                        <span class="lp-meter-nota">{% t 'lp_meter_nota' %}</span>
+                    </figcaption>
+                </figure>
+            </div>
+
+            <div class="lp-slide lp-kaixa" role="group" aria-roledescription="slide" aria-label="2 / 3">
+                <div class="lp-slide-teks">
+                    <h2 class="lp-slide-h">{% t 'lp_s2_titulu' %}</h2>
+                    <p class="lp-sub">{% t 'lp_s2_sub' %}</p>
+                    <a class="lp-btn lp-btn-navy" href="#folin">{% t 'lp_haree_folin' %}</a>
+                </div>
+                {# Folin 'hahú husi' kada kendaraan, husi tabela tarifa agora #}
+                <ul class="lp-kendaraan">
+                    {% for k in tarifa %}
+                    <li>
+                        <i class="ik {% if k.jenis == 'taksi' %}ik-kareta{% elif k.jenis == 'ojek_boot' %}ik-motor-boot{% else %}ik-motor-kiik{% endif %}" aria-hidden="true"></i>
+                        <span class="lp-kendaraan-naran">{% tr k.jenis 'kategoria_' %}</span>
+                        <span class="lp-kendaraan-folin"><small>{% t 'lp_hahu_husi' %}</small> {{ k.hahu|dolar }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="lp-slide lp-kaixa" role="group" aria-roledescription="slide" aria-label="3 / 3">
+                <div class="lp-slide-teks">
+                    <h2 class="lp-slide-h">{% t 'lp_s3_titulu' %}</h2>
+                    <p class="lp-sub">{% t 'lp_driver_testu' %}</p>
+                    <a class="lp-btn lp-btn-navy" href="#driver">{% t 'lp_s3_btn' %}</a>
+                </div>
+                {# Ezemplu pedidu iha aplikasaun Driver: Comoro -> Cristo Rei 9.6 km, folin tuir tarifa Motor Kiik agora #}
+                <div class="lp-pedidu" aria-hidden="true">
+                    <div class="lp-pedidu-ulun"><i class="fa fa-bell"></i> {% t 'lp_pedidu_foun' %}</div>
+                    <ol class="lp-pedidu-dalan">
+                        <li><span class="lp-pt lp-pt-hahu"></span>Comoro</li>
+                        <li><span class="lp-pt lp-pt-to"></span>Cristo Rei</li>
+                    </ol>
+                    <div class="lp-pedidu-folin"><span>{{ 9.6|distansia }}</span><b>{{ folin_ezemplu|dolar }}</b></div>
+                    <div class="lp-pedidu-butaun"><span>{% t 'lp_rejeita' %}</span><span class="lp-pedidu-simu">{% t 'lp_simu' %}</span></div>
+                </div>
+            </div>
         </div>
 
-        {# Mapa Dili: dalan Comoro -> Cristo Rei; meter sura distánsia no folin tuir tarifa agora #}
-        <figure class="lp-mapa" role="img" aria-label="{% t 'lp_mapa_label' %}">
-            <svg viewBox="0 0 640 440" aria-hidden="true" focusable="false">
-                <rect class="lp-tasi" width="640" height="440"/>
-                <path class="lp-atauro" d="M402 34c22-10 58-12 80-2 14 7 8 18-10 21-28 5-60 4-76-4-9-5-4-11 6-15z"/>
-                <path class="lp-rai" d="M0 214c40-6 74 4 112 0 46-5 70-24 116-26 52-2 76 16 128 12 44-3 70-28 112-40 34-10 58-4 78-22 18-16 24-44 46-50 22-6 40 10 48 30V440H0z"/>
-                <g class="lp-dalan">
-                    <path d="M0 262c90-8 170 0 250-10s160-2 230-36 110-56 160-64"/>
-                    <path d="M120 440l30-180M260 440l-6-190M380 440l20-200M520 440l-30-246"/>
-                    <path d="M0 330c120-14 260-6 400-22s170-40 240-48"/>
-                </g>
-                <path id="lp-rota" class="lp-rota" pathLength="1000"
-                      d="M58 250c60-6 110 2 168-4 62-6 110-6 170-12 54-6 96-30 140-52 26-13 44-26 58-52 8-16 14-34 24-46"/>
-                <g class="lp-pino lp-pino-hahu" transform="translate(58 250)"><circle r="9"/></g>
-                <g class="lp-pino lp-pino-to" transform="translate(618 84)"><path d="M0 0c-9-12-14-20-14-27a14 14 0 0128 0c0 7-5 15-14 27z"/><circle cy="-27" r="5"/></g>
-                <circle id="lp-motor" class="lp-motor" r="7" cx="58" cy="250"/>
-                <text x="40" y="282" class="lp-fatin">Comoro</text>
-                <text x="300" y="282" class="lp-fatin">Dili</text>
-                <text x="548" y="132" class="lp-fatin">Cristo Rei</text>
-                <text x="420" y="70" class="lp-fatin lp-fatin-tasi">Ataúru</text>
-            </svg>
-            <figcaption class="lp-meter" aria-live="off">
-                <span class="lp-meter-kaixa">
-                    <small>{% t 'distansia' %}</small>
-                    <b id="lp-km">0 m</b>
-                </span>
-                <span class="lp-meter-kaixa">
-                    <small>{% t 'tarifa' %}</small>
-                    <b id="lp-folin">$0.00</b>
-                </span>
-                <span class="lp-meter-nota">{% t 'lp_meter_nota' %}</span>
-            </figcaption>
-        </figure>
-    </header>
+        <div class="lp-kaixa lp-slider-kontrolu">
+            <button type="button" class="lp-slider-seta" data-slide="-1" aria-label="{% t 'lp_slide_anterior' %}"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+            <div class="lp-slider-pontu">
+                {% for n in '123' %}<button type="button" data-ba="{{ forloop.counter0 }}" aria-label="{% t 'lp_slide' %} {{ n }}"{% if forloop.first %} aria-current="true"{% endif %}></button>{% endfor %}
+            </div>
+            <button type="button" class="lp-slider-seta" data-slide="1" aria-label="{% t 'lp_slide_tuir' %}"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" class="lp-slider-pausa" id="lp-pausa" data-pausa="{% t 'lp_pausa' %}" data-kontinua="{% t 'lp_kontinua' %}" aria-label="{% t 'lp_pausa' %}"><i class="fa fa-pause" aria-hidden="true"></i></button>
+        </div>
+    </section>
 
-    <section class="lp-folin" aria-labelledby="lp-folin-t">
+    <section class="lp-tansa lp-kaixa" aria-labelledby="lp-tansa-t">
+        <h2 id="lp-tansa-t">{% t 'lp_tansa_titulu' %}</h2>
+        <ul>
+            <li><i class="fa fa-tag" aria-hidden="true"></i><h3>{% t 'lp_f1_t' %}</h3><p>{% t 'lp_f1' %}</p></li>
+            <li><i class="fa fa-map-marker" aria-hidden="true"></i><h3>{% t 'lp_f2_t' %}</h3><p>{% t 'lp_f2' %}</p></li>
+            <li><i class="fa fa-comments" aria-hidden="true"></i><h3>{% t 'lp_f3_t' %}</h3><p>{% t 'lp_f3' %}</p></li>
+            <li><i class="fa fa-language" aria-hidden="true"></i><h3>{% t 'lp_f4_t' %}</h3><p>{% t 'lp_f4' %}</p></li>
+        </ul>
+    </section>
+
+    <section class="lp-folin" id="folin" aria-labelledby="lp-folin-t">
         <div class="lp-folin-ulun">
             <h2 id="lp-folin-t">{% t 'lp_folin_titulu' %}</h2>
             <p>{% t 'lp_folin_esplika' %}</p>
@@ -94,7 +181,7 @@
         </div>
     </section>
 
-    <section class="lp-oinsa" aria-labelledby="lp-oinsa-t">
+    <section class="lp-oinsa" id="oinsa" aria-labelledby="lp-oinsa-t">
         <h2 id="lp-oinsa-t">{% t 'lp_oinsa_titulu' %}</h2>
         <ol>
             <li><h3>{% t 'lp_pasu1_t' %}</h3><p>{% t 'lp_pasu1' %}</p></li>
@@ -103,25 +190,86 @@
         </ol>
     </section>
 
-    <section class="lp-driver" aria-labelledby="lp-driver-t">
+    <section class="lp-driver" id="driver" aria-labelledby="lp-driver-t">
         <div>
             <h2 id="lp-driver-t">{% t 'lp_driver_titulu' %}</h2>
-            <p>{% t 'lp_driver_testu' %}</p>
+            <p>{% t 'lp_r4' %}</p>
         </div>
-        {% if driver_app and driver_app.iha_download %}
-        <a class="lp-btn lp-btn-mean" href="{% url 'aplikasaun_download' 'driver' %}">
-            <i class="fa fa-android" aria-hidden="true"></i> {% t 'lp_driver_download' %}
-        </a>
-        {% endif %}
+        <div class="lp-driver-butaun">
+            {% if driver_app and driver_app.iha_download %}
+            <a class="lp-btn lp-btn-mean" href="{% url 'aplikasaun_download' 'driver' %}">
+                <i class="fa fa-android" aria-hidden="true"></i> {% t 'lp_driver_download' %}
+            </a>
+            {% endif %}
+            <a class="lp-btn lp-btn-liña" href="#kontaktu"><i class="fa fa-phone" aria-hidden="true"></i> {% t 'lp_nav_kontaktu' %}</a>
+        </div>
     </section>
 
-    <section class="lp-ikus" aria-labelledby="lp-ikus-t">
+    <section class="lp-faq lp-kaixa" id="pergunta" aria-labelledby="lp-faq-t">
+        <h2 id="lp-faq-t">{% t 'lp_faq_titulu' %}</h2>
+        <div class="lp-faq-lista">
+            <details><summary>{% t 'lp_q1' %}</summary><p>{% t 'lp_r1' %}</p></details>
+            <details><summary>{% t 'lp_q2' %}</summary><p>{% t 'lp_r2' %}</p></details>
+            <details><summary>{% t 'lp_q3' %}</summary><p>{{ resposta_kodigu }}</p></details>
+            <details><summary>{% t 'lp_q5' %}</summary><p>{% t 'lp_r5' %}</p></details>
+            <details><summary>{% t 'lp_q4' %}</summary><p>{% t 'lp_r4' %}</p></details>
+        </div>
+    </section>
+
+    <section class="lp-ikus" id="download" aria-labelledby="lp-ikus-t">
         <img src="{% static 'img/logo-limoride.png' %}?v={{ aset_versi }}" alt="" width="96" height="96" loading="lazy">
         <h2 id="lp-ikus-t">{% t 'lp_download_titulu' %}</h2>
         {% include "Home/_landing_loja.html" %}
     </section>
 
-    <footer class="lp-rodape">&copy; 2026 LIMORIDE - {% t 'rodape' %}</footer>
+    <section class="lp-kontaktu" id="kontaktu" aria-labelledby="lp-kontaktu-t">
+        <div class="lp-kaixa lp-kontaktu-kaixa">
+            <div>
+                <h2 id="lp-kontaktu-t">{% t 'lp_kontaktu_titulu' %}</h2>
+                <p>{% t 'lp_kontaktu_sub' %}</p>
+            </div>
+            <ul class="lp-kontaktu-lista">
+                {% if kontaktu.telefone %}<li><i class="fa fa-phone" aria-hidden="true"></i><small>{% t 'lp_telefone' %}</small><a href="tel:{{ kontaktu.telefone|cut:' ' }}">{{ kontaktu.telefone }}</a></li>{% endif %}
+                {% if whatsapp_link %}<li><i class="fa fa-whatsapp" aria-hidden="true"></i><small>WhatsApp</small><a href="https://wa.me/{{ whatsapp_link }}" target="_blank" rel="noopener">{{ kontaktu.whatsapp }}</a></li>{% endif %}
+                {% if kontaktu.email %}<li><i class="fa fa-envelope" aria-hidden="true"></i><small>Email</small><a href="mailto:{{ kontaktu.email }}">{{ kontaktu.email }}</a></li>{% endif %}
+                {% if kontaktu.enderesu %}<li><i class="fa fa-map-marker" aria-hidden="true"></i><small>{% t 'lp_fatin' %}</small><span>{{ kontaktu.enderesu }}</span></li>{% endif %}
+            </ul>
+        </div>
+    </section>
+
+    <footer class="lp-rodape">
+        <div class="lp-kaixa lp-rodape-grid">
+            <div class="lp-rodape-marka">
+                <a class="lp-marka" href="{% url 'home' %}"><img src="{% static 'img/logo-limoride.png' %}?v={{ aset_versi }}" alt="" width="40" height="40" loading="lazy"><span>LIMORIDE</span></a>
+                <p>{% t 'lp_rodape_testu' %}</p>
+            </div>
+            <nav aria-label="{% t 'lp_rodape_pajina' %}">
+                <h3>{% t 'lp_rodape_pajina' %}</h3>
+                <ul>
+                    <li><a href="#folin">{% t 'lp_nav_folin' %}</a></li>
+                    <li><a href="#oinsa">{% t 'lp_nav_oinsa' %}</a></li>
+                    <li><a href="#pergunta">{% t 'lp_nav_pergunta' %}</a></li>
+                    <li><a href="{% url 'rejistu_kliente' %}">{% t 'lp_uza_web' %}</a></li>
+                </ul>
+            </nav>
+            <div>
+                <h3>{% t 'lp_rodape_app' %}</h3>
+                <ul>
+                    <li><a href="#download">LIMORIDE <span class="lp-mamar">({% t 'lp_ba_kliente' %})</span></a></li>
+                    <li><a href="#driver">LIMORIDE Driver</a></li>
+                </ul>
+            </div>
+            <div>
+                <h3>{% t 'lp_nav_kontaktu' %}</h3>
+                <ul>
+                    {% if kontaktu.telefone %}<li><a href="tel:{{ kontaktu.telefone|cut:' ' }}">{{ kontaktu.telefone }}</a></li>{% endif %}
+                    {% if kontaktu.email %}<li><a href="mailto:{{ kontaktu.email }}">{{ kontaktu.email }}</a></li>{% endif %}
+                    {% if kontaktu.enderesu %}<li>{{ kontaktu.enderesu }}</li>{% endif %}
+                </ul>
+            </div>
+        </div>
+        <div class="lp-kaixa lp-rodape-ikus">&copy; 2026 LIMORIDE - {% t 'rodape' %}</div>
+    </footer>
 </div>
 {{ tarifa_mapa|json_script:"lp-tarifa" }}
 {% endblock %}
@@ -154,6 +302,56 @@
         if (p < 1) { requestAnimationFrame(la_o); }
     }
     setTimeout(function () { requestAnimationFrame(la_o); }, 500);
+})();
+
+(function () {
+    // Menu navbar telemóvel: loke / taka
+    var bt = document.getElementById('lp-menu-butaun'), menu = document.getElementById('lp-menu');
+    bt.addEventListener('click', function () {
+        var loke = bt.getAttribute('aria-expanded') !== 'true';
+        bt.setAttribute('aria-expanded', loke ? 'true' : 'false');
+        menu.classList.toggle('loke', loke);
+    });
+    menu.addEventListener('click', function (e) {
+        if (e.target.closest('a')) { bt.setAttribute('aria-expanded', 'false'); menu.classList.remove('loke'); }
+    });
+})();
+
+(function () {
+    // Slider: muda mesak kada 7 s; para bainhira rato / fokus iha slider ka ema klik 'para'. Movimentu reduzidu: la muda mesak
+    var slider = document.querySelector('.lp-slider');
+    var slides = slider.querySelectorAll('.lp-slide'), pontu = slider.querySelectorAll('.lp-slider-pontu button');
+    var pausa = document.getElementById('lp-pausa');
+    var atual = 0, timer = null, para_ema = false, para_tempu = false;
+    var la_muda = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function hatudu(i) {
+        atual = (i + slides.length) % slides.length;
+        slides.forEach(function (s, n) { s.classList.toggle('is-ativu', n === atual); });
+        pontu.forEach(function (p, n) { if (n === atual) { p.setAttribute('aria-current', 'true'); } else { p.removeAttribute('aria-current'); } });
+    }
+    function hahu() {
+        clearInterval(timer); timer = null;
+        if (!la_muda && !para_ema && !para_tempu) { timer = setInterval(function () { hatudu(atual + 1); }, 7000); }
+    }
+    function troka_pausa(para) {
+        para_ema = para;
+        pausa.setAttribute('aria-label', para ? pausa.dataset.kontinua : pausa.dataset.pausa);
+        pausa.querySelector('i').className = 'fa ' + (para ? 'fa-play' : 'fa-pause');
+        hahu();
+    }
+    slider.querySelectorAll('[data-slide]').forEach(function (b) {
+        b.addEventListener('click', function () { hatudu(atual + Number(b.dataset.slide)); hahu(); });
+    });
+    pontu.forEach(function (b) { b.addEventListener('click', function () { hatudu(Number(b.dataset.ba)); hahu(); }); });
+    pausa.addEventListener('click', function () { troka_pausa(!para_ema); });
+    slider.addEventListener('mouseenter', function () { para_tempu = true; hahu(); });
+    slider.addEventListener('mouseleave', function () { para_tempu = false; hahu(); });
+    slider.addEventListener('focusin', function () { para_tempu = true; hahu(); });
+    slider.addEventListener('focusout', function (e) { if (!slider.contains(e.relatedTarget)) { para_tempu = false; hahu(); } });
+    slider.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { hatudu(atual - 1); } else if (e.key === 'ArrowRight') { hatudu(atual + 1); }
+    });
+    if (la_muda) { troka_pausa(true); } else { hahu(); }
 })();
 </script>
 {% endblock %}

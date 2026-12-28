@@ -1,0 +1,47 @@
+{% extends "Home/Layout.html" %}
+{% load lian_tags %}
+{% block mapa_css %}{% endblock %}
+{% block mapa_js %}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1 class="page-title"><i class="fa fa-address-card"></i> {% t 'kontaktu_menu' %}</h1>
+    <p class="text-muted mb-0">{% t 'kontaktu_esplika' %}</p>
+</div>
+<div class="page-content">
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="ibox">
+                <div class="ibox-head"><div class="ibox-title"><i class="fa fa-globe"></i> {% t 'kontaktu_menu' %}</div></div>
+                <div class="ibox-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label for="{{ form.telefone.id_for_label }}"><i class="fa fa-phone"></i> {% t 'kontaktu_lbl_telefone' %}</label>
+                            {{ form.telefone }}
+                            {% for e in form.telefone.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.whatsapp.id_for_label }}"><i class="fa fa-whatsapp"></i> WhatsApp</label>
+                            {{ form.whatsapp }}
+                            {% for e in form.whatsapp.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.email.id_for_label }}"><i class="fa fa-envelope"></i> Email</label>
+                            {{ form.email }}
+                            {% for e in form.email.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.enderesu.id_for_label }}"><i class="fa fa-map-marker"></i> {% t 'kontaktu_lbl_enderesu' %}</label>
+                            {{ form.enderesu }}
+                            {% for e in form.enderesu.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                            <small class="text-muted">{% t 'kontaktu_ajuda' %}</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {% t 'rai' %}</button>
+                        <a href="{% url 'mapa_admin' %}" class="btn btn-light">{% t 'fila' %}</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
