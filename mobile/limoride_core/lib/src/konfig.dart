@@ -9,7 +9,7 @@ class Konfig {
 
   /// Server LIMORIDE hotu (domain rasik prepara ona). Server agora hateten 'api' foun -> aplikasaun muda
   /// automátiku (Api.verifikaServer). Build ho API_URL seluk (laptop): la muda.
-  static const List<String> serverHotu = [apiPadraun, 'https://dililomidia.com/api/v1/'];
+  static const List<String> serverHotu = [apiPadraun, 'https://dililimodia.com/api/v1/'];
   static const bool muda = apiUrl == apiPadraun;
 
   /// Rota iha dalan (OSRM públiku, la presiza API key)

@@ -468,14 +468,14 @@ class DadusTestApiTest(TestCase):
 
 
 class ServerUtamaTest(TestCase):
-    """Aplikasaun husu server utama (pindah ba domain rasik, ex. dililomidia.com)."""
+    """Aplikasaun husu server utama (pindah ba domain rasik, ex. dililimodia.com)."""
 
     def test_server(self):
         c = APIClient()
         self.assertEqual(c.get('/api/v1/server/').json(), {'ok': True, 'api': ''})
-        with override_settings(SERVER_API_FOUN='https://dililomidia.com/api/v1/'):
-            self.assertEqual(c.get('/api/v1/server/').json(), {'ok': True, 'api': 'https://dililomidia.com/api/v1/'})
-        for sala in ('http://dililomidia.com/api/v1/', 'https://dililomidia.com/', 'javascript:x'):
+        with override_settings(SERVER_API_FOUN='https://dililimodia.com/api/v1/'):
+            self.assertEqual(c.get('/api/v1/server/').json(), {'ok': True, 'api': 'https://dililimodia.com/api/v1/'})
+        for sala in ('http://dililimodia.com/api/v1/', 'https://dililimodia.com/', 'javascript:x'):
             with override_settings(SERVER_API_FOUN=sala):
                 self.assertEqual(c.get('/api/v1/server/').json()['api'], '', sala)
 

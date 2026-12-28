@@ -91,7 +91,7 @@ class Api {
     await p.setString('api_url', url);
   }
 
-  /// Aplikasaun loke: server utama muda ona (ex. ba domain dililomidia.com)? Server agora hateten 'api' foun no
+  /// Aplikasaun loke: server utama muda ona (ex. ba domain dililimodia.com)? Server agora hateten 'api' foun no
   /// server foun hatán -> muda. Server agora la hatán: koko server seluk, maibé muda de'it se server ne'e rasik
   /// hateten nia mak utama (server foun ne'ebé seidauk prontu la simu ema).
   Future<void> verifikaServer() async {

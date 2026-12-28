@@ -7,7 +7,7 @@ import 'package:limoride_core/limoride_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const tuan = 'https://tulahau.pythonanywhere.com/api/v1/';
-const foun = 'https://dililomidia.com/api/v1/';
+const foun = 'https://dililimodia.com/api/v1/';
 
 /// Server falsu: mapa URL -> resposta /server/ (null = la hatán, ex. domain seidauk iha)
 void servidor(Map<String, Map<String, dynamic>?> mapa, {List<String>? husu}) {
