@@ -511,3 +511,22 @@ class PasangGoogleTest(TestCase):
         out = io.StringIO()
         call_command('pasang_google', file=str(env), haree=True, stdout=out)
         self.assertIn('GOOGLE_TILES_KEY_ANDROID = AIzaAA...AAAA', out.getvalue())
+        self.assertNotIn('LA LOOS', out.getvalue())
+
+    def test_key_ezemplu_la_uza(self):
+        """Key ezemplu iha .env ('key-server') = mamuk: sistema uza OpenStreetMap / OSRM, la bolu Google."""
+        import io
+        import tempfile
+        from pathlib import Path
+        from django.core.management import call_command
+        from tulahau.settings import key_google_loos
+        self.assertEqual(key_google_loos('key-server'), '')
+        self.assertEqual(key_google_loos(''), '')
+        self.assertEqual(key_google_loos(None), '')
+        self.assertEqual(key_google_loos(' AIza' + 'k' * 35 + ' '), 'AIza' + 'k' * 35)
+        self.assertEqual(key_google_loos('AIza' + 'k' * 34), '')
+        env = Path(tempfile.mkdtemp()) / '.env'
+        env.write_text('GOOGLE_MAPS_KEY=key-server\n', encoding='utf-8')
+        out = io.StringIO()
+        call_command('pasang_google', file=str(env), haree=True, stdout=out)
+        self.assertIn('LA LOOS', out.getvalue())

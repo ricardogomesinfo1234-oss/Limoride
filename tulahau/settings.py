@@ -15,6 +15,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -252,11 +253,24 @@ SERVER_API_FOUN = config('SERVER_API_FOUN', default='')
 
 # Google Maps Platform (Places, Geocoding, Routes) liu husi server de'it (Main/google_mapa.py). Key iha .env,
 # LABELE iha git / chat / aplikasaun. Mamuk = OpenStreetMap + OSRM (grátis) hanesan uluk.
-GOOGLE_MAPS_KEY = '' if 'test' in sys.argv else config('GOOGLE_MAPS_KEY', default='')
+
+
+def _key_google(naran):
+    """Key Google loos de'it (AIza + karakter 35). Ezemplu / testu ('key-server', 'xxx') = mamuk: sistema uza
+    OpenStreetMap + OSRM grátis, la haruka pedidu ne'ebé Google sei rejeita (400 API key not valid)."""
+    return '' if 'test' in sys.argv else key_google_loos(config(naran, default=''))
+
+
+def key_google_loos(valor):
+    valor = (valor or '').strip()
+    return valor if re.fullmatch(r'AIza[0-9A-Za-z_\-]{35}', valor) else ''
+
+
+GOOGLE_MAPS_KEY = _key_google('GOOGLE_MAPS_KEY')
 # Peta Google (Map Tiles API): satelite / mapa foun liu. Key rua, Map Tiles API de'it (DEPLOY.md bagian 14):
 #  ANDROID = kunci ba aplikasaun LIMORIDE (pakote + SHA-1), WEB = kunci ba domain (HTTP referrer). Mamuk = OSM / Esri.
-GOOGLE_TILES_KEY_ANDROID = '' if 'test' in sys.argv else config('GOOGLE_TILES_KEY_ANDROID', default='')
-GOOGLE_TILES_KEY_WEB = '' if 'test' in sys.argv else config('GOOGLE_TILES_KEY_WEB', default='')
+GOOGLE_TILES_KEY_ANDROID = _key_google('GOOGLE_TILES_KEY_ANDROID')
+GOOGLE_TILES_KEY_WEB = _key_google('GOOGLE_TILES_KEY_WEB')
 # SHA-1 sertifikadu APK (keystore LIMORIDE; la'ós segredu). Play Store (Play App Signing) iha SHA-1 seluk: aumenta iha Google Cloud.
 GOOGLE_ANDROID_SHA1 = config('GOOGLE_ANDROID_SHA1', default='CEE865D6398117F701996BA4DC69D6538B4AD736')
 if GOOGLE_SCRIPT_URL and GOOGLE_SCRIPT_SEGREDU:

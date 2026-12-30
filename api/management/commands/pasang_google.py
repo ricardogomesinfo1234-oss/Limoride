@@ -66,7 +66,9 @@ class Command(BaseCommand):
         self.stdout.write(f'File: {path}')
         if opt['haree']:
             for naran, desk in KEY:
-                self.stdout.write(f'  {naran} = {subar(valor.get(naran, ""))}   ({desk})')
+                v = valor.get(naran, '')
+                nota = '' if not v or FORMA.match(v) else "   <- LA LOOS (la'ós key Google): sistema uza mapa grátis"
+                self.stdout.write(f'  {naran} = {subar(v)}   ({desk}){nota}')
             return
         if not path.exists():
             raise CommandError(f"File {path} la iha. Kria .env uluk (haree .env.example).")
