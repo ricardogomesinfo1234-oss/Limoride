@@ -36,4 +36,16 @@ void main() {
     expect([0.1, 0.35, 0.999, 1.0, 1.25, 2.5, 10].map(teksDistansia).toList(),
         ['100 m', '350 m', '999 m', '1 km', '1.25 km', '2.5 km', '10 km']);
   });
+
+  test('Tabela metru: +\$0.25 kada 500 m depois 2 km (pasu 0.5)', () {
+    final t = tb({
+      'lista': [[0.5, 0.5], [0.75, 0.75], [1.0, 1.0], [1.5, 1.25], [2.0, 1.5]],
+      'aumenta': 0.5, 'pasu': 0.5,
+    });
+    expect([0.3, 0.6, 1.2, 2, 2.3, 2.5, 3, 3.2, 10].map((k) => t.folin(k.toDouble()).toStringAsFixed(2)).toList(),
+        ['0.50', '0.75', '1.25', '1.50', '1.75', '1.75', '2.00', '2.25', '5.50']);
+    expect(t.teks(), '500 m \$0.50 · 750 m \$0.75 · 1 km \$1.00 · +\$0.25/500 m');
+    final oto = tb({'lista': [[1.0, 1.0]], 'aumenta': 0.5, 'km_hahu': 1.0, 'pasu': 0.5});
+    expect([1.5, 1.6].map((k) => oto.folin(k).toStringAsFixed(2)).toList(), ['1.25', '1.50']);
+  });
 }

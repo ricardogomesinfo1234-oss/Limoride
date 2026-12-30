@@ -2171,6 +2171,36 @@ class KanselaRazaunTest(TestCase):
 class TarifaKmTest(TestCase):
     """Tarifa tuir KM: Admin hatama folin 1 km, 2 km... kada jenis kendaraan (Motor / Kareta)."""
 
+    def test_tabela_metru_aumenta_kada_500m(self):
+        """500 m $0.50, 750 m $0.75, 1 km $1, 1.5 km $1.25, 2 km $1.50; depois +$0.25 kada 500 m ($0.50/km)."""
+        from .distansia import kalkula_tarifa, tarifa_json
+        import json
+        Group.objects.get_or_create(name='Admin')
+        admin = User.objects.create_user('adm-m', password='x-Adm-12345')
+        admin.groups.add(Group.objects.get(name='Admin'))
+        self.client.force_login(admin)
+        self.assertContains(self.client.get(reverse('tarifa_km')), 'name="ojek-pasu_metru"')
+        r = self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'manual', 'ojek-km': ['500', '750', '1', '1.5', '2'], 'ojek-unidade': ['m', 'm', 'km', 'km', 'km'],
+            'ojek-folin': ['0.50', '0.75', '1.00', '1.25', '1.50'], 'ojek-aumenta': '0.50', 'ojek-pasu_metru': '500'})
+        self.assertRedirects(r, reverse('tarifa_km'), fetch_redirect_response=False)
+        esperadu = {'0.3': '0.50', '0.5': '0.50', '0.6': '0.75', '0.9': '1.00', '1.2': '1.25', '2': '1.50',
+                    '2.3': '1.75', '2.5': '1.75', '3': '2.00', '3.2': '2.25', '10': '5.50'}
+        for km, folin in esperadu.items():
+            self.assertEqual(kalkula_tarifa(Decimal(km), 'ba_deit', 'ojek')[1], Decimal(folin), km)
+        self.assertEqual(json.loads(tarifa_json('ojek'))['pasu'], 0.5)
+        # Pasu 1 km (padraun): hanesan uluk (2.3 km = +$0.50)
+        self.client.post(reverse('tarifa_km'), {
+            'ojek-modu': 'manual', 'ojek-km': ['500', '1', '2'], 'ojek-unidade': ['m', 'km', 'km'],
+            'ojek-folin': ['0.50', '1.00', '1.50'], 'ojek-aumenta': '0.50', 'ojek-pasu_metru': '1000'})
+        self.assertEqual(kalkula_tarifa(Decimal('2.3'), 'ba_deit', 'ojek')[1], Decimal('2.00'))
+        self.assertNotIn('pasu', json.loads(tarifa_json('ojek')))
+        # Otomátiku: 1 km $1, depois +$0.25 kada 500 m
+        self.client.post(reverse('tarifa_km'), {'ojek-modu': 'otomatiku', 'ojek-folin_hahu': '1.00', 'ojek-metru_hahu': '1000',
+                                                'ojek-aumenta': '0.50', 'ojek-pasu_metru': '500'})
+        self.assertEqual(kalkula_tarifa(Decimal('1.5'), 'ba_deit', 'ojek')[1], Decimal('1.25'))
+        self.assertEqual(kalkula_tarifa(Decimal('1.6'), 'ba_deit', 'ojek')[1], Decimal('1.50'))
+
     def test_tarifa_inisial_motor_no_kareta(self):
         from .distansia import kalkula_tarifa
         motor = {1: '1.50', 2: '2.00', 3: '2.50', 4: '3.00', 5: '3.50', 6: '4.00', 10: '6.00'}

@@ -609,6 +609,9 @@ class tb_modelu_kareta_km(models.Model):
         return f'{self.modelu} | {self.km} km | ${self.folin}'
 
 
+PASU_TARIFA = [(1000, '1 km'), (500, '500 m'), (250, '250 m'), (100, '100 m')]
+
+
 class tb_tarifa_aumenta(models.Model):
     """Depois km ikus iha tabela tb_tarifa_km: folin aumenta kada km tan (ex. +$0.50 kada km).
     Modu otomátiku: tabela iha km 1 de'it, km seluk = folin 1 km + aumenta x (km - 1)."""
@@ -619,6 +622,9 @@ class tb_tarifa_aumenta(models.Model):
     # Modu otomátiku: folin_hahu ba distansia dahuluk ne'e (ex. 1.50 km dahuluk = $1.50), depois aumenta kada km
     km_hahu = models.DecimalField(
         max_digits=5, decimal_places=2, default=Decimal('1'), verbose_name='Distansia Dahuluk (km)')
+    # Depois km ikus: folin sa'e kada pasu (ex. 500 m = +$0.25 se aumenta $0.50/km). 1000 m = kada km (hanesan uluk)
+    pasu_metru = models.PositiveIntegerField(
+        choices=PASU_TARIFA, default=1000, verbose_name='Aumenta kada (metru)')
 
     def __str__(self):
         return f'{self.jenis_kendaraan} | +${self.folin_kada_km}/km'

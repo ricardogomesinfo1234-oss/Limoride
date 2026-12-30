@@ -173,7 +173,7 @@
                     <div><dt>{{ km|distansia }}</dt><dd>{{ folin|dolar }}</dd></div>
                     {% endfor %}
                 </dl>
-                {% if k.aumenta %}<p class="lp-tabela-depois">{% t 'lp_depois' %}: +{{ k.aumenta|dolar }} / km</p>{% endif %}
+                {% if k.aumenta %}<p class="lp-tabela-depois">{% t 'lp_depois' %}: +{% if k.pasu %}{{ k.aumenta_pasu|dolar }} / {{ k.pasu|distansia }}{% else %}{{ k.aumenta|dolar }} / km{% endif %}</p>{% endif %}
                 {% endif %}
                 {% if k.jenis == 'taksi' %}<p class="lp-tabela-nota">{% t 'lp_kareta_nota' %}</p>{% endif %}
             </div>

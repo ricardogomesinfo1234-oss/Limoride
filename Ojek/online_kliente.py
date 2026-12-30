@@ -24,11 +24,14 @@ def teks_tarifa(tabela):
     kada_km = folin_kada_km_tabela(tabela)
     if kada_km is not None:
         return f'${kada_km:.2f}/km'
+    from Main.templatetags.lian_tags import distansia      # 500 m / 1.5 km
     if tabela.get('km_hahu'):
-        partes = [f"{tabela['km_hahu']:g} km ${lista[0][1]:.2f}"]
+        partes = [f"{distansia(tabela['km_hahu'])} ${lista[0][1]:.2f}"]
     else:
-        partes = [f'{float(km):g} km ${float(folin):.2f}' for km, folin in lista[:3]]
-    if tabela.get('aumenta'):
+        partes = [f'{distansia(km)} ${float(folin):.2f}' for km, folin in lista[:3]]
+    if tabela.get('aumenta') and tabela.get('pasu'):
+        partes.append(f"+${float(tabela['aumenta']) * tabela['pasu']:.2f}/{distansia(tabela['pasu'])}")
+    elif tabela.get('aumenta'):
         partes.append(f"+${float(tabela['aumenta']):.2f}/km")
     return ' · '.join(partes)
 

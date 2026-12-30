@@ -170,8 +170,8 @@
     }
     function teksT(tab) {
         if (!tab || !tab.lista || !tab.lista.length) { return '-'; }
-        var p = tab.km_hahu ? [tab.km_hahu + ' KM $' + tab.lista[0][1].toFixed(2)]
-            : tab.lista.slice(0, 5).map(function (r) { return r[0] + ' KM $' + Number(r[1]).toFixed(2); });
+        var p = tab.km_hahu ? [teksKm(tab.km_hahu) + ' $' + tab.lista[0][1].toFixed(2)]
+            : tab.lista.slice(0, 5).map(function (r) { return teksKm(r[0]) + ' $' + Number(r[1]).toFixed(2); });
         if (tab.aumenta > 0) { p.push('+$' + Number(tab.aumenta).toFixed(2) + '/km'); }
         return p.join(' · ');
     }

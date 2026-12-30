@@ -11,7 +11,7 @@ from django.db import transaction
 from Main.forms_tetun import ErroTetunMixin
 from Main.lian import tradus
 from account.seguransa import email_reservadu
-from .models import (KANSELA_RAZAUN, tb_komisaun, tb_modelu_kareta, tb_modelu_kareta_km, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
+from .models import (KANSELA_RAZAUN, PASU_TARIFA, tb_komisaun, tb_modelu_kareta, tb_modelu_kareta_km, MODU_TARIFA, RAZAUN_DRIVER, RAZAUN_KLIENTE, lokasaun_dadus, tb_driver,
                      tb_kareta_taksi, tb_mensajem, tb_multa_kansela, tb_pedidu, tb_tarifa_aumenta, tb_tempu_simu, tb_kontaktu,
                      tb_tarifa_km, tb_fatin, tb_aplikasaun)
 from .apk import ApkSala, lee_apk, versaun_num
@@ -397,6 +397,10 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
     metru_hahu = forms.IntegerField(
         min_value=10, max_value=999990, required=False,
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '10', 'min': '10', 'inputmode': 'numeric'}))
+    # Aumenta kada pasu (metru): 1000 = kada km (padraun), 500 = kada 500 m (ex. +$0.25 se aumenta $0.50/km)
+    pasu_metru = forms.TypedChoiceField(
+        choices=PASU_TARIFA, coerce=int, required=False, initial=1000,
+        widget=forms.Select(attrs={'class': 'form-control pasu'}))
 
     def __init__(self, *args, jenis, **kwargs):
         super().__init__(*args, prefix=jenis, **kwargs)
@@ -413,6 +417,7 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
     def clean(self):
         dadus = super().clean()
         dadus['aumenta'] = dadus.get('aumenta') or Decimal('0')
+        dadus['pasu_metru'] = dadus.get('pasu_metru') or 1000
         if dadus.get('modu') == 'otomatiku':
             # Otomátiku: folin 1 km de'it iha tabela; km seluk = folin 1 km + aumenta x (km - 1)
             folin_hahu = dadus.get('folin_hahu')
@@ -456,7 +461,8 @@ class TarifaKmForm(ErroTetunMixin, forms.Form):
             tb_tarifa_aumenta.objects.update_or_create(
                 jenis_kendaraan=self.jenis,
                 defaults={'folin_kada_km': self.cleaned_data['aumenta'], 'modu': self.cleaned_data['modu'],
-                          'km_hahu': self.cleaned_data.get('km_hahu') or Decimal('1')})
+                          'km_hahu': self.cleaned_data.get('km_hahu') or Decimal('1'),
+                          'pasu_metru': self.cleaned_data.get('pasu_metru') or 1000})
 
 
 class KomisaunForm(ErroTetunMixin, forms.ModelForm):

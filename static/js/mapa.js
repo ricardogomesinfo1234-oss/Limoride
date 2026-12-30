@@ -381,8 +381,8 @@ function folinTarifa(tabela, km) {
         return Math.round(kadaKm * Math.max(1, Math.ceil(km - 0.000001)) * 100) / 100;   // 5 km x $1 = $5
     }
     if (tabela.km_hahu) {
-        // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan
-        return lista[0][1] + tabela.aumenta * Math.max(0, Math.ceil(km - tabela.km_hahu - 0.000001));
+        // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km (ka kada pasu) tan
+        return Math.round((lista[0][1] + aumentaPasu(km - tabela.km_hahu, tabela.aumenta, tabela)) * 100) / 100;
     }
     // Liña dahuluk ne'ebé km >= distansia (km tabela bele desimál, ex. 1.50 km)
     var dist = km - 0.000001;
@@ -392,7 +392,13 @@ function folinTarifa(tabela, km) {
     var ikus = lista[lista.length - 1];
     // Aumenta $0: km liu liña ikus sura ho folin kada km liña ikus
     var aumenta = (tabela.aumenta || 0) > 0 ? tabela.aumenta : (ikus[0] > 0 ? ikus[1] / ikus[0] : 0);
-    return Math.round((ikus[1] + aumenta * Math.max(0, Math.ceil(dist - ikus[0]))) * 100) / 100;
+    return Math.round((ikus[1] + aumentaPasu(km - ikus[0], aumenta, tabela)) * 100) / 100;
+}
+
+// Folin tan ba distánsia liu: sa'e kada pasu tomak (padraun 1 km; ex. pasu 0.5 km = kada 500 m). Hanesan _aumenta_pasu Python
+function aumentaPasu(liuKm, aumenta, tabela) {
+    var pasu = tabela.pasu || 1;
+    return aumenta * pasu * Math.max(0, Math.ceil((liuKm - 0.000001) / pasu - 1e-9));
 }
 
 // Distánsia: la to'o 1000 m = metru (100 m, 350 m); 1000 m ba leten = km (1 km, 1.25 km)
@@ -405,7 +411,10 @@ function teksTarifa(tabela, maks) {
     var lista = tabela.km_hahu
         ? [teksKm(tabela.km_hahu) + ' $' + tabela.lista[0][1].toFixed(2)]
         : tabela.lista.slice(0, maks || 3).map(function (r) { return teksKm(r[0]) + ' $' + r[1].toFixed(2); });
-    if (tabela.aumenta > 0) { lista.push('+$' + tabela.aumenta.toFixed(2) + '/km'); }
+    if (tabela.aumenta > 0) {
+        lista.push(tabela.pasu ? '+$' + (tabela.aumenta * tabela.pasu).toFixed(2) + '/' + teksKm(tabela.pasu)
+            : '+$' + tabela.aumenta.toFixed(2) + '/km');
+    }
     return lista.join(' · ');
 }
 

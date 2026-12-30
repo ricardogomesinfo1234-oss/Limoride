@@ -41,7 +41,9 @@ def landing(request):
             linhas = [tuple(r) for r in t['lista'][:6]]
         tarifa.append({'jenis': jenis, 'linhas': linhas, 'aumenta': t.get('aumenta') or 0,
                        'kada_km': kada_km, 'barak_tan': len(t['lista']) > 6,
-                       'hahu': kada_km or linhas[0][1]})        # folin 'hahú husi' iha slider
+                       'hahu': kada_km or linhas[0][1],         # folin 'hahú husi' iha slider
+                       'pasu': t.get('pasu'),                    # aumenta kada 500 m ... (la'ós kada km)
+                       'aumenta_pasu': (t.get('aumenta') or 0) * (t.get('pasu') or 1)})
     apps = {a.app: a for a in tb_aplikasaun.objects.all()}
     tarifa_motor = json.loads(tarifa_json('ojek'))
     kontaktu = tb_kontaktu.atual()

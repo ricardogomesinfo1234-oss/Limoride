@@ -52,7 +52,17 @@ def tabela_tarifa(jenis_kendaraan):
     tabela = {'lista': lista, 'aumenta': float(aumenta.folin_kada_km) if aumenta else 0.0}
     if aumenta and aumenta.modu == 'otomatiku':
         tabela['km_hahu'] = float(aumenta.km_hahu)   # folin 1 ba distansia dahuluk ne'e (ex. 1.5 km)
+    if aumenta and aumenta.pasu_metru and aumenta.pasu_metru != 1000:
+        tabela['pasu'] = aumenta.pasu_metru / 1000   # aumenta kada 500 m (0.5 km) ... la'ós kada km
     return tabela
+
+
+def _aumenta_pasu(liu_km, aumenta, tabela):
+    """Folin tan ba distánsia liu (km) depois liña ikus / distansia dahuluk: sa'e kada pasu tomak
+    (pasu padraun 1 km; ex. pasu 0.5 km, aumenta $0.50/km: 0.3 km liu = +$0.25, 1 km liu = +$0.50)."""
+    pasu = Decimal(str(tabela.get('pasu') or 1))
+    n = max(0, ceil((Decimal(str(liu_km)) - Decimal('0.000001')) / pasu))
+    return Decimal(str(aumenta)) * pasu * n
 
 
 def tarifa_json(jenis_kendaraan):
@@ -74,21 +84,22 @@ def folin_tuir_tabela(km, tabela):
         km_tomak = max(1, ceil(Decimal(str(km)) - Decimal('0.000001')))
         return (kada_km * km_tomak).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     if tabela.get('km_hahu'):
-        # Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan (sa'e ba tomak)
-        tan = max(0, ceil(Decimal(str(km)) - Decimal(str(tabela['km_hahu'])) - Decimal('0.000001')))
-        return Decimal(str(lista[0][1])) + Decimal(str(tabela['aumenta'])) * tan
+        # Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km (ka kada pasu) tan
+        tan = _aumenta_pasu(Decimal(str(km)) - Decimal(str(tabela['km_hahu'])), tabela['aumenta'], tabela)
+        return (Decimal(str(lista[0][1])) + tan).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     # Liña dahuluk ne'ebé km >= distansia (km tabela bele desimál, ex. 1.50 km). Tabela km tomak: 2.3 km = 3 km
     dist = Decimal(str(km)) - Decimal('0.000001')
     for km_tabela, folin in lista:
         if Decimal(str(km_tabela)) >= dist:
             return Decimal(str(folin))
     km_ikus, folin_ikus = lista[-1]
-    tan = max(0, ceil(dist - Decimal(str(km_ikus))))
     aumenta = Decimal(str(tabela['aumenta']))
     if aumenta <= 0 and Decimal(str(km_ikus)) > 0:
         # Aumenta $0: km liu liña ikus sura ho folin kada km liña ikus (folin sa'e nafatin tuir distánsia)
         aumenta = Decimal(str(folin_ikus)) / Decimal(str(km_ikus))
-    return (Decimal(str(folin_ikus)) + aumenta * tan).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    # Liu liña ikus: aumenta kada km (ka kada pasu, ex. 500 m) tan
+    tan = _aumenta_pasu(Decimal(str(km)) - Decimal(str(km_ikus)), aumenta, tabela)
+    return (Decimal(str(folin_ikus)) + tan).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
 def folin_kada_km_tabela(tabela):

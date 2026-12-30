@@ -73,12 +73,20 @@
                             </table>
                             <button type="button" class="btn btn-sm btn-outline-primary aumenta-km"><i class="fa fa-plus"></i> {% t 'aumenta_km' %}</button>
                             <button type="button" class="btn btn-sm btn-outline-danger hamoos-km"><i class="fa fa-minus"></i> {% t 'hamoos_km_ikus' %}</button>
+                            <button type="button" class="btn btn-sm btn-outline-success tabela-metru"><i class="fa fa-magic"></i> {% t 'tabela_metru_btn' %}</button>
                         </div>
 
-                        <div class="form-group mt-3 mb-2">
-                            <label class="lbl-aumenta" data-oto="{% t 'lbl_tarifa_aumenta_oto' %}" data-man="{% t 'lbl_tarifa_aumenta' %}"></label>
-                            {{ s.form.aumenta }}
-                            {% for e in s.form.aumenta.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        <div class="form-row mt-3">
+                            <div class="form-group col-7 mb-2">
+                                <label class="lbl-aumenta" data-oto="{% t 'lbl_tarifa_aumenta_oto' %}" data-man="{% t 'lbl_tarifa_aumenta' %}"></label>
+                                {{ s.form.aumenta }}
+                                {% for e in s.form.aumenta.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                            </div>
+                            <div class="form-group col-5 mb-2">
+                                <label>{% t 'lbl_aumenta_kada' %}</label>
+                                {{ s.form.pasu_metru }}
+                                <small class="text-success pasu-teks"></small>
+                            </div>
                         </div>
                         <div class="small text-muted ezemplu"></div>
 
@@ -141,7 +149,7 @@
         </div>
     </div>
 </div>
-<div id="txt-tarifa" hidden data-maks="{{ maks_km }}" data-ezemplu="{% t 'ezemplu' %}"></div>
+<div id="txt-tarifa" hidden data-maks="{{ maks_km }}" data-ezemplu="{% t 'ezemplu' %}" data-kada="{% t 'kada' %}" data-konfirma="{% t 'tabela_metru_konfirma' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -181,6 +189,10 @@
         });
         var folin = oto ? [valor(hahu)] : linhas.map(function (l) { return l[1]; });
         var aumenta = valor(sek.querySelector('[name="' + jenis + '-aumenta"]'));
+        // Aumenta kada pasu (1 km / 500 m / 250 m / 100 m): folin tan kada pasu = aumenta x pasu
+        var pasu = (parseInt(sek.querySelector('.pasu').value, 10) || 1000) / 1000;
+        sek.querySelector('.pasu-teks').textContent = aumenta > 0 && pasu !== 1
+            ? '= +$' + (aumenta * pasu).toFixed(2) + ' ' + txt.kada + ' ' + teksDist(pasu) : '';
         var el = sek.querySelector('.ezemplu');
         if (!folin.length || !folin[0]) { el.textContent = ''; return; }
         var partes = [];
@@ -189,7 +201,7 @@
             // Distansia dahuluk iha metru (500 m = 0.5 km)
             var d = (valor(metruHahu) || 1000) / 1000;
             for (var i = 0; i < 6; i++) {
-                partes.push(teksDist(d + i) + ' $' + (folin[0] + aumenta * i).toFixed(2));
+                partes.push(teksDist(d + pasu * i) + ' $' + (folin[0] + aumenta * pasu * i).toFixed(2));
             }
             el.textContent = txt.ezemplu + ': ' + partes.join(' · ') + ' ...';
             return;
@@ -200,10 +212,12 @@
         function folinBa(d) {
             if (linhas.length === 1 && aumenta <= 0) { return kadaKm * Math.max(1, Math.ceil(d - 0.000001)); }
             for (var i = 0; i < linhas.length; i++) { if (linhas[i][0] >= d - 0.000001) { return linhas[i][1]; } }
-            return ikus[1] + kadaKm * Math.max(0, Math.ceil(d - 0.000001 - ikus[0]));
+            return ikus[1] + kadaKm * pasu * Math.max(0, Math.ceil((d - ikus[0] - 0.000001) / pasu - 1e-9));
         }
         var distansia = linhas.map(function (l) { return l[0]; }).filter(function (d) { return d > 0; });
-        for (var t = 1; t <= 3; t++) { distansia.push(Math.floor(ikus[0]) + t); }
+        // Depois liña ikus: pasu 3 tan (ex. kada 500 m: 2.5 km, 3 km, 3.5 km)
+        var hahuTan = pasu === 1 ? Math.floor(ikus[0]) : ikus[0];
+        for (var t = 1; t <= 3; t++) { distansia.push(Math.round((hahuTan + pasu * t) * 1000) / 1000); }
         distansia.forEach(function (d) {
             partes.push((d < 1 ? Math.round(d * 1000) + ' m' : +d.toFixed(2) + ' km') + ' $' + folinBa(d).toFixed(2));
         });
@@ -237,10 +251,29 @@
             if (tbody.rows.length > 1) { tbody.deleteRow(tbody.rows.length - 1); }   // minimu 1 km
             atualiza(sek);
         });
+        // Tabela metru ezemplu: 500 m $0.50, 750 m $0.75, 1 km $1, 1.5 km $1.25, 2 km $1.50; depois +$0.25 kada 500 m
+        function tauTabelaMetru() {
+            while (tbody.rows.length) { tbody.deleteRow(0); }
+            var aumentaEl = sek.querySelector('[name="' + jenis + '-aumenta"]');
+            aumentaEl.value = '0';
+            [[500, 'm', 0.50], [750, 'm', 0.75], [1, 'km', 1.00], [1.5, 'km', 1.25], [2, 'km', 1.50]].forEach(function (r) {
+                sek.querySelector('.aumenta-km').click();
+                var tr = tbody.rows[tbody.rows.length - 1];
+                tr.querySelector('.km').value = r[0]; tr.querySelector('.unidade').value = r[1];
+                tr.querySelector('.folin').value = r[2].toFixed(2);
+            });
+            aumentaEl.value = '0.50';
+            sek.querySelector('.pasu').value = '500';
+            sek.querySelector('.modu[value="manual"]').checked = true;
+            atualiza(sek);
+        }
+        sek.querySelector('.tabela-metru').addEventListener('click', function () {
+            if (!tbody.rows.length || confirm(txt.konfirma)) { tauTabelaMetru(); }
+        });
         sek.addEventListener('input', function () { atualiza(sek); });
         sek.addEventListener('change', function () { atualiza(sek); });
-        // Manuál ho tabela mamuk: tau liña 1 km husi folin otomátiku
-        if (!tbody.rows.length) { sek.querySelector('.aumenta-km').click(); }
+        // Tabela mamuk (seidauk iha tarifa): hahú ho tabela metru (500 m, 750 m, 1 km...), Admin bele troka
+        if (!tbody.rows.length) { tauTabelaMetru(); }
         atualiza(sek);
     });
 })();
