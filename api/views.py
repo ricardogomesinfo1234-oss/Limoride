@@ -137,7 +137,8 @@ def kliente_haruka_fali(request):
         return erro('kodigu_hein', 429)
     if not _haruka_kodigu(user):
         return _email_falha(email, user)
-    tb_notifikasaun_staff.objects.create(jenis='kodigu', kliente=user)
+    if not request.data.get('auto'):        # auto = aplikasaun haruka rasik bainhira kodigu hotu: la notifika staff
+        tb_notifikasaun_staff.objects.create(jenis='kodigu', kliente=user)
     return _resposta_kodigu(email, user)
 
 

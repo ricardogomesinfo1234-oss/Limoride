@@ -23,6 +23,7 @@ class _KodiguEkranState extends State<KodiguEkran> with WidgetsBindingObserver {
   late int _validu = widget.validu;
   Timer? _timer;
   bool _hein = false;
+  int _auto = 0; // dala hira kodigu foun haruka automátiku (maks 3: la haruka email la para)
 
   @override
   void initState() {
@@ -35,6 +36,11 @@ class _KodiguEkranState extends State<KodiguEkran> with WidgetsBindingObserver {
         if (_espera > 0) _espera--;
         if (_validu > 0) _validu--;
       });
+      // Kodigu hotu ona: haruka kodigu foun ba email automátiku (hanesan pájina web)
+      if (_validu == 0 && _espera == 0 && !_hein && _auto < 3) {
+        _auto++;
+        _harukaFali(auto: true);
+      }
     });
   }
 
@@ -90,9 +96,10 @@ class _KodiguEkranState extends State<KodiguEkran> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _harukaFali() async {
+  Future<void> _harukaFali({bool auto = false}) async {
+    _hein = true;
     try {
-      final j = await Api.i.post('auth/kliente/haruka-fali/', {'email': widget.email});
+      final j = await Api.i.post('auth/kliente/haruka-fali/', {'email': widget.email, if (auto) 'auto': true});
       setState(() {
         _espera = (j['espera'] as num?)?.toInt() ?? 60;
         _validu = (j['validu'] as num?)?.toInt() ?? 180;
@@ -100,9 +107,11 @@ class _KodiguEkranState extends State<KodiguEkran> with WidgetsBindingObserver {
       if (!mounted) return;
       j['email_falha'] == true
           ? hatuduMensajem(context, (j['mensajem'] as String?) ?? t('kodigu_husu_admin'), erro: true)
-          : hatuduMensajem(context, t('kodigu_haruka_ona'));
+          : hatuduMensajem(context, t(auto ? 'kodigu_hotu_foun' : 'kodigu_haruka_ona'));
     } catch (e) {
       if (mounted) hatuduMensajem(context, e, erro: true);
+    } finally {
+      _hein = false;
     }
   }
 

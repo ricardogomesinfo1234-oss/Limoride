@@ -133,6 +133,25 @@ class ApiTest(TestCase):
         self.assertEqual(len(mail.outbox), n)
         self.assertFalse(tb_kodigu.objects.filter(user=driver.user).exists())
 
+    def test_kodigu_hotu_aplikasaun_haruka_foun_automatiku(self):
+        """Kodigu hotu: aplikasaun haruka kodigu foun rasik (auto) -> email foun, staff la simu notifikasaun."""
+        from datetime import timedelta
+        from django.utils import timezone
+        from account.models import tb_notifikasaun_staff
+        token, user = self._token_kliente()
+        tb_kodigu.objects.filter(user=user).update(data_kria=timezone.now() - timedelta(minutes=11),
+                                                   data_hotu=timezone.now() - timedelta(minutes=1))
+        n = len(mail.outbox)
+        r = self.api.post(API + 'auth/kliente/haruka-fali/', {'email': user.email, 'auto': True}, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertGreater(r.json()['validu'], 500)
+        self.assertEqual(len(mail.outbox), n + 1)
+        self.assertFalse(tb_notifikasaun_staff.objects.filter(jenis='kodigu', kliente=user).exists())
+        # Kliente klik 'Haruka fali' rasik (depois segundu 60): staff simu notifikasaun hanesan uluk
+        tb_kodigu.objects.filter(user=user).update(data_kria=timezone.now() - timedelta(minutes=2))
+        self.api.post(API + 'auth/kliente/haruka-fali/', {'email': user.email}, format='json')
+        self.assertTrue(tb_notifikasaun_staff.objects.filter(jenis='kodigu', kliente=user).exists())
+
     def test_driver_login_password_no_troka_password(self):
         driver = self._driver(troka_password=True)
         r = self.api.post(API + 'auth/driver/login/', {'email': driver.email, 'password': 'sala'}, format='json')
