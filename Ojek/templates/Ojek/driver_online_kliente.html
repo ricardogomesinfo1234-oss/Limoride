@@ -1,5 +1,5 @@
 {% extends "Home/Layout.html" %}
-{% load lian_tags %}
+{% load lian_tags static %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title"><i class="fa fa-signal text-success"></i> {% t 'menu_driver_online' %}</h1>
@@ -9,9 +9,9 @@
     {# Kategoria: Hotu / Motor Boot / Motor Kiik / Kareta (filtru iha browser, hili ikus rai) #}
     <div class="btn-group d-flex mb-3" id="online-kategoria">
         <button type="button" class="btn btn-primary flex-fill btn-ikon" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %} <b>{{ lista|length }}</b></button>
-        <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><i class="ik ik-motor-boot"></i> {% t 'kategoria_ojek_boot' %} <b>{{ total.ojek_boot }}</b></button>
-        <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><i class="ik ik-motor-kiik"></i> {% t 'kategoria_ojek' %} <b>{{ total.ojek }}</b></button>
-        <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><i class="ik ik-kareta"></i> {% t 'kategoria_taksi' %} <b>{{ total.taksi }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><img src="{% static 'img/kendaraan/motor_boot.png' %}" class="gambar-kendaraan" alt=""> {% t 'kategoria_ojek_boot' %} <b>{{ total.ojek_boot }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><img src="{% static 'img/kendaraan/motor_kiik.png' %}" class="gambar-kendaraan" alt=""> {% t 'kategoria_ojek' %} <b>{{ total.ojek }}</b></button>
+        <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><img src="{% static 'img/kendaraan/kareta.png' %}" class="gambar-kendaraan" alt=""> {% t 'kategoria_taksi' %} <b>{{ total.taksi }}</b></button>
     </div>
 
     <div id="online-lista">
@@ -30,7 +30,7 @@
                         {% elif d.iha_order %}<span class="badge badge-warning">{% t 'estadu_order' %}</span>
                         {% else %}<span class="badge badge-secondary">{% tr d.status 'status_' d.get_status_display %}</span>{% endif %}
                         <div class="small text-muted">
-                            <i class="ik {% if d.kategoria == 'taksi' %}ik-kareta{% elif d.kategoria == 'ojek_boot' %}ik-motor-boot{% else %}ik-motor-kiik{% endif %}"></i>
+                            <img src="{% if d.kategoria == 'taksi' %}{% static 'img/kendaraan/kareta.png' %}{% elif d.kategoria == 'ojek_boot' %}{% static 'img/kendaraan/motor_boot.png' %}{% else %}{% static 'img/kendaraan/motor_kiik.png' %}{% endif %}" class="gambar-kendaraan" alt="">
                             {% tr d.kategoria 'kategoria_' %}
                             {% if not x.karetas %} · {{ d.merek_motor }} {{ d.naran_motor }} · <span class="badge badge-light border">{{ d.plat_motor }}</span>{% endif %}
                             · <i class="fa fa-map-marker"></i> <span class="online-km">...</span>

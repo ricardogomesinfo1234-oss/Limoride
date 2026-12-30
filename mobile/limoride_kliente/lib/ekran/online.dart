@@ -67,7 +67,7 @@ class _DriverOnlineEkranState extends State<DriverOnlineEkran> {
                 child: ChoiceChip(
                   showCheckmark: false,
                   label: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(k == 'hotu' ? Icons.apps : ikonKategoria(k), size: 26),
+                    GambarKategoria(k, size: 36),
                     const SizedBox(height: 2),
                     Text('${t('kategoria_$k')} ${_total(k)}'),
                   ]),

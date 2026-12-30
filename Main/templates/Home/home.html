@@ -1,5 +1,5 @@
 ﻿{% extends "Home/Layout.html" %}
-{% load lian_tags l10n rankin_tags %}
+{% load lian_tags l10n rankin_tags static %}
 {% block content %}
 <div class="page-heading">
     <h1 class="page-title">{% t 'mapa_ojek' %}</h1>
@@ -37,9 +37,9 @@
                             {# Kliente hili kategoria: Motor Boot / Motor Kiik / Kareta (tarifa la hanesan) #}
                             <div class="btn-group btn-group-sm d-flex mb-2" role="group" id="kategoria-hili">
                                 <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="hotu"><i class="fa fa-th"></i> {% t 'kategoria_hotu' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><i class="ik ik-motor-boot"></i> {% t 'motor_boot' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><i class="ik ik-motor-kiik"></i> {% t 'motor_kiik' %}</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><i class="ik ik-kareta"></i> {% t 'jenis_taksi' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek_boot"><img src="{% static 'img/kendaraan/motor_boot.png' %}" class="gambar-kendaraan" alt=""> {% t 'motor_boot' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="ojek"><img src="{% static 'img/kendaraan/motor_kiik.png' %}" class="gambar-kendaraan" alt=""> {% t 'motor_kiik' %}</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill btn-ikon" data-kategoria="taksi"><img src="{% static 'img/kendaraan/kareta.png' %}" class="gambar-kendaraan" alt=""> {% t 'jenis_taksi' %}</button>
                             </div>
                             {# Kareta: butaun naran kareta ne'ebé online agora; klik naran = mapa hatudu kareta naran ne'e de'it #}
                             <div class="mb-2" id="tipu-kareta" hidden>
@@ -645,7 +645,7 @@
         function butaun(xave, naran, n) {
             var hili = KARETA_NARAN === xave;
             return '<button type="button" class="btn btn-sm ' + (hili ? 'btn-primary' : 'btn-outline-primary') +
-                ' btn-ikon" data-naran-kareta="' + esk(xave) + '"><i class="ik ik-kareta"></i> ' + esk(naran) +
+                ' btn-ikon" data-naran-kareta="' + esk(xave) + '"><img src="{% static "img/kendaraan/kareta.png" %}" class="gambar-kendaraan" alt=""> ' + esk(naran) +
                 ' <span class="badge badge-' + (hili ? 'light' : 'success') + '">' + n + '</span></button>';
         }
         var html = total || KARETA_NARAN

@@ -763,3 +763,6 @@ body.iha-sidebar .content-wrapper { padding-bottom: 0; }
 .ik-motor-kiik { -webkit-mask-image: url("../img/ikon/motor_kiik.svg"); mask-image: url("../img/ikon/motor_kiik.svg"); }
 .ik-kareta { -webkit-mask-image: url("../img/ikon/kareta.svg"); mask-image: url("../img/ikon/kareta.svg"); }
 .btn-ikon > .ik { display: block; width: 2.1rem; height: 2.1rem; margin: 0 auto 2px; }
+/* Imajen kor veíkulu (kliente): Motor Kiik / Motor Boot / Kareta */
+.gambar-kendaraan { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: -.45em; object-fit: contain; }
+.btn-ikon > .gambar-kendaraan { display: block; width: 2.8rem; height: 2.8rem; margin: 0 auto 2px; }

@@ -313,12 +313,33 @@ IconData ikonKategoria(String? kategoria) => switch (kategoria) {
       _ => Icons.moped,
     };
 
-/// Label ba butaun hili veíkulu: ikon boot iha leten, testu iha okos.
+/// Imajen kor veíkulu (assets/kendaraan): Motor Kiik / Motor Boot / Kareta. kategoria == null / 'hotu' -> ikon lista.
+class GambarKategoria extends StatelessWidget {
+  final String? kategoria;
+  final double size;
+  const GambarKategoria(this.kategoria, {super.key, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    final naran = switch (kategoria) {
+      'taksi' => 'kareta',
+      'ojek_boot' => 'motor_boot',
+      'ojek' => 'motor_kiik',
+      _ => null,
+    };
+    if (naran == null) return SizedBox(width: size, height: size, child: Icon(Icons.apps, size: size * 0.7));
+    return Image.asset('assets/kendaraan/$naran.png', package: 'limoride_core', width: size, height: size,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => Icon(ikonKategoria(kategoria), size: size * 0.7));
+  }
+}
+
+/// Label ba butaun hili veíkulu: imajen veíkulu iha leten, testu iha okos.
 /// kategoria == null (Hotu) -> ikon lista.
 Widget labelKategoria(String? kategoria, String teks) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(kategoria == null ? Icons.apps : ikonKategoria(kategoria), size: 28),
+        GambarKategoria(kategoria, size: 40),
         const SizedBox(height: 2),
         Text(teks,
             maxLines: 1,

@@ -568,7 +568,7 @@ class _MapaEkranState extends State<MapaEkran> {
         visualDensity: VisualDensity.compact,
         selectedColor: Kor.navy,
         label: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ikonKategoria('taksi'), size: 26, color: hili ? Colors.white : Kor.navyTeks),
+          const GambarKategoria('taksi', size: 34),
           const SizedBox(height: 2),
           Text('$naran ($n)', style: TextStyle(fontWeight: FontWeight.w700, color: hili ? Colors.white : Kor.navyTeks)),
         ]),
