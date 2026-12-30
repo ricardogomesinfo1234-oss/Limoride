@@ -4153,6 +4153,32 @@ class AplikasaunUpdateTest(TestCase):
         super().tearDownClass()
         shutil.rmtree(APK_TEST, ignore_errors=True)
 
+    def test_komandu_pasang_apk(self):
+        """python manage.py pasang_apk <file>: aplikasaun no versaun husi APK, avizu loke, APK tuan hamoos."""
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from .models import tb_aplikasaun
+        dalan = f'{APK_TEST}/LIMORIDE-Kliente.apk'
+        with open(dalan, 'wb') as f:
+            f.write(_apk_test('tl.limoride.limoride_kliente', '1.0.53').read())
+        call_command('pasang_apk', dalan, '--mensajem', 'Tarifa metru', '--avizu', stdout=io.StringIO())
+        k = tb_aplikasaun.objects.get(app='kliente')
+        self.assertEqual((k.versaun, k.status, k.mensajem, k.obrigatoriu), ('1.0.53', 'loke', 'Tarifa metru', False))
+        self.assertTrue(k.arkivu.storage.exists(k.arkivu.name))
+        tuan = k.arkivu.name
+        with open(dalan, 'wb') as f:
+            f.write(_apk_test('tl.limoride.limoride_kliente', '1.0.54').read())
+        call_command('pasang_apk', dalan, stdout=io.StringIO())
+        k.refresh_from_db()
+        self.assertEqual((k.versaun, k.status), ('1.0.54', 'loke'))
+        self.assertFalse(k.arkivu.storage.exists(tuan))                  # APK tuan hamoos
+        with open(dalan, 'wb') as f:
+            f.write(b'la-os-apk')
+        with self.assertRaises(CommandError):
+            call_command('pasang_apk', dalan, stdout=io.StringIO())
+        with self.assertRaises(CommandError):
+            call_command('pasang_apk', 'http://exemplu.com/a.apk', stdout=io.StringIO())
+
     def setUp(self):
         from .models import tb_aplikasaun
         self.driver = tb_aplikasaun.objects.create(app='driver')
