@@ -4,6 +4,7 @@
 Aplikasaun (kliente / driver) no versaun lee husi APK rasik. --avizu = Avizu Update 'loke' (aplikasaun tuan hatudu
 avizu), --obrigatoriu = tenke update."""
 import tempfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -50,7 +51,12 @@ class Command(BaseCommand):
             if fonte.startswith('http://') or fonte.startswith('https://'):
                 dalan = Path(pasta) / 'app.apk'
                 self.stdout.write(f'Download: {fonte}')
-                tamanu = _download(fonte, dalan)
+                try:
+                    tamanu = _download(fonte, dalan)
+                except urllib.error.HTTPError as e:
+                    raise CommandError(f'Download falla (HTTP {e.code}): haree link APK ne\'e loos ka lae.')
+                except (urllib.error.URLError, OSError) as e:
+                    raise CommandError(f'Download falla: {type(e).__name__}. Haree internet server.')
                 self.stdout.write(f'  {tamanu / 1024 / 1024:.1f} MB')
             else:
                 dalan = Path(fonte).expanduser()
