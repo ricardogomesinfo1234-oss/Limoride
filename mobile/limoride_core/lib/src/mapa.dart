@@ -46,14 +46,15 @@ class CacheMapa {
   }
 }
 
-/// Peta Google (satelite / mapa foun liu: Esri satelite Dili = 2020). Server fó URL tile ho sesaun (api/v1/peta/).
+/// Peta foun liu (Esri satelite Dili = 2020): Google (mapa + satelite) ka Mapbox (satelite de'it; mapa hela OSM).
+/// Server fó URL tile (api/v1/peta/).
 /// Server la iha key / Google falla: null -> OpenStreetMap / Esri hanesan uluk.
 class PetaGoogle {
   static final konfig = ValueNotifier<Map<String, dynamic>?>(null);
   static String _pakote = '';
 
   static bool _validu(Map<String, dynamic>? j) =>
-      j != null && j['google'] == true && j['mapa'] is String && j['satelite'] is String &&
+      j != null && j['google'] == true && (j['mapa'] == null || j['mapa'] is String) && j['satelite'] is String &&
       ((j['expiry'] as num?) ?? 0) * 1000 > DateTime.now().millisecondsSinceEpoch + 3600 * 1000;
 
   static Future<void> karrega() async {
@@ -147,13 +148,13 @@ class TileMapa extends StatelessWidget {
                 maxNativeZoom: 20,
                 maxZoom: 20,
               ),
-              const IgnorePointer(
+              IgnorePointer(
                 child: Align(
                   alignment: Alignment.bottomLeft,
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(6, 0, 0, 4),
-                    child: Text('Google',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white,
+                    padding: const EdgeInsets.fromLTRB(6, 0, 0, 4),
+                    child: Text((google?['atribuisaun'] as String?) ?? 'Google',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white,
                             shadows: [Shadow(blurRadius: 3, color: Colors.black87)])),
                   ),
                 ),

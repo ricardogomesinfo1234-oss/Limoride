@@ -4524,3 +4524,47 @@ class PetaGoogleTest(TestCase):
         self.assertEqual(self.husu[0].get_header('Referer'), 'https://testserver/')
         with override_settings(GOOGLE_TILES_KEY_WEB=''):
             self.assertNotContains(self.client.get('/aplikasaun/'), 'peta-google')
+
+    def test_mapbox_bainhira_google_la_iha(self):
+        """Google la iha: satelite Mapbox (token pk.) ba aplikasaun no web; mapa normal hela OpenStreetMap."""
+        token = 'pk.eyJ1IjoibGltb3JpZGUifQ.abc_DEF-123'
+        with override_settings(GOOGLE_TILES_KEY_ANDROID='', GOOGLE_TILES_KEY_WEB='', MAPBOX_TOKEN=token), \
+                self._google({'session': 'x'}):
+            j = self.client.get('/api/v1/peta/').json()
+            r = self.client.get('/aplikasaun/')
+        self.assertEqual(self.husu, [])                              # la bolu Google
+        self.assertTrue(j['google'])
+        self.assertNotIn('mapa', j)
+        self.assertEqual(j['atribuisaun'], '© Mapbox © OpenStreetMap')
+        self.assertEqual(j['satelite'], 'https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/'
+                                        '{z}/{x}/{y}@2x?access_token=' + token)
+        self.assertContains(r, 'id="peta-google"')
+        self.assertContains(r, 'satellite-streets-v12')
+        with override_settings(GOOGLE_TILES_KEY_ANDROID='', MAPBOX_TOKEN=''):
+            self.assertEqual(self.client.get('/api/v1/peta/').json(), {'google': False})
+
+    def test_token_mapbox_loos(self):
+        from tulahau.settings import token_mapbox_loos
+        self.assertEqual(token_mapbox_loos(' pk.abc.DEF_1-2 '), 'pk.abc.DEF_1-2')
+        for sala in ('', None, 'sk.abc.def', 'pk.abc', 'token-mapbox', 'pk.a b.c'):
+            self.assertEqual(token_mapbox_loos(sala), '')
+
+    def test_komandu_pasang_mapbox(self):
+        import io
+        import tempfile
+        from pathlib import Path
+        from django.core.management import call_command
+        env = Path(tempfile.mkdtemp()) / '.env'
+        env.write_text('DJANGO_DEBUG=0\n', encoding='utf-8')
+        token = 'pk.eyJ1IjoibGltb3JpZGUifQ.segredu123456'
+        out = io.StringIO()
+        with mock.patch('getpass.getpass', side_effect=['sk.segredu.x', token]):
+            call_command('pasang_mapbox', file=str(env), stdout=out)
+        self.assertIn(f'MAPBOX_TOKEN={token}', env.read_text(encoding='utf-8'))
+        self.assertIn('SEGREDU (sk.)', out.getvalue())
+        self.assertNotIn(token, out.getvalue())                      # ekran hatudu subar de'it
+        out = io.StringIO()
+        call_command('pasang_mapbox', file=str(env), haree=True, stdout=out)
+        self.assertIn('MAPBOX_TOKEN = pk.eyJ...3456', out.getvalue())
+        call_command('pasang_mapbox', file=str(env), hamoos=True, stdout=io.StringIO())
+        self.assertIn('MAPBOX_TOKEN=\n', env.read_text(encoding='utf-8'))

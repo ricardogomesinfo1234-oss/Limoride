@@ -25,7 +25,8 @@ var PETA_GOOGLE = (function () {
 function lapisGoogle(tipu, okos) {
     if (!PETA_GOOGLE || !PETA_GOOGLE[tipu]) { return null; }
     return L.layerGroup(okos.concat([L.tileLayer(PETA_GOOGLE[tipu], {
-        maxZoom: 20, maxNativeZoom: 20, attribution: 'Map data &copy; Google'
+        maxZoom: 20, maxNativeZoom: 20, attribution: PETA_GOOGLE.atribuisaun && PETA_GOOGLE.atribuisaun !== 'Google'
+            ? esk(PETA_GOOGLE.atribuisaun) : 'Map data &copy; Google'
     })]));
 }
 

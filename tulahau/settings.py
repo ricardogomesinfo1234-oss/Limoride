@@ -271,6 +271,17 @@ GOOGLE_MAPS_KEY = _key_google('GOOGLE_MAPS_KEY')
 #  ANDROID = kunci ba aplikasaun LIMORIDE (pakote + SHA-1), WEB = kunci ba domain (HTTP referrer). Mamuk = OSM / Esri.
 GOOGLE_TILES_KEY_ANDROID = _key_google('GOOGLE_TILES_KEY_ANDROID')
 GOOGLE_TILES_KEY_WEB = _key_google('GOOGLE_TILES_KEY_WEB')
+
+
+def token_mapbox_loos(valor):
+    """Token públiku Mapbox de'it (pk.xxx.yyy). Token segredu (sk.) LABELE: tanba URL tile ba aplikasaun / web."""
+    valor = (valor or '').strip()
+    return valor if re.fullmatch(r'pk\.[0-9A-Za-z_\-]+\.[0-9A-Za-z_\-]+', valor) else ''
+
+
+# Mapbox satelite (testu, grátis tile 200.000 / fulan): uza bainhira Google la iha. Mamuk = Esri (grátis).
+# Hatama ho: python manage.py pasang_mapbox
+MAPBOX_TOKEN = '' if 'test' in sys.argv else token_mapbox_loos(config('MAPBOX_TOKEN', default=''))
 # SHA-1 sertifikadu APK (keystore LIMORIDE; la'ós segredu). Play Store (Play App Signing) iha SHA-1 seluk: aumenta iha Google Cloud.
 GOOGLE_ANDROID_SHA1 = config('GOOGLE_ANDROID_SHA1', default='CEE865D6398117F701996BA4DC69D6538B4AD736')
 if GOOGLE_SCRIPT_URL and GOOGLE_SCRIPT_SEGREDU:

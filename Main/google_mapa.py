@@ -181,12 +181,26 @@ def sesaun_peta(kanal, tipu, host=''):
     return sesaun
 
 
+MAPBOX_SATELITE = ('https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x'
+                   '?access_token=')
+
+
+def peta_mapbox():
+    """Satelite Mapbox (ho naran dalan) bainhira Google la iha. Mapa normal hela OpenStreetMap."""
+    import time
+    if not settings.MAPBOX_TOKEN:
+        return {'google': False}
+    return {'google': True, 'expiry': int(time.time()) + 86400 * 7, 'atribuisaun': '© Mapbox © OpenStreetMap',
+            'satelite': MAPBOX_SATELITE + urllib.parse.quote(settings.MAPBOX_TOKEN)}
+
+
 def peta_konfig(kanal, host=''):
-    """Konfigurasaun peta Google ba aplikasaun ('android') ka web. {'google': False} = uza OpenStreetMap / Esri."""
+    """Konfigurasaun peta foun ba aplikasaun ('android') ka web: Google, ka Mapbox (satelite de'it).
+    {'google': False} = uza OpenStreetMap / Esri."""
     mapa = sesaun_peta(kanal, 'mapa', host)
     satelite = sesaun_peta(kanal, 'satelite', host) if mapa else None
     if not (mapa and satelite):
-        return {'google': False}
+        return peta_mapbox()
     key = urllib.parse.quote(_key_peta(kanal))
     dadus = {'google': True, 'expiry': min(mapa['expiry'], satelite['expiry']),
              'mapa': f"{TILE_URL}?session={mapa['sesaun']}&key={key}",

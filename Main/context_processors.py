@@ -59,7 +59,7 @@ def _menu_chat(user, group):
 
 
 def _peta_google(request):
-    if not settings.GOOGLE_TILES_KEY_WEB:
+    if not (settings.GOOGLE_TILES_KEY_WEB or settings.MAPBOX_TOKEN):
         return None
     from .google_mapa import peta_konfig
     konfig = peta_konfig('web', request.get_host())
