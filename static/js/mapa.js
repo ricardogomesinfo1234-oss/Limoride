@@ -38,8 +38,16 @@ function kriaMapa(id, sentru, zoom) {
         attribution: '&copy; OpenStreetMap'
     });
     mapa._osm = (lapisGoogle('mapa', [osm]) || osm).addTo(mapa);
+    // Ujun pin driver naruk liu bainhira mapa zoom dook (zoom ki'ik): fatin loos driver hatene klaru
+    function ujunZoom() { mapa.getContainer().style.setProperty('--ujun', ujunPin(mapa.getZoom()) + 'px'); }
+    mapa.on('zoomend', ujunZoom);
+    ujunZoom();
     return mapa;
 }
+
+// Naruk ujun pin driver (px) tuir zoom: besik = 18, klean = 28, dook = 42 (UJUN_MAKS)
+var UJUN_MAKS = 42;
+function ujunPin(zoom) { return zoom >= 15 ? 18 : (zoom >= 13 ? 28 : UJUN_MAKS); }
 
 // Mapa kliente: butaun troka Mapa (OpenStreetMap) / Satelite (Esri World Imagery + naran fatin).
 // Hili ikus rai iha browser (localStorage), nune'e loke fali ho tipu hanesan.
@@ -82,12 +90,13 @@ function ikonaOjek(kor, estadu, offline, perkiraan, jenis) {
     // Forma pin: bulat mutin ho anel kór estadu, ikon metan (ema sa'e motor / kareta), ujun lancip kór estadu
     // iha okos (ujun = fatin loos driver). Kór mai husi server, la muda.
     return L.divIcon({
-        className: 'ojek-gerak',
+        className: 'ojek-gerak pin-ikon',
         html: '<div class="pin-ojek' + (offline ? ' offline' : '') + '">' +
-            '<svg class="pin-ujun" width="16" height="18" viewBox="0 0 16 18"><path d="M0 0 H16 L8 18 Z" fill="' + esk(kor) + '"/></svg>' +
+            '<svg class="pin-ujun" viewBox="0 0 16 18" preserveAspectRatio="none"><path d="M0 0 H16 L8 18 Z" fill="' + esk(kor) + '"/></svg>' +
             '<div class="pontu-ojek pontu-driver st-' + esk(estadu) + (offline ? ' offline' : '') + (perkiraan ? ' perkiraan' : '') +
             '" style="border-color:' + esk(kor) + '">' + ikon + '</div></div>',
-        iconSize: [32, 47], iconAnchor: [16, 47], popupAnchor: [0, -46]   // ukuran sedang: driver barak la okupa fatin
+        // Kaixa naruk ho ujun maksimu; ujun (iha okos) = fatin loos driver. Naruk ujun tuir zoom (CSS --ujun)
+        iconSize: [32, 32 + UJUN_MAKS], iconAnchor: [16, 32 + UJUN_MAKS], popupAnchor: [0, -50]
     });
 }
 
@@ -190,7 +199,7 @@ function separaMarka(mapa, lista) {
 
 // Pontu kliente (pontu-ema) 36px: ki'ik liu uluk, maibé boot uitoan liu driver (30px)
 function ikonaPontu(kelas, ikon) {
-    var sz = kelas === 'pontu-ema' ? 36 : 44;
+    var sz = kelas === 'pontu-ema' ? 22 : 44;   // kliente ki'ik liu driver: pin driver klaru
     return L.divIcon({
         className: '',
         html: '<div class="pontu-ojek ' + kelas + '"><i class="fa ' + ikon + '"></i></div>',

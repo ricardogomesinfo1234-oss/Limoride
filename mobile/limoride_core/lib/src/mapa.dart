@@ -328,8 +328,11 @@ class RotaCache {
 /// Pontu bulat ho ikon (kliente, destinu, ojek).
 /// kedip = true: anel kór hanesan pontu habelar no lakon (hanesan CSS ojek-kedip iha web) -> kliente hatene driver ativu.
 class PontuMapa extends StatefulWidget {
-  /// Altura ujun pin (iha okos bulat)
-  static const double ujunPin = 13;
+  /// Altura ujun pin (iha okos bulat) maksimu: mapa zoom dook
+  static const double ujunMaks = 42;
+
+  /// Naruk ujun pin tuir zoom: besik = 18, klean = 28, dook = 42 (hanesan web ujunPin)
+  static double ujunZoom(double zoom) => zoom >= 15 ? 18 : (zoom >= 13 ? 28 : ujunMaks);
 
   final Color kor;
   final IconData ikon;
@@ -437,16 +440,17 @@ class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMix
     final bulat = anim == null || MediaQuery.of(context).disableAnimations
         ? _bulat(1)
         : AnimatedBuilder(animation: anim, builder: (_, _x) => _bulat(anim.value));
+    // Ujun naruk liu bainhira mapa zoom dook (fatin loos driver klaru)
+    final ujun = widget.pin ? PontuMapa.ujunZoom(MapCamera.maybeOf(context)?.zoom ?? 15) : 0.0;
     final pontu = !widget.pin
         ? bulat
         : SizedBox(
             width: widget.size,
-            height: widget.size + PontuMapa.ujunPin,
+            height: widget.size + ujun,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
               Positioned(
-                top: widget.size - 5,
-                child: CustomPaint(
-                    size: Size(widget.size * 0.5, PontuMapa.ujunPin + 5), painter: _UjunPin(widget.kor)),
+                top: widget.size - 4,
+                child: CustomPaint(size: Size(widget.size * 0.45, ujun + 4), painter: _UjunPin(widget.kor)),
               ),
               bulat,
             ]),
@@ -466,20 +470,20 @@ class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMix
   }
 }
 
-/// Marker kliente (azul, 36: boot uitoan liu driver 30) / destinu (metan, bandeira) / ojek tuir jenis
+/// Marker kliente (azul, 22: ki'ik liu pin driver atu driver klaru) / destinu (metan, bandeira) / ojek tuir jenis
 /// onDada / onDadaHotu (opsional): kliente bele dada pontu ba fatin foti loos
 Marker markaKliente(LatLng p, {bool tula = false, ValueChanged<Offset>? onDada, VoidCallback? onDadaHotu}) => Marker(
       point: p,
-      width: tula ? 28 : 38,
-      height: tula ? 28 : 38,
+      width: tula ? 28 : 26,
+      height: tula ? 28 : 26,
       // Kliente sa'e ona: pontu kiik iha kanto kendaraan
       alignment: tula ? const Alignment(-1.6, 1.6) : Alignment.center,
       child: onDada == null
-          ? PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 36)
+          ? PontuMapa(kor: Kor.azul, ikon: Icons.person, size: tula ? 26 : 22)
           : _PontuDada(
               onDada: onDada,
               onDadaHotu: onDadaHotu,
-              child: const PontuMapa(kor: Kor.azul, ikon: Icons.person, size: 36),
+              child: const PontuMapa(kor: Kor.azul, ikon: Icons.person, size: 22),
             ),
     );
 
@@ -542,17 +546,20 @@ Marker markaOjek(LatLng p,
     Marker(
       point: p,
       width: 110,
-      height: (naran.isEmpty ? 32 : 56) + PontuMapa.ujunPin,
+      height: (naran.isEmpty ? 32 : 56) + PontuMapa.ujunMaks,
       alignment: Alignment.topCenter, // ujun pin iha fatin loos driver
-      child: GestureDetector(
-        onTap: onTap,
-        child: PontuMapa(
-            kor: kor,
-            ikon: jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler,
-            size: 30, // ukuran sedang: driver barak la okupa fatin iha mapa
-            label: naran,
-            kedip: kedip,
-            pin: true),
+      child: Align(
+        alignment: Alignment.bottomCenter, // ujun naruk / badak tuir zoom, ujun nafatin iha fatin loos
+        child: GestureDetector(
+          onTap: onTap,
+          child: PontuMapa(
+              kor: kor,
+              ikon: jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler,
+              size: 30, // ukuran sedang: driver barak la okupa fatin iha mapa
+              label: naran,
+              kedip: kedip,
+              pin: true),
+        ),
       ),
     );
 

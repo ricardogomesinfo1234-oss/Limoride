@@ -155,15 +155,18 @@ a:hover { color: var(--matak-nakukun); }
 /* Pontu driver (motor / kareta) ukuran sedang: driver ativu barak la okupa fatin iha mapa */
 .pontu-ojek.pontu-driver { width: 30px; height: 30px; border-width: 2px; font-size: 14px; }
 /* Pin driver: bulat mutin ho anel kór estadu + ikon metan; ujun lancip kór estadu iha okos (kór husi server) */
-.pin-ojek { position: relative; width: 32px; height: 47px; }
-.pin-ojek > .pontu-ojek { position: absolute; top: 0; left: 0; z-index: 1; width: 32px; height: 32px;
-                          background: #fff; border: 3px solid; color: #111; font-size: 15px; }
+.leaflet-marker-icon.pin-ikon { pointer-events: none; }     /* kaixa mamuk la kaer klik; bulat / ujun kaer */
+.pin-ojek { position: relative; width: 32px; height: 74px; }  /* 32 + UJUN_MAKS (mapa.js) */
+.pin-ojek > .pontu-ojek { position: absolute; left: 0; top: auto; bottom: calc(var(--ujun, 18px) - 3px); z-index: 1;
+                          width: 32px; height: 32px; background: #fff; border: 3px solid; color: #111; font-size: 15px;
+                          pointer-events: auto; transition: bottom .2s; }
 .pin-ojek > .pontu-ojek.st-order { color: #111; }
-.pin-ujun { position: absolute; left: 8px; top: 29px; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .3)); }
+.pin-ujun { position: absolute; left: 9px; bottom: 0; width: 14px; height: var(--ujun, 18px); pointer-events: auto;
+            filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .3)); transition: height .2s; }
 .pin-ojek.offline .pin-ujun { filter: grayscale(1); opacity: .55; }
 .pin-ojek .pin-motor { width: 22px; height: 20px; display: block; }
-/* Pontu kliente: boot uitoan liu driver (36px vs 30px) */
-.pontu-ojek.pontu-ema { width: 36px; height: 36px; border-width: 3px; font-size: 16px; }
+/* Pontu kliente: ki'ik liu pin driver (22px) atu pin driver klaru iha mapa */
+.pontu-ojek.pontu-ema { width: 22px; height: 22px; border-width: 2px; font-size: 11px; }
 /* Nama ojek iha okos pontu (jelas iha mapa) */
 .leaflet-tooltip.label-ojek {
     background: #fff; color: #111827; border: 1px solid rgba(0, 0, 0, .25); border-radius: 10px;
