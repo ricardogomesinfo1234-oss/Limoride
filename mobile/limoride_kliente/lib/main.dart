@@ -60,6 +60,7 @@ class _KlienteAppState extends State<KlienteApp> {
     }
     if (Api.i.tamaOna) Notif.rejistuToken();
     VerifikaUpdate.hahu(navKey, 'kliente'); // versaun foun: avizu update
+    Tarifa.hahuAuto(); // Admin troka tarifa: folin iha aplikasaun troka automátiku
   }
 
   void _lokeNotif(Map<String, dynamic> dadus) {

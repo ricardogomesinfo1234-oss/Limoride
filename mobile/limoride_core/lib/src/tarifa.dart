@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
 import 'api.dart';
 
 /// Tabela tarifa KM (Admin hatama iha web): hanesan folinTarifa / teksTarifa iha static/js/mapa.js.
@@ -87,6 +91,10 @@ String teksDistansia(num? km) {
 
 class Tarifa {
   static TabelaTarifa? ojek, ojekBoot, taksi; // ojek = Motor Kiik
+  /// Aumenta bainhira tabela foun to'o (ekran bele rona no hatudu folin foun kedas)
+  static final versaun = ValueNotifier<int>(0);
+  static Timer? _timer;
+  static AppLifecycleListener? _rona;
 
   static Future<void> karrega() async {
     try {
@@ -94,7 +102,19 @@ class Tarifa {
       ojek = TabelaTarifa.fromJson((j['ojek'] as Map).cast());
       if (j['ojek_boot'] != null) ojekBoot = TabelaTarifa.fromJson((j['ojek_boot'] as Map).cast());
       taksi = TabelaTarifa.fromJson((j['taksi'] as Map).cast());
+      versaun.value++;
     } catch (_) {}
+  }
+
+  /// Admin troka tarifa iha sistema: aplikasaun foti tabela foun automátiku (kada minutu 2 no bainhira
+  /// aplikasaun fila husi background), la presiza taka / loke fali aplikasaun.
+  static void hahuAuto() {
+    _timer ??= Timer.periodic(const Duration(minutes: 2), (_) {
+      if (Api.i.tamaOna) karrega();
+    });
+    _rona ??= AppLifecycleListener(onResume: () {
+      if (Api.i.tamaOna) karrega();
+    });
   }
 
   /// Tabela tuir kategoria: ojek_boot (Motor Boot) / ojek (Motor Kiik) / taksi

@@ -25,12 +25,18 @@ class _DriverOnlineEkranState extends State<DriverOnlineEkran> {
   @override
   void initState() {
     super.initState();
+    Tarifa.versaun.addListener(_tarifaFoun);
     _karrega();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _karrega());   // online / offline troka
   }
 
+  void _tarifaFoun() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    Tarifa.versaun.removeListener(_tarifaFoun);
     _timer?.cancel();
     super.dispose();
   }

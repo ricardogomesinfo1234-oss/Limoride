@@ -82,11 +82,18 @@ class _MapaEkranState extends State<MapaEkran> {
   @override
   void initState() {
     super.initState();
+    Tarifa.versaun.addListener(_tarifaFoun);
     _hahu();
+  }
+
+  /// Admin troka tarifa: hatudu folin foun kedas
+  void _tarifaFoun() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    Tarifa.versaun.removeListener(_tarifaFoun);
     _timer?.cancel();
     _gps?.cancel();
     _bukaTimer?.cancel();
