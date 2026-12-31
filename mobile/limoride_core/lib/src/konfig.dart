@@ -4,12 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Konfigurasaun aplikasaun. Troka enderesu server bainhira build:
 ///   flutter run --dart-define=API_URL=https://domain-seluk.com/api/v1/
 class Konfig {
-  static const String apiPadraun = 'https://tulahau.pythonanywhere.com/api/v1/';
+  // Server utama LIMORIDE: dililimodia.com (PythonAnywhere = testu uluk, la uza ona).
+  static const String apiPadraun = 'https://dililimodia.com/api/v1/';
   static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: apiPadraun);
 
   /// Server LIMORIDE hotu (domain rasik prepara ona). Server agora hateten 'api' foun -> aplikasaun muda
   /// automátiku (Api.verifikaServer). Build ho API_URL seluk (laptop): la muda.
-  static const List<String> serverHotu = [apiPadraun, 'https://dililimodia.com/api/v1/'];
+  static const List<String> serverHotu = [apiPadraun, 'https://tulahau.pythonanywhere.com/api/v1/'];
   static const bool muda = apiUrl == apiPadraun;
 
   /// Rota iha dalan (OSRM públiku, la presiza API key)

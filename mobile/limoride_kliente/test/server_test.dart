@@ -6,8 +6,9 @@ import 'package:http/testing.dart';
 import 'package:limoride_core/limoride_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const tuan = 'https://tulahau.pythonanywhere.com/api/v1/';
-const foun = 'https://dililimodia.com/api/v1/';
+// tuan = server padraun aplikasaun (agora dililimodia.com); foun = server seluk ne'ebé bele sai utama
+const tuan = 'https://dililimodia.com/api/v1/';
+const foun = 'https://tulahau.pythonanywhere.com/api/v1/';
 
 /// Server falsu: mapa URL -> resposta /server/ (null = la hatán, ex. domain seidauk iha)
 void servidor(Map<String, Map<String, dynamic>?> mapa, {List<String>? husu}) {
@@ -25,6 +26,12 @@ Future<void> hahu([Map<String, Object> rai = const {}]) async {
 }
 
 void main() {
+  test('aplikasaun foun ba dililimodia.com kedas (la liu husi PythonAnywhere)', () async {
+    await hahu();
+    expect(Konfig.apiPadraun, 'https://dililimodia.com/api/v1/');
+    expect(Api.i.apiUrl, 'https://dililimodia.com/api/v1/');
+  });
+
   test('server tuan la hateten buat ida: kontinua server tuan', () async {
     await hahu();
     final husu = <String>[];
