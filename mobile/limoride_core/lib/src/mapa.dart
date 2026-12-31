@@ -329,7 +329,7 @@ class RotaCache {
 /// kedip = true: anel kór hanesan pontu habelar no lakon (hanesan CSS ojek-kedip iha web) -> kliente hatene driver ativu.
 class PontuMapa extends StatefulWidget {
   /// Altura ujun pin (iha okos bulat)
-  static const double ujunPin = 10;
+  static const double ujunPin = 13;
 
   final Color kor;
   final IconData ikon;
@@ -351,26 +351,20 @@ class PontuMapa extends StatefulWidget {
   State<PontuMapa> createState() => _PontuMapaState();
 }
 
-/// Ujun lancip pin: triángulu branku (liña) ho kór pontu iha laran
+/// Ujun lancip pin: triángulu kór estadu (hanesan anel bulat)
 class _UjunPin extends CustomPainter {
   final Color kor;
   _UjunPin(this.kor);
 
   @override
   void paint(Canvas canvas, Size s) {
-    final liur = ui.Path()
+    final ujun = ui.Path()
       ..moveTo(0, 0)
       ..lineTo(s.width, 0)
       ..lineTo(s.width / 2, s.height)
       ..close();
-    canvas.drawShadow(liur, Colors.black, 2, false);
-    canvas.drawPath(liur, Paint()..color = Colors.white);
-    final laran = ui.Path()
-      ..moveTo(s.width * 0.18, 0)
-      ..lineTo(s.width * 0.82, 0)
-      ..lineTo(s.width / 2, s.height - 3)
-      ..close();
-    canvas.drawPath(laran, Paint()..color = kor);
+    canvas.drawShadow(ujun, Colors.black, 2, false);
+    canvas.drawPath(ujun, Paint()..color = kor);
   }
 
   @override
@@ -414,16 +408,24 @@ class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMix
       width: widget.size,
       height: widget.size,
       decoration: BoxDecoration(
-        color: widget.kor,
+        // Pin: bulat mutin ho anel kór estadu no ikon metan (hanesan web). Seluk: bulat kór ho ikon mutin.
+        color: widget.pin ? Colors.white : widget.kor,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: widget.size < 36 ? 2 : 3),
+        border: Border.all(color: widget.pin ? widget.kor : Colors.white, width: widget.size < 36 && !widget.pin ? 2 : 3),
         boxShadow: [
           if (_anim != null && v < 0.7)
             BoxShadow(color: widget.kor.withValues(alpha: 0.75 * (1 - t)), spreadRadius: widget.size * 0.4 * t),
           const BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
-      child: Icon(widget.ikon, color: Colors.white, size: widget.size * 0.52),
+      child: !widget.pin
+          ? Icon(widget.ikon, color: Colors.white, size: widget.size * 0.52)
+          : widget.ikon == Icons.two_wheeler // ema sa'e motor
+              ? Padding(
+                  padding: EdgeInsets.all(widget.size * 0.08),
+                  child: Image.asset('assets/ikon/motor_ema.png', package: 'limoride_core', filterQuality: FilterQuality.medium),
+                )
+              : Icon(widget.ikon, color: const Color(0xFF111111), size: widget.size * 0.55),
     );
   }
 

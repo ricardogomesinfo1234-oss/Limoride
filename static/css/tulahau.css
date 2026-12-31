@@ -154,11 +154,14 @@ a:hover { color: var(--matak-nakukun); }
 }
 /* Pontu driver (motor / kareta) ukuran sedang: driver ativu barak la okupa fatin iha mapa */
 .pontu-ojek.pontu-driver { width: 30px; height: 30px; border-width: 2px; font-size: 14px; }
-/* Pin driver: bulat iha leten, ujun lancip (liña branku) iha okos; kór mai husi server (color) */
-.pin-ojek { position: relative; width: 30px; height: 38px; }
-.pin-ojek > .pontu-ojek { position: absolute; top: 0; left: 0; z-index: 1; }
-.pin-ujun { position: absolute; left: 6px; top: 24px; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .35)); }
+/* Pin driver: bulat mutin ho anel kór estadu + ikon metan; ujun lancip kór estadu iha okos (kór husi server) */
+.pin-ojek { position: relative; width: 32px; height: 47px; }
+.pin-ojek > .pontu-ojek { position: absolute; top: 0; left: 0; z-index: 1; width: 32px; height: 32px;
+                          background: #fff; border: 3px solid; color: #111; font-size: 15px; }
+.pin-ojek > .pontu-ojek.st-order { color: #111; }
+.pin-ujun { position: absolute; left: 8px; top: 29px; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .3)); }
 .pin-ojek.offline .pin-ujun { filter: grayscale(1); opacity: .55; }
+.pin-ojek .pin-motor { width: 22px; height: 20px; display: block; }
 /* Pontu kliente: boot uitoan liu driver (36px vs 30px) */
 .pontu-ojek.pontu-ema { width: 36px; height: 36px; border-width: 3px; font-size: 16px; }
 /* Nama ojek iha okos pontu (jelas iha mapa) */

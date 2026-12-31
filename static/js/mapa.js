@@ -73,17 +73,21 @@ function tauSatelite(mapa, naranMapa, naranSatelite) {
 // estadu: 'bebas' | 'order' | 'la_aktivu' | 'moras' | 'halangan' (false = bebas, true = order, hodi kompatível)
 // offline = GPS la haruka liu minutu 3 (kinur, la kedip)
 // jenis (opsional): 'taksi' -> ikon mobil; la iha = ikon motor
+// Ikon ema sa'e motor (metan) iha laran pin driver (static/img/ikon/motor_ema.svg)
+var SVG_MOTOR_EMA = '<svg class="pin-motor" viewBox="0 0 64 56" aria-hidden="true"><circle cx="13" cy="44" r="9" fill="none" stroke="currentColor" stroke-width="5"/> <circle cx="13" cy="44" r="2.8" fill="currentColor"/> <circle cx="51" cy="44" r="9" fill="none" stroke="currentColor" stroke-width="5"/> <circle cx="51" cy="44" r="2.8" fill="currentColor"/> <path d="M5 33 Q10 29.5 19 30.5 L33 30.5 L37 27 L46 27 L48.5 31 L42 35 L40 41 L27 41 L22 36 L9 36.5 Z" fill="currentColor"/> <path d="M44 27 L51 44" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/> <path d="M44 27 L45 22 M41 22.5 L49 20.5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/> <circle cx="27" cy="6.5" r="5.8" fill="currentColor"/> <path d="M21 14.5 Q17 22 19.5 30.5 L30.5 30.5 L29.5 21 Q27.5 14 21 14.5 Z" fill="currentColor"/> <path d="M25 17.5 L34 22.5 L42 22.5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/> <path d="M23 28 L35 29.5 L33.5 39.5" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function ikonaOjek(kor, estadu, offline, perkiraan, jenis) {
     if (!estadu) { estadu = 'bebas'; } else if (estadu === true) { estadu = 'order'; }
-    var ikon = jenis === 'taksi' ? 'fa-car' : 'fa-motorcycle';
-    // Forma pin: bulat + ujun lancip iha okos (ujun = fatin loos driver); kór la muda
+    var ikon = jenis === 'taksi' ? '<i class="fa fa-car"></i>' : SVG_MOTOR_EMA;
+    // Forma pin: bulat mutin ho anel kór estadu, ikon metan (ema sa'e motor / kareta), ujun lancip kór estadu
+    // iha okos (ujun = fatin loos driver). Kór mai husi server, la muda.
     return L.divIcon({
         className: 'ojek-gerak',
         html: '<div class="pin-ojek' + (offline ? ' offline' : '') + '">' +
-            '<svg class="pin-ujun" width="18" height="15" viewBox="0 0 18 15"><path d="M2 1 H16 L9 13.5 Z" fill="' + esk(kor) +
-            '" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>' +
-            '<div class="pontu-ojek pontu-driver st-' + esk(estadu) + (offline ? ' offline' : '') + (perkiraan ? ' perkiraan' : '') + '" style="background:' + esk(kor) + '"><i class="fa ' + ikon + '"></i></div></div>',
-        iconSize: [30, 38], iconAnchor: [15, 38], popupAnchor: [0, -38]   // ukuran sedang: driver barak la okupa fatin
+            '<svg class="pin-ujun" width="16" height="18" viewBox="0 0 16 18"><path d="M0 0 H16 L8 18 Z" fill="' + esk(kor) + '"/></svg>' +
+            '<div class="pontu-ojek pontu-driver st-' + esk(estadu) + (offline ? ' offline' : '') + (perkiraan ? ' perkiraan' : '') +
+            '" style="border-color:' + esk(kor) + '">' + ikon + '</div></div>',
+        iconSize: [32, 47], iconAnchor: [16, 47], popupAnchor: [0, -46]   // ukuran sedang: driver barak la okupa fatin
     });
 }
 
