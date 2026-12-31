@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -327,16 +328,53 @@ class RotaCache {
 /// Pontu bulat ho ikon (kliente, destinu, ojek).
 /// kedip = true: anel kór hanesan pontu habelar no lakon (hanesan CSS ojek-kedip iha web) -> kliente hatene driver ativu.
 class PontuMapa extends StatefulWidget {
+  /// Altura ujun pin (iha okos bulat)
+  static const double ujunPin = 10;
+
   final Color kor;
   final IconData ikon;
   final double size;
   final String? label;
   final bool kedip;
+  /// pin = true: forma pin (bulat ho ujun lancip iha okos, ujun = fatin loos). Kór la muda.
+  final bool pin;
   const PontuMapa(
-      {super.key, required this.kor, required this.ikon, this.size = 40, this.label, this.kedip = false});
+      {super.key,
+      required this.kor,
+      required this.ikon,
+      this.size = 40,
+      this.label,
+      this.kedip = false,
+      this.pin = false});
 
   @override
   State<PontuMapa> createState() => _PontuMapaState();
+}
+
+/// Ujun lancip pin: triángulu branku (liña) ho kór pontu iha laran
+class _UjunPin extends CustomPainter {
+  final Color kor;
+  _UjunPin(this.kor);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final liur = ui.Path()
+      ..moveTo(0, 0)
+      ..lineTo(s.width, 0)
+      ..lineTo(s.width / 2, s.height)
+      ..close();
+    canvas.drawShadow(liur, Colors.black, 2, false);
+    canvas.drawPath(liur, Paint()..color = Colors.white);
+    final laran = ui.Path()
+      ..moveTo(s.width * 0.18, 0)
+      ..lineTo(s.width * 0.82, 0)
+      ..lineTo(s.width / 2, s.height - 3)
+      ..close();
+    canvas.drawPath(laran, Paint()..color = kor);
+  }
+
+  @override
+  bool shouldRepaint(_UjunPin uluk) => uluk.kor != kor;
 }
 
 class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMixin {
@@ -394,9 +432,23 @@ class _PontuMapaState extends State<PontuMapa> with SingleTickerProviderStateMix
     final label = widget.label;
     final anim = _anim;
     // Telemovel ho "hamenus animasaun" ativu: la kedip
-    final pontu = anim == null || MediaQuery.of(context).disableAnimations
+    final bulat = anim == null || MediaQuery.of(context).disableAnimations
         ? _bulat(1)
         : AnimatedBuilder(animation: anim, builder: (_, _x) => _bulat(anim.value));
+    final pontu = !widget.pin
+        ? bulat
+        : SizedBox(
+            width: widget.size,
+            height: widget.size + PontuMapa.ujunPin,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+              Positioned(
+                top: widget.size - 5,
+                child: CustomPaint(
+                    size: Size(widget.size * 0.5, PontuMapa.ujunPin + 5), painter: _UjunPin(widget.kor)),
+              ),
+              bulat,
+            ]),
+          );
     if (label == null || label.isEmpty) return pontu;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Container(
@@ -488,8 +540,8 @@ Marker markaOjek(LatLng p,
     Marker(
       point: p,
       width: 110,
-      height: naran.isEmpty ? 32 : 56,
-      alignment: Alignment.topCenter,
+      height: (naran.isEmpty ? 32 : 56) + PontuMapa.ujunPin,
+      alignment: Alignment.topCenter, // ujun pin iha fatin loos driver
       child: GestureDetector(
         onTap: onTap,
         child: PontuMapa(
@@ -497,7 +549,8 @@ Marker markaOjek(LatLng p,
             ikon: jenis == 'taksi' ? Icons.local_taxi : Icons.two_wheeler,
             size: 30, // ukuran sedang: driver barak la okupa fatin iha mapa
             label: naran,
-            kedip: kedip),
+            kedip: kedip,
+            pin: true),
       ),
     );
 

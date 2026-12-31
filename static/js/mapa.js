@@ -76,10 +76,14 @@ function tauSatelite(mapa, naranMapa, naranSatelite) {
 function ikonaOjek(kor, estadu, offline, perkiraan, jenis) {
     if (!estadu) { estadu = 'bebas'; } else if (estadu === true) { estadu = 'order'; }
     var ikon = jenis === 'taksi' ? 'fa-car' : 'fa-motorcycle';
+    // Forma pin: bulat + ujun lancip iha okos (ujun = fatin loos driver); kór la muda
     return L.divIcon({
         className: 'ojek-gerak',
-        html: '<div class="pontu-ojek pontu-driver st-' + esk(estadu) + (offline ? ' offline' : '') + (perkiraan ? ' perkiraan' : '') + '" style="background:' + esk(kor) + '"><i class="fa ' + ikon + '"></i></div>',
-        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16]   // ukuran sedang: driver barak la okupa fatin
+        html: '<div class="pin-ojek' + (offline ? ' offline' : '') + '">' +
+            '<svg class="pin-ujun" width="18" height="15" viewBox="0 0 18 15"><path d="M2 1 H16 L9 13.5 Z" fill="' + esk(kor) +
+            '" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>' +
+            '<div class="pontu-ojek pontu-driver st-' + esk(estadu) + (offline ? ' offline' : '') + (perkiraan ? ' perkiraan' : '') + '" style="background:' + esk(kor) + '"><i class="fa ' + ikon + '"></i></div></div>',
+        iconSize: [30, 38], iconAnchor: [15, 38], popupAnchor: [0, -38]   // ukuran sedang: driver barak la okupa fatin
     });
 }
 
