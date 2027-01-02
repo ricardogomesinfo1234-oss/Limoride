@@ -113,6 +113,11 @@ html[data-tema="dark"] .badge-light { background: #2b2f45; color: var(--testu); 
 html[data-tema="dark"] .alert-success { background: #12301f; color: #a7f3c4; border-color: #1d5233; }
 html[data-tema="dark"] .alert-danger { background: #3a1517; color: #fecaca; border-color: #5c2226; }
 html[data-tema="dark"] .alert-warning { background: #3a2e10; color: #fde68a; border-color: #5c4a1a; }
+html[data-tema="dark"] .folin-destinu { background: #12301f; border-color: #1d5233; }
+html[data-tema="dark"] .folin-destinu-titulu { color: #a7f3c4; }
+html[data-tema="dark"] .folin-destinu-item { background: #1b2030; }
+html[data-tema="dark"] .folin-destinu-item span { color: #cbd5e1; }
+html[data-tema="dark"] .folin-destinu-item b { color: #4ade80; }
 html[data-tema="dark"] .alert-info, html[data-tema="dark"] .alert-primary { background: #17243d; color: #bfdbfe; border-color: #26406a; }
 html[data-tema="dark"] .alert-secondary, html[data-tema="dark"] .alert-light { background: #22263a; color: var(--testu); border-color: var(--linha); }
 

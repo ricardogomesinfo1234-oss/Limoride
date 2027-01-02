@@ -870,6 +870,10 @@ class AlurOjekTest(TestCase):
         self.assertContains(self.client.get(reverse('lista_pedidu')), f'10 viajen iha {agora.year}')
         r = self.client.get(reverse('home'))      # mapa kliente: naran + bintang
         self.assertContains(r, 'class="kliente-rankin"')
+        # Folin ba destinu tuir distansia (molok bokin): kaixa + teks tradus + imajen kategoria
+        self.assertContains(r, 'id="folin-destinu"')
+        self.assertContains(r, 'data-folin-destinu="Folin ba destinu"')
+        self.assertContains(r, 'img/kendaraan/motor_boot.png')
         self.assertContains(r, f'10 viajen iha {agora.year}')
         # Admin: pájina rankin (driver no kliente) tuir tinan
         admin = User.objects.create_user('adm-r', password='x-Adm-12345')

@@ -484,6 +484,7 @@ DATA = [
     ('diag_hein', 'Dashboard loke, hein pozisaun GPS...', 'Dashboard terbuka, menunggu posisi GPS...', 'Dashboard open, waiting for a GPS fix...', 'Painel aberto, a aguardar posição GPS...'),
     ('eta_ojek', 'Ojek to\'o ita iha', 'Ojek tiba di lokasi Anda dalam', 'Ojek reaches you in', 'O ojek chega até si em'),
     ('rota_destinu', 'Rota ba destinu', 'Rute ke tujuan', 'Route to destination', 'Rota até ao destino'),
+    ('folin_ba_destinu', 'Folin ba destinu', 'Biaya ke tujuan', 'Fare to destination', 'Preço até ao destino'),
     ('lokasaun_perkiraan', 'Lokasaun perkiraan (alamat rejistu)', 'Lokasi perkiraan (alamat terdaftar)', 'Approximate location (registered address)', 'Localização aproximada (morada registada)'),
     ('menu_lokasaun_ita', 'Ita-nia Lokasaun', 'Lokasi Saya', 'My Location', 'A Minha Localização'),
     ('tama_instrusaun', 'Ita iha konta ona? Hakerek ita-nia email rejistu. Ami haruka kodigu konfirmasaun ba email ne\'e atu tama husi telemóvel ida ne\'e.', 'Sudah punya akun? Masukkan email yang terdaftar. Kami mengirim kode konfirmasi ke email itu untuk masuk dari HP ini.', 'Already have an account? Enter your registered email. We will email you a confirmation code to sign in on this phone.', 'Já tem conta? Escreva o seu email registado. Enviaremos um código de confirmação para entrar neste telemóvel.'),

@@ -54,6 +54,8 @@
                             {% include 'Ojek/_buka_fatin.html' with id='buka-destinu' %}
                             <p class="small mb-2" id="buka-rota"><i class="fa fa-map-marker text-danger"></i> <span>{% t 'bokin_tandai_dahuluk' %}</span>
                                 <button type="button" class="btn btn-sm btn-outline-danger py-0 ml-1" data-hamoos-destinu hidden><i class="fa fa-trash"></i> {% t 'hamoos_destinu' %}</button></p>
+                            {# Folin ba destinu tuir distansia (molok hili driver / bokin): Motor Boot / Motor Kiik / Kareta #}
+                            <div class="folin-destinu mb-2" id="folin-destinu" hidden></div>
                             {# Fatin foti: pontu azul bele dada; GPS ladi'ak = avizu #}
                             <p class="small mb-2" id="foti-info" hidden><i class="fa fa-user text-primary"></i> <span></span>
                                 <button type="button" class="btn btn-sm btn-outline-primary py-0 ml-1" id="foti-gps" hidden><i class="fa fa-crosshairs"></i> {% t 'uza_gps' %}</button></p>
@@ -216,7 +218,8 @@
      data-motor-boot="{% t 'motor_boot' %}" data-motor-kiik="{% t 'motor_kiik' %}" data-tarifa-hotu="{% t 'tarifa_tuir_driver' %}"
      data-hili-kareta-nee="{% t 'hili_kareta_nee' %}" data-kadeira="{% t 'lbl_kadeira' %}"
      data-kareta-hotu="{% t 'kareta_hotu' %}" data-la-iha-kareta="{% t 'la_iha_kareta_online' %}"
-     data-tarifa-bokin="{% t 'tarifa_bokin' %}" data-total-selu="{% t 'total_selu' %}"></div>
+     data-tarifa-bokin="{% t 'tarifa_bokin' %}" data-total-selu="{% t 'total_selu' %}"
+     data-folin-destinu="{% t 'folin_ba_destinu' %}" data-kareta="{% t 'jenis_taksi' %}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -490,6 +493,7 @@
             rota.kmServer = km;
             kmTujuan = km;
             kalkulaBokin();
+            hatuduFolinDestinu();
         });
     }
 
@@ -512,6 +516,7 @@
         if (rotaTujuan) { rotaTujuan.hamoos(); rotaTujuan = null; }
         kmTujuan = null;
         rotaTeksEl.hidden = true;
+        hatuduFolinDestinu();
         infoBokin.className = 'alert alert-success';
         infoBokin.textContent = txt.hili;
         butaunBokin.disabled = true;
@@ -598,6 +603,24 @@
     function kmDestinu() {
         var tlat = formBokin.elements['destinu_lat'].value, tlng = formBokin.elements['destinu_lng'].value;
         return (pozisaun && tlat) ? Math.round((kmTujuan !== null ? kmTujuan : distansiaKm(pozisaun[0], pozisaun[1], parseFloat(tlat), parseFloat(tlng))) * 100) / 100 : null;
+    }
+    // Folin ba destinu tuir distansia (molok bokin): kliente hatene 'husi ne'e ba ne'ebá selu hira' ba kategoria ida-idak.
+    // Kategoria hili ona (la'ós Hotu): kategoria ne'e de'it. Kareta: folin tuir tabela kareta padraun (kareta ida-idak bele diferente).
+    var FOTO_KAT = { ojek_boot: '{% static "img/kendaraan/motor_boot.png" %}', ojek: '{% static "img/kendaraan/motor_kiik.png" %}',
+                     taksi: '{% static "img/kendaraan/kareta.png" %}' };
+    function hatuduFolinDestinu() {
+        var el = document.getElementById('folin-destinu');
+        if (!el || typeof formBokin === 'undefined' || !formBokin) { return; }
+        var km = iha_destinu() ? kmDestinu() : null;
+        if (km === null) { el.hidden = true; return; }
+        var naran = { ojek_boot: txt.motorBoot, ojek: txt.motorKiik, taksi: txt.kareta };
+        var lista = KATEGORIA === 'hotu' ? ['ojek_boot', 'ojek', 'taksi'] : [KATEGORIA];
+        el.innerHTML = '<div class="folin-destinu-titulu"><i class="fa fa-money"></i> ' + esk(txt.folinDestinu) + ' (' + esk(teksKm(km)) + ')</div>' +
+            '<div class="folin-destinu-lista">' + lista.map(function (k) {
+                return '<div class="folin-destinu-item"><img src="' + FOTO_KAT[k] + '" alt=""><span>' + esk(naran[k]) + '</span><b>$' +
+                    folinTarifa(tarifaKategoria(k), km).toFixed(2) + '</b></div>';
+            }).join('') + '</div>';
+        el.hidden = false;
     }
     function hatuduHiliKareta(d) {
         document.getElementById('hk-driver').textContent = d.naran;
@@ -691,6 +714,7 @@
             b.className = 'btn flex-fill btn-ikon ' + (hili ? 'btn-primary' : 'btn-outline-primary');
         });
         document.getElementById('tarifa-teks').textContent = KATEGORIA === 'hotu' ? txt.tarifaHotu : teksTarifa(tarifaKategoria(KATEGORIA), 3);
+        hatuduFolinDestinu();
     }
     Array.prototype.forEach.call(document.querySelectorAll('#kategoria-hili [data-kategoria]'), function (b) {
         b.addEventListener('click', function () {
@@ -804,12 +828,14 @@
         hatuduHamoos(true);
         listaBesik.hidden = true;
         kalkulaBokin();
+        hatuduFolinDestinu();
         if (bukaRota) { bukaRota.querySelector('span').textContent = pozisaun ? '...' : (window.isSecureContext ? txt.erroGps : txt.gpsSeguru); }
         // Rota ita -> destinu (metan): distansia no oras iha dalan loos
         if (pozisaun) {
             if (!rotaTujuan) {
                 rotaTujuan = new RotaOSRM(mapa, '#111827', { fit: false, onFound: function (r) {
                     kmTujuan = rotaTujuan.kmServer || (r.loos ? r.km : null);
+                    hatuduFolinDestinu();
                     var teks = txt.rotaDestinu + ': ' + rotaTeks(r);
                     rotaTeksEl.hidden = false;
                     rotaTeksEl.querySelector('span').textContent = teks;

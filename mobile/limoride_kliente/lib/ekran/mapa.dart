@@ -615,6 +615,55 @@ class _MapaEkranState extends State<MapaEkran> {
     return (km * 100).round() / 100;
   }
 
+  /// Folin ba destinu tuir distansia (molok hili driver / bokin): kliente hatene 'husi ne'e ba ne'ebá selu hira'.
+  /// Kategoria hili ona: kategoria ne'e de'it; 'Hotu': Motor Boot / Motor Kiik / Kareta (hanesan web).
+  Widget _folinDestinu() {
+    final km = _kmDestinu();
+    if (km == null) return const SizedBox.shrink();
+    final lista = _jenis == 'hotu' ? const ['ojek_boot', 'ojek', 'taksi'] : [_jenis];
+    String naran(String k) => k == 'ojek_boot' ? t('motor_boot') : (k == 'taksi' ? t('jenis_taksi', 'Kareta') : t('motor_kiik'));
+    final items = [
+      for (final k in lista)
+        if (Tarifa.ba(k) != null) (k, Tarifa.ba(k)!.folin(km)),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Kor.dk(const Color(0xFFF0FDF4), const Color(0xFF12301F)),
+        border: Border.all(color: Kor.dk(const Color(0xFFBBF7D0), const Color(0xFF1D5233))),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${t('folin_ba_destinu', 'Folin ba destinu')} (${TabelaTarifa.teksKm(km)})',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13,
+                color: Kor.dk(const Color(0xFF166534), const Color(0xFFA7F3C4)))),
+        const SizedBox(height: 6),
+        Row(children: [
+          for (final (k, f) in items)
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                decoration: BoxDecoration(
+                  color: Kor.dk(Colors.white, const Color(0xFF1B2030)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(children: [
+                  GambarKategoria(k, size: 38),
+                  Text(naran(k), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Kor.teksMamar)),
+                  Text(folin(f),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800,
+                          color: Kor.dk(const Color(0xFF15803D), const Color(0xFF4ADE80)))),
+                ]),
+              ),
+            ),
+        ]),
+      ]),
+    );
+  }
+
   Future<void> _tauDestinu(LatLng p, {String naran = ''}) async {
     setState(() {
       _destinu = p;
@@ -1245,7 +1294,8 @@ class _MapaEkranState extends State<MapaEkran> {
             icon: const Icon(Icons.delete_outline, size: 20),
             label: Text(t('hamoos_destinu')),
           ),
-        ])
+        ]),
+      if (_destinu != null) _folinDestinu()
       else
         Text(t('bokin_tandai_dahuluk'), textAlign: TextAlign.center, style: TextStyle(color: Kor.teksMamar)),
       if (_hau != null) ...[const SizedBox(height: 6), _infoFoti()],
