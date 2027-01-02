@@ -16,6 +16,26 @@
             <a class="btn btn-light border" target="_blank" href="{{ link }}"><i class="fa fa-external-link"></i> {% t 'detail' %}</a>
         </div>
     </div>
+    <div class="ibox">
+        <div class="ibox-head"><div class="ibox-title"><i class="fa fa-bullhorn"></i> {% t 'upd_titulu' %}</div></div>
+        <div class="ibox-body">
+            <p class="small text-muted mb-3">{% t 'upd_info' %}</p>
+            {% for u in update_lista %}
+            <div class="border rounded p-3 mb-3 update-foun">
+                <p class="mb-1"><b>{{ u.titulu }}</b>
+                    <span class="badge badge-{% if u.ba == 'driver' %}warning{% elif u.ba == 'kliente' %}info{% else %}primary{% endif %}">{% if u.ba == 'driver' %}{% t 'upd_ba_driver' %}{% elif u.ba == 'kliente' %}{% t 'upd_ba_kliente' %}{% else %}{% t 'upd_ba_hotu' %}{% endif %}</span>
+                    <span class="small text-muted">{{ u.data|date:"d/m/Y H:i" }}</span></p>
+                <textarea class="form-control mb-2" rows="3" readonly>{{ u.teks }}
+{{ u.link }}</textarea>
+                <button type="button" class="btn btn-light border apl-kopia" data-ona="{% t 'apl_kopia_ona' %}"><i class="fa fa-copy"></i> <span>{% t 'upd_kopia_mensajem' %}</span></button>
+                <a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text={{ u.teks|urlencode }}%0A{{ u.link|urlencode }}"><i class="fa fa-whatsapp"></i> WhatsApp</a>
+                <a class="btn btn-light border" target="_blank" href="{{ u.link }}"><i class="fa fa-external-link"></i> {% t 'detail' %}</a>
+            </div>
+            {% empty %}
+            <p class="mb-0 text-muted">{% t 'upd_mamuk' %}</p>
+            {% endfor %}
+        </div>
+    </div>
     <div class="row">
         {% for a in lista %}
         <div class="col-md-6">
@@ -52,7 +72,7 @@
 <script>
     document.querySelectorAll('.apl-kopia').forEach(function (b) {
         b.addEventListener('click', function () {
-            b.parentNode.querySelector('input').select();
+            b.parentNode.querySelector('input, textarea').select();
             document.execCommand('copy');
             b.querySelector('span').textContent = b.dataset.ona;
         });

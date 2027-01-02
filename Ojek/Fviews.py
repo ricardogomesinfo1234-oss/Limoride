@@ -240,6 +240,7 @@ def tarifa_km(request):
         if all(form.is_valid() for form in formularius):
             for form in formularius:
                 form.save()
+            tb_log.rai(request, 'tarifa', 'Tarifa Motor')
             messages.success(request, 'tarifa_km_rai_ok')
             return redirect('tarifa_km')
     else:
@@ -271,7 +272,8 @@ def komisaun_tambah(request):
     if request.method == 'POST':
         form = KomisaunForm(request.POST)
         if form.is_valid():
-            form.save()
+            komisaun = form.save()
+            tb_log.rai(request, 'komisaun', str(komisaun))
             messages.success(request, 'komisaun_rai_ok')
             return redirect('tarifa_km')
     else:
@@ -286,7 +288,8 @@ def komisaun_edit(request, pk):
     if request.method == 'POST':
         form = KomisaunForm(request.POST, instance=instance)
         if form.is_valid():
-            form.save()
+            komisaun = form.save()
+            tb_log.rai(request, 'komisaun', str(komisaun))
             messages.success(request, 'komisaun_rai_ok')
             return redirect('tarifa_km')
     else:
@@ -298,7 +301,9 @@ def komisaun_edit(request, pk):
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def komisaun_hamoos(request, pk):
-    get_object_or_404(tb_komisaun, pk=pk).delete()
+    komisaun = get_object_or_404(tb_komisaun, pk=pk)
+    komisaun.delete()
+    tb_log.rai(request, 'komisaun', f'{komisaun} (hamoos)')
     messages.success(request, 'komisaun_hamoos_ok')
     return redirect('tarifa_km')
 

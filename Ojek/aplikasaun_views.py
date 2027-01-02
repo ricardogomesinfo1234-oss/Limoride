@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from account.decorators import GRUPU_KELOLA, allowed_users
 from account.models import tb_log
 from .aplikasaun_haruka import hahu_fali, haruka_grupu, seidauk_simu
+from .update_foun import update_foun
 from .forms import AplikasaunForm
 from .models import tb_aplikasaun, tb_aplikasaun_avizu
 
@@ -26,7 +27,9 @@ def aplikasaun_admin(request):
     for a in lista:
         a.link_haruka = f'{link}{a.app}/'      # download diretu
         a.n_email, a.n_push = seidauk_simu(a, 'email').count(), seidauk_simu(a, 'push').count()
-    return render(request, 'Ojek/aplikasaun_admin.html', {'lista': lista, 'link': link})
+    # Update foun (tarifa, versaun, premiu...): link + mensajem automátiku atu fahe ba kliente / driver
+    return render(request, 'Ojek/aplikasaun_admin.html', {'lista': lista, 'link': link,
+                                                           'update_lista': update_foun(request, lista)})
 
 
 @login_required

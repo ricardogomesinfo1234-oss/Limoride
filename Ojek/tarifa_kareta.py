@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from account.decorators import GRUPU_KELOLA, allowed_users
+from account.models import tb_log
 from .distansia import tarifa_json
 from .forms import MAKS_KM_TARIFA, ModeluKaretaForm
 from Main.lian import tradus
@@ -26,7 +27,8 @@ def tarifa_kareta_tambah(request):
     if request.method == 'POST':
         form = ModeluKaretaForm(request.POST)
         if form.is_valid():
-            form.save()
+            kareta = form.save()
+            tb_log.rai(request, 'tarifa', f'Tarifa Kareta: {kareta}')
             messages.success(request, 'tarifa_kareta_rai_ok')
             return redirect('tarifa_kareta')
     else:
@@ -41,7 +43,8 @@ def tarifa_kareta_edit(request, pk):
     if request.method == 'POST':
         form = ModeluKaretaForm(request.POST, instance=instance)
         if form.is_valid():
-            form.save()
+            kareta = form.save()
+            tb_log.rai(request, 'tarifa', f'Tarifa Kareta: {kareta}')
             messages.success(request, 'tarifa_kareta_rai_ok')
             return redirect('tarifa_kareta')
     else:
@@ -53,7 +56,9 @@ def tarifa_kareta_edit(request, pk):
 @login_required
 @allowed_users(allowed_roles=GRUPU_KELOLA)
 def tarifa_kareta_hamoos(request, pk):
-    get_object_or_404(tb_modelu_kareta, pk=pk).delete()
+    kareta = get_object_or_404(tb_modelu_kareta, pk=pk)
+    kareta.delete()
+    tb_log.rai(request, 'tarifa', f'Tarifa Kareta: {kareta} (hamoos)')
     messages.success(request, 'tarifa_kareta_hamoos_ok')
     return redirect('tarifa_kareta')
 
@@ -120,6 +125,7 @@ def tarifa_kareta_importa(request):
             for e in erros[:10]:
                 messages.error(request, e)
         else:
+            tb_log.rai(request, 'tarifa', f'Tarifa Kareta importa: {foun} + {atualiza}')
             messages.success(request, f"{tradus('importa_ok')}: {foun} {tradus('importa_foun')}, {atualiza} {tradus('importa_atualiza')}")
     else:
         messages.error(request, tradus('importa_hili_arkivu'))

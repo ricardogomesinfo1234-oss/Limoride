@@ -4205,6 +4205,19 @@ class AplikasaunUpdateTest(TestCase):
     def _husu(self, versaun, app='driver', **h):
         return self.client.get('/api/v1/aplikasaun/', {'app': app, 'versaun': versaun}, **h).json()
 
+    def test_update_foun_tarifa_mosu_ho_link_fahe(self):
+        """Admin muda tarifa: pájina Aplikasaun hatudu update automátiku ho folin loos + link WhatsApp."""
+        self._tama(self.admin)
+        self.assertContains(self.client.get('/painel/aplikasaun/konfig/'), 'Seidauk iha update foun')
+        self.client.post('/painel/tarifa-km/', {'ojek-modu': 'otomatiku', 'ojek-folin_hahu': '1.00', 'ojek-metru_hahu': '1000',
+                                                'ojek-aumenta': '0.25', 'ojek-pasu_metru': '1000'})
+        r = self.client.get('/painel/aplikasaun/konfig/')
+        self.assertNotContains(r, 'Seidauk iha update foun')
+        self.assertContains(r, 'Motor Kiik: 1 km $1.00 · 2 km $1.25 · 5 km $2.00')
+        self.assertContains(r, 'http://testserver/#folin')
+        self.assertContains(r, 'https://wa.me/?text=LIMORIDE%20tarifa%20foun')
+        self.assertContains(r, 'class="border rounded p-3 mb-3 update-foun"', count=1)   # tema ida, update ida
+
     def test_admin_upload_apk_no_aplikasaun_tuan_hetan_avizu(self):
         import os
         self.assertEqual(self._husu('1.0.31'), {'foun': False})
