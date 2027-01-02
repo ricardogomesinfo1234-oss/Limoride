@@ -89,6 +89,12 @@
                             </div>
                         </div>
                         <div class="small text-muted ezemplu"></div>
+                        {# Koko distánsia: Admin hakerek metru (ex. 670) -> folin ne'ebé kliente / driver sei haree (hanesan aplikasaun) #}
+                        <div class="input-group input-group-sm mt-2 koko-kaixa">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fa fa-calculator mr-1"></i> {% t 'koko_distansia' %}</span></div>
+                            <input type="number" min="1" step="1" class="form-control koko-metru" placeholder="670" aria-label="{% t 'koko_distansia' %}">
+                            <div class="input-group-append"><span class="input-group-text">m</span><span class="input-group-text font-weight-bold text-success koko-folin">-</span></div>
+                        </div>
 
                     </div>
                 </div>
@@ -193,17 +199,30 @@
         var pasu = (parseInt(sek.querySelector('.pasu').value, 10) || 1000) / 1000;
         sek.querySelector('.pasu-teks').textContent = aumenta > 0 && pasu !== 1
             ? '= +$' + (aumenta * pasu).toFixed(2) + ' ' + txt.kada + ' ' + teksDist(pasu) : '';
-        var el = sek.querySelector('.ezemplu');
-        if (!folin.length || !folin[0]) { el.textContent = ''; return; }
-        var partes = [];
+        var el = sek.querySelector('.ezemplu'), koko = sek.querySelector('.koko-folin');
+        if (!folin.length || !folin[0]) { el.textContent = ''; koko.textContent = '-'; return; }
+        // Koko distánsia: folin ba metru ne'ebé Admin hakerek (kalkulasaun hanesan server / aplikasaun)
+        function hatuduKoko(folinBa) {
+            var m = valor(sek.querySelector('.koko-metru'));
+            koko.textContent = m > 0 ? '= $' + folinBa(m / 1000).toFixed(2) : '-';
+        }
+        // Ezemplu iha rentang: 'to'o 100 m $1.00 · 100 m – 1.1 km $1.25' (liu uitoan = folin tuir mai; hanesan server)
+        function rentang(limite, folinBa) {
+            return limite.map(function (d, i) {
+                return (i === 0 ? '≤ ' + teksDist(d) : teksDist(limite[i - 1]) + ' – ' + teksDist(d)) + ' $' + folinBa(d).toFixed(2);
+            });
+        }
         if (oto) {
-            // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada km tan
+            // Otomátiku: folin ba distansia dahuluk (ex. 1.5 km), depois aumenta kada pasu tan (sa'e tomak)
             // Distansia dahuluk iha metru (500 m = 0.5 km)
             var d = (valor(metruHahu) || 1000) / 1000;
-            for (var i = 0; i < 6; i++) {
-                partes.push(teksDist(d + pasu * i) + ' $' + (folin[0] + aumenta * pasu * i).toFixed(2));
-            }
-            el.textContent = txt.ezemplu + ': ' + partes.join(' · ') + ' ...';
+            var folinOto = function (x) {
+                return folin[0] + aumenta * pasu * Math.max(0, Math.ceil((x - d - 0.000001) / pasu - 1e-9));
+            };
+            var limite = [];
+            for (var i = 0; i < 6; i++) { limite.push(Math.round((d + pasu * i) * 1000) / 1000); }
+            el.textContent = txt.ezemplu + ': ' + rentang(limite, folinOto).join(' · ') + ' ...';
+            hatuduKoko(folinOto);
             return;
         }
         // Manuál: liña dahuluk ne'ebé km >= distánsia; liu liña ikus = folin ikus + aumenta x km tan
@@ -218,10 +237,8 @@
         // Depois liña ikus: pasu 3 tan (ex. kada 500 m: 2.5 km, 3 km, 3.5 km)
         var hahuTan = pasu === 1 ? Math.floor(ikus[0]) : ikus[0];
         for (var t = 1; t <= 3; t++) { distansia.push(Math.round((hahuTan + pasu * t) * 1000) / 1000); }
-        distansia.forEach(function (d) {
-            partes.push((d < 1 ? Math.round(d * 1000) + ' m' : +d.toFixed(2) + ' km') + ' $' + folinBa(d).toFixed(2));
-        });
-        el.textContent = txt.ezemplu + ': ' + partes.join(' · ') + ' ...';
+        el.textContent = txt.ezemplu + ': ' + rentang(distansia, folinBa).join(' · ') + ' ...';
+        hatuduKoko(folinBa);
     }
 
     document.querySelectorAll('.seksaun-tarifa').forEach(function (sek) {

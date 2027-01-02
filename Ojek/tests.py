@@ -2183,7 +2183,9 @@ class TarifaKmTest(TestCase):
         admin = User.objects.create_user('adm-m', password='x-Adm-12345')
         admin.groups.add(Group.objects.get(name='Admin'))
         self.client.force_login(admin)
-        self.assertContains(self.client.get(reverse('tarifa_km')), 'name="ojek-pasu_metru"')
+        r = self.client.get(reverse('tarifa_km'))
+        self.assertContains(r, 'name="ojek-pasu_metru"')
+        self.assertContains(r, 'class="form-control koko-metru"')    # Koko distánsia: Admin haree folin ba metru hira
         r = self.client.post(reverse('tarifa_km'), {
             'ojek-modu': 'manual', 'ojek-km': ['500', '750', '1', '1.5', '2'], 'ojek-unidade': ['m', 'm', 'km', 'km', 'km'],
             'ojek-folin': ['0.50', '0.75', '1.00', '1.25', '1.50'], 'ojek-aumenta': '0.50', 'ojek-pasu_metru': '500'})
